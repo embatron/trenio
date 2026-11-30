@@ -14,13 +14,11 @@ import { getAccountMenuCountsFn } from "@/lib/cabinet";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import type { UserRole } from "@/lib/auth/types";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
-import { pluralRu } from "@/lib/ru-plural";
 import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pages";
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
-import { FavoriteMark } from "@/components/favorite-mark";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
-import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
+import { HeaderBell } from "@/components/notices/header-bell";
 import { InstallBanner } from "@/components/install-banner";
 import { MessagePush } from "@/components/message-push";
 import { UserAvatar } from "@/components/user-avatar";
@@ -150,6 +148,55 @@ body.is-search-docked .site-header__search {
   line-height: 14px; text-align: center;
 }
 .message-count.has-items { color: var(--primary); }
+.notice-bell { position: relative; }
+.notice-panel {
+  position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; width: min(360px, calc(100vw - 32px));
+  max-height: min(320px, calc(100vh - var(--header-h, 72px) - 16px)); overflow: auto;
+  padding: 8px; border: 1px solid rgba(var(--dark-rgb), 0.08); border-radius: var(--card-radius);
+  background: var(--white); box-shadow: 0 18px 46px rgba(var(--dark-rgb), 0.13);
+}
+.notice-panel__bar {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; min-height: 44px; padding: 0 8px; background: var(--white);
+}
+.notice-panel__bar strong { font-size: 14px; font-weight: var(--fw-title); }
+.notice-panel__all {
+  min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--primary);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.notice-panel__empty, .notice-panel__more { margin: 0; padding: 8px 8px 16px; color: var(--muted); font-size: 14px; }
+.notice-list { list-style: none; margin: 0; padding: 0; }
+.notice-row {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px;
+  align-items: center; min-height: 56px; padding: 8px; border-radius: var(--radius-control);
+  color: var(--dark); text-decoration: none;
+}
+.notice-row:hover { background: var(--light-bg); }
+.notice-row__icon {
+  position: relative; grid-row: 1 / span 2; display: grid; place-items: center; width: 36px; height: 36px;
+  border-radius: 999px; background: var(--light-bg); color: var(--muted);
+}
+.notice-row__icon svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.notice-row__kind { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.notice-row.is-unread .notice-row__icon { color: var(--primary); background: rgba(var(--primary-rgb), 0.12); }
+.notice-row.is-unread .notice-row__title { color: var(--primary); }
+.notice-row__title {
+  grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 14px; font-weight: var(--fw-title);
+}
+.notice-row time { grid-column: 3; grid-row: 1; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.notice-row__detail {
+  grid-column: 2 / span 2; grid-row: 2; color: var(--muted); font-size: 13px; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+@media (max-width: 767px) {
+  .notice-panel {
+    position: fixed; top: var(--header-h, 72px); left: var(--layout-gutter); right: var(--layout-gutter); width: auto;
+  }
+}
 .account-face {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-width: 44px; min-height: 44px; max-width: 210px;
@@ -1448,88 +1495,6 @@ function MapLink() {
   );
 }
 
-function MessageCount() {
-  const { user } = useRouteContext({ from: "__root__" });
-  const messaging = useMessaging();
-  if (!user) return null;
-  const staff = hasAnyRole(user.roles, ["admin", "superadmin"]);
-  const trainer = hasAnyRole(user.roles, ["trainer", "club"]);
-  const shown = messaging.total;
-  const label = `Сообщения, ${shown}`;
-  const className = `icon-btn favorite-count message-count${shown > 0 ? " has-items" : ""}`;
-  const icon = (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={MESSAGE_ENVELOPE} />
-    </svg>
-  );
-  const count = <span className="favorite-count__n">{shown > 99 ? "99+" : shown}</span>;
-  const mark = (
-    <span className="count-glyph">
-      {icon}
-      {count}
-    </span>
-  );
-  if (staff) {
-    return (
-      <Link to="/admin/messages" className={className} aria-label={label} title="Сообщения">
-        {mark}
-      </Link>
-    );
-  }
-  if (trainer) {
-    return (
-      <Link to="/me/messages" className={className} aria-label={label} title="Сообщения">
-        {mark}
-      </Link>
-    );
-  }
-  return (
-    <Link to="/account/messages" className={className} aria-label={label} title="Сообщения">
-      {mark}
-    </Link>
-  );
-}
-
-function FavoriteCount() {
-  const { user } = useRouteContext({ from: "__root__" });
-  const { keys, ready } = useFavorites();
-  if (!user) return null;
-  const count = keys.length;
-  const label = ready
-    ? `Избранное, ${count} ${pluralRu(count, "карточка", "карточки", "карточек")}`
-    : "Избранное";
-  const trainer =
-    hasAnyRole(user.roles, ["trainer", "club"]) && !hasAnyRole(user.roles, ["admin", "superadmin"]);
-  if (trainer) {
-    return (
-      <Link
-        to="/me/favorites"
-        className="icon-btn favorite-count"
-        aria-label={label}
-        title="Избранное"
-      >
-        <span className="count-glyph">
-          <FavoriteMark />
-          {ready ? <span className="favorite-count__n">{count}</span> : null}
-        </span>
-      </Link>
-    );
-  }
-  return (
-    <Link
-      to="/account/favorites"
-      className="icon-btn favorite-count"
-      aria-label={label}
-      title="Избранное"
-    >
-      <span className="count-glyph">
-        <FavoriteMark />
-        {ready ? <span className="favorite-count__n">{count}</span> : null}
-      </span>
-    </Link>
-  );
-}
-
 export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
   const { user } = useRouteContext({ from: "__root__" });
   const messaging = useMessaging();
@@ -1600,8 +1565,7 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
           </div>
           <nav className="site-header__nav" aria-label="Основное меню">
             <MapLink />
-            <MessageCount />
-            <FavoriteCount />
+            <HeaderBell />
             <AccountButton />
             <button
               ref={btnRef}

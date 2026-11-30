@@ -1,0 +1,32 @@
+# Header notices
+
+The header bell lists notices for the signed-in account. The header has no favorites bookmark. Favorites stay on the card and in the cabinet. Product detail stays in `docs/TECH_SPEC.md` §4.6.1.
+
+## Kinds
+
+The panel is one list, newest first. Each row uses the mark of its subject: an envelope for a message, a page for an article, a bubble for a comment, a star for a review, and a person for the card. The list scrolls and loads the next page. A row stores a short title and a short detail. It does not store a message, a review, or a comment body.
+
+- `message` — one row per conversation. A new message from the other participant refreshes it and clears the read mark. The row stores the sender's name and «Новое сообщение». Reading the thread marks that row read. The sender does not get a row. Staff who are not in the thread do not get one. Icon: envelope.
+- `blog_mention` — the live published article text contains `@nick` of another trainer. One row per article and trainer. Approving a working copy uses the new live text. A nick that the new text drops is removed. A draft, a pending copy, a rejected article, and a hidden article store none. Icon: page.
+- `comment_mention` — a published comment or reply contains `@nick`. One row per comment and trainer. Hiding or removing the comment removes the row. A photo with no text has no mention. Icon: bubble.
+- `blog_comment` — a published comment tells the article author «Новый комментарий к статье». A reply tells the parent author «Ответ на ваш комментарий», and that person does not also get the new-comment row. The commenter is skipped. Hiding or removing the comment removes the row. Icon: bubble.
+- `blog_decision` — staff published or rejected the article, including a working copy. One row per article. A new decision clears the read mark. A rejection opens the cabinet editor. Icon: page.
+- `review` — staff published or rejected the author's review («Ваш отзыв опубликован» or «Ваш отзыв отклонён»). Publishing also tells the trainer «Новый отзыв» when the author is not the owner. A reply tells the other person «Вам ответили на отзыв». One row per review and role, and a new decision clears the read mark. Rejecting drops the trainer's «Новый отзыв» row. Icon: star.
+- `card` — the same status letter as a published, hidden, or archived card. Password, mailbox, sign-in, and account-closed letters stay out. Icon: person.
+
+## Who can be named
+
+`@nick` matches a published trainer. The nick is the Instagram handle, or the mailbox local-part when the handle is empty. A phone-only card has none. The person who wrote the article or the comment is skipped. An address written against a word, such as `anna@mail.ru`, is not a mention.
+
+## Do not
+
+```ts
+// wrong: the draft notifies, and the row keeps the message text
+if (status === "draft") await saveNotice({ detail: message.body });
+
+// right: the published text names the trainer, and the message row stays short
+if (status === "published") await syncPublishedPostMentions(postId);
+await recordMessageNotice(conversationId, senderId, recipientId);
+```
+
+Install the table with `npm run notices:install`. Do not use `db:push` for it. The local samples for `test-trener` are `npm run test-trener:notices`, and that script refuses any database that is not loopback.

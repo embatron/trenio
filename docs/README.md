@@ -43,6 +43,9 @@ npm run test
 npm run logs:install
 npm run trainers:revisions # 12 снимков карточки тренера, без db:push
 npm run blog:install # таблицы блога, без db:push
+npm run notices:install # таблица колокольчика, без db:push
+npm run notices:check   # локально: скрытый комментарий и отклонённый отзыв, только trenio.local
+npm run test-trener:notices # только локально: примеры оповещений для test-trener
 npm run blog:mock    # только локальная база: 30 постов с роликами и 5 у test-trener, с комментариями
 npm run mail:install # колонки писем в users, без db:push
 npm run site:install # тексты писем и Instagram в site_texts, без db:push

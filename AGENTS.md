@@ -42,6 +42,7 @@
 16. **Catalog filters** — option chips stay compact (`4px 12px`, 13px, no 44px minimum) in the sidebar, the collapsed bar, and the open panel, on every viewport. «Для ребёнка» matches children and teenagers together, from the homepage search and from the catalog filters. See `.cursor/rules/catalog-filters.mdc`.
 17. **Trainer revisions** — each card keeps the last 12 snapshots of its text and fields. Staff see the diff on `/admin/trainers/$slug`. See `.cursor/rules/trainer-revisions.mdc`.
 18. **Trainer blog** — a trainer writes a block document; staff publish it. Drafts are not public. Embeds stay canonical URLs, and history starts at publication. See `.cursor/rules/blog.mdc`.
+19. **Header notices** — the header bell lists a new message, blog activity, and a review or card change. Each row uses the mark of that subject, and the list scrolls and loads the next page. The header has no favorites bookmark. See `.cursor/rules/notices.mdc`.
 
 ## Stack quick reference
 

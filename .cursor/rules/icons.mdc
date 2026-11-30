@@ -47,7 +47,7 @@ The bookmark and the share mark stay strokes everywhere, including the pressed s
 
 ## Direct messages
 
-The write mark is one outline plane (`DirectMark`). On a contact row it sits in a coral rounded square the same size as the Instagram mark. Hover moves that square 2px up and right. The inbox mark stays an envelope (`MESSAGE_ENVELOPE`) with rounded corners and a curved flap. On a catalog card the same outline plane sits after the bookmark, in the white disc with the other photo actions.
+The write mark is one outline plane (`DirectMark`). On a contact row it sits in a coral rounded square the same size as the Instagram mark. Hover moves that square 2px up and right. The inbox mark stays an envelope (`MESSAGE_ENVELOPE`) with rounded corners and a curved flap. The header notice mark is one outline bell (`NOTICE_BELL` plus `NOTICE_BELL_CLAPPER` in `src/components/notices/bell-mark.tsx`). A row uses the stroke of its subject: the envelope, the blog page (`NOTICE_ARTICLE`), the comment bubble (`NOTICE_COMMENT`), the rating star (`NOTICE_REVIEW`), or the profile person (`NOTICE_CARD`). The header has no favorites bookmark. On a catalog card the same outline plane sits after the bookmark, in the white disc with the other photo actions.
 
 ## Do not
 

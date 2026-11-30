@@ -37,6 +37,7 @@ import {
 } from "@/lib/messages/attachments";
 import { imageDecodes, removeMessageFile, writeMessageFile, writeMessagePreview } from "@/lib/messages/attachment-store";
 import { logCaught, writeLog } from "@/lib/log/logger";
+import { readMessageNotice, recordMessageNotice } from "@/lib/notices/service";
 import { notifyStaffAboutReport, scheduleMessageNotification } from "@/lib/messages/notify";
 import { publishReaction, publishThread } from "@/lib/messages/live-hub";
 import { presenceFor } from "@/lib/messages/presence";
@@ -1130,6 +1131,7 @@ export async function sendMessage(
         messageId: asNumber(saved.row.id),
         recipientId,
       });
+      await recordMessageNotice(conversationId, actor.id, recipientId);
     }
     notifyThread(loaded);
   }
@@ -1745,6 +1747,7 @@ export async function markConversationRead(actor: MessageActor, input: { convers
     .limit(1);
   if (!message) throw new AuthError("Сообщение не найдено.", "VALIDATION");
   await advanceReadCursor(actor.id, input.conversationId, input.lastMessageId);
+  await readMessageNotice(actor.id, input.conversationId);
   if (actor.id === loaded.conversation.userId && loaded.conversation.userHiddenAt) {
     await getDb().update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, input.conversationId));
   }

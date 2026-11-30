@@ -19,3 +19,4 @@ export * from "./app-logs";
 export * from "./trainer-journal";
 export * from "./site-texts";
 export * from "./blog";
+export * from "./notices";

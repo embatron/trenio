@@ -1,0 +1,193 @@
+import { useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+
+import { NoticeBellIcon, NoticeTypeIcon } from "@/components/notices/bell-mark";
+import { useMessaging } from "@/components/messages/messages-live";
+import { listNoticesFn, markNoticeReadFn } from "@/lib/notices/functions";
+import type { NoticeCursor, NoticeItem } from "@/lib/notices/service";
+
+function noticeWhen(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("ru", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Minsk",
+  }).format(date);
+}
+
+export function HeaderBell() {
+  const { user } = useRouteContext({ from: "__root__" });
+  const messaging = useMessaging();
+  const router = useRouter();
+  const href = useRouterState({ select: (state) => state.location.href });
+  const listFn = useServerFn(listNoticesFn);
+  const readFn = useServerFn(markNoticeReadFn);
+  const panelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+  const nextRef = useRef<NoticeCursor | null>(null);
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<NoticeItem[]>([]);
+  const [next, setNext] = useState<NoticeCursor | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(false);
+  nextRef.current = next;
+
+  const load = useCallback(
+    async (cursor?: NoticeCursor | null) => {
+      if (busy.current) return;
+      busy.current = true;
+      setLoading(true);
+      try {
+        const page = await listFn({ data: cursor ? { at: cursor.at, id: cursor.id } : {} });
+        setUnread(page.unread);
+        setNext(page.next);
+        setItems((current) => {
+          if (!cursor) return page.items;
+          const seen = new Set(current.map((item) => item.id));
+          return [...current, ...page.items.filter((item) => !seen.has(item.id))];
+        });
+      } catch {
+        if (!cursor) {
+          setItems([]);
+          setNext(null);
+          setUnread(0);
+        }
+      } finally {
+        busy.current = false;
+        setLoading(false);
+      }
+    },
+    [listFn],
+  );
+
+  useEffect(() => {
+    if (!user) return;
+    void load();
+  }, [user, load, messaging.total]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [href]);
+
+  useEffect(() => {
+    if (!open) return;
+    void load();
+    const onPointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, load]);
+
+  useEffect(() => {
+    if (!open || loading || !next) return;
+    const node = scrollerRef.current;
+    if (!node) return;
+    if (node.scrollHeight - node.scrollTop - node.clientHeight < 48) void load(next);
+  }, [open, items.length, next, loading, load]);
+
+  if (!user) return null;
+  const label = unread > 0 ? `Оповещения, ${unread}` : "Оповещения";
+
+  const mark = async (id?: string) => {
+    try {
+      await readFn({ data: id ? { id } : { all: true } });
+      setItems((current) =>
+        current.map((item) => (!id || item.id === id ? { ...item, unread: false } : item)),
+      );
+      setUnread((current) => {
+        if (!id) return 0;
+        const row = items.find((item) => item.id === id);
+        return row?.unread ? Math.max(0, current - 1) : current;
+      });
+    } catch {
+      /* The row still opens. The server already wrote the failure. */
+    }
+  };
+
+  const onScroll = () => {
+    const node = scrollerRef.current;
+    const cursor = nextRef.current;
+    if (!node || !cursor) return;
+    if (node.scrollHeight - node.scrollTop - node.clientHeight < 48) void load(cursor);
+  };
+
+  return (
+    <div className={`notice-bell${open ? " is-open" : ""}`} ref={rootRef}>
+      <button
+        type="button"
+        className={`icon-btn${unread > 0 ? " favorite-count message-count has-items" : ""}`}
+        aria-label={label}
+        title="Оповещения"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="count-glyph">
+          <NoticeBellIcon />
+          {unread > 0 ? (
+            <span className="favorite-count__n">{unread > 99 ? "99+" : unread}</span>
+          ) : null}
+        </span>
+      </button>
+      {open ? (
+        <div
+          className="notice-panel"
+          id={panelId}
+          role="dialog"
+          aria-label="Оповещения"
+          ref={scrollerRef}
+          onScroll={onScroll}
+        >
+          <div className="notice-panel__bar">
+            <strong>Оповещения</strong>
+            {unread > 0 ? (
+              <button type="button" className="notice-panel__all" onClick={() => void mark()}>
+                Прочитать все
+              </button>
+            ) : null}
+          </div>
+          {items.length === 0 && !loading ? (
+            <p className="notice-panel__empty">Новых оповещений нет</p>
+          ) : (
+            <ul className="notice-list">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <a
+                    className={item.unread ? "notice-row is-unread" : "notice-row"}
+                    href={item.href}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      void mark(item.id);
+                      setOpen(false);
+                      void router.navigate({ href: item.href });
+                    }}
+                  >
+                    <NoticeTypeIcon kind={item.kind} />
+                    <span className="notice-row__title">{item.title}</span>
+                    <time dateTime={item.at}>{noticeWhen(item.at)}</time>
+                    <span className="notice-row__detail">{item.detail}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {loading ? <p className="notice-panel__more">Загрузка…</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -12,6 +12,8 @@ import { writeLog } from "@/lib/log/logger";
 import { publishCabinet } from "@/lib/messages/live-hub";
 import { isStaff } from "@/lib/auth/roles";
 import { getPublishedTrainer } from "@/lib/catalog/published-trainers";
+import { joinTrainerName } from "@/lib/catalog/trainer-name";
+import { recordReviewNotices, recordReviewReplyNotice } from "@/lib/notices/service";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { emptyTrainerInterest, loadTrainerInterest } from "@/lib/catalog/trainer-interest";
 import { notifyAuthorAboutReview, notifyReviewReply, notifyStaffAboutReview, notifyTrainerAboutPublishedReview } from "@/lib/catalog/review-mail.server";
@@ -418,7 +420,12 @@ export const setTrainerReviewStatusFn = createServerFn({ method: "POST" })
       .set({ status: data.status, moderationNote: note })
       .where(eq(trainerReviews.id, existing.id));
     const [owner] = await db
-      .select({ ownerUserId: trainerProfiles.ownerUserId })
+      .select({
+        ownerUserId: trainerProfiles.ownerUserId,
+        firstName: trainerProfiles.firstName,
+        lastName: trainerProfiles.lastName,
+        fullName: trainerProfiles.fullName,
+      })
       .from(trainerProfiles)
       .where(eq(trainerProfiles.slug, existing.trainerSlug))
       .limit(1);
@@ -468,6 +475,19 @@ export const setTrainerReviewStatusFn = createServerFn({ method: "POST" })
         });
       }
     }
+
+    const trainerName = owner
+      ? joinTrainerName(owner.firstName, owner.lastName) || owner.fullName || existing.trainerSlug
+      : existing.trainerSlug;
+    await recordReviewNotices({
+      reviewId: existing.id,
+      status: data.status,
+      authorUserId: existing.userId,
+      authorName: existing.authorName,
+      trainerName,
+      trainerSlug: existing.trainerSlug,
+      ownerUserId: owner?.ownerUserId ?? null,
+    });
 
     void writeLog({
       level: "info",
@@ -594,5 +614,12 @@ export const replyToTrainerReviewFn = createServerFn({ method: "POST" })
         error,
       });
     }
+    await recordReviewReplyNotice({
+      reviewId: review.id,
+      role,
+      authorUserId: review.userId,
+      authorName: review.authorName,
+      trainerSlug: review.trainerSlug,
+    });
     return { ok: true as const, message: "Ответ опубликован." };
   });
