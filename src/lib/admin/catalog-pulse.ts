@@ -1,4 +1,5 @@
 import { addDays } from "@/lib/catalog/trainer-periods";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { isLocalOnlyRow } from "@/lib/sync/policy";
 
 /** First day on the admin calendar. The catalog opened on this date. Today is the last block. */
@@ -105,7 +106,7 @@ function dayParts(iso: string) {
 
 /** Staff figures for the catalog. The laptop fixture stays out. Days are Europe/Minsk. */
 export function buildCatalogPulse(rows: CatalogPulseInput[], today: string): CatalogPulse {
-  const cards = rows.filter((row) => !isLocalOnlyRow({ slug: row.slug, handle: row.handle }));
+  const cards = rows.filter((row) => !isLocalOnlyRow({ slug: row.slug, handle: row.handle }) && !isUnlistedTrainer(row.slug));
   const published = cards.filter((row) => row.status === "published");
   const publishedTotal = published.length;
 

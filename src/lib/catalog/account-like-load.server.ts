@@ -2,6 +2,7 @@ import { and, count, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm"
 
 import { accountLikes, trainerProfiles, userRoles, users } from "@/db/schema";
 import { accountLikePersonName } from "@/lib/catalog/account-like-rules";
+import { isUnlistedTrainer, listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught } from "@/lib/log/logger";
 
 export type AccountLikeMark = {
@@ -60,6 +61,7 @@ export async function loadAccountLikeMarks(userId: string): Promise<AccountLikeM
     .where(and(
       eq(accountLikes.actorUserId, userId),
       eq(trainerProfiles.status, "published"),
+      listedTrainer(trainerProfiles.slug),
       or(isNull(trainerProfiles.ownerUserId), ne(trainerProfiles.ownerUserId, userId)),
     ));
   if (mine.length === 0) return [];
@@ -96,6 +98,7 @@ export async function loadPublicLikeCounts(): Promise<Record<string, number>> {
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, accountLikes.profileId))
     .where(and(
       eq(trainerProfiles.status, "published"),
+      listedTrainer(trainerProfiles.slug),
       or(isNull(trainerProfiles.ownerUserId), ne(accountLikes.actorUserId, trainerProfiles.ownerUserId)),
     ))
     .groupBy(trainerProfiles.slug);
@@ -147,7 +150,9 @@ export async function loadAccountLikeHistory(
     : [];
   const slugByOwner = new Map<string, string>();
   for (const card of cards) {
-    if (card.ownerUserId && !slugByOwner.has(card.ownerUserId)) slugByOwner.set(card.ownerUserId, card.slug);
+    if (card.ownerUserId && !isUnlistedTrainer(card.slug) && !slugByOwner.has(card.ownerUserId)) {
+      slugByOwner.set(card.ownerUserId, card.slug);
+    }
   }
   const received = receivedRows.map((row) => ({
     id: row.id,
@@ -173,6 +178,7 @@ export async function loadAccountLikeHistory(
     .where(and(
       eq(accountLikes.actorUserId, userId),
       eq(trainerProfiles.status, "published"),
+      listedTrainer(trainerProfiles.slug),
       or(isNull(trainerProfiles.ownerUserId), ne(trainerProfiles.ownerUserId, userId)),
     ))
     .orderBy(desc(accountLikes.createdAt))

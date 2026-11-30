@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { catalogPathsForSitemap, indexableCitySportPaths, type CitySportPresence } from "@/lib/catalog/catalog-sports";
 import { cityCatalogSlug } from "@/lib/catalog/city-pages";
@@ -8,6 +8,7 @@ import { cardFace } from "@/lib/catalog/account-face";
 import { publicTrainerCityLabel } from "@/lib/catalog/trainer-city";
 import { getDb } from "@/db";
 import { trainerProfiles } from "@/db/schema/trainer-profiles";
+import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught } from "@/lib/log/logger";
 import { trainerDocumentPhrase, trainerShareImagePath } from "@/lib/seo/trainer";
 import { publicAssetUrl, sitemapDay, trainerSitemapPath, type SitemapTrainer } from "@/lib/seo/sitemap";
@@ -52,7 +53,7 @@ export async function listIndexableCatalogPaths(): Promise<string[]> {
         primarySport: trainerProfiles.primarySport,
       })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.status, "published"));
+      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
     return catalogPathsForSitemap(indexableCitySportPaths(rows.map(citySportPresence)));
   } catch (error) {
     logCaught("catalog", "catalog.sitemap", error);
@@ -81,7 +82,7 @@ export async function listPublishedTrainerSitemapEntries(): Promise<SitemapTrain
         headline: trainerProfiles.headline,
       })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.status, "published"));
+      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
 
     const entries: SitemapTrainer[] = [];
     for (const row of rows) {

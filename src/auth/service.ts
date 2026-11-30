@@ -149,7 +149,6 @@ function toSessionUser(user: User, roles: UserRole[]): SessionUser {
 }
 
 async function getUserRoles(userId: string): Promise<UserRole[]> {
-  if (isGodUser(userId)) return ["superadmin", "admin"];
   const db = getDb();
   const rows = await db
     .select({ role: userRoles.role })

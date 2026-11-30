@@ -22,6 +22,7 @@ import {
   type VisitLeaderPeriod,
 } from "@/lib/admin/overview-pulse";
 import { PUBLISHED_TRAINERS } from "@/lib/catalog/published-trainers";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { trainerNameParts, joinTrainerName } from "@/lib/catalog/trainer-name";
 import { minskDayStart, minskToday, periodSpans } from "@/lib/catalog/trainer-periods";
 import { storedGivenName } from "@/lib/auth/login-name";
@@ -149,24 +150,26 @@ export const getAdminOverviewFn = createServerFn({ method: "GET" })
         .from(trainerProfiles)
         .where(inArray(trainerProfiles.id, leaderIds))
       : [];
-    const people = new Map(leaderRows.map((row) => {
+    const people = new Map(leaderRows.flatMap((row) => {
+      if (isUnlistedTrainer(row.slug)) return [];
       const name = trainerNameParts(row.firstName, row.lastName, row.fullName);
-      return [row.id, {
+      return [[row.id, {
         slug: row.slug,
         name: name.fullName || row.slug,
         published: row.status === "published",
         visits: 0,
-      }] as const;
+      }] as const];
     }));
 
     const known = new Set(profileSlugs.map((row) => row.slug));
-    const catalogOnly = PUBLISHED_TRAINERS.filter((trainer) => !known.has(trainer.slug)).length;
+    const catalogOnly = PUBLISHED_TRAINERS.filter((trainer) => !known.has(trainer.slug) && !isUnlistedTrainer(trainer.slug)).length;
+    const listedProfiles = profileSlugs.filter((row) => !isUnlistedTrainer(row.slug));
     const hidden = await hiddenStaffIds(context.user.roles);
     const online = await onlinePeople(hidden);
 
     return {
       accountsTotal: Math.max(0, Number(accountCount[0]?.n ?? 0) - hidden.size),
-      trainersTotal: profileSlugs.length + catalogOnly,
+      trainersTotal: listedProfiles.length + catalogOnly,
       reviewsTotal: Number(reviewCount[0]?.n ?? 0),
       reviewsPending: pendingRows.filter((row) => !hidden.has(row.userId)).length,
       popular: {
@@ -232,15 +235,16 @@ async function onlinePeople(hidden: Set<string>): Promise<{ trainers: AdminOnlin
   for (const person of people) {
     if (person.deletedAt) continue;
     const card = cardByOwner.get(person.id);
-    const isTrainer = trainerIds.has(person.id) || Boolean(card);
-    const cardName = card ? trainerNameParts(card.firstName, card.lastName, card.fullName).fullName : "";
+    const visibleCard = card && !isUnlistedTrainer(card.slug) ? card : undefined;
+    const isTrainer = Boolean(visibleCard) || (trainerIds.has(person.id) && !card);
+    const cardName = visibleCard ? trainerNameParts(visibleCard.firstName, visibleCard.lastName, visibleCard.fullName).fullName : "";
     const name = (isTrainer && cardName) ? cardName : accountName(person);
-    const item: AdminOnlinePerson = isTrainer && card
+    const item: AdminOnlinePerson = isTrainer && visibleCard
       ? {
         id: person.id,
         name,
-        kind: card.status === "published" ? "public" : "trainer",
-        slug: card.slug,
+        kind: visibleCard.status === "published" ? "public" : "trainer",
+        slug: visibleCard.slug,
       }
       : { id: person.id, name, kind: "account", slug: "" };
     (isTrainer ? trainers : plain).push(item);

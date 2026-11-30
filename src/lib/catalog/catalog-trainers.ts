@@ -13,6 +13,7 @@ import { MAX_TRAINER_SPORTS } from "@/lib/catalog/sport-taxonomy";
 import { popularityChecklist } from "@/lib/catalog/trainer-popularity";
 import { logCaught } from "@/lib/log/logger";
 import { readVisitorId } from "@/lib/catalog/trainer-visitor";
+import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 
 /** Cards under an empty account inbox. One page, the same size as a phone category. */
 export const RECENT_VIEWED_LIMIT = 12;
@@ -157,7 +158,7 @@ export const listCatalogTrainersFn = createServerFn({ method: "GET" }).handler(a
       .select(catalogRowSelect)
       .from(trainerProfiles)
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
-      .where(eq(trainerProfiles.status, "published"));
+      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
     return rows.map((row) => catalogTrainerFromSources(row, catalogAccount(row)));
   } catch (error) {
     logCaught("catalog", "catalog.list", error);
@@ -242,6 +243,7 @@ export const listRecentViewedTrainersFn = createServerFn({ method: "GET" }).hand
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
       .where(and(
         eq(trainerProfiles.status, "published"),
+        listedTrainer(trainerProfiles.slug),
         inArray(trainerProfiles.id, seen.map((row) => row.id)),
       ));
     return rows

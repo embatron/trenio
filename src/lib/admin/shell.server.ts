@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { blogPosts, trainerProfiles, trainerReviews } from "@/db/schema";
 import { hiddenStaffIds } from "@/lib/admin/access";
+import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { countOpenWelcomes } from "@/lib/admin/welcomes.server";
 import type { UserRole } from "@/lib/auth/types";
 
@@ -49,7 +50,8 @@ async function countTrainerSlices(): Promise<{
       )`,
       declinedCount: sql<number>`count(*) filter (where ${trainerProfiles.status} = 'declined')`,
     })
-    .from(trainerProfiles);
+    .from(trainerProfiles)
+    .where(listedTrainer(trainerProfiles.slug));
   return {
     draftsOpen: Number(row?.draftsOpen ?? 0),
     publishedCount: Number(row?.publishedCount ?? 0),

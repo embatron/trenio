@@ -18,6 +18,7 @@ import {
   type ResolvedTag,
 } from "@/lib/blog/tags";
 import { writeLog } from "@/lib/log/logger";
+import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 
 type StoredTag = BlogTagChoice & { sort: number };
 
@@ -82,7 +83,7 @@ export async function seedTopicTags() {
       pinned: trainerProfiles.pinnedPosts,
     })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.status, "published"));
+    .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
   const texts = rows.map((row) =>
     plainTrainerText([
       row.headline,

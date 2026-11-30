@@ -5,6 +5,7 @@ import { accountLikes, trainerContactClicks, trainerProfileViews, trainerProfile
 import { logCaught } from "@/lib/log/logger";
 import { ensureTrainerPublishedAt } from "@/lib/catalog/trainer-published";
 import { POPULARITY_LIMITS, imputeWindow, minskAgeDays, minskWindowStart } from "@/lib/catalog/trainer-popularity";
+import { isUnlistedTrainer, listedTrainer, UNLISTED_TRAINER_SLUG } from "@/lib/catalog/unlisted-trainer";
 
 export type TrainerInterest = {
   views: number;
@@ -50,7 +51,7 @@ export async function loadTrainerInterest(): Promise<Record<string, TrainerInter
       .select({ slug: trainerProfiles.slug, total: count() })
       .from(trainerProfileViews)
       .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerProfileViews.profileId))
-      .where(and(gte(trainerProfileViews.day, responseStart), eq(trainerProfiles.status, "published")))
+      .where(and(gte(trainerProfileViews.day, responseStart), eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)))
       .groupBy(trainerProfiles.slug),
     db
       .select({ slug: userFavorites.targetSlug, total: count() })
@@ -89,7 +90,9 @@ export async function loadTrainerInterest(): Promise<Record<string, TrainerInter
   ]);
 
   const interest: Record<string, TrainerInterest> = {};
+  const discarded = { ...emptyTrainerInterest };
   const touch = (slug: string) => {
+    if (isUnlistedTrainer(slug)) return discarded;
     interest[slug] ??= { ...emptyTrainerInterest };
     return interest[slug];
   };
@@ -149,6 +152,7 @@ export async function loadTrainerInterest(): Promise<Record<string, TrainerInter
       .innerJoin(trainerProfiles, eq(trainerProfiles.id, accountLikes.profileId))
       .where(and(
         eq(trainerProfiles.status, "published"),
+        listedTrainer(trainerProfiles.slug),
         notOwnLike,
         ...(since ? [gte(accountLikes.createdAt, since)] : []),
         ...(before ? [lt(accountLikes.createdAt, before)] : []),
@@ -165,7 +169,7 @@ async function contactVisitors(windowStart: string): Promise<CountRow[]> {
     })
     .from(trainerContactClicks)
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerContactClicks.profileId))
-    .where(and(gte(trainerContactClicks.day, windowStart), eq(trainerProfiles.status, "published")))
+    .where(and(gte(trainerContactClicks.day, windowStart), eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)))
     .groupBy(trainerProfiles.slug);
   return rows;
 }
@@ -176,6 +180,7 @@ async function publishedAges() {
     SELECT slug, published_at
     FROM trainer_profiles
     WHERE status = 'published'
+      AND slug <> ${UNLISTED_TRAINER_SLUG}
   `);
   return rows.map((row) => ({
     slug: String(row.slug ?? ""),

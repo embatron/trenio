@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { trainerProfiles } from "@/db/schema";
+import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 
 export type HomeStats = {
   trainers: number;
@@ -21,7 +22,7 @@ export const getHomeStatsFn = createServerFn({ method: "GET" }).handler(async ()
       experienceYears: trainerProfiles.experienceYears,
     })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.status, "published"));
+    .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
 
   const sports = new Set<string>();
   const cities = new Set<string>();

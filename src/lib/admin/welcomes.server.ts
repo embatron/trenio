@@ -4,6 +4,7 @@ import { trainerProfiles, trainerWelcomes } from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
 import { formatBelarusPhone, normalizeBelarusMobile } from "@/lib/auth/phone";
 import { parseTelegramHandle } from "@/lib/catalog/trainer-welcome";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { writeLog } from "@/lib/log/logger";
 import type { AdminWelcome, WelcomeStaffStatus, WelcomeTrainerStatus } from "@/lib/admin/welcomes";
 
@@ -105,14 +106,14 @@ async function loadProfiles(): Promise<ProfileHit[]> {
       phone: trainerProfiles.phone,
     })
     .from(trainerProfiles);
-  return rows.map((row) => ({
+  return rows.flatMap((row) => isUnlistedTrainer(row.slug) ? [] : [{
     slug: row.slug,
     name: [row.firstName, row.lastName].filter(Boolean).join(" ") || row.instagramHandle,
     status: asTrainerStatus(row.status),
     instagram: row.instagramHandle.toLowerCase(),
     telegram: telegramKey(row.telegram),
     phone: phoneKey(row.phone),
-  }));
+  }]);
 }
 
 export async function countOpenWelcomes(): Promise<number> {

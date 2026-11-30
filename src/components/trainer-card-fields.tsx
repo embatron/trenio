@@ -461,6 +461,7 @@ export function TrainerCardFields({
   telegramVerified = false,
   signup = false,
   mode = "full",
+  textOnly = false,
 }: {
   values: TrainerCardValues;
   onChange: (values: TrainerCardValues) => void;
@@ -480,6 +481,8 @@ export function TrainerCardFields({
   /** Public signup. Same card fields, without a nick and without a second mailbox. */
   signup?: boolean;
   mode?: "full" | "profile" | "contacts";
+  /** Project lead. The public page is a text description, without a sport or a price. */
+  textOnly?: boolean;
 }) {
   function patch(partial: Partial<TrainerCardValues>) {
     onChange({ ...values, ...partial });
@@ -612,6 +615,7 @@ export function TrainerCardFields({
           <p className="cabinet-note">Документы можно добавить после первого сохранения профиля.</p>
         )}
       </ProfileSection>
+      {textOnly ? null : (
       <ProfileSection id="trainer-work" title="Тренировки">
         <div>
           <span className="cabinet-media__label">Как проходят мои тренировки</span>
@@ -706,11 +710,12 @@ export function TrainerCardFields({
           </div>
         </div>
       </ProfileSection>
+      )}
       <ProfileSection id="trainer-places" title="Адреса" tone="place">
         <TrainerPlacesField
           city={values.city}
           places={values.places}
-          cityRequired={own}
+          cityRequired={own && !textOnly}
           onChange={(next) => patch(next)}
         />
         {afterAddress}

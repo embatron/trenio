@@ -145,13 +145,20 @@ export function trainerSeoHead(trainer: TrainerSeoSource) {
       : "";
   const rating = Number(trainer.rating.value);
   const cityPage = cityCatalogBySlug(trainer.city.slug);
-  const cityCrumb = trainer.city.label.trim() || `Тренеры в ${place}`;
+  const cityLabel = trainer.city.label.trim();
+  const cityCrumb = cityLabel || `Тренеры в ${place}`;
   const crumbs = [
     { name: "Главная", path: "/" },
-    ...(cityPage
-      ? [{ name: cityCrumb, path: `/city/${trainer.city.slug}` }]
-      : [{ name: cityCrumb, path }]),
-    { name: trainer.primarySport.label, path: sportPath(trainer.city.slug, trainer.primarySport) },
+    ...(cityLabel
+      ? [
+          cityPage
+            ? { name: cityCrumb, path: `/city/${trainer.city.slug}` }
+            : { name: cityCrumb, path },
+        ]
+      : []),
+    ...(trainer.primarySport.label.trim()
+      ? [{ name: trainer.primarySport.label, path: sportPath(trainer.city.slug, trainer.primarySport) }]
+      : []),
     { name: trainer.name, path },
   ];
   const locations = trainer.places

@@ -21,6 +21,7 @@ import {
   trainerSportRoles,
 } from "@/lib/catalog/sport-taxonomy";
 import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { localDemoSummary } from "@/lib/catalog/local-demo";
 import {
   audienceLabels,
@@ -82,7 +83,6 @@ import type { TrainerDocument } from "@/lib/catalog/certificate-preview";
 import { getTrainerCertificatesFn } from "@/lib/catalog/trainer-certificates";
 import { cityCatalogBySlug } from "@/lib/catalog/city-pages";
 import { trainerDocumentPhrase, trainerSeoHead } from "@/lib/seo/trainer";
-import { cityIn } from "@/lib/seo/text";
 import { getTrainerAddressFn } from "@/lib/geo/functions";
 import { pluralRu } from "@/lib/ru-plural";
 import { DoorPasswordDialog } from "@/components/auth/door-password-dialog";
@@ -190,30 +190,36 @@ function toTrainer(
     };
   };
   const demo = localDemoSummary(trainer.slug);
+  const textOnly = isUnlistedTrainer(trainer.slug);
   return {
     slug: trainer.slug,
     name: trainer.name,
     firstName: trainer.firstName,
     lastName: trainer.lastName,
     trusted: trainer.trusted === true,
-    sports: trainer.sports.map((sport) => sport.label),
-    sportLabel: sportLine(trainer),
-    sportDatives: trainerSportDatives(trainer.sports),
-    sportRoles: trainerSportRoles(trainer.sports),
+    sports: textOnly ? [] : trainer.sports.map((sport) => sport.label),
+    sportLabel: textOnly ? "" : sportLine(trainer),
+    sportDatives: textOnly ? [] : trainerSportDatives(trainer.sports),
+    sportRoles: textOnly ? [] : trainerSportRoles(trainer.sports),
     headline:
-      (trainer.headline ?? "").trim() || trainerIntroPhrase(trainerSportRoles(trainer.sports)),
-    primarySport: trainer.primarySport,
-    sportRefs: trainer.sports,
+      (trainer.headline ?? "").trim() ||
+      (textOnly ? "" : trainerIntroPhrase(trainerSportRoles(trainer.sports))),
+    primarySport: textOnly ? { slug: "", parentSlug: "", label: "" } : trainer.primarySport,
+    sportRefs: textOnly ? [] : trainer.sports,
     city: trainer.city,
     about: [trainer.bio],
     sessions: "",
     taxonomy: {
-      main: trainer.sports.map((sport) => ({
-        slug: sport.slug,
-        parentSlug: sport.parentSlug,
-        label: sport.label,
-      })),
-      groups: [
+      main: textOnly
+        ? []
+        : trainer.sports.map((sport) => ({
+            slug: sport.slug,
+            parentSlug: sport.parentSlug,
+            label: sport.label,
+          })),
+      groups: textOnly
+        ? []
+        : [
         { label: "С кем я работаю:", brand: true, items: audienceLabels(trainer) },
         ...(trainer.formats.length
           ? [{ label: "Формат занятий:", brand: true, items: trainer.formats.map(formatLabel) }]
@@ -252,7 +258,7 @@ function toTrainer(
     ownComment,
     createdAt: trainer.createdAt,
     updatedAt: trainer.updatedAt,
-    similar: similarTrainers(catalog, trainer, 3, (left, right) =>
+    similar: similarTrainers(catalog, textOnly ? { ...trainer, sports: [], primarySport: { slug: "", parentSlug: "", label: "" } } : trainer, 3, (left, right) =>
       compareByPopularity(rankCatalog(left), rankCatalog(right)),
     ).map((item) => {
       const rating = ratingFor(item.slug, ratings);
@@ -391,13 +397,14 @@ export const Route = createFileRoute("/trainers/$slug")({
           { name: "robots", content: "noindex, follow" },
         ],
       };
+    const textOnly = isUnlistedTrainer(t.slug);
     const seo = trainerSeoHead({
       slug: t.slug,
       name: t.name,
-      sports: t.sports,
-      sportDatives: t.sportDatives,
+      sports: textOnly ? [] : t.sports,
+      sportDatives: textOnly ? [] : t.sportDatives,
       intro: t.headline,
-      primarySport: t.primarySport,
+      primarySport: textOnly ? { slug: "", parentSlug: "", label: "" } : t.primarySport,
       city: t.city,
       about: [t.about[0] ?? "", t.sessions],
       rating: t.rating,
@@ -407,7 +414,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       telegram: loaderData?.contacts?.telegram,
       threads: loaderData?.contacts?.threads,
       places: t.places,
-      priceLines: t.taxonomy.groups.flatMap((group) => group.items),
+      priceLines: textOnly ? [] : t.taxonomy.groups.flatMap((group) => group.items),
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
       index: (loaderData?.access ?? "public") === "public",
@@ -1429,24 +1436,26 @@ function TrainerPage() {
               <li>
                 <Link to="/">Главная</Link>
               </li>
-              <li>
-                {cityCatalogBySlug(t.city.slug) ? (
-                  <Link
-                    to="/city/$slug"
-                    params={{ slug: t.city.slug }}
-                    search={{ sports: undefined }}
-                  >
-                    {t.city.label.trim() || `Тренеры в ${cityIn(t.city.slug, t.city.label)}`}
-                  </Link>
-                ) : (
-                  <span>
-                    {t.city.label.trim() || `Тренеры в ${cityIn(t.city.slug, t.city.label)}`}
-                  </span>
-                )}
-              </li>
-              <li>
-                <TrainerSportLink citySlug={t.city.slug} sport={crumbSport} />
-              </li>
+              {t.city.label.trim() ? (
+                <li>
+                  {cityCatalogBySlug(t.city.slug) ? (
+                    <Link
+                      to="/city/$slug"
+                      params={{ slug: t.city.slug }}
+                      search={{ sports: undefined }}
+                    >
+                      {t.city.label.trim()}
+                    </Link>
+                  ) : (
+                    <span>{t.city.label.trim()}</span>
+                  )}
+                </li>
+              ) : null}
+              {crumbSport.slug ? (
+                <li>
+                  <TrainerSportLink citySlug={t.city.slug} sport={crumbSport} />
+                </li>
+              ) : null}
               <li className="is-current" aria-current="page">
                 {t.name}
               </li>
@@ -1661,7 +1670,7 @@ function TrainerPage() {
                       />
                     </div>
                   ) : null}
-                  {reviewPlainText(t.sessions) ? (
+                  {!isUnlistedTrainer(t.slug) && reviewPlainText(t.sessions) ? (
                     <div className="profile-copy">
                       <h2 className="profile-heading">О занятиях</h2>
                       <ReviewHtml html={compactReviewHtml(t.sessions)} className="profile-text" />
@@ -1669,6 +1678,7 @@ function TrainerPage() {
                   ) : null}
                   {t.certificates.length > 0 ? <TrainerDocuments items={t.certificates} /> : null}
 
+                  {t.taxonomy.main.length > 0 || t.taxonomy.groups.length > 0 ? (
                   <ul className="profile-taxonomy" aria-label="Характеристики тренера">
                     {t.taxonomy.main.length > 0 ? (
                       <li className="profile-taxonomy__group">
@@ -1715,6 +1725,7 @@ function TrainerPage() {
                       </li>
                     ))}
                   </ul>
+                  ) : null}
 
                   {t.note ? <p className="profile-note">{t.note}</p> : null}
                 </section>

@@ -10,6 +10,7 @@ import { trainerNameParts } from "@/lib/catalog/trainer-name";
 import { mapFrameCities } from "@/lib/catalog/map-city";
 import { isSpecificAddress, placesFromProfile, SPECIFIC_ADDRESS_SQL } from "@/lib/geo/schemas";
 import { MAP_CLUSTER_CAP, MAP_PAGE_SIZE, MAP_PIN_CAP, MAP_TOOLTIP_CAP, mapClusterStep } from "@/lib/catalog/map-limits";
+import { listedTrainer, UNLISTED_TRAINER_SLUG } from "@/lib/catalog/unlisted-trainer";
 
 const SLUG_CAP = 200;
 
@@ -159,7 +160,7 @@ function inList(values: string[]) {
 }
 
 function profileWhere(filters: AreaFilters, applyPrice: boolean): SQL {
-  const parts: SQL[] = [sql`tp.status = 'published'`];
+  const parts: SQL[] = [sql`tp.status = 'published'`, sql`tp.slug <> ${UNLISTED_TRAINER_SLUG}`];
   if (filters.sports.length > 0) {
     const clauses = filters.sports.map((id) => {
       const sport = catalogSportById(id);
@@ -429,7 +430,7 @@ async function loadTrainers(slugs: string[], bounds: AreaBounds | null, cityName
     })
     .from(trainerProfiles)
     .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
-    .where(and(eq(trainerProfiles.status, "published"), inArray(trainerProfiles.slug, slugs)));
+    .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), inArray(trainerProfiles.slug, slugs)));
   const city = foldCity(cityName);
   const bySlug = new Map<string, MapTrainer>();
   for (const row of rows) {

@@ -9,10 +9,12 @@ import type { TrainerCertificate } from "@/lib/catalog/certificate-file";
 import { confirmAccountPhoneCodeFn, confirmTrainerContactEmailCodeFn, requestAccountPhoneCodeFn, requestTrainerContactEmailCodeFn } from "@/lib/auth/functions";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { reviewPlainText, reviewTextLength } from "@/lib/catalog/review-html";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { NICK_SUPPORT_MAX, requestNickSupportFn, saveOwnTrainerProfileFn, type OwnTrainerProfile } from "@/lib/catalog/trainer-own";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 
 export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) {
+  const textOnly = isUnlistedTrainer(profile.slug);
   const router = useRouter();
   const save = useAuthServerFn(saveOwnTrainerProfileFn);
   const addPhoto = useAuthServerFn(addAdminTrainerPhotoFn);
@@ -92,11 +94,11 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
             setPopup({ title: "Не получилось", message: "Укажите заголовок." });
             return;
           }
-          if (form.sportSlugs.length < 1) {
+          if (!textOnly && form.sportSlugs.length < 1) {
             setPopup({ title: "Не получилось", message: "Выберите хотя бы один вид спорта." });
             return;
           }
-          if (!form.city.trim()) {
+          if (!textOnly && !form.city.trim()) {
             setPopup({ title: "Не получилось", message: "Выберите город." });
             return;
           }
@@ -127,6 +129,7 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
           nickFirst
           self
           priceLabel="Сколько у меня стоит разовое занятие (персональная тренировка), BYN?"
+          textOnly={textOnly}
           values={form}
           bioInvalid={bioInvalid}
           telegramVerified={form.telegramVerified}

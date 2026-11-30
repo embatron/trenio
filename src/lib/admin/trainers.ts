@@ -10,6 +10,7 @@ import { requireAuthMiddleware } from "@/auth/middleware";
 import { markLogged, writeLog, logCaught } from "@/lib/log/logger";
 import { logTrainerPresence } from "@/lib/log/trainer-journal";
 import { sendProfileStatusNotice } from "@/lib/mail/account-notices";
+import { recordCardNotice } from "@/lib/notices/service";
 import { listActorJournal, mergeJournal } from "@/lib/log/journal";
 import { normalizeEmail } from "@/auth/password";
 import { confirmAccountPhoneCode, requestAccountPhoneCode } from "@/auth/service";
@@ -37,6 +38,7 @@ import { removeImageSet, writeImageSet } from "@/lib/images/store";
 import { effectiveAudiences, getPublishedTrainer, PUBLISHED_TRAINERS, type TrainerAudience, type TrainerFormat } from "@/lib/catalog/published-trainers";
 import { joinTrainerName, trainerNameParts } from "@/lib/catalog/trainer-name";
 import { ensureTrainerDoorSchema } from "@/lib/catalog/trainer-door-schema";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { publishMessage, verificationClearedMessage, verificationMessage } from "@/lib/catalog/trainer-verify-log";
 import { outreachTemplate } from "@/lib/site-texts/defaults";
 import { loadSiteText } from "@/lib/site-texts/store";
@@ -642,7 +644,9 @@ export const getAdminTrainersFn = createServerFn({ method: "GET" })
 
     const savedOutreach = await loadSiteText("instagram_message");
     return {
-      trainers: [...fromDb, ...fromCatalog].sort((a, b) => a.fullName.localeCompare(b.fullName, "ru")),
+      trainers: [...fromDb, ...fromCatalog]
+        .filter((row) => !isUnlistedTrainer(row.slug))
+        .sort((a, b) => a.fullName.localeCompare(b.fullName, "ru")),
       outreachText: outreachTemplate(savedOutreach),
     };
   });
@@ -658,6 +662,9 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
       : [];
     const [bySlug] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.slug, data.slug)).limit(1);
     const existing = byId ?? bySlug;
+    if (isUnlistedTrainer(data.slug) || isUnlistedTrainer(existing?.slug)) {
+      throw new AuthError("Эта карточка не входит в списки.", "FORBIDDEN");
+    }
     if (data.id && !byId) {
       throw new AuthError("Профиль тренера не найден.", "VALIDATION");
     }
@@ -907,6 +914,14 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
         previous: existing.status,
         next: data.status,
       });
+      if (existing.ownerUserId) {
+        void recordCardNotice({
+          userId: existing.ownerUserId,
+          slug: data.slug,
+          previous: existing.status,
+          next: data.status,
+        });
+      }
     }
     return {
       ok: true as const,
@@ -941,7 +956,7 @@ export const publishUnverifiedTrainerFn = createServerFn({ method: "POST" })
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
       .where(eq(trainerProfiles.slug, data.slug))
       .limit(1);
-    if (!row) throw new AuthError("Карточка не найдена.", "VALIDATION");
+    if (!row || isUnlistedTrainer(row.slug)) throw new AuthError("Карточка не найдена.", "VALIDATION");
     if (row.status === "declined") {
       throw new AuthError("Отказанную карточку так не публикуют.", "FORBIDDEN");
     }
@@ -1077,7 +1092,7 @@ export const getAdminTrainerDetailFn = createServerFn({ method: "GET" })
     await ensureTrainerDoorSchema();
     const db = getDb();
     const [row] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.slug, data.slug)).limit(1);
-    if (!row) return null;
+    if (!row || isUnlistedTrainer(row.slug)) return null;
     const recentSince = recentReviewStart();
     const publishedAtBySlug = await loadPublishedAt();
 

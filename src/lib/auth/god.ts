@@ -2,8 +2,9 @@
 export const GOD_USER_ID = "00000000-0000-0000-0000-000000000000";
 
 /**
- * Superadmin mailbox. The admin account is a different permanent user on
- * trenioby@gmail.com. Neither row is deleted or created again.
+ * Project-lead mailbox. The role on the row is trainer. The portal admin
+ * is a different permanent user on trenioby@gmail.com. Neither row is
+ * deleted or created again.
  */
 export const GOD_EMAIL = "embatron@gmail.com";
 

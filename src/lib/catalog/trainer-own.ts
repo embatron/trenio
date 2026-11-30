@@ -34,6 +34,7 @@ import { readCertificates, type TrainerCertificate } from "@/lib/catalog/certifi
 import { effectiveAudiences, type TrainerAudience, type TrainerFormat } from "@/lib/catalog/published-trainers";
 import { joinTrainerName, trainerNameParts } from "@/lib/catalog/trainer-name";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
+import { isUnlistedTrainer, unlistedPageStatus } from "@/lib/catalog/unlisted-trainer";
 import { editorHtml, reviewPlainText, reviewTextLength, sanitizeReviewHtml } from "@/lib/catalog/review-html";
 import { writeImageSet } from "@/lib/images/store";
 import { MAX_TRAINER_SPORTS, trainerSportSlugs, trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
@@ -511,17 +512,18 @@ export const saveOwnTrainerProfileFn = createServerFn({ method: "POST" })
     if (!data.headline.trim()) {
       throw new AuthError("Укажите заголовок.", "VALIDATION");
     }
-    const sports = trainerSportsFromSlugs(data.sportSlugs).sports;
-    if (sports.length < 1) {
+    const lead = isUnlistedTrainer(existing?.slug);
+    const sports = lead ? [] : trainerSportsFromSlugs(data.sportSlugs).sports;
+    if (!lead && sports.length < 1) {
       throw new AuthError("Выберите хотя бы один вид спорта.", "VALIDATION");
     }
     if (sports.length > MAX_TRAINER_SPORTS) {
       throw new AuthError("Можно выбрать не больше пяти видов спорта.", "VALIDATION");
     }
-    if (!data.city.trim()) {
+    if (!lead && !data.city.trim()) {
       throw new AuthError("Выберите город.", "VALIDATION");
     }
-    const city = await assertBelarusCity(data.city);
+    const city = data.city.trim() ? await assertBelarusCity(data.city) : "";
     const phone = formatBelarusPhone(account?.phone || existing?.phone || "");
     let avatarPath = existing?.avatarPath ?? "";
 
@@ -547,10 +549,12 @@ export const saveOwnTrainerProfileFn = createServerFn({ method: "POST" })
       fullName: joinTrainerName(firstName, lastName),
       headline: data.headline,
       bio,
-      about: (() => {
-        const html = sanitizeReviewHtml(data.about);
-        return reviewPlainText(html) ? [html] : [];
-      })(),
+      about: lead
+        ? []
+        : (() => {
+            const html = sanitizeReviewHtml(data.about);
+            return reviewPlainText(html) ? [html] : [];
+          })(),
       sports,
       primarySport: sports[0] ?? null,
       city,
@@ -561,17 +565,17 @@ export const saveOwnTrainerProfileFn = createServerFn({ method: "POST" })
       addressLat: mirror.addressLat,
       addressLng: mirror.addressLng,
       geocodeStatus: mirror.geocodeStatus,
-      priceFrom: data.priceFrom,
+      priceFrom: lead ? null : data.priceFrom,
       phone,
       instagramUrl: data.instagram,
       telegram: data.telegram,
       email: normalizeEmail(account?.email ?? ""),
       emailVerifiedAt: account?.emailVerifiedAt ?? null,
       instagramHandle: instagramHandle(data.instagram, context.user.id),
-      experienceYears: data.experienceYears,
-      formats: [...new Set(data.formats)],
-      audiences: effectiveAudiences(data.audiences),
-      status: keptPageStatus(existing?.status, data.status),
+      experienceYears: lead ? 0 : data.experienceYears,
+      formats: lead ? [] : [...new Set(data.formats)],
+      audiences: lead ? [] : effectiveAudiences(data.audiences),
+      status: unlistedPageStatus(existing?.slug, keptPageStatus(existing?.status, data.status)),
       avatarPath: storedAvatar,
       ...(photos ? { photos } : {}),
       updatedAt: new Date(),
@@ -615,7 +619,7 @@ export const saveOwnTrainerProfileFn = createServerFn({ method: "POST" })
 
     await stampTrainerPublished(profileSlug);
     await copyCardFaceToAccount(context.user.id, storedAvatar, photos ?? existing?.photos);
-    const savedStatus = keptPageStatus(existing?.status, data.status);
+    const savedStatus = unlistedPageStatus(existing?.slug, keptPageStatus(existing?.status, data.status));
     const publishedNow = existing?.status !== "published" && savedStatus === "published";
     const withdrawnNow = existing?.status === "published" && savedStatus !== "published";
     const savedNotice = savedStatus === "draft" || savedStatus === "declined"

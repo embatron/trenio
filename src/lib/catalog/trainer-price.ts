@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { getDb } from "@/db";
 import { trainerProfiles } from "@/db/schema";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 
 export const NEGOTIABLE_PRICE_LABEL = "договорная";
 
@@ -30,6 +31,9 @@ export const listTrainerPricesFn = createServerFn({ method: "GET" }).handler(asy
     .select({ slug: trainerProfiles.slug, priceFrom: trainerProfiles.priceFrom })
     .from(trainerProfiles);
   const prices: TrainerPriceMap = {};
-  for (const row of rows) prices[row.slug] = statedTrainerPrice(row.priceFrom);
+  for (const row of rows) {
+    if (isUnlistedTrainer(row.slug)) continue;
+    prices[row.slug] = statedTrainerPrice(row.priceFrom);
+  }
   return prices;
 });
