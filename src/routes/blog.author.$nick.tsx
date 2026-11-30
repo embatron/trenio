@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 
 import { BlogAuthorCrumbs, BlogThemeRail } from "@/components/blog/blog-public";
 import { BlogTileGrid } from "@/components/blog/blog-tiles";
@@ -42,19 +42,40 @@ export const Route = createFileRoute("/blog/author/$nick")({
 function BlogAuthorPage() {
   const { author, tag } = Route.useLoaderData();
   const profile = author.profile;
+  const trainer = author.trainerSlug
+    ? {
+        to: "/trainers/$slug" as const,
+        params: { slug: author.trainerSlug },
+        search: { src: "blog" as const },
+      }
+    : null;
+  const showNick =
+    Boolean(profile.nick) &&
+    profile.nick.toLowerCase() !== profile.name.replace(/^@/, "").toLowerCase();
   return (
     <div className="blog-wrap">
       <BlogAuthorCrumbs label={profile.name} />
       <section className="blog-intro" aria-label="О тренере">
-        <UserAvatar name={profile.name} src={profile.photo} size={88} />
+        {trainer ? (
+          <Link className="blog-intro__face" aria-label={profile.name} {...trainer}>
+            <UserAvatar name={profile.name} src={profile.photo} size={88} />
+          </Link>
+        ) : (
+          <UserAvatar name={profile.name} src={profile.photo} size={88} />
+        )}
         <div className="blog-intro__copy">
           {profile.practice && profile.practice !== "Тренер" ? (
             <p className="blog-intro__practice">{profile.practice}</p>
           ) : null}
-          <h1>{profile.name}</h1>
-          {profile.nick &&
-          profile.nick.toLowerCase() !== profile.name.replace(/^@/, "").toLowerCase() ? (
-            <p className="blog-author__nick">@{profile.nick}</p>
+          <h1>{trainer ? <Link {...trainer}>{profile.name}</Link> : profile.name}</h1>
+          {showNick ? (
+            trainer ? (
+              <Link className="blog-author__nick" {...trainer}>
+                @{profile.nick}
+              </Link>
+            ) : (
+              <p className="blog-author__nick">@{profile.nick}</p>
+            )
           ) : null}
           {profile.city ? <p className="blog-intro__city">{profile.city}</p> : null}
           {profile.about ? (
