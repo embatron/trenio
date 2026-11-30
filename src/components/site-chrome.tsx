@@ -274,12 +274,24 @@ body.is-search-docked .site-header__search {
   width: 100%; max-width: var(--layout-max); margin-inline: auto;
   padding: 32px var(--layout-gutter) 18px;
 }
+.mega-sheet--links { container-type: inline-size; container-name: mega; }
 .mega-grid {
-  display: grid; grid-template-columns: 240px repeat(3, minmax(0, 1fr));
-  gap: 16px; align-items: start;
+  display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 16px 28px; align-items: start;
 }
 .mega-grid--cities {
-  grid-template-columns: 240px repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+}
+@container mega (min-width: 860px) {
+  .mega-grid--cities {
+    grid-template-columns: 280px max-content minmax(0, 1fr);
+  }
+}
+@container mega (min-width: 1080px) {
+  .mega-grid--cities {
+    grid-template-columns: 280px repeat(3, minmax(0, 1fr));
+    gap: 16px 32px;
+  }
 }
 .mega-col { min-width: 0; align-self: start; display: grid; gap: 14px; align-content: start; }
 .mega-col h5 {
@@ -301,7 +313,17 @@ body.is-search-docked .site-header__search {
 @media (min-width: 768px) {
   .mega-grid > .mega-col:not(.mega-col__hero) { gap: 8px; }
   .mega-link { min-height: 37px; padding-block: 6px; }
-  .mega-col--more { padding-top: 29px; }
+}
+.mega-cities-pack {
+  display: grid; grid-template-columns: max-content max-content;
+  column-gap: 2px; align-items: start; justify-content: start;
+}
+.mega-col--cities { width: max-content; max-width: 100%; justify-self: start; }
+@container mega (min-width: 1080px) {
+  .mega-col--cities { width: auto; min-width: 0; justify-self: stretch; }
+}
+.mega-cities-pack .mega-link {
+  white-space: nowrap; margin-inline: 0; padding-inline: 8px 10px;
 }
 .mega-mark {
   width: 16px; height: 16px; flex: 0 0 auto;
@@ -312,10 +334,10 @@ body.is-search-docked .site-header__search {
   stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
 }
 .mega-col__hero {
-  align-self: start; position: relative; overflow: hidden;
+  align-self: stretch; position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0;
-  box-sizing: border-box; width: 240px; max-width: 100%; min-height: 220px;
-  padding: 20px 22px; border-radius: var(--card-radius);
+  box-sizing: border-box; width: auto; max-width: none; min-height: 220px;
+  padding: 22px 26px; border-radius: var(--card-radius);
   background: linear-gradient(120deg, var(--primary) 0%, #ff7a5c 55%, var(--primary-dark) 100%);
   box-shadow: var(--shadow);
   color: #fff;
@@ -347,7 +369,7 @@ body.is-search-docked .site-header__search {
   font-size: 15px; line-height: 1.65; font-weight: 500; color: rgba(255, 255, 255, 0.86);
 }
 .mega-col__hero a.cta {
-  position: relative; z-index: 1; margin-top: 4px;
+  position: relative; z-index: 1; margin-top: auto;
   display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 16px; border-radius: 999px;
   background: #fff; color: var(--primary-dark);
@@ -433,7 +455,6 @@ body.is-search-docked .site-header__search {
   .burger-btn { min-width: 0; width: 44px; padding: 0; }
   .mega-panel > .mega-sheet { padding-top: 22px; }
   .mega-cats { position: static; }
-  .mega-grid, .mega-grid--cities { grid-template-columns: 240px minmax(0, 1fr); gap: 16px; }
   .site-footer { padding-block: clamp(36px, 6vw, 44px) 24px; }
   .site-footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
   .site-footer__brand { grid-column: 1 / -1; }
@@ -1229,7 +1250,7 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
         </div>
       </div>
-      <div className="mega-sheet">
+      <div className="mega-sheet mega-sheet--links">
         <div className="mega-grid mega-grid--cities">
           <div className="mega-col mega-col__hero">
             <span className="mega-kicker">Для тренеров</span>
@@ -1244,10 +1265,10 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
           <div className="mega-col mega-col--cities">
             <h5>Города</h5>
-            <MegaCityLinks cities={MENU_CITY_FIRST} onClose={onClose} />
-          </div>
-          <div className="mega-col mega-col--more">
-            <MegaCityLinks cities={MENU_CITY_SECOND} onClose={onClose} />
+            <div className="mega-cities-pack">
+              <MegaCityLinks cities={MENU_CITY_FIRST} onClose={onClose} />
+              <MegaCityLinks cities={MENU_CITY_SECOND} onClose={onClose} />
+            </div>
           </div>
           <div className="mega-col">
             <h5>Клиентам</h5>
@@ -1270,6 +1291,11 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   onClick={onClose}
                 >
                   Тренеры на карте
+                </Link>
+              </li>
+              <li>
+                <Link className="mega-link mega-link--text" to="/blog" onClick={onClose}>
+                  Блог
                 </Link>
               </li>
               {user ? null : (
@@ -1298,6 +1324,23 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               )}
             </ul>
           </div>
+          {/* Clubs stay out until the catalog is live.
+          <div className="mega-col">
+            <h5>Клубам</h5>
+            <ul>
+              <li>
+                <Link className="mega-link mega-link--text" to="/clubs" onClick={onClose}>
+                  Клубы и секции
+                </Link>
+              </li>
+              <li>
+                <Link className="mega-link mega-link--text" to="/join/club" onClick={onClose}>
+                  Добавить клуб
+                </Link>
+              </li>
+            </ul>
+          </div>
+          */}
           <div className="mega-col">
             <h5>Тренерам</h5>
             <ul>
