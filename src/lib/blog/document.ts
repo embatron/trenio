@@ -212,12 +212,25 @@ export function blogAuthorLabel(email: string, personName: string) {
   return (name || "Тренер").slice(0, 120);
 }
 
-const MENTION_NICK = /^[a-z0-9][a-z0-9._]{1,29}$/;
+const MENTION_NICK = /^[a-z0-9][a-z0-9._-]{1,29}$/;
 
 /** A latin nick that can be written as @nick. An empty handle is not a nick. */
 export function blogMentionNick(value: string | null | undefined) {
   const nick = (value ?? "").trim().replace(/^@+/, "").toLowerCase();
   return MENTION_NICK.test(nick) ? nick : "";
+}
+
+/** The token written after @. The handle wins, then the mailbox, then the card address. */
+export function trainerMentionToken(input: {
+  email: string;
+  handle?: string | null;
+  slug: string;
+}) {
+  const handle = blogMentionNick(input.handle);
+  const mailbox = isPendingSignupEmail(input.email)
+    ? ""
+    : blogMentionNick(blogAuthorLabel(input.email, ""));
+  return handle || mailbox || blogMentionNick(input.slug);
 }
 
 export function blogAuthorPath(nick: string) {
@@ -255,7 +268,42 @@ export function blogAuthorKey(input: {
   return { nick, label, mention: Boolean(mentionNick), mentionNick, aliases };
 }
 
-const MENTION_PATTERN = /(^|[^A-Za-z0-9._])@([A-Za-z0-9][A-Za-z0-9._]{1,29})/g;
+const MENTION_PATTERN = /(^|[^A-Za-z0-9._])@([A-Za-z0-9][A-Za-z0-9._-]{1,29})/g;
+
+/** @nicks in plain text. A mailbox address in the middle of a word is not one. */
+export function blogMentionNicksIn(text: string) {
+  const found: string[] = [];
+  const seen = new Set<string>();
+  for (const match of text.matchAll(new RegExp(MENTION_PATTERN.source, "g"))) {
+    const nick = (match[2] ?? "").toLowerCase().replace(/[._-]+$/, "");
+    if (!blogMentionNick(nick) || seen.has(nick)) continue;
+    seen.add(nick);
+    found.push(nick);
+  }
+  return found;
+}
+
+/** @nicks written in the article text. Photos and embeds have none. */
+export function documentMentionNicks(document: BlogDocument) {
+  const chunks: string[] = [];
+  for (const block of document.blocks) {
+    if (block.type === "paragraph" || block.type === "heading" || block.type === "quote") {
+      chunks.push(block.spans.map((span) => span.text).join(""));
+    } else if (block.type === "list") {
+      for (const item of block.items) chunks.push(item.map((span) => span.text).join(""));
+    }
+  }
+  const seen = new Set<string>();
+  const nicks: string[] = [];
+  for (const chunk of chunks) {
+    for (const nick of blogMentionNicksIn(chunk)) {
+      if (seen.has(nick)) continue;
+      seen.add(nick);
+      nicks.push(nick);
+    }
+  }
+  return nicks;
+}
 
 /** Split plain text into words and @nicks that belong to published trainers. */
 export function splitBlogMentions(text: string, nicks: ReadonlySet<string>) {
@@ -601,8 +649,17 @@ function cleanSpans(value: unknown, budget: { left: number }): BlogSpan[] {
       const href = cleanHref(record.href);
       if (href) span.href = href;
     }
+    const mention = blogMentionNick(typeof record.mention === "string" ? record.mention : "");
+    if (mention && text.replace(/^@/, "").toLowerCase() === mention) span.mention = mention;
     const prev = spans[spans.length - 1];
-    if (prev && prev.bold === span.bold && prev.italic === span.italic && prev.href === span.href) {
+    if (
+      prev &&
+      !prev.mention &&
+      !span.mention &&
+      prev.bold === span.bold &&
+      prev.italic === span.italic &&
+      prev.href === span.href
+    ) {
       prev.text += span.text;
     } else {
       spans.push(span);
@@ -718,6 +775,7 @@ export function publicBlogDocument(document: BlogDocument, dek: string): BlogDoc
   const lead = dek.replace(/\s+/g, " ").trim();
   const first = document.blocks[0];
   if (!lead || !first || first.type !== "paragraph") return document;
+  if (first.spans.some((span) => span.mention)) return document;
   const text = first.spans
     .map((span) => span.text)
     .join("")
@@ -804,6 +862,11 @@ function spansFromInline(nodes: TipTapNode[] | undefined, budget: { left: number
       else spans.push({ text: "\n" });
       continue;
     }
+    if (node.type === "trainerMention") {
+      const nick = blogMentionNick(typeof node.attrs?.nick === "string" ? node.attrs.nick : "");
+      if (nick) spans.push({ text: `@${nick}`, mention: nick });
+      continue;
+    }
     if (node.type !== "text" || typeof node.text !== "string") continue;
     const span: BlogSpan = { text: node.text };
     for (const mark of node.marks ?? []) {
@@ -873,6 +936,7 @@ export function tiptapToBlogDocument(json: unknown, postId: string): BlogDocumen
 
 function inlineFromSpans(spans: BlogSpan[]): TipTapNode[] {
   return spans.map((span) => {
+    if (span.mention) return { type: "trainerMention", attrs: { nick: span.mention } };
     const marks: TipTapNode["marks"] = [];
     if (span.bold) marks.push({ type: "bold" });
     if (span.italic) marks.push({ type: "italic" });

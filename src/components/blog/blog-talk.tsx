@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ClipboardEvent,
@@ -22,8 +23,10 @@ import { REVIEW_PREVIEW_CHARS, reviewExcerpt, reviewTextLength } from "@/lib/cat
 import { commentImageIssue, commentImageSrc } from "@/lib/blog/comment-image";
 import { BLOG_COMMENT_MAX, blogTextLength } from "@/lib/blog/document";
 import { formatBlogDate } from "@/lib/blog/format";
+import { BlogMentionFaces, BlogMentionText, MentionComposer } from "@/components/blog/blog-mention-ui";
 import {
   addBlogCommentFn,
+  listBlogMentionsFn,
   deleteOwnBlogCommentFn,
   reportBlogCommentFn,
   setBlogHiddenFn,
@@ -32,6 +35,7 @@ import {
 } from "@/lib/blog/functions";
 import { clipboardFiles, preparePastedFile } from "@/lib/messages/clipboard-images";
 import { REPORT_COMMENT_MAX_LENGTH, REPORT_REASONS } from "@/lib/messages/schemas";
+import type { BlogMention } from "@/lib/blog/mention-suggest";
 import type { BlogArticle, BlogCommentView } from "@/lib/blog/service";
 
 type DraftPhoto = { name: string; url: string; dataUrl: string };
@@ -205,7 +209,7 @@ function CommentField({
   onPaste,
   onPick,
 }: {
-  field?: RefObject<HTMLTextAreaElement | null>;
+  field?: RefObject<HTMLElement | null>;
   id?: string;
   label?: string;
   text: string;
@@ -213,21 +217,23 @@ function CommentField({
   sendLabel: string;
   canSend: boolean;
   onText: (value: string) => void;
-  onPaste: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
+  onPaste: (event: ClipboardEvent<HTMLElement>) => void;
   onPick: (file: File) => void;
 }) {
+  const people = useContext(BlogMentionFaces);
   return (
     <div className="blog-comment-form__compose">
       <div className="blog-comment-form__box">
         <PhotoButton disabled={pending} onPick={onPick} />
-        <textarea
+        <MentionComposer
           ref={field}
           id={id}
-          value={text}
-          maxLength={BLOG_COMMENT_MAX}
+          label={label}
           placeholder="Оставьте ваш комментарий"
-          aria-label={label}
-          onChange={(event) => onText(event.target.value)}
+          text={text}
+          people={people}
+          disabled={pending}
+          onText={onText}
           onPaste={onPaste}
         />
         <button
@@ -256,12 +262,13 @@ function PhotoDraft({ photo, onClear }: { photo: DraftPhoto; onClear: () => void
 }
 
 function CommentText({ body, quote }: { body: string; quote?: boolean }) {
+  const people = useContext(BlogMentionFaces);
   const long = reviewTextLength(body) > REVIEW_PREVIEW_CHARS;
   const [open, setOpen] = useState(false);
   return (
     <div className="blog-comment__excerpt">
       <p className={quote ? "blog-comment__text is-quote" : "blog-comment__text"}>
-        {long && !open ? reviewExcerpt(body) : body}
+        {long && !open ? reviewExcerpt(body) : <BlogMentionText body={body} people={people} />}
       </p>
       {long ? (
         <button
@@ -633,7 +640,7 @@ function ReplyForm({
   onCancel: () => void;
   onSubmit: () => void;
 }) {
-  const field = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<HTMLElement>(null);
   const length = blogTextLength(text);
   useEffect(() => {
     if (!live) return;
@@ -808,7 +815,7 @@ function CommentThread({
   ));
   if (depth === 1) {
     return (
-      <article className="blog-comment">
+      <article className="blog-comment" id={`comment-${comment.id}`}>
         {body}
         {composer}
         {below}
@@ -816,7 +823,7 @@ function CommentThread({
     );
   }
   return (
-    <div className="blog-comment__reply">
+    <div className="blog-comment__reply" id={`comment-${comment.id}`}>
       {body}
       {composer}
       {below}
@@ -845,6 +852,25 @@ export function BlogTalk({ article }: { article: BlogArticle }) {
   const [reporting, setReporting] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [directory, setDirectory] = useState<BlogMention[]>([]);
+  const mentions = useMemo(() => {
+    const faces = new Map<string, BlogMention>();
+    for (const person of article.mentions) faces.set(person.nick, person);
+    for (const person of directory) faces.set(person.nick, person);
+    return [...faces.values()];
+  }, [article.mentions, directory]);
+  useEffect(() => {
+    if (!article.signedIn) return;
+    let live = true;
+    void listBlogMentionsFn()
+      .then((rows) => {
+        if (live) setDirectory(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [article.signedIn]);
   const commentLength = blogTextLength(text);
   const reportLength = reviewTextLength(reportNote);
   const here =
@@ -952,6 +978,7 @@ export function BlogTalk({ article }: { article: BlogArticle }) {
   }
 
   return (
+    <BlogMentionFaces.Provider value={mentions}>
     <section className="blog-talk" aria-label="Комментарии">
       <BlogLike />
       {article.viewerStaff && article.status !== "draft" ? (
@@ -1215,6 +1242,7 @@ export function BlogTalk({ article }: { article: BlogArticle }) {
         </p>
       ) : null}
     </section>
+    </BlogMentionFaces.Provider>
   );
 }
 

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
 import { BlogEditor } from "@/components/blog/blog-editor";
-import { getOwnBlogPostFn, listBlogMentionNicksFn, listBlogTagCatalogFn } from "@/lib/blog/functions";
+import { getOwnBlogPostFn, listBlogMentionsFn, listBlogTagCatalogFn } from "@/lib/blog/functions";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 export const Route = createFileRoute("/me/blog/$postId")({
@@ -9,13 +9,13 @@ export const Route = createFileRoute("/me/blog/$postId")({
   loader: {
     staleReloadMode: "blocking",
     handler: async ({ params }) => {
-      const [post, nicks, catalog] = await Promise.all([
+      const [post, people, catalog] = await Promise.all([
         getOwnBlogPostFn({ data: { id: params.postId } }),
-        listBlogMentionNicksFn(),
+        listBlogMentionsFn(),
         listBlogTagCatalogFn(),
       ]);
       if (!post) throw notFound();
-      return { post, nicks, catalog };
+      return { post, people, catalog };
     },
   },
   head: () => ({ meta: [{ title: "Статья · Я ищу тренера на trenio.by" }, NOINDEX_FOLLOW] }),
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/me/blog/$postId")({
 });
 
 function EditBlogPostPage() {
-  const { post, nicks, catalog } = Route.useLoaderData();
+  const { post, people, catalog } = Route.useLoaderData();
   return (
     <section className="cabinet-card">
       <div className="cabinet-page-status">
@@ -33,7 +33,7 @@ function EditBlogPostPage() {
         </Link>
       </div>
       <div className="blog-cabinet">
-        <BlogEditor key={post.updatedAt} post={post} nicks={nicks} catalog={catalog} />
+        <BlogEditor key={post.updatedAt} post={post} people={people} catalog={catalog} />
       </div>
     </section>
   );

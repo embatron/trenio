@@ -7,6 +7,7 @@ import { getSessionUserFromToken } from "@/auth/service";
 import { readSessionToken } from "@/auth/session";
 import { AuthError } from "@/lib/auth/errors";
 import { notifyAuthorAboutBlogPost, notifyStaffAboutBlogPost } from "@/lib/blog/mail.server";
+import { recordBlogDecisionNotice } from "@/lib/notices/service";
 import { listBlogTagCatalog } from "@/lib/blog/tag-catalog";
 import { BLOG_COMMENT_INPUT_CAP } from "@/lib/blog/document";
 import { BLOG_TAG_MAX } from "@/lib/blog/tags";
@@ -27,6 +28,7 @@ import {
   getTrainerPublicBlog,
   listBlogAuthors,
   listBlogMentionNicks,
+  listBlogMentions,
   listBlogSubmissions,
   listCategoryBlogTiles,
   listOwnBlogPosts,
@@ -614,6 +616,14 @@ export const moderateBlogPostFn = createServerFn({ method: "POST" })
         target: result.trainerSlug,
         context: { postId: data.id, status: result.status, update: result.update },
       });
+      await recordBlogDecisionNotice({
+        userId: result.authorUserId,
+        postId: data.id,
+        title: result.title,
+        decision: data.status,
+        update: result.update,
+        path: result.path,
+      });
       try {
         await notifyAuthorAboutBlogPost({
           email: result.email,
@@ -643,15 +653,29 @@ export const moderateBlogPostFn = createServerFn({ method: "POST" })
     }
   });
 
-export const listBlogMentionNicksFn = createServerFn({ method: "GET" }).handler(async () => {
-  try {
-    return await listBlogMentionNicks();
-  } catch (error) {
-    if (missingTable(error)) return [];
-    logCaught("catalog", "blog.mentions", error, { route: "/blog" });
-    return [];
-  }
-});
+export const listBlogMentionNicksFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async () => {
+    try {
+      return await listBlogMentionNicks();
+    } catch (error) {
+      if (missingTable(error)) return [];
+      logCaught("catalog", "blog.mentions", error, { route: "/blog" });
+      return [];
+    }
+  });
+
+export const listBlogMentionsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async () => {
+    try {
+      return await listBlogMentions();
+    } catch (error) {
+      if (missingTable(error)) return [];
+      logCaught("catalog", "blog.mentions", error, { route: "/blog" });
+      return [];
+    }
+  });
 
 export const listBlogAuthorsFn = createServerFn({ method: "GET" }).handler(async () => {
   try {

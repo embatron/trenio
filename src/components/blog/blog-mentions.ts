@@ -2,7 +2,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-const MENTION = /(^|[^A-Za-z0-9._])@([A-Za-z0-9][A-Za-z0-9._]{1,29})/g;
+const MENTION = /(^|[^A-Za-z0-9._])@([A-Za-z0-9][A-Za-z0-9._-]{1,29})/g;
 
 /** Highlights @nicks of published trainers while the trainer writes. */
 export function blogMentionExtension(nicks: readonly string[]) {
@@ -40,7 +40,7 @@ export function blogMentionExtension(nicks: readonly string[]) {
 
 /** The nick being typed after @, or null when the caret is not in a mention. */
 export function mentionQuery(textBeforeCaret: string) {
-  const match = textBeforeCaret.match(/(^|[^A-Za-z0-9._])@([A-Za-z0-9._]{0,30})$/);
+  const match = textBeforeCaret.match(/(^|[^\p{L}\p{N}._])@([\p{L}\p{N}._-]{0,40})$/u);
   if (!match) return null;
   return (match[2] ?? "").toLowerCase();
 }

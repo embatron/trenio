@@ -3,10 +3,12 @@ import { useEffect, type ReactNode } from "react";
 
 import { BlogEmbed } from "@/components/blog/blog-embed";
 import { BlogFigures } from "@/components/blog/blog-figures";
+import { BlogMentionLink } from "@/components/blog/blog-mention-ui";
 import { recordBlogViewFn } from "@/lib/blog/functions";
 import type { BlogDocument, BlogSpan } from "@/lib/blog/document";
+import type { BlogMention } from "@/lib/blog/mention-suggest";
 
-function SpanLine({ spans }: { spans: BlogSpan[] }) {
+function SpanLine({ spans, mentions }: { spans: BlogSpan[]; mentions: readonly BlogMention[] }) {
   return spans.map((span, index) => {
     const parts = span.text.split("\n");
     const body = parts.flatMap((part, partIndex) => {
@@ -16,7 +18,12 @@ function SpanLine({ spans }: { spans: BlogSpan[] }) {
     let node: ReactNode = body;
     if (span.bold) node = <strong>{node}</strong>;
     if (span.italic) node = <em>{node}</em>;
-    if (span.mention) {
+    const person = span.mention
+      ? mentions.find((item) => item.nick === span.mention)
+      : undefined;
+    if (person) {
+      node = <BlogMentionLink person={person} />;
+    } else if (span.mention) {
       node = (
         <Link className="blog-mention" to="/blog/author/$nick" params={{ nick: span.mention }}>
           {node}
@@ -33,31 +40,37 @@ function SpanLine({ spans }: { spans: BlogSpan[] }) {
   });
 }
 
-export function BlogBody({ document }: { document: BlogDocument }) {
+export function BlogBody({
+  document,
+  mentions = [],
+}: {
+  document: BlogDocument;
+  mentions?: readonly BlogMention[];
+}) {
   return (
     <div className="blog-body">
       {document.blocks.map((block, index) => {
         if (block.type === "paragraph")
           return (
             <p key={index}>
-              <SpanLine spans={block.spans} />
+              <SpanLine spans={block.spans} mentions={mentions} />
             </p>
           );
         if (block.type === "heading") {
           return block.level === 3 ? (
             <h3 key={index}>
-              <SpanLine spans={block.spans} />
+              <SpanLine spans={block.spans} mentions={mentions} />
             </h3>
           ) : (
             <h2 key={index}>
-              <SpanLine spans={block.spans} />
+              <SpanLine spans={block.spans} mentions={mentions} />
             </h2>
           );
         }
         if (block.type === "quote")
           return (
             <blockquote key={index}>
-              <SpanLine spans={block.spans} />
+              <SpanLine spans={block.spans} mentions={mentions} />
             </blockquote>
           );
         if (block.type === "list") {
@@ -66,7 +79,7 @@ export function BlogBody({ document }: { document: BlogDocument }) {
             <List key={index}>
               {block.items.map((item, itemIndex) => (
                 <li key={itemIndex}>
-                  <SpanLine spans={item} />
+                  <SpanLine spans={item} mentions={mentions} />
                 </li>
               ))}
             </List>

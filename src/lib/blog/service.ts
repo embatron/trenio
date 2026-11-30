@@ -28,9 +28,11 @@ import { contactClickIgnored } from "@/lib/catalog/trainer-contact-clicks";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { publishedAuthorSlug } from "@/lib/catalog/trainer-reviews";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { trainerSportRoles } from "@/lib/catalog/sport-taxonomy";
 import { reviewPlainText, reviewTextLength } from "@/lib/catalog/review-html";
 import { logCaught } from "@/lib/log/logger";
+import { syncCommentNotice, syncPublishedPostMentions } from "@/lib/notices/service";
 import { notifyStaffAboutReport } from "@/lib/messages/notify";
 import { REPORT_COMMENT_MAX_LENGTH, REPORT_REASONS } from "@/lib/messages/schemas";
 import { minskToday } from "@/lib/catalog/trainer-periods";
@@ -47,6 +49,7 @@ import {
 } from "@/lib/blog/submission";
 import { listPostTags, replacePostTags, resolveBlogTags } from "@/lib/blog/tag-catalog";
 import { presentTagLabel, type BlogTagChoice } from "@/lib/blog/tags";
+import { blogMentionName, type BlogMention } from "@/lib/blog/mention-suggest";
 import { removeImageSet, writeImageSet } from "@/lib/images/store";
 import {
   applyBlogMentions,
@@ -54,6 +57,9 @@ import {
   readCoverFocus,
   blogAuthorKey,
   blogAuthorLabel,
+  blogMentionNicksIn,
+  documentMentionNicks,
+  trainerMentionToken,
   blogAuthorPath,
   blogCategoryChoices,
   blogImagePath,
@@ -185,6 +191,7 @@ export type BlogAuthorFace = {
 export type BlogArticle = BlogTile & {
   dek: string;
   document: BlogDocument;
+  mentions: BlogMention[];
   comments: BlogCommentView[];
   authorFace: BlogAuthorFace;
   viewerUseful: boolean;
@@ -575,7 +582,11 @@ export async function getOwnBlogPost(
   const row = await ownRow(user.id, postId);
   if (!row || !profile) return null;
   const working = row.status === "published" ? readBlogSubmission(row.submission, row.id) : null;
-  const document = sanitizeBlogDocument(working?.body ?? row.body, row.id);
+  const mentionNicks = new Set((await listBlogMentions()).map((person) => person.nick));
+  const document = applyBlogMentions(
+    sanitizeBlogDocument(working?.body ?? row.body, row.id),
+    mentionNicks,
+  );
   const counts = (await countsFor([row.id])).get(row.id);
   return {
     id: row.id,
@@ -612,6 +623,7 @@ export type BlogPreview = {
   categorySlug: string;
   categoryLabel: string;
   document: BlogDocument;
+  mentions: BlogMention[];
   tags: BlogTagChoice[];
   authorFace: BlogAuthorFace;
   trainerSlug: string;
@@ -650,6 +662,11 @@ export async function getOwnBlogPreview(
   const categorySlug = working?.categorySlug || row.categorySlug;
   const categoryLabel = blogSportLabel(categorySlug) || "";
   const tags = working ? working.tags : await listPostTags(row.id, categorySlug);
+  const mentionNicks = new Set((await listBlogMentions()).map((person) => person.nick));
+  const document = applyBlogMentions(
+    sanitizeBlogDocument(working?.body ?? row.body, row.id),
+    mentionNicks,
+  );
   return {
     id: row.id,
     title: (working?.title ?? row.title).trim() || "Без названия",
@@ -658,12 +675,8 @@ export async function getOwnBlogPreview(
     coverFocus: working?.coverFocus || row.coverFocus,
     categorySlug: categoryLabel ? categorySlug : "",
     categoryLabel,
-    document: applyBlogMentions(
-      sanitizeBlogDocument(working?.body ?? row.body, row.id),
-      new Set(
-        (await loadAuthors()).flatMap((author) => (author.mentionNick ? [author.mentionNick] : [])),
-      ),
-    ),
+    document,
+    mentions: await mentionFaces(documentMentionNicks(document)),
     tags,
     authorFace: articleAuthor(face),
     trainerSlug: face.trainerStatus === "published" ? face.trainerSlug : "",
@@ -1116,6 +1129,14 @@ export async function getPublicBlogArticle(
         .limit(1)
     : [];
   const shownTitle = preview?.title || tile.title;
+  const mentionNicks = new Set((await listBlogMentions()).map((person) => person.nick));
+  const document = applyBlogMentions(
+    sanitizeBlogDocument(preview?.body ?? row.body, row.id),
+    mentionNicks,
+  );
+  const commentBodies = comments.flatMap((comment) =>
+    comment.status === "removed" ? [] : blogMentionNicksIn(comment.body),
+  );
   return {
     ...tile,
     title: shownTitle,
@@ -1124,12 +1145,8 @@ export async function getPublicBlogArticle(
     coverFocus: preview?.coverFocus || tile.coverFocus,
     dek: preview?.dek ?? row.dek,
     reviewing: Boolean(preview),
-    document: applyBlogMentions(
-      sanitizeBlogDocument(preview?.body ?? row.body, row.id),
-      new Set(
-        (await loadAuthors()).flatMap((author) => (author.mentionNick ? [author.mentionNick] : [])),
-      ),
-    ),
+    document,
+    mentions: await mentionFaces([...documentMentionNicks(document), ...commentBodies]),
     comments: comments.map((comment) => {
       const face = faces.get(comment.userId);
       return {
@@ -1358,6 +1375,7 @@ export async function addBlogComment(
       parentId: replyTo,
       imageExt,
     });
+    await syncCommentNotice(id);
   } catch (error) {
     if (imageExt) await removeCommentImage(id, imageExt);
     throw error;
@@ -1513,6 +1531,7 @@ export async function hideReportedBlogComment(user: SessionUser, reportId: strin
     .where(
       and(eq(blogCommentReports.commentId, report.commentId), eq(blogCommentReports.status, "new")),
     );
+  await syncCommentNotice(report.commentId);
   return { commentId: report.commentId };
 }
 
@@ -1549,6 +1568,7 @@ export async function deleteOwnBlogComment(user: SessionUser, commentId: string)
       .update(blogComments)
       .set({ status: "removed", body: "", imageExt: null })
       .where(eq(blogComments.id, row.id));
+    await syncCommentNotice(row.id);
     return { postId: row.postId, keptId: row.id, removedIds: [] as string[] };
   }
   const removedIds = [row.id];
@@ -1574,6 +1594,7 @@ export async function deleteOwnBlogComment(user: SessionUser, commentId: string)
     if (parent.imageExt) await removeCommentImage(parent.id, parent.imageExt);
     await db.delete(blogComments).where(eq(blogComments.id, parent.id));
   }
+  for (const id of removedIds) await syncCommentNotice(id);
   return { postId: row.postId, keptId: null as string | null, removedIds };
 }
 
@@ -1602,6 +1623,7 @@ export async function setBlogPostHidden(user: SessionUser, postId: string, hidde
     .set({ status, submission: null, updatedAt: new Date() })
     .where(eq(blogPosts.id, row.id));
   await captureBlogRevision(row.id, user.id, "staff");
+  await syncPublishedPostMentions(row.id);
   return { status, trainerSlug: row.trainerSlug };
 }
 
@@ -1645,6 +1667,7 @@ async function loadAuthors(): Promise<AuthorRow[]> {
   const taken = new Set<string>();
   const list: AuthorRow[] = [];
   for (const row of rows) {
+    if (isUnlistedTrainer(row.slug)) continue;
     const key = blogAuthorKey({
       email: row.email,
       handle: row.handle,
@@ -1678,10 +1701,58 @@ async function loadAuthors(): Promise<AuthorRow[]> {
   return list;
 }
 
+let mentionCache: { at: number; rows: BlogMention[] } | null = null;
+
+export async function listBlogMentions(): Promise<BlogMention[]> {
+  if (mentionCache && Date.now() - mentionCache.at < 60_000) return mentionCache.rows;
+  const rows = await getDb()
+    .select({
+      email: users.email,
+      handle: trainerProfiles.instagramHandle,
+      firstName: trainerProfiles.firstName,
+      lastName: trainerProfiles.lastName,
+      slug: trainerProfiles.slug,
+      photos: trainerProfiles.photos,
+      avatarPath: trainerProfiles.avatarPath,
+      accountAvatar: users.avatarPath,
+    })
+    .from(trainerProfiles)
+    .innerJoin(users, eq(users.id, trainerProfiles.ownerUserId))
+    .where(eq(trainerProfiles.status, "published"));
+  const seen = new Set<string>();
+  const list: BlogMention[] = [];
+  for (const row of [...rows].sort((left, right) => left.slug.localeCompare(right.slug))) {
+    if (isUnlistedTrainer(row.slug)) continue;
+    const nick = trainerMentionToken({
+      email: row.email,
+      handle: row.handle,
+      slug: row.slug,
+    });
+    if (!nick || seen.has(nick)) continue;
+    seen.add(nick);
+    list.push({
+      nick,
+      firstName: row.firstName.trim(),
+      lastName: row.lastName.trim(),
+      avatar: cleanPhoto(
+        row.photos.find((item) => item.trim()) || row.avatarPath || row.accountAvatar,
+      ),
+      slug: row.slug,
+    });
+  }
+  list.sort((left, right) => blogMentionName(left).localeCompare(blogMentionName(right), "ru"));
+  mentionCache = { at: Date.now(), rows: list };
+  return list;
+}
+
+async function mentionFaces(nicks: readonly string[]) {
+  if (nicks.length === 0) return [];
+  const want = new Set(nicks);
+  return (await listBlogMentions()).filter((person) => want.has(person.nick));
+}
+
 export async function listBlogMentionNicks() {
-  return (await loadAuthors()).flatMap((author) =>
-    author.mentionNick ? [author.mentionNick] : [],
-  );
+  return (await listBlogMentions()).map((person) => person.nick);
 }
 
 export async function listBlogAuthors(): Promise<BlogAuthorCard[]> {
@@ -2003,6 +2074,7 @@ export async function moderateBlogPost(
       .where(eq(blogPosts.id, row.id));
     await replacePostTags(row.id, working.tags);
     await captureBlogRevision(row.id, user.id, "staff");
+    await syncPublishedPostMentions(row.id);
     if (row.coverPath && row.coverPath !== coverPath) {
       const file = mediaFile(row.id, row.coverPath);
       if (file) await removeImageSet(file);
@@ -2051,6 +2123,7 @@ export async function moderateBlogPost(
     })
     .where(eq(blogPosts.id, row.id));
   await captureBlogRevision(row.id, user.id, "staff");
+  await syncPublishedPostMentions(row.id);
   return {
     title: row.title || "Без названия",
     status,

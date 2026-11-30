@@ -10,6 +10,8 @@ import { InstagramIcon, ThreadsIcon, TiktokIcon, YoutubeIcon } from "@/component
 import { CabinetModal } from "@/components/cabinet";
 import { BlogTagField } from "@/components/blog/blog-tag-field";
 import { blogMentionExtension, mentionQuery } from "@/components/blog/blog-mentions";
+import { BlogMentionList, TrainerMention } from "@/components/blog/blog-mention-ui";
+import { suggestBlogMentions, type BlogMention } from "@/lib/blog/mention-suggest";
 import {
   BlogEditorImage,
   Gallery,
@@ -214,11 +216,11 @@ function currentDocument(editor: Editor | null, postId: string, fallback: BlogDo
 
 export function BlogEditor({
   post,
-  nicks = [],
+  people = [],
   catalog = [],
 }: {
   post: OwnBlogPost;
-  nicks?: string[];
+  people?: BlogMention[];
   catalog?: BlogTagChoice[];
 }) {
   const changePending = post.submission === "pending";
@@ -296,7 +298,8 @@ export function BlogEditor({
         ThreadsEmbed,
         YoutubeEmbed,
         TiktokEmbed,
-        blogMentionExtension(nicks),
+        TrainerMention.configure({ people }),
+        blogMentionExtension(people.map((person) => person.nick)),
       ],
       content: blogDocumentToTiptap(post.document) as JSONContent,
       editorProps: {
@@ -318,7 +321,7 @@ export function BlogEditor({
       },
       onUpdate: () => setTick((value) => value + 1),
     },
-    [post.id, nicks.join(",")],
+    [post.id, people.map((person) => person.nick).join(",")],
   );
   editorRef.current = editor;
   const autoDek = blogDekFromDocument(
@@ -518,15 +521,14 @@ export function BlogEditor({
   });
   const beforeCaret = editor
     ? editor.state.doc.textBetween(
-        Math.max(0, editor.state.selection.from - 40),
+        Math.max(0, editor.state.selection.from - 80),
         editor.state.selection.from,
         "\n",
         "\n",
       )
     : "";
-  const query = mentionQuery(beforeCaret);
-  const suggestions =
-    query == null ? [] : nicks.filter((nick) => nick.startsWith(query)).slice(0, 8);
+  const query = locked ? null : mentionQuery(beforeCaret);
+  const suggestions = query == null ? [] : suggestBlogMentions(query, people);
   function draftSnapshot() {
     if (!editor) return "";
     return JSON.stringify({
@@ -945,30 +947,37 @@ export function BlogEditor({
             })().catch((cause) => setError(readError(cause)));
           }}
         />
-        {suggestions.length > 0 ? (
-          <div className="blog-suggest" role="listbox" aria-label="Ники тренеров">
-            {suggestions.map((nick) => (
-              <button
-                key={nick}
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  if (!editor) return;
-                  const from = editor.state.selection.from;
-                  const start = from - (query ?? "").length - 1;
-                  editor
-                    .chain()
-                    .focus()
-                    .insertContentAt({ from: start, to: from }, `@${nick} `)
-                    .run();
-                }}
-              >
-                @{nick}
-              </button>
-            ))}
-          </div>
-        ) : null}
         <div className="blog-editor__surface">
+          <BlogMentionList
+            people={suggestions}
+            style={
+              editor && suggestions.length > 0
+                ? (() => {
+                    const caret = editor.view.coordsAtPos(editor.state.selection.from);
+                    return {
+                      position: "fixed",
+                      top: caret.bottom + 4,
+                      left: Math.max(8, Math.min(caret.left, window.innerWidth - 372)),
+                      zIndex: 40,
+                    };
+                  })()
+                : undefined
+            }
+            onPick={(person) => {
+              if (!editor) return;
+              const from = editor.state.selection.from;
+              const start = from - (query ?? "").length - 1;
+              if (start < 0) return;
+              editor
+                .chain()
+                .focus()
+                .insertContentAt({ from: start, to: from }, [
+                  { type: "trainerMention", attrs: { nick: person.nick } },
+                  { type: "text", text: " " },
+                ])
+                .run();
+            }}
+          />
           <EditorContent editor={editor} />
         </div>
       </div>

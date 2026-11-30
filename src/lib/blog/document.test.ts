@@ -28,6 +28,7 @@ import {
   sanitizeBlogDocument,
   sanitizeBlogTitle,
   tiptapToBlogDocument,
+  trainerMentionToken,
 } from "@/lib/blog/document";
 
 const POST = "11111111-1111-4111-8111-111111111111";
@@ -182,6 +183,17 @@ test("the short text is the first two sentences", () => {
   assert.equal(opened.blocks.length, 0);
   const kept = publicBlogDocument(document, "Другой короткий текст.");
   assert.equal(kept.blocks.length, 1);
+  const mentionLead = publicBlogDocument(
+    {
+      version: 1,
+      blocks: [
+        { type: "paragraph", spans: [{ text: "@test-trener", mention: "test-trener" }] },
+      ],
+    },
+    "@test-trener",
+  );
+  assert.equal(mentionLead.blocks.length, 1);
+  assert.equal(mentionLead.blocks[0]?.type === "paragraph" && mentionLead.blocks[0].spans[0]?.mention, "test-trener");
 });
 
 test("the stored document keeps our photos and drops foreign html", () => {
@@ -447,4 +459,44 @@ test("php and javascript in the article stay characters and a script link is dro
     spans.some((span) => span.href),
     false,
   );
+});
+
+test("a chosen trainer stays a mention chip and a phone card uses its address", () => {
+  assert.equal(
+    trainerMentionToken({
+      email: "dasafilon@mail.ru",
+      handle: "Potapooff20",
+      slug: "anna",
+    }),
+    "potapooff20",
+  );
+  assert.equal(
+    trainerMentionToken({
+      email: "pending.11111111-1111-4111-8111-111111111111@users.trenio.invalid",
+      handle: "",
+      slug: "anna-ivanova",
+    }),
+    "anna-ivanova",
+  );
+  const saved = tiptapToBlogDocument(
+    {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Смотрите " },
+            { type: "trainerMention", attrs: { nick: "potapooff20" } },
+          ],
+        },
+      ],
+    },
+    POST,
+  );
+  const spans = saved.blocks[0]?.type === "paragraph" ? saved.blocks[0].spans : [];
+  assert.equal(spans[1]?.mention, "potapooff20");
+  const again = blogDocumentToTiptap(saved);
+  const paragraph = again.content?.[0];
+  assert.equal(paragraph?.content?.[1]?.type, "trainerMention");
+  assert.equal(paragraph?.content?.[1]?.attrs?.nick, "potapooff20");
 });

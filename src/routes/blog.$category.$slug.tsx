@@ -205,7 +205,10 @@ export function BlogArticleScreen({ article }: { article: BlogArticle }) {
           </ul>
         ) : null}
         {article.dek ? <p className="blog-dek">{article.dek}</p> : null}
-        <BlogBody document={publicBlogDocument(article.document, article.dek)} />
+        <BlogBody
+          document={publicBlogDocument(article.document, article.dek)}
+          mentions={article.mentions}
+        />
         <aside className="blog-author">
           <AuthorLink article={article} className="blog-author__face" label={name}>
             <UserAvatar name={name} src={article.authorFace.avatarPath} size={64} />
