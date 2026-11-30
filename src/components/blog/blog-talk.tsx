@@ -230,16 +230,16 @@ function CommentField({
           onChange={(event) => onText(event.target.value)}
           onPaste={onPaste}
         />
+        <button
+          type="submit"
+          className="blog-comment-form__go"
+          aria-label={sendLabel}
+          aria-busy={pending}
+          disabled={pending || !canSend}
+        >
+          <DirectMark />
+        </button>
       </div>
-      <button
-        type="submit"
-        className="blog-comment-form__go"
-        aria-label={sendLabel}
-        aria-busy={pending}
-        disabled={pending || !canSend}
-      >
-        <DirectMark />
-      </button>
     </div>
   );
 }

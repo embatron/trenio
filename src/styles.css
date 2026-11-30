@@ -2348,6 +2348,7 @@ a.blog-comment__author:hover { color: var(--primary); }
   border: 1px solid rgba(var(--dark-rgb), 0.12);
   border-radius: 22px;
   background: var(--white);
+  padding: 4px 4px 4px 0;
 }
 .blog-comment-form .blog-comment-form__box textarea,
 .blog-comment .blog-reply-form .blog-comment-form__box textarea {
@@ -2390,6 +2391,7 @@ a.blog-comment__author:hover { color: var(--primary); }
   height: 44px;
   min-width: 44px;
   min-height: 44px;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 999px;
