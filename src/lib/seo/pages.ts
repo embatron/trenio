@@ -257,8 +257,8 @@ export function clubsIndexHead(clubs: Array<{ slug: string; name: string }>) {
 }
 
 const BLOG_TITLE = siteTitle("Блог тренеров");
-const BLOG_DESCRIPTION =
-  "Тренеры пишут сами: как ставить движение, с чего начать и что оставить после чужого ролика.";
+export const BLOG_DESCRIPTION =
+  "Самый результативный спортивный блог Беларуси. От тренеров — для тренеров и пользователей. Пишите, учитесь, развивайтесь!";
 
 export function blogIndexHead(
   posts: Array<{ title: string; path: string | null }>,

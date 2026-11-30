@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { BlogIndexCrumbs, BlogThemeRail } from "@/components/blog/blog-public";
 import { BlogTileGrid } from "@/components/blog/blog-tiles";
 import { listPublicBlogFn } from "@/lib/blog/functions";
-import { blogIndexHead } from "@/lib/seo/pages";
+import { BLOG_DESCRIPTION, blogIndexHead } from "@/lib/seo/pages";
 
 const BLOG_TAG = /^[a-z0-9-]{1,60}$/;
 
@@ -34,10 +34,7 @@ function BlogIndexPage() {
     <div className="blog-wrap">
       <BlogIndexCrumbs />
       <h1>Блог тренеров</h1>
-      <p className="blog-lead">
-        Тренеры пишут сами: как поставить движение, с чего начать новичку и что оставить после
-        чужого ролика.
-      </p>
+      <p className="blog-lead">{BLOG_DESCRIPTION}</p>
       <div className="layout-with-sidebar blog-with-themes">
         <BlogTileGrid tiles={tiles} />
         <BlogThemeRail themes={themes} active={tag} total={total} />
