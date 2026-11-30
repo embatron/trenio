@@ -15,6 +15,19 @@ export function parseInstagramHandle(raw: string): string | null {
   return value;
 }
 
+/**
+ * Instagram contact stored on the card.
+ * An empty value clears the link. A profile URL or @handle becomes `https://www.instagram.com/{handle}`.
+ * The account nick and the public slug stay as they are.
+ */
+export function canonicalInstagramUrl(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return "";
+  const handle = parseInstagramHandle(value);
+  if (!handle) return null;
+  return `https://www.instagram.com/${handle}`;
+}
+
 /** Telegram name from `@name`, `name`, or a t.me link. Null when it is not a public username. */
 export function parseTelegramHandle(raw: string): string | null {
   let value = raw.trim();
@@ -24,6 +37,19 @@ export function parseTelegramHandle(raw: string): string | null {
   value = value.replace(/^@+/, "").split(/[/?#\s]/)[0] ?? "";
   if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(value)) return null;
   return value;
+}
+
+/**
+ * Telegram contact stored on the card.
+ * An empty value clears it. A profile URL or @name becomes `https://t.me/{name}`.
+ * A different name drops the bot confirmation; the same name keeps it.
+ */
+export function canonicalTelegramUrl(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return "";
+  const handle = parseTelegramHandle(value);
+  if (!handle) return null;
+  return `https://t.me/${handle}`;
 }
 
 /** A Belarus mobile, or nothing when the field still holds only `+375`. */

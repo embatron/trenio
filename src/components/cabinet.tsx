@@ -813,15 +813,20 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-contact__panel label { display: grid; gap: 6px; }
 .cabinet-contact__panel label span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .cabinet-contact__panel:empty { display: none; }
-.cabinet-contact__phone { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cabinet-contact__phone > input { flex: 1 1 auto; width: auto; min-width: 0; height: 44px; min-height: 44px; }
-.cabinet-contact__phone .cabinet-contact__actions { flex: 0 0 auto; flex-wrap: nowrap; align-items: center; }
+.cabinet-contact__phone,
+.cabinet-contact__line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cabinet-contact__phone > input,
+.cabinet-contact__line > input { flex: 1 1 auto; width: auto; min-width: 0; height: 44px; min-height: 44px; }
+.cabinet-contact__phone .cabinet-contact__actions,
+.cabinet-contact__line .cabinet-contact__actions { flex: 0 0 auto; flex-wrap: nowrap; align-items: center; }
 .cabinet-contact__phone .cabinet-form__ghost,
-.cabinet-contact__phone .cabinet-form__cta { height: 44px; min-height: 44px; white-space: nowrap; }
+.cabinet-contact__phone .cabinet-form__cta,
+.cabinet-contact__line .cabinet-form__cta { height: 44px; min-height: 44px; white-space: nowrap; }
 .cabinet-contact__field { display: grid; gap: 6px; min-width: 0; }
 .cabinet-contact__field span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .cabinet-contact__panel input, .cabinet-contact__field input { width: 100%; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); color: var(--dark); font: inherit; font-size: 16px; }
-.cabinet-contact__panel .cabinet-contact__phone > input { width: auto; flex: 1 1 auto; height: 44px; }
+.cabinet-contact__panel .cabinet-contact__phone > input,
+.cabinet-contact__panel .cabinet-contact__line > input { width: auto; flex: 1 1 auto; height: 44px; }
 .cabinet-contact__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cabinet-contact .cabinet-form__ghost,
 .cabinet-contact .cabinet-form__cta { min-height: 44px; }
@@ -1554,12 +1559,16 @@ a.cabinet-icon-btn { text-decoration: none; }
   .cabinet-sources__percent { grid-area: percent; }
   .cabinet-sources__bar { grid-area: bar; }
   .cabinet-contact { grid-template-columns: 28px minmax(0, 1fr) auto; }
-  .cabinet-contact__phone { flex-direction: column; align-items: stretch; }
-  .cabinet-contact__phone > input { width: 100%; flex: 1 1 auto; }
-  .cabinet-contact__phone .cabinet-contact__actions { flex: 1 1 auto; flex-wrap: wrap; width: 100%; }
+  .cabinet-contact__phone,
+  .cabinet-contact__line { flex-direction: column; align-items: stretch; }
+  .cabinet-contact__phone > input,
+  .cabinet-contact__line > input { width: 100%; flex: 1 1 auto; }
+  .cabinet-contact__phone .cabinet-contact__actions,
+  .cabinet-contact__line .cabinet-contact__actions { flex: 1 1 auto; flex-wrap: wrap; width: 100%; }
   .cabinet-contact__actions { flex-direction: column; align-items: stretch; }
   .cabinet-contact__phone .cabinet-form__ghost,
   .cabinet-contact__phone .cabinet-form__cta,
+  .cabinet-contact__line .cabinet-form__cta,
   .cabinet-contact__actions .cabinet-form__cta,
   #trainer-contacts .cabinet-form__actions .cabinet-form__cta { width: 100%; white-space: normal; }
   .cabinet-row { align-items: flex-start; flex-direction: column; }

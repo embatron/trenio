@@ -25,7 +25,7 @@ import { formatBelarusPhone } from "@/lib/auth/phone";
 import { cabinetInstagram } from "@/lib/catalog/trainer-contact-cross";
 import { ensureTrainerDoorSchema } from "@/lib/catalog/trainer-door-schema";
 import { canonicalThreadsUrl } from "@/lib/catalog/threads-url";
-import { parseTelegramHandle } from "@/lib/catalog/trainer-welcome";
+import { canonicalInstagramUrl, canonicalTelegramUrl, parseTelegramHandle } from "@/lib/catalog/trainer-welcome";
 import { normalizeEmail } from "@/auth/password";
 import { hasAnyRole } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
@@ -816,10 +816,74 @@ export const requestNickSupportFn = createServerFn({ method: "POST" })
     return { ok: true as const, message: "Запрос отправлен. Мы ответим на почту." };
   });
 
-export const saveOwnTrainerContactsFn = createServerFn({ method: "POST" })
+async function ownTrainerCard(userId: string) {
+  const [existing] = await getDb()
+    .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
+    .from(trainerProfiles)
+    .where(eq(trainerProfiles.ownerUserId, userId))
+    .limit(1);
+  return existing ?? null;
+}
+
+function missingTrainerCard(userId: string, email: string): never {
+  void writeLog({
+    level: "warn",
+    domain: "form",
+    action: "form.trainer_contacts",
+    outcome: "denied",
+    message: "Карточка тренера не привязана.",
+    actorUserId: userId,
+    subject: email,
+  });
+  throw new AuthError("Карточка в каталоге к этому аккаунту пока не привязана.", "VALIDATION");
+}
+
+export const saveOwnTrainerInstagramFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
   .validator(z.object({
     instagram: z.string().trim().max(300),
+  }))
+  .handler(async ({ data, context }) => {
+    assertTrainer(context.user.roles);
+    const existing = await ownTrainerCard(context.user.id);
+    if (!existing) missingTrainerCard(context.user.id, context.user.email);
+    const stored = canonicalInstagramUrl(data.instagram);
+    if (stored == null) {
+      void writeLog({
+        level: "warn",
+        domain: "form",
+        action: "form.trainer_contacts",
+        outcome: "denied",
+        message: "Instagram не сохранился: нужна ссылка на профиль или имя аккаунта.",
+        actorUserId: context.user.id,
+        subject: context.user.email,
+        target: existing.slug,
+      });
+      throw new AuthError("Укажите ссылку на профиль Instagram или имя аккаунта.", "VALIDATION");
+    }
+    await getDb().transaction(async (tx) => {
+      await stampTrainerRevision(tx, "cabinet", context.user.id);
+      await tx.update(trainerProfiles).set({
+        instagramUrl: stored,
+        updatedAt: new Date(),
+      }).where(eq(trainerProfiles.id, existing.id));
+    });
+    void writeLog({
+      level: "info",
+      domain: "form",
+      action: "form.trainer_contacts",
+      outcome: "success",
+      message: stored ? "Instagram профиля сохранён." : "Instagram профиля убран.",
+      actorUserId: context.user.id,
+      subject: context.user.email,
+      target: existing.slug,
+    });
+    return { ok: true as const, message: stored ? "Instagram сохранён." : "Instagram убран со страницы." };
+  });
+
+export const saveOwnTrainerTelegramFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({
     telegram: z.string().trim().max(300),
   }))
   .handler(async ({ data, context }) => {
@@ -834,25 +898,28 @@ export const saveOwnTrainerContactsFn = createServerFn({ method: "POST" })
       .from(trainerProfiles)
       .where(eq(trainerProfiles.ownerUserId, context.user.id))
       .limit(1);
-    if (!existing) {
+    if (!existing) missingTrainerCard(context.user.id, context.user.email);
+    const stored = canonicalTelegramUrl(data.telegram);
+    if (stored == null) {
       void writeLog({
         level: "warn",
         domain: "form",
         action: "form.trainer_contacts",
         outcome: "denied",
-        message: "Карточка тренера не привязана.",
+        message: "Telegram не сохранился: нужна ссылка на профиль или имя аккаунта.",
         actorUserId: context.user.id,
         subject: context.user.email,
+        target: existing.slug,
       });
-      throw new AuthError("Карточка в каталоге к этому аккаунту пока не привязана.", "VALIDATION");
+      throw new AuthError("Укажите ссылку на профиль Telegram или имя аккаунта.", "VALIDATION");
     }
     const previous = parseTelegramHandle(existing.telegram);
-    const next = parseTelegramHandle(data.telegram);
+    const next = parseTelegramHandle(stored);
     const sameTelegram = Boolean(previous && next && previous.toLowerCase() === next.toLowerCase());
     await getDb().transaction(async (tx) => {
       await stampTrainerRevision(tx, "cabinet", context.user.id);
       await tx.update(trainerProfiles).set({
-        telegram: data.telegram,
+        telegram: stored,
         telegramVerifiedAt: sameTelegram ? existing.telegramVerifiedAt : null,
         updatedAt: new Date(),
       }).where(eq(trainerProfiles.id, existing.id));
@@ -862,12 +929,19 @@ export const saveOwnTrainerContactsFn = createServerFn({ method: "POST" })
       domain: "form",
       action: "form.trainer_contacts",
       outcome: "success",
-      message: "Контакты профиля сохранены.",
+      message: stored ? "Telegram профиля сохранён." : "Telegram профиля убран.",
       actorUserId: context.user.id,
       subject: context.user.email,
       target: existing.slug,
     });
-    return { ok: true as const, message: "Контакты сохранены." };
+    return {
+      ok: true as const,
+      message: stored
+        ? sameTelegram
+          ? "Telegram сохранён."
+          : "Telegram сохранён. На странице он появится после подтверждения ботом."
+        : "Telegram убран со страницы.",
+    };
   });
 
 export const saveOwnTrainerThreadsFn = createServerFn({ method: "POST" })

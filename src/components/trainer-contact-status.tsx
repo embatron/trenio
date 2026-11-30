@@ -21,7 +21,7 @@ import {
 import type { TelegramWidgetUser } from "@/lib/auth/telegram-widget";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { instagramCabinetVerified } from "@/lib/catalog/trainer-contact-cross";
-import { saveOwnTrainerHeadlineFn, saveOwnTrainerThreadsFn, setOwnContactHiddenFn, type OwnTrainerProfile } from "@/lib/catalog/trainer-own";
+import { saveOwnTrainerHeadlineFn, saveOwnTrainerInstagramFn, saveOwnTrainerTelegramFn, saveOwnTrainerThreadsFn, setOwnContactHiddenFn, type OwnTrainerProfile } from "@/lib/catalog/trainer-own";
 import { threadsLabel } from "@/lib/catalog/threads-url";
 import { getTelegramWebAppInitData, requestTelegramContact } from "@/lib/telegram-webapp";
 
@@ -488,20 +488,46 @@ function EmailEditor({
   const confirmEmail = useAuthServerFn(confirmTrainerContactEmailCodeFn);
 
   return (
-    <div className="cabinet-contact__field">
-      <input
-        type="email"
-        inputMode="email"
-        autoComplete="off"
-        maxLength={320}
-        placeholder="name@example.com"
-        aria-label="Почта"
-        value={value}
-        onChange={(event) => {
-          setValue(event.target.value);
-          setSent(false);
-        }}
-      />
+    <>
+      <div className="cabinet-contact__line">
+        <input
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          maxLength={320}
+          placeholder="name@example.com"
+          aria-label="Почта"
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setSent(false);
+          }}
+        />
+        <div className="cabinet-contact__actions">
+          <button
+            className="cabinet-form__cta"
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setPending(true);
+              setStatus("");
+              const task = sent
+                ? confirmEmail({ data: { email: value, code } }).then(async (result) => {
+                    setStatus((result as { message: string }).message);
+                    await router.invalidate();
+                  })
+                : onRequest(value).then(async (result) => {
+                    setStatus(result.devCode ? `${result.message} Код: ${result.devCode}` : result.message);
+                    setSent(!result.already);
+                    if (result.already) await router.invalidate();
+                  });
+              void task.catch((err: unknown) => setStatus(authErrorMessage(err))).finally(() => setPending(false));
+            }}
+          >
+            {sent ? "Подтвердить код" : "Подтвердить"}
+          </button>
+        </div>
+      </div>
       {sent ? (
         <input
           inputMode="numeric"
@@ -513,32 +539,8 @@ function EmailEditor({
           onChange={(event) => setCode(event.target.value)}
         />
       ) : null}
-      <div className="cabinet-contact__actions">
-        <button
-          className="cabinet-form__cta"
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            setPending(true);
-            setStatus("");
-            const task = sent
-              ? confirmEmail({ data: { email: value, code } }).then(async (result) => {
-                  setStatus((result as { message: string }).message);
-                  await router.invalidate();
-                })
-              : onRequest(value).then(async (result) => {
-                  setStatus(result.devCode ? `${result.message} Код: ${result.devCode}` : result.message);
-                  setSent(!result.already);
-                  if (result.already) await router.invalidate();
-                });
-            void task.catch((err: unknown) => setStatus(authErrorMessage(err))).finally(() => setPending(false));
-          }}
-        >
-          {sent ? "Подтвердить код" : "Подтвердить"}
-        </button>
-      </div>
       {status ? <p className="cabinet-note" role="status">{status}</p> : null}
-    </div>
+    </>
   );
 }
 
@@ -626,45 +628,56 @@ export function TrainerIdentityFields({ profile }: { profile: OwnTrainerProfile 
   );
 }
 
-function ThreadsEditor({ initial }: { initial: string }) {
+function ContactLine({
+  initial,
+  label,
+  placeholder,
+  onSave,
+}: {
+  initial: string;
+  label: string;
+  placeholder: string;
+  onSave: (value: string) => Promise<{ message: string }>;
+}) {
   const router = useRouter();
-  const save = useAuthServerFn(saveOwnTrainerThreadsFn);
   const [value, setValue] = useState(initial);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
   useEffect(() => setValue(initial), [initial]);
 
   return (
-    <div className="cabinet-contact__field">
-      <input
-        value={value}
-        maxLength={300}
-        placeholder="https://www.threads.com/@…"
-        aria-label="Threads"
-        onChange={(event) => setValue(event.target.value)}
-      />
-      <div className="cabinet-contact__actions">
-        <button
-          className="cabinet-form__cta"
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            setPending(true);
-            setStatus("");
-            void save({ data: { threads: value } })
-              .then(async (result) => {
-                setStatus(result.message);
-                await router.invalidate();
-              })
-              .catch((error: unknown) => setStatus(authErrorMessage(error)))
-              .finally(() => setPending(false));
-          }}
-        >
-          {pending ? "Сохранение…" : "Сохранить"}
-        </button>
+    <>
+      <div className="cabinet-contact__line">
+        <input
+          value={value}
+          maxLength={300}
+          placeholder={placeholder}
+          aria-label={label}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <div className="cabinet-contact__actions">
+          <button
+            className="cabinet-form__cta"
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setPending(true);
+              setStatus("");
+              void onSave(value)
+                .then(async (result) => {
+                  setStatus(result.message);
+                  await router.invalidate();
+                })
+                .catch((error: unknown) => setStatus(authErrorMessage(error)))
+                .finally(() => setPending(false));
+            }}
+          >
+            {pending ? "Сохранение…" : "Сохранить"}
+          </button>
+        </div>
       </div>
       {status ? <p className="cabinet-note" role="status">{status}</p> : null}
-    </div>
+    </>
   );
 }
 
@@ -672,6 +685,9 @@ export function TrainerContactStatus({ profile }: { profile: OwnTrainerProfile }
   const requestPhone = useAuthServerFn(requestAccountPhoneCodeFn);
   const requestEmail = useAuthServerFn(requestTrainerContactEmailCodeFn);
   const confirmEmail = useAuthServerFn(confirmTrainerContactEmailCodeFn);
+  const saveInstagram = useAuthServerFn(saveOwnTrainerInstagramFn);
+  const saveTelegram = useAuthServerFn(saveOwnTrainerTelegramFn);
+  const saveThreads = useAuthServerFn(saveOwnTrainerThreadsFn);
   const phone = profile.phone.trim();
   const step = useContactStepUp();
   const instagram = profile.instagram.trim();
@@ -723,6 +739,15 @@ export function TrainerContactStatus({ profile }: { profile: OwnTrainerProfile }
         gender="m"
         channel="instagram"
         hidden={profile.hideInstagram}
+        keepEditor
+        editor={(
+          <ContactLine
+            initial={instagram}
+            label="Instagram"
+            placeholder="https://instagram.com/…"
+            onSave={(value) => saveInstagram({ data: { instagram: value } }) as Promise<{ message: string }>}
+          />
+        )}
       />
       <Row
         icon={<ThreadsIcon />}
@@ -735,7 +760,14 @@ export function TrainerContactStatus({ profile }: { profile: OwnTrainerProfile }
         channel="threads"
         hidden={profile.hideThreads}
         keepEditor
-        editor={<ThreadsEditor initial={threads} />}
+        editor={(
+          <ContactLine
+            initial={threads}
+            label="Threads"
+            placeholder="https://www.threads.com/@…"
+            onSave={(value) => saveThreads({ data: { threads: value } }) as Promise<{ message: string }>}
+          />
+        )}
       />
       <Row
         icon={<TelegramIcon />}
@@ -746,7 +778,20 @@ export function TrainerContactStatus({ profile }: { profile: OwnTrainerProfile }
         gender="m"
         channel="telegram"
         hidden={profile.hideTelegram}
-        editor={<TelegramConfirm intent="add" />}
+        keepEditor
+        editor={(
+          <>
+            <ContactLine
+              initial={telegram}
+              label="Telegram"
+              placeholder="https://t.me/…"
+              onSave={(value) => saveTelegram({ data: { telegram: value } }) as Promise<{ message: string }>}
+            />
+            {telegram && !profile.telegramVerified ? (
+              <p className="cabinet-note">На странице появится после подтверждения ботом.</p>
+            ) : null}
+          </>
+        )}
         confirm={<TelegramConfirm intent="confirm" />}
       />
       <Row
