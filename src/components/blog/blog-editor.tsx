@@ -24,6 +24,8 @@ import {
 } from "@/components/blog/blog-nodes";
 import { deleteOwnBlogDraftFn, saveOwnBlogPostFn, uploadBlogImageFn } from "@/lib/blog/functions";
 import type { BlogTagChoice } from "@/lib/blog/tags";
+import { blogPasteImages, fitBlogImage, readClipboardImages } from "@/lib/blog/paste-image";
+import { clipboardSuggestsImage } from "@/lib/messages/clipboard-images";
 import {
   BLOG_IMAGE_BYTES,
   blogDekFromDocument,
@@ -275,6 +277,7 @@ export function BlogEditor({
     }
   }, [title, dek]);
   const imageInput = useRef<HTMLInputElement>(null);
+  const pasteRef = useRef<(files: File[]) => void>(() => undefined);
 
   const editor = useEditor(
     {
@@ -304,7 +307,23 @@ export function BlogEditor({
       content: blogDocumentToTiptap(post.document) as JSONContent,
       editorProps: {
         handlePaste(_view, event) {
-          const embed = readBlogEmbed(event.clipboardData?.getData("text/plain") ?? "");
+          if (!editorRef.current?.isEditable) return false;
+          const data = event.clipboardData;
+          const images = blogPasteImages(data);
+          if (images.length > 0) {
+            pasteRef.current(images);
+            return true;
+          }
+          const plain = data?.getData("text/plain") ?? "";
+          const types = [...(data?.types ?? [])];
+          if (clipboardSuggestsImage(types) && plain.trim() === "") {
+            void readClipboardImages().then((files) => {
+              if (files.length > 0) pasteRef.current(files);
+              else setError("Не получилось прочитать картинку из буфера.");
+            });
+            return true;
+          }
+          const embed = readBlogEmbed(plain);
           const current = editorRef.current;
           if (!embed.ok || !current) return false;
           current
@@ -377,6 +396,29 @@ export function BlogEditor({
     const stored = await uploadBlogImageFn({ data: { id: post.id, image } });
     return stored.path;
   }
+
+  pasteRef.current = (files) => {
+    const current = editorRef.current;
+    if (!current?.isEditable) return;
+    const at = current.state.selection.from;
+    setError("");
+    void (async () => {
+      const images: { src: string; alt: string }[] = [];
+      for (const file of files) images.push({ src: await upload(await fitBlogImage(file)), alt: "" });
+      const live = editorRef.current;
+      if (!live?.isEditable || images.length === 0) return;
+      const pos = Math.min(at, live.state.doc.content.size);
+      const placed = live
+        .chain()
+        .focus()
+        .insertContentAt(
+          pos,
+          images.map((attrs) => ({ type: "image", attrs })),
+        )
+        .run();
+      if (placed) persistRef.current("save", true);
+    })().catch((cause) => setError(readError(cause)));
+  };
 
   function pickImages(scheme: "image" | "tile") {
     const input = imageInput.current;
