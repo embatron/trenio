@@ -23,7 +23,7 @@ export function HeaderBell() {
   const { user } = useRouteContext({ from: "__root__" });
   const messaging = useMessaging();
   const router = useRouter();
-  const href = useRouterState({ select: (state) => state.location.href });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const listFn = useServerFn(listNoticesFn);
   const readFn = useServerFn(markNoticeReadFn);
   const panelId = useId();
@@ -73,20 +73,26 @@ export function HeaderBell() {
 
   useEffect(() => {
     setOpen(false);
-  }, [href]);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
     void load();
     const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target;
+      if (!(target instanceof Node) || !rootRef.current?.contains(target)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
-    document.addEventListener("pointerdown", onPointer);
+    // The opening press has already happened. A listener attached in this
+    // same turn would treat that press as an outside click and close the panel.
+    const id = window.setTimeout(() => {
+      document.addEventListener("pointerdown", onPointer);
+    }, 0);
     document.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(id);
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
@@ -134,6 +140,8 @@ export function HeaderBell() {
         title="Оповещения"
         aria-expanded={open}
         aria-controls={panelId}
+        aria-haspopup="dialog"
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={() => setOpen((value) => !value)}
       >
         <span className="count-glyph">
@@ -160,8 +168,8 @@ export function HeaderBell() {
               </button>
             ) : null}
           </div>
-          {items.length === 0 && !loading ? (
-            <p className="notice-panel__empty">Новых оповещений нет</p>
+          {items.length === 0 ? (
+            <p className="notice-panel__empty">{loading ? "Загрузка…" : "Оповещений нет"}</p>
           ) : (
             <ul className="notice-list">
               {items.map((item) => (
@@ -185,7 +193,7 @@ export function HeaderBell() {
               ))}
             </ul>
           )}
-          {loading ? <p className="notice-panel__more">Загрузка…</p> : null}
+          {loading && items.length > 0 ? <p className="notice-panel__more">Загрузка…</p> : null}
         </div>
       ) : null}
     </div>

@@ -4,7 +4,7 @@ The header bell lists notices for the signed-in account. The header has no favor
 
 ## Kinds
 
-The panel is one list, newest first. Each row uses the mark of its subject: an envelope for a message, a page for an article, a bubble for a comment, a star for a review, and a person for the card. The list scrolls and loads the next page. A row stores a short title and a short detail. It does not store a message, a review, or a comment body.
+The panel is one list, newest first. A bell with no rows is still a button: it opens the same panel, and the panel says «Оповещений нет». The press that opens it does not count as an outside click. Each row uses the mark of its subject: an envelope for a message, a page for an article, a bubble for a comment, a star for a review, and a person for the card. The list scrolls and loads the next page. A row stores a short title and a short detail. It does not store a message, a review, or a comment body.
 
 - `message` — one row per conversation. A new message from the other participant refreshes it and clears the read mark. The row stores the sender's name and «Новое сообщение». Reading the thread marks that row read. The sender does not get a row. Staff who are not in the thread do not get one. Icon: envelope.
 - `blog_mention` — the live published article text contains `@nick` of another trainer. One row per article and trainer. Approving a working copy uses the new live text. A nick that the new text drops is removed. A draft, a pending copy, a rejected article, and a hidden article store none. Icon: page.
