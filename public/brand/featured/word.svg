@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="trenio">
+  <title>trenio</title>
+  <defs>
+    <radialGradient id="wash" cx="48%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#fdeeed"/>
+      <stop offset="100%" stop-color="#f4c9c5"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#wash)"/>
+  <svg x="250" y="310" width="280" height="280" viewBox="0 0 1000 1000">
+    <circle cx="500" cy="500" r="500" fill="#F04B50"/>
+    <g transform="translate(500 500) scale(1.3) translate(-402 -403)">
+      <circle cx="306" cy="296" r="54" fill="#FFFFFF"/>
+      <circle cx="535" cy="347" r="52" fill="#FFFFFF"/>
+      <g fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M183 345C195 410 270 440 330 410 360 395 385 382 408 372"/>
+        <path d="M408 372C320 400 262 470 268 550"/>
+        <path d="M447 550C455 490 495 455 535 455 580 455 612 495 616 550"/>
+      </g>
+      <circle cx="409" cy="454" r="26" fill="#FFFFFF"/>
+    </g>
+  </svg>
+  <svg x="580" y="390" width="760" height="217" viewBox="22.5 19.5 396.4 113">
+    <g fill="none" stroke="#F04B50" stroke-width="16.6" stroke-linecap="butt" stroke-linejoin="miter">
+      <path d="M44.1 30 V108.5 A13.3 13.2 0 0 0 57.4 121.7 H71.6"/>
+      <path d="M22.9 59.6 H71.6"/>
+      <path d="M88.6 130 V76.8 A17.5 17.5 0 0 1 106.1 59.3 H125"/>
+      <path d="M200.8 91.0 A32.8 32.8 0 1 0 197.73 104.86"/>
+      <path stroke-width="15" d="M136.2 89.7 H209.0"/>
+      <path d="M227.1 130 V87.3 A29.45 29.45 0 0 1 286 87.3 V130"/>
+      <path d="M315.9 51.4 V130.1"/>
+      <ellipse cx="376.75" cy="90.9" rx="33.4" ry="32.9"/>
+    </g>
+    <circle cx="315.9" cy="30.6" r="10.4" fill="#F04B50"/>
+  </svg>
+</svg>

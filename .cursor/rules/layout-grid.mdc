@@ -28,6 +28,7 @@ Shared classes in `src/styles.css`. Do not set `grid-template-columns` on them i
 | Classes | Columns |
 | --- | --- |
 | `.trainer-grid`, `.cat-grid`, `.favorites-grid`, `.sr-grid` | 4, then 2 at `960px`, then 1 below `360px` |
+| `.blog-grid` | 2 when the frame is at least 460px wide, 1 below that. The count follows the column beside the theme sidebar. Themes sit in a 220px rail on the right (`.blog-with-themes`). The gap is 14px below 400px |
 | `.card-grid`, `.clubs-grid` | 4, then 2 at `960px`, then 1 at `640px` |
 | `.categories-grid` | 2, then 1 at `640px`. Each cell is the section card and that section's sport chips |
 | `.card-grid--4`, `.cat-clubs-row`, `.city-districts`, `.city-grid` | 4, then 2 at `960px`, then 1 at `640px` |

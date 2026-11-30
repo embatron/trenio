@@ -1,4 +1,12 @@
-import { createFileRoute, Link, notFound, redirect, useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  redirect,
+  useRouteContext,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CabinetModal } from "@/components/cabinet";
 import { ReviewStars, STAR_PATH } from "@/components/review-stars";
@@ -7,7 +15,11 @@ import { UserAvatar } from "@/components/user-avatar";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
-import { trainerIntroPhrase, trainerSportDatives, trainerSportRoles } from "@/lib/catalog/sport-taxonomy";
+import {
+  trainerIntroPhrase,
+  trainerSportDatives,
+  trainerSportRoles,
+} from "@/lib/catalog/sport-taxonomy";
 import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
 import { localDemoSummary } from "@/lib/catalog/local-demo";
 import {
@@ -19,8 +31,19 @@ import {
   TRAINER_FORMAT_OPTIONS,
   type PublishedTrainer,
 } from "@/lib/catalog/published-trainers";
-import { compareByPopularity, popularityChecklist, popularityScore, ratingFor, type TrainerRatingSnapshot } from "@/lib/catalog/trainer-popularity";
-import { NEGOTIABLE_PRICE_LABEL, listTrainerPricesFn, priceForCard, type TrainerPriceMap } from "@/lib/catalog/trainer-price";
+import {
+  compareByPopularity,
+  popularityChecklist,
+  popularityScore,
+  ratingFor,
+  type TrainerRatingSnapshot,
+} from "@/lib/catalog/trainer-popularity";
+import {
+  NEGOTIABLE_PRICE_LABEL,
+  listTrainerPricesFn,
+  priceForCard,
+  type TrainerPriceMap,
+} from "@/lib/catalog/trainer-price";
 import {
   createTrainerReviewFn,
   listTrainerRatingSummariesFn,
@@ -35,13 +58,23 @@ import { CardDirectLink, ProfileDirectButton } from "@/components/messages/card-
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareProfileButton } from "@/components/share-profile";
 import { TrainerAddressMap } from "@/components/trainer-address-map";
+import { TrainerBlogTile } from "@/components/blog/blog-public";
+import { getTrainerPublicBlogFn } from "@/lib/blog/functions";
 import { TrainerContactIcons } from "@/components/messages/trainer-contact-icons";
-import { getPublicTrainerContactsFn, type PublicTrainerContacts } from "@/lib/catalog/trainer-contacts";
+import {
+  getPublicTrainerContactsFn,
+  type PublicTrainerContacts,
+} from "@/lib/catalog/trainer-contacts";
 import { recordTrainerProfileViewFn } from "@/lib/catalog/trainer-views";
+import { VISIT_SOURCES } from "@/lib/catalog/visit-source";
 import { ReviewEditor } from "@/components/review-editor";
 import { ReviewExcerpt, ReviewHtml } from "@/components/review-html";
 import { compactReviewHtml, reviewPlainText } from "@/lib/catalog/review-html";
-import { CatalogTrainerCard, TrainerSportLink, type CatalogTrainerCardData } from "@/components/catalog-trainer-card";
+import {
+  CatalogTrainerCard,
+  TrainerSportLink,
+  type CatalogTrainerCardData,
+} from "@/components/catalog-trainer-card";
 import { AccountSeal } from "@/components/account-seal";
 import { TrainerName } from "@/components/trainer-name";
 import { TrainerDocuments } from "@/components/trainer-documents";
@@ -55,7 +88,13 @@ import { pluralRu } from "@/lib/ru-plural";
 import { DoorPasswordDialog } from "@/components/auth/door-password-dialog";
 import { TrainerDoorMailDialog } from "@/components/trainer-door-editor";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
-import { getMagicTrainerFn, loadVisibleTrainerFn, openTrainerMailFn, openTrainerPhoneFn, type MagicTrainerDraft } from "@/lib/catalog/trainer-magic";
+import {
+  getMagicTrainerFn,
+  loadVisibleTrainerFn,
+  openTrainerMailFn,
+  openTrainerPhoneFn,
+  type MagicTrainerDraft,
+} from "@/lib/catalog/trainer-magic";
 import { TRAINER_LEGACY_SLUGS } from "@/lib/catalog/trainer-slugs";
 
 type Trainer = {
@@ -86,7 +125,13 @@ type Trainer = {
   };
   phone: string;
   instagram: string;
-  places: Array<{ city: string; district: string; address: string; lat: number | null; lng: number | null }>;
+  places: Array<{
+    city: string;
+    district: string;
+    address: string;
+    lat: number | null;
+    lng: number | null;
+  }>;
   photo: string;
   badge?: string;
   reviews: PublicTrainerReview[];
@@ -155,7 +200,8 @@ function toTrainer(
     sportLabel: sportLine(trainer),
     sportDatives: trainerSportDatives(trainer.sports),
     sportRoles: trainerSportRoles(trainer.sports),
-    headline: (trainer.headline ?? "").trim() || trainerIntroPhrase(trainerSportRoles(trainer.sports)),
+    headline:
+      (trainer.headline ?? "").trim() || trainerIntroPhrase(trainerSportRoles(trainer.sports)),
     primarySport: trainer.primarySport,
     sportRefs: trainer.sports,
     city: trainer.city,
@@ -169,17 +215,27 @@ function toTrainer(
       })),
       groups: [
         { label: "С кем я работаю:", brand: true, items: audienceLabels(trainer) },
-        ...(trainer.formats.length ? [{ label: "Формат занятий:", brand: true, items: trainer.formats.map(formatLabel) }] : []),
+        ...(trainer.formats.length
+          ? [{ label: "Формат занятий:", brand: true, items: trainer.formats.map(formatLabel) }]
+          : []),
         {
           label: "Стоимость персоналки:",
           brand: sessionPrice != null,
           quiet: sessionPrice == null,
           items: [sessionPrice != null ? `От ${sessionPrice} BYN` : NEGOTIABLE_PRICE_LABEL],
-          ...(sessionPrice != null
-            ? { hint: "Это не окончательная стоимость, пожалуйста, уточняйте у тренера. Стоимость групповых занятий может отличаться от индивидуальных." }
-            : {}),
+          hint: "Это не окончательная стоимость, пожалуйста, уточняйте у тренера. Стоимость групповых занятий может отличаться от индивидуальных.",
         },
-        ...(trainer.experience ? [{ label: "Мой тренерский стаж:", brand: true, items: [`${trainer.experience} ${pluralRu(trainer.experience, "год", "года", "лет")}`] }] : []),
+        ...(trainer.experience
+          ? [
+              {
+                label: "Мой тренерский стаж:",
+                brand: true,
+                items: [
+                  `${trainer.experience} ${pluralRu(trainer.experience, "год", "года", "лет")}`,
+                ],
+              },
+            ]
+          : []),
       ],
     },
     note: "",
@@ -196,7 +252,9 @@ function toTrainer(
     ownComment,
     createdAt: trainer.createdAt,
     updatedAt: trainer.updatedAt,
-    similar: similarTrainers(catalog, trainer, 3, (left, right) => compareByPopularity(rankCatalog(left), rankCatalog(right))).map((item) => {
+    similar: similarTrainers(catalog, trainer, 3, (left, right) =>
+      compareByPopularity(rankCatalog(left), rankCatalog(right)),
+    ).map((item) => {
       const rating = ratingFor(item.slug, ratings);
       return {
         slug: item.slug,
@@ -207,7 +265,11 @@ function toTrainer(
         photo: item.photo,
         desc: item.bio,
         tags: item.sports.map((sport) => sport.label),
-        sports: item.sports.map((sport) => ({ slug: sport.slug, parentSlug: sport.parentSlug, label: sport.label })),
+        sports: item.sports.map((sport) => ({
+          slug: sport.slug,
+          parentSlug: sport.parentSlug,
+          label: sport.label,
+        })),
         citySlug: item.city.slug,
         rating: rating.rating,
         reviews: rating.reviews,
@@ -247,7 +309,14 @@ function PriceHint({ text }: { text: string }) {
           <path d="M12 17.2h.01" />
         </svg>
       </button>
-      <span className="profile-hint__bubble" id="profile-price-hint" role="tooltip" aria-hidden="true">{text}</span>
+      <span
+        className="profile-hint__bubble"
+        id="profile-price-hint"
+        role="tooltip"
+        aria-hidden="true"
+      >
+        {text}
+      </span>
     </span>
   );
 }
@@ -263,10 +332,20 @@ export const Route = createFileRoute("/trainers/$slug")({
           getMagicTrainerFn({ data: { door } }).catch(() => null),
         ])
       : [null, null];
-    const published = visible?.trainer ?? (params.slug ? getPublishedTrainer(params.slug) : undefined);
+    const published =
+      visible?.trainer ?? (params.slug ? getPublishedTrainer(params.slug) : undefined);
     if (!published) throw notFound();
     const access = visible?.access ?? "public";
-    const [{ reviews, summary, ownStatus, ownComment, isOwner }, ratings, prices, media, place, contacts, catalog] = await Promise.all([
+    const [
+      { reviews, summary, ownStatus, ownComment, isOwner },
+      ratings,
+      prices,
+      media,
+      place,
+      contacts,
+      catalog,
+      blog,
+    ] = await Promise.all([
       listTrainerReviewsFn({ data: { slug: published.slug } }),
       listTrainerRatingSummariesFn(),
       listTrainerPricesFn(),
@@ -274,8 +353,19 @@ export const Route = createFileRoute("/trainers/$slug")({
       getTrainerAddressFn({ data: { slug: published.slug } }),
       getPublicTrainerContactsFn({ data: { slug: published.slug } }),
       listCatalogTrainersFn(),
+      getTrainerPublicBlogFn({ data: { slug: published.slug } }),
     ]);
-    const trainer = toTrainer(published, summary, reviews, ratings, prices, ownStatus ?? null, ownComment ?? null, media.certificates, catalog);
+    const trainer = toTrainer(
+      published,
+      summary,
+      reviews,
+      ratings,
+      prices,
+      ownStatus ?? null,
+      ownComment ?? null,
+      media.certificates,
+      catalog,
+    );
     return {
       trainer: {
         ...trainer,
@@ -287,13 +377,20 @@ export const Route = createFileRoute("/trainers/$slug")({
       isOwner,
       photos: media.photos,
       contacts,
+      blog,
       access,
       editor: doorDraft && doorDraft.slug === published.slug ? doorDraft : null,
     };
   },
   head: ({ loaderData }) => {
     const t = loaderData?.trainer;
-    if (!t) return { meta: [{ title: "Тренер · Я ищу тренера на trenio.by" }, { name: "robots", content: "noindex, follow" }] };
+    if (!t)
+      return {
+        meta: [
+          { title: "Тренер · Я ищу тренера на trenio.by" },
+          { name: "robots", content: "noindex, follow" },
+        ],
+      };
     const seo = trainerSeoHead({
       slug: t.slug,
       name: t.name,
@@ -304,7 +401,8 @@ export const Route = createFileRoute("/trainers/$slug")({
       city: t.city,
       about: [t.about[0] ?? "", t.sessions],
       rating: t.rating,
-      photo: [...(loaderData?.photos ?? []), t.photo].map((item) => item.trim()).find(Boolean) ?? "",
+      photo:
+        [...(loaderData?.photos ?? []), t.photo].map((item) => item.trim()).find(Boolean) ?? "",
       instagram: t.instagram,
       telegram: loaderData?.contacts?.telegram,
       threads: loaderData?.contacts?.threads,
@@ -316,7 +414,9 @@ export const Route = createFileRoute("/trainers/$slug")({
     });
     return seo;
   },
-  validateSearch: (search: Record<string, unknown>): {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
     sport?: string;
     mail?: string;
     phone?: string;
@@ -324,12 +424,18 @@ export const Route = createFileRoute("/trainers/$slug")({
     created?: 1;
     src?: string;
   } => ({
-    sport: typeof search.sport === "string" && /^[a-z0-9-]{1,30}$/.test(search.sport) ? search.sport : undefined,
+    sport:
+      typeof search.sport === "string" && /^[a-z0-9-]{1,30}$/.test(search.sport)
+        ? search.sport
+        : undefined,
     mail: typeof search.mail === "string" ? search.mail : undefined,
     phone: typeof search.phone === "string" ? search.phone : undefined,
     door: typeof search.door === "string" ? search.door : undefined,
     created: search.created === "1" || search.created === 1 ? 1 : undefined,
-    src: typeof search.src === "string" && /^(direct|search|social|instagram|chat|catalog|other)$/.test(search.src) ? search.src : undefined,
+    src:
+      typeof search.src === "string" && (VISIT_SOURCES as readonly string[]).includes(search.src)
+        ? search.src
+        : undefined,
   }),
   component: TrainerPage,
 });
@@ -643,13 +749,17 @@ function Stars({ rating }: { rating: number }) {
     <span className="profile-rating__stars" aria-hidden="true">
       <span className="profile-rating__stars-empty">
         {Array.from({ length: 5 }).map((_, i) => (
-          <svg key={i} viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.4.6-5.6 4.9 1.7 7.2L12 18.8 5.6 22.6l1.7-7.2L1.7 9.5l7.4-.6L12 2z" /></svg>
+          <svg key={i} viewBox="0 0 24 24">
+            <path d="M12 2l2.9 6.9 7.4.6-5.6 4.9 1.7 7.2L12 18.8 5.6 22.6l1.7-7.2L1.7 9.5l7.4-.6L12 2z" />
+          </svg>
         ))}
       </span>
       <span className="profile-rating__stars-filled" style={{ width: `${pct}%` }}>
         <span className="profile-rating__stars-fill">
           {Array.from({ length: 5 }).map((_, i) => (
-            <svg key={i} viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.4.6-5.6 4.9 1.7 7.2L12 18.8 5.6 22.6l1.7-7.2L1.7 9.5l7.4-.6L12 2z" /></svg>
+            <svg key={i} viewBox="0 0 24 24">
+              <path d="M12 2l2.9 6.9 7.4.6-5.6 4.9 1.7 7.2L12 18.8 5.6 22.6l1.7-7.2L1.7 9.5l7.4-.6L12 2z" />
+            </svg>
           ))}
         </span>
       </span>
@@ -673,7 +783,15 @@ function insertReviewSnippet(html: string, snippet: string) {
 }
 const EDIT_ICON = "M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z";
 
-function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => void; onSent: () => void }) {
+function ReviewForm({
+  slug,
+  onClose,
+  onSent,
+}: {
+  slug: string;
+  onClose: () => void;
+  onSent: () => void;
+}) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [rating, setRating] = useState(0);
@@ -687,7 +805,9 @@ function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => vo
   useEffect(() => {
     const form = formRef.current;
     if (!form) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
     form.scrollIntoView({ block: "start", behavior: motion });
   }, []);
 
@@ -704,11 +824,12 @@ function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => vo
         event.preventDefault();
         const plain = reviewPlainText(text);
         const nextRatingError = rating < 1 ? "Поставьте оценку от 1 до 5." : null;
-        const nextTextError = plain.length < 10
-          ? "Напишите хотя бы 10 символов."
-          : plain.length > 1000
-            ? "Не длиннее 1000 символов."
-            : null;
+        const nextTextError =
+          plain.length < 10
+            ? "Напишите хотя бы 10 символов."
+            : plain.length > 1000
+              ? "Не длиннее 1000 символов."
+              : null;
         setRatingError(nextRatingError);
         setTextError(nextTextError);
         if (nextRatingError || nextTextError) return;
@@ -726,7 +847,12 @@ function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => vo
           .finally(() => setPending(false));
       }}
     >
-      <p className="review-form__label" id={`${slug}-rating`}>Оценка <span className="review-form__req" aria-hidden="true">*</span></p>
+      <p className="review-form__label" id={`${slug}-rating`}>
+        Оценка{" "}
+        <span className="review-form__req" aria-hidden="true">
+          *
+        </span>
+      </p>
       <div
         className={ratingError ? "review-stars is-invalid" : "review-stars"}
         role="radiogroup"
@@ -735,7 +861,13 @@ function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => vo
         aria-invalid={ratingError ? true : undefined}
         onMouseLeave={() => setHover(0)}
         onKeyDown={(event) => {
-          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          if (
+            event.key !== "ArrowRight" &&
+            event.key !== "ArrowLeft" &&
+            event.key !== "ArrowUp" &&
+            event.key !== "ArrowDown"
+          )
+            return;
           event.preventDefault();
           const step = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : -1;
           setRating((current) => Math.min(5, Math.max(1, (current || 0) + step)));
@@ -748,7 +880,11 @@ function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => vo
             <button
               key={value}
               type="button"
-              className={[value <= shown ? "is-on" : "", hover === value ? "is-hot" : ""].filter(Boolean).join(" ") || undefined}
+              className={
+                [value <= shown ? "is-on" : "", hover === value ? "is-hot" : ""]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
               role="radio"
               aria-checked={rating === value}
               aria-label={`${value} из 5`}
@@ -760,14 +896,25 @@ function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => vo
                 setRatingError(null);
               }}
             >
-              <svg viewBox="0 0 24 24"><path d={STAR_PATH} /></svg>
+              <svg viewBox="0 0 24 24">
+                <path d={STAR_PATH} />
+              </svg>
             </button>
           );
         })}
       </div>
-      {ratingError ? <p className="review-form__error" role="alert">{ratingError}</p> : null}
+      {ratingError ? (
+        <p className="review-form__error" role="alert">
+          {ratingError}
+        </p>
+      ) : null}
       <div className="review-form__field">
-        <span className="review-form__label">Отзыв <span className="review-form__req" aria-hidden="true">*</span></span>
+        <span className="review-form__label">
+          Отзыв{" "}
+          <span className="review-form__req" aria-hidden="true">
+            *
+          </span>
+        </span>
         <div className="review-snippets" role="group" aria-label="Быстрые ответы">
           {REVIEW_SNIPPETS.map((snippet) => (
             <button
@@ -792,8 +939,16 @@ function ReviewForm({ slug, onClose, onSent }: { slug: string; onClose: () => vo
           }}
         />
       </div>
-      {textError ? <p className="review-form__error" role="alert">{textError}</p> : null}
-      {error ? <p className="review-form__error" role="alert">{error}</p> : null}
+      {textError ? (
+        <p className="review-form__error" role="alert">
+          {textError}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="review-form__error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <p className="review-form__hint">Отзыв появится на странице после проверки.</p>
       <div className="review-form__actions">
         <button className="review-form__submit" type="submit" disabled={pending}>
@@ -854,7 +1009,11 @@ function ReviewReply({ id }: { id: string }) {
           }}
         />
       </label>
-      {error ? <p className="review-form__error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="review-form__error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <div className="review-form__actions">
         <button className="review-form__submit" type="submit" disabled={pending}>
           {pending ? "Публикация…" : "Ответить"}
@@ -879,18 +1038,30 @@ function CabinetCreatedDialog({ trainer, onClose }: { trainer: Trainer; onClose:
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="profile-created-title">Ваш аккаунт активирован</h2>
-        <p>Страница опубликована и уже видна другим пользователям. Вы можете редактировать собственный контент, фотографии, тексты и добавлять контакты.</p>
+        <p>
+          Страница опубликована и уже видна другим пользователям. Вы можете редактировать
+          собственный контент, фотографии, тексты и добавлять контакты.
+        </p>
         <div className="profile-created__row">
           <UserAvatar name={trainer.name} src={trainer.photo || null} size={44} />
           <div>
             <strong>{trainer.name}</strong>
             <span>{caption}</span>
           </div>
-          <Link className="profile-created__edit" to="/me/profile" aria-label="Редактировать профиль" title="Редактировать профиль">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={EDIT_ICON} /></svg>
+          <Link
+            className="profile-created__edit"
+            to="/me/profile"
+            aria-label="Редактировать профиль"
+            title="Редактировать профиль"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={EDIT_ICON} />
+            </svg>
           </Link>
         </div>
-        <button type="button" onClick={onClose}>Понятно</button>
+        <button type="button" onClick={onClose}>
+          Понятно
+        </button>
       </div>
       <style>{`
         .cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(var(--dark-rgb), 0.45); }
@@ -904,11 +1075,30 @@ function CabinetCreatedDialog({ trainer, onClose }: { trainer: Trainer; onClose:
 }
 
 function TrainerPage() {
-  const { trainer: t, isOwner, photos: storedPhotos, contacts, access, editor } = Route.useLoaderData() as {
+  const {
+    trainer: t,
+    isOwner,
+    photos: storedPhotos,
+    contacts,
+    blog,
+    access,
+    editor,
+  } = Route.useLoaderData() as {
     trainer: Trainer;
     isOwner: boolean;
     photos: string[];
     contacts: PublicTrainerContacts;
+    blog: {
+      nick: string;
+      posts: Array<{
+        id: string;
+        title: string;
+        coverPath: string;
+        coverFocus: string;
+        categorySlug: string;
+        slug: string;
+      }>;
+    } | null;
     access: "public" | "staff" | "preview" | "owner";
     editor: MagicTrainerDraft | null;
   };
@@ -932,7 +1122,8 @@ function TrainerPage() {
     setReviewFormOpen(true);
   }, [user, t.trusted, isOwner]);
   const [reviewSent, setReviewSent] = useState(false);
-  const ownNote = t.ownStatus === "rejected"
+  const ownNote =
+    t.ownStatus === "rejected"
       ? "Отзыв отклонён"
       : t.ownStatus === "published"
         ? "Вы уже оставили отзыв"
@@ -959,7 +1150,11 @@ function TrainerPage() {
   function closeDoorMail() {
     setMailOpen(false);
     setDoorMailHeld(true);
-    try { sessionStorage.setItem(doorHeldKey, "1"); } catch { /* this visit keeps the window closed */ }
+    try {
+      sessionStorage.setItem(doorHeldKey, "1");
+    } catch {
+      /* this visit keeps the window closed */
+    }
   }
   useEffect(() => {
     if (!magicDoor || doorMailHeld) return;
@@ -979,19 +1174,29 @@ function TrainerPage() {
     const timer = window.setTimeout(() => setMailOpen(true), wait);
     return () => window.clearTimeout(timer);
   }, [magicDoor, doorMailHeld, doorArrivedKey, doorHeldKey]);
-  const [mailSentTo, setMailSentTo] = useState<string | null>(editor?.mailSentTo ?? editor?.renewMail ?? null);
+  const [mailSentTo, setMailSentTo] = useState<string | null>(
+    editor?.mailSentTo ?? editor?.renewMail ?? null,
+  );
   const [mailExpired, setMailExpired] = useState(!editor?.mailSentTo && Boolean(editor?.renewMail));
   const [mailChecked, setMailChecked] = useState(Boolean(editor?.mailSentTo || editor?.renewMail));
   function rememberMail(email: string) {
     setMailSentTo(email);
     setMailExpired(false);
-    try { sessionStorage.setItem(doorMailKey, email); } catch { /* the open window already shows the address */ }
+    try {
+      sessionStorage.setItem(doorMailKey, email);
+    } catch {
+      /* the open window already shows the address */
+    }
   }
   useEffect(() => {
     if (editor?.mailSentTo) {
       setMailSentTo(editor.mailSentTo);
       setMailExpired(false);
-      try { sessionStorage.setItem(doorMailKey, editor.mailSentTo); } catch { /* the server value stays on the page */ }
+      try {
+        sessionStorage.setItem(doorMailKey, editor.mailSentTo);
+      } catch {
+        /* the server value stays on the page */
+      }
       setMailChecked(true);
       return;
     }
@@ -1005,14 +1210,22 @@ function TrainerPage() {
       setMailExpired(false);
       setMailSentTo((current) => {
         if (current) return current;
-        try { sessionStorage.removeItem(doorMailKey); } catch { /* the form is shown from the server */ }
+        try {
+          sessionStorage.removeItem(doorMailKey);
+        } catch {
+          /* the form is shown from the server */
+        }
         return null;
       });
       setMailChecked(true);
       return;
     }
     let stored: string | null = null;
-    try { stored = sessionStorage.getItem(doorMailKey); } catch { stored = null; }
+    try {
+      stored = sessionStorage.getItem(doorMailKey);
+    } catch {
+      stored = null;
+    }
     if (stored) setMailSentTo(stored);
     setMailChecked(true);
   }, [doorMailKey, editor]);
@@ -1040,7 +1253,9 @@ function TrainerPage() {
           setMailError("Ссылка уже не действует.");
           return;
         }
-        window.location.replace(result.needsPassword ? `/trainers/${slug}` : "/me/profile?created=1");
+        window.location.replace(
+          result.needsPassword ? `/trainers/${slug}` : "/me/profile?created=1",
+        );
       })
       .catch((error: unknown) => {
         try {
@@ -1070,7 +1285,9 @@ function TrainerPage() {
           setMailError("Ссылка уже не действует.");
           return;
         }
-        window.location.replace(result.needsPassword ? `/trainers/${slug}` : "/me/profile?created=1");
+        window.location.replace(
+          result.needsPassword ? `/trainers/${slug}` : "/me/profile?created=1",
+        );
       })
       .catch((error: unknown) => {
         try {
@@ -1098,7 +1315,10 @@ function TrainerPage() {
 
   const photos = storedPhotos.length > 0 ? storedPhotos : [t.photo].filter(Boolean);
   const photoMove = useRef(0);
-  const scrollMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" as const : "smooth" as const;
+  const scrollMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? ("auto" as const)
+      : ("smooth" as const);
   function showPhoto(index: number) {
     const viewport = viewportRef.current;
     if (!viewport || photos.length === 0) return;
@@ -1156,369 +1376,552 @@ function TrainerPage() {
 
       <main>
         <div className="layout-container trainer-page__inner">
-        {mailError ? <p className="profile-access" role="alert">{mailError}</p> : null}
-        {access === "public" && !publishedMagicDoor ? null : (
-          <p className="profile-access" role="status">
-            <span className="profile-access__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.6 21h16.8a2 2 0 0 0 1.8-2.8L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                <path d="M12 9v4" />
-                <path d="M12 17h.01" />
-              </svg>
-            </span>
-            <span className="profile-access__text">
-              {publishedMagicDoor ? (
-                <>
-                  Ваша страница уже в каталоге. Подтвердите профиль, чтобы получить доступ к кабинету,
-                  включить контакты и сообщения и управлять страницей самостоятельно.{" "}
-                  <button type="button" className="profile-access__open" onClick={openDoorMail}>
-                    Подтвердить профиль
-                  </button>
-                </>
-              ) : access === "preview" || access === "owner" ? (
-                <>
-                  Профиль пока не опубликован и в каталоге его нет.{" "}
-                  {access === "owner"
-                    ? "Страница видна только вам."
-                    : "Страница открыта по уникальной ссылке и видна только вам."}
-                  {magicDoor ? (
-                    <>
-                      {" "}
-                      <button type="button" className="profile-access__open" onClick={openDoorMail}>
-                        Завершить создание кабинета
-                      </button>
-                    </>
-                  ) : null}
-                </>
-              ) : "Профиль не опубликован. В каталоге его нет. Статус меняет тренер в настройках профиля: при входе туда он по умолчанию опубликован."}
-            </span>
-          </p>
-        )}
-        <nav aria-label="Хлебные крошки">
-          <ol className="breadcrumbs">
-            <li><Link to="/">Главная</Link></li>
-            <li>
-              {cityCatalogBySlug(t.city.slug) ? (
-                <Link to="/city/$slug" params={{ slug: t.city.slug }} search={{ sports: undefined }}>{t.city.label.trim() || `Тренеры в ${cityIn(t.city.slug, t.city.label)}`}</Link>
-              ) : (
-                <span>{t.city.label.trim() || `Тренеры в ${cityIn(t.city.slug, t.city.label)}`}</span>
-              )}
-            </li>
-            <li>
-              <TrainerSportLink citySlug={t.city.slug} sport={crumbSport} />
-            </li>
-            <li className="is-current" aria-current="page">{t.name}</li>
-          </ol>
-        </nav>
-
-        <article className="profile-layout">
-          <aside className="profile-aside">
-            <div className="profile-aside__card">
-              <div className="photo-slider">
-                <div className="photo-slider__frame">
-                  <div
-                    className="photo-slider__viewport"
-                    ref={viewportRef}
-                    onScroll={() => {
-                      const viewport = viewportRef.current;
-                      if (!viewport || viewport.clientWidth === 0 || photoMove.current !== 0) return;
-                      const next = Math.min(photos.length - 1, Math.max(0, Math.round(viewport.scrollLeft / viewport.clientWidth)));
-                      setPhotoIdx((current) => current === next ? current : next);
-                    }}
+          {mailError ? (
+            <p className="profile-access" role="alert">
+              {mailError}
+            </p>
+          ) : null}
+          {access === "public" && !publishedMagicDoor ? null : (
+            <p className="profile-access" role="status">
+              <span className="profile-access__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.6 21h16.8a2 2 0 0 0 1.8-2.8L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                  <path d="M12 9v4" />
+                  <path d="M12 17h.01" />
+                </svg>
+              </span>
+              <span className="profile-access__text">
+                {publishedMagicDoor ? (
+                  <>
+                    Ваша страница уже в каталоге. Подтвердите профиль, чтобы получить доступ к
+                    кабинету, включить контакты и сообщения и управлять страницей самостоятельно.{" "}
+                    <button type="button" className="profile-access__open" onClick={openDoorMail}>
+                      Подтвердить профиль
+                    </button>
+                  </>
+                ) : access === "preview" || access === "owner" ? (
+                  <>
+                    Профиль пока не опубликован и в каталоге его нет.{" "}
+                    {access === "owner"
+                      ? "Страница видна только вам."
+                      : "Страница открыта по уникальной ссылке и видна только вам."}
+                    {magicDoor ? (
+                      <>
+                        {" "}
+                        <button
+                          type="button"
+                          className="profile-access__open"
+                          onClick={openDoorMail}
+                        >
+                          Завершить создание кабинета
+                        </button>
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  "Профиль не опубликован. В каталоге его нет. Статус меняет тренер в настройках профиля: при входе туда он по умолчанию опубликован."
+                )}
+              </span>
+            </p>
+          )}
+          <nav aria-label="Хлебные крошки">
+            <ol className="breadcrumbs">
+              <li>
+                <Link to="/">Главная</Link>
+              </li>
+              <li>
+                {cityCatalogBySlug(t.city.slug) ? (
+                  <Link
+                    to="/city/$slug"
+                    params={{ slug: t.city.slug }}
+                    search={{ sports: undefined }}
                   >
-                    {photos.map((src, i) => (
-                      <div key={src} className="photo-slider__slide">
-                        <PhotoImage src={src} alt={i === 0 ? documentPhrase : `${t.name} — фото ${i + 1}`} preset="profile" width={680} height={850} loading={i === 0 ? "eager" : "lazy"} />
-                      </div>
-                    ))}
-                  </div>
-                  {t.badge && <span className="photo-slider__badge">{t.badge}</span>}
-                  <div className="profile-actions">
-                    <AccountLikeButton slug={t.slug} className="trainer-card__like profile-like" />
-                    <FavoriteButton target={{ type: "trainer", slug: t.slug }} className="trainer-card__save profile-save" />
-                    <CardDirectLink slug={t.slug} className="trainer-card__write profile-write" locked={!t.trusted} ask />
-                    <ShareProfileButton slug={t.slug} className="trainer-card__share profile-share" />
+                    {t.city.label.trim() || `Тренеры в ${cityIn(t.city.slug, t.city.label)}`}
+                  </Link>
+                ) : (
+                  <span>
+                    {t.city.label.trim() || `Тренеры в ${cityIn(t.city.slug, t.city.label)}`}
+                  </span>
+                )}
+              </li>
+              <li>
+                <TrainerSportLink citySlug={t.city.slug} sport={crumbSport} />
+              </li>
+              <li className="is-current" aria-current="page">
+                {t.name}
+              </li>
+            </ol>
+          </nav>
+
+          <article className="profile-layout">
+            <aside className="profile-aside">
+              <div className="profile-aside__card">
+                <div className="photo-slider">
+                  <div className="photo-slider__frame">
+                    <div
+                      className="photo-slider__viewport"
+                      ref={viewportRef}
+                      onScroll={() => {
+                        const viewport = viewportRef.current;
+                        if (!viewport || viewport.clientWidth === 0 || photoMove.current !== 0)
+                          return;
+                        const next = Math.min(
+                          photos.length - 1,
+                          Math.max(0, Math.round(viewport.scrollLeft / viewport.clientWidth)),
+                        );
+                        setPhotoIdx((current) => (current === next ? current : next));
+                      }}
+                    >
+                      {photos.map((src, i) => (
+                        <div key={src} className="photo-slider__slide">
+                          <PhotoImage
+                            src={src}
+                            alt={i === 0 ? documentPhrase : `${t.name} — фото ${i + 1}`}
+                            preset="profile"
+                            width={680}
+                            height={850}
+                            loading={i === 0 ? "eager" : "lazy"}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    {t.badge && <span className="photo-slider__badge">{t.badge}</span>}
+                    <div className="profile-actions">
+                      <AccountLikeButton
+                        slug={t.slug}
+                        className="trainer-card__like profile-like"
+                      />
+                      <FavoriteButton
+                        target={{ type: "trainer", slug: t.slug }}
+                        className="trainer-card__save profile-save"
+                      />
+                      <CardDirectLink
+                        slug={t.slug}
+                        className="trainer-card__write profile-write"
+                        locked={!t.trusted}
+                        ask
+                      />
+                      <ShareProfileButton
+                        slug={t.slug}
+                        className="trainer-card__share profile-share"
+                      />
+                    </div>
+                    {photos.length > 1 ? (
+                      <>
+                        <button
+                          className="photo-slider__nav photo-slider__nav--prev"
+                          type="button"
+                          aria-label="Предыдущее фото"
+                          onClick={() => showPhoto(photoIdx - 1)}
+                        >
+                          <svg viewBox="0 0 24 24">
+                            <path d="M14 6l-6 6 6 6" />
+                          </svg>
+                        </button>
+                        <button
+                          className="photo-slider__nav photo-slider__nav--next"
+                          type="button"
+                          aria-label="Следующее фото"
+                          onClick={() => showPhoto(photoIdx + 1)}
+                        >
+                          <svg viewBox="0 0 24 24">
+                            <path d="M10 6l6 6-6 6" />
+                          </svg>
+                        </button>
+                      </>
+                    ) : null}
                   </div>
                   {photos.length > 1 ? (
-                    <>
-                      <button className="photo-slider__nav photo-slider__nav--prev" type="button" aria-label="Предыдущее фото" onClick={() => showPhoto(photoIdx - 1)}>
-                        <svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" /></svg>
-                      </button>
-                      <button className="photo-slider__nav photo-slider__nav--next" type="button" aria-label="Следующее фото" onClick={() => showPhoto(photoIdx + 1)}>
-                        <svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6" /></svg>
-                      </button>
-                    </>
+                    <ul className="photo-thumbs" ref={thumbsRef} aria-label="Миниатюры фото">
+                      {photos.map((src, i) => (
+                        <li key={src}>
+                          <button
+                            type="button"
+                            className={i === photoIdx ? "is-active" : undefined}
+                            aria-label={`Фото ${i + 1}`}
+                            aria-current={i === photoIdx ? "true" : undefined}
+                            onClick={() => showPhoto(i)}
+                          >
+                            <PhotoImage src={src} alt="" preset="tile" width={64} height={80} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   ) : null}
                 </div>
-                {photos.length > 1 ? (
-                  <ul className="photo-thumbs" ref={thumbsRef} aria-label="Миниатюры фото">
-                    {photos.map((src, i) => (
-                      <li key={src}>
-                        <button type="button" className={i === photoIdx ? "is-active" : undefined} aria-label={`Фото ${i + 1}`} aria-current={i === photoIdx ? "true" : undefined} onClick={() => showPhoto(i)}>
-                          <PhotoImage src={src} alt="" preset="tile" width={64} height={80} />
-                        </button>
+                <ProfileDirectButton slug={t.slug} locked={!t.trusted} />
+              </div>
+            </aside>
+
+            <div className={`profile-main${staff || isOwner || magicDoor ? " has-tools" : ""}`}>
+              {staff || isOwner || magicDoor ? (
+                <div className="profile-tools">
+                  {staff ? (
+                    <Link
+                      className="profile-edit"
+                      to="/admin/trainers/$slug"
+                      params={{ slug: t.slug }}
+                      aria-label="Редактировать профиль"
+                      title="Редактировать профиль"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={EDIT_ICON} />
+                      </svg>
+                    </Link>
+                  ) : null}
+                  {isOwner ? (
+                    <Link
+                      className="profile-edit"
+                      to="/me/profile"
+                      aria-label="Редактировать свой профиль"
+                      title="Редактировать свой профиль"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={EDIT_ICON} />
+                      </svg>
+                    </Link>
+                  ) : null}
+                  {magicDoor ? (
+                    <button
+                      type="button"
+                      className="profile-edit"
+                      aria-haspopup="dialog"
+                      aria-label={publishedMagicDoor ? "Подтвердить профиль" : "Создать аккаунт"}
+                      title={publishedMagicDoor ? "Подтвердить профиль" : "Создать аккаунт"}
+                      onClick={openDoorMail}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={EDIT_ICON} />
+                      </svg>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              <header className="profile-intro">
+                <div className="profile-identity">
+                  {t.headline && t.headline !== "Тренер" ? (
+                    <p className="profile-identity__sport">{t.headline}</p>
+                  ) : null}
+                  <div className="profile-identity__title">
+                    <h1 className="profile-identity__name">
+                      <TrainerName firstName={t.firstName} lastName={t.lastName} />
+                    </h1>
+                  </div>
+                  <div className="profile-identity__meta">
+                    <span className="profile-location">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
+                        <circle cx="12" cy="9" r="2.4" />
+                      </svg>
+                      {cityCatalogBySlug(t.city.slug) ? (
+                        <Link to="/map" search={{ city: t.city.slug }}>
+                          {t.city.label}
+                        </Link>
+                      ) : (
+                        t.city.label
+                      )}
+                    </span>
+                    <div
+                      className={`profile-rating${hasRating ? "" : " is-empty"}${t.trusted ? " is-trusted" : ""}`}
+                      aria-label={
+                        hasRating
+                          ? `Рейтинг ${t.rating.value} из 5, ${t.rating.reviewCount} ${pluralRu(t.rating.reviewCount, "отзыв", "отзыва", "отзывов")}`
+                          : "Пока нет отзывов"
+                      }
+                    >
+                      <Stars rating={hasRating ? parseFloat(t.rating.value) : 0} />
+                      {hasRating ? (
+                        <span className="profile-rating__score">{t.rating.value}</span>
+                      ) : null}
+                      <span className="profile-rating__counts">
+                        (
+                        <a className="profile-rating__reviews-link" href="#reviews">
+                          {t.rating.reviewCount}{" "}
+                          {pluralRu(t.rating.reviewCount, "отзыв", "отзыва", "отзывов")}
+                        </a>
+                        )
+                      </span>
+                    </div>
+                    <span className={`profile-verified${t.trusted ? "" : " is-quiet"}`}>
+                      <AccountSeal trusted={t.trusted} />
+                      {t.trusted ? "Профиль подтверждён" : "Профиль не подтверждён"}
+                    </span>
+                  </div>
+                </div>
+              </header>
+
+              <div className="profile-body">
+                <section className="profile-block">
+                  {reviewPlainText(t.about.join("")) ? (
+                    <div className="profile-copy">
+                      <h2 className="profile-heading">Обо мне</h2>
+                      <ReviewHtml
+                        html={compactReviewHtml(t.about.join(""))}
+                        className="profile-text"
+                      />
+                    </div>
+                  ) : null}
+                  {reviewPlainText(t.sessions) ? (
+                    <div className="profile-copy">
+                      <h2 className="profile-heading">О занятиях</h2>
+                      <ReviewHtml html={compactReviewHtml(t.sessions)} className="profile-text" />
+                    </div>
+                  ) : null}
+                  {t.certificates.length > 0 ? <TrainerDocuments items={t.certificates} /> : null}
+
+                  <ul className="profile-taxonomy" aria-label="Характеристики тренера">
+                    {t.taxonomy.main.length > 0 ? (
+                      <li className="profile-taxonomy__group">
+                        <h2 className="profile-heading">Я тренирую:</h2>
+                        <div className="profile-taxonomy__tags">
+                          {t.taxonomy.main.map((tag) => (
+                            <TrainerSportLink
+                              key={`${tag.parentSlug}-${tag.slug}`}
+                              citySlug={t.city.slug}
+                              sport={tag}
+                              className="taxonomy-tag taxonomy-tag--brand"
+                            />
+                          ))}
+                        </div>
+                      </li>
+                    ) : null}
+                    {t.taxonomy.groups.map((g) => (
+                      <li key={g.label} className="profile-taxonomy__group">
+                        <h2 className="profile-heading">{g.label}</h2>
+                        <div className="profile-taxonomy__tags">
+                          {"hint" in g && g.hint ? (
+                            <span className="profile-taxonomy__price">
+                              {g.items.map((it) => (
+                                <span
+                                  key={it}
+                                  className={`taxonomy-tag${g.brand ? " taxonomy-tag--brand" : ""}${"quiet" in g && g.quiet ? " taxonomy-tag--quiet" : ""}`}
+                                >
+                                  {it}
+                                </span>
+                              ))}
+                              <PriceHint text={g.hint} />
+                            </span>
+                          ) : (
+                            g.items.map((it) => (
+                              <span
+                                key={it}
+                                className={`taxonomy-tag${g.brand ? " taxonomy-tag--brand" : ""}${"quiet" in g && g.quiet ? " taxonomy-tag--quiet" : ""}`}
+                              >
+                                {it}
+                              </span>
+                            ))
+                          )}
+                        </div>
                       </li>
                     ))}
                   </ul>
-                ) : null}
-              </div>
-              <ProfileDirectButton slug={t.slug} locked={!t.trusted} />
-            </div>
-          </aside>
 
-          <div className={`profile-main${staff || isOwner || magicDoor ? " has-tools" : ""}`}>
-            {staff || isOwner || magicDoor ? (
-              <div className="profile-tools">
-                {staff ? (
-                  <Link className="profile-edit" to="/admin/trainers/$slug" params={{ slug: t.slug }} aria-label="Редактировать профиль" title="Редактировать профиль">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={EDIT_ICON} /></svg>
-                  </Link>
-                ) : null}
-                {isOwner ? (
-                  <Link className="profile-edit" to="/me/profile" aria-label="Редактировать свой профиль" title="Редактировать свой профиль">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={EDIT_ICON} /></svg>
-                  </Link>
-                ) : null}
-                {magicDoor ? (
-                  <button
-                    type="button"
-                    className="profile-edit"
-                    aria-haspopup="dialog"
-                    aria-label={publishedMagicDoor ? "Подтвердить профиль" : "Создать аккаунт"}
-                    title={publishedMagicDoor ? "Подтвердить профиль" : "Создать аккаунт"}
-                    onClick={openDoorMail}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={EDIT_ICON} /></svg>
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-            <header className="profile-intro">
-              <div className="profile-identity">
-                {t.headline && t.headline !== "Тренер" ? (
-                  <p className="profile-identity__sport">{t.headline}</p>
-                ) : null}
-                <div className="profile-identity__title">
-                  <h1 className="profile-identity__name">
-                    <TrainerName firstName={t.firstName} lastName={t.lastName} />
-                  </h1>
-                </div>
-                <div className="profile-identity__meta">
-                  <span className="profile-location">
-                    <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.4" /></svg>
-                    {cityCatalogBySlug(t.city.slug) ? (
-                      <Link to="/map" search={{ city: t.city.slug }}>{t.city.label}</Link>
-                    ) : t.city.label}
-                  </span>
-                  <div className={`profile-rating${hasRating ? "" : " is-empty"}${t.trusted ? " is-trusted" : ""}`} aria-label={hasRating ? `Рейтинг ${t.rating.value} из 5, ${t.rating.reviewCount} ${pluralRu(t.rating.reviewCount, "отзыв", "отзыва", "отзывов")}` : "Пока нет отзывов"}>
-                    <Stars rating={hasRating ? parseFloat(t.rating.value) : 0} />
-                    {hasRating ? <span className="profile-rating__score">{t.rating.value}</span> : null}
-                    <span className="profile-rating__counts">
-                      (<a className="profile-rating__reviews-link" href="#reviews">{t.rating.reviewCount} {pluralRu(t.rating.reviewCount, "отзыв", "отзыва", "отзывов")}</a>)
-                    </span>
-                  </div>
-                  <span className={`profile-verified${t.trusted ? "" : " is-quiet"}`}>
-                    <AccountSeal trusted={t.trusted} />
-                    {t.trusted ? "Профиль подтверждён" : "Профиль не подтверждён"}
-                  </span>
-                </div>
-              </div>
-            </header>
+                  {t.note ? <p className="profile-note">{t.note}</p> : null}
+                </section>
 
-            <div className="profile-body">
-              <section className="profile-block">
-                {reviewPlainText(t.about.join("")) ? (
-                  <div className="profile-copy">
-                    <h2 className="profile-heading">Обо мне</h2>
-                    <ReviewHtml html={compactReviewHtml(t.about.join(""))} className="profile-text" />
-                  </div>
-                ) : null}
-                {reviewPlainText(t.sessions) ? (
-                  <div className="profile-copy">
-                    <h2 className="profile-heading">О занятиях</h2>
-                    <ReviewHtml html={compactReviewHtml(t.sessions)} className="profile-text" />
-                  </div>
-                ) : null}
-                {t.certificates.length > 0 ? <TrainerDocuments items={t.certificates} /> : null}
+                {t.places.length > 0 ? <TrainerAddressMap places={t.places} /> : null}
 
-                <ul className="profile-taxonomy" aria-label="Характеристики тренера">
-                  {t.taxonomy.main.length > 0 ? (
-                    <li className="profile-taxonomy__group">
-                      <h2 className="profile-heading">Я тренирую:</h2>
-                      <div className="profile-taxonomy__tags">
-                        {t.taxonomy.main.map((tag) => (
-                          <TrainerSportLink
-                            key={`${tag.parentSlug}-${tag.slug}`}
-                            citySlug={t.city.slug}
-                            sport={tag}
-                            className="taxonomy-tag taxonomy-tag--brand"
-                          />
-                        ))}
+                {t.club.slug ? (
+                  <section className="profile-block">
+                    <h2 className="profile-heading">Место</h2>
+                    <div className="profile-spotlight">
+                      <span className="profile-spotlight__logo" aria-hidden="true">
+                        {t.club.logo}
+                      </span>
+                      <div>
+                        <Link
+                          className="profile-spotlight__title"
+                          to="/clubs/$slug"
+                          params={{ slug: t.club.slug }}
+                        >
+                          {t.club.name}
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M9 6l6 6-6 6" />
+                          </svg>
+                        </Link>
+                        <p className="profile-spotlight__meta">{t.club.meta}</p>
                       </div>
-                    </li>
-                  ) : null}
-                  {t.taxonomy.groups.map((g) => (
-                    <li key={g.label} className="profile-taxonomy__group">
-                      <h2 className="profile-heading">{g.label}</h2>
-                      <div className="profile-taxonomy__tags">
-                        {"hint" in g && g.hint ? (
-                          <span className="profile-taxonomy__price">
-                            {g.items.map((it) => (
-                              <span key={it} className={`taxonomy-tag${g.brand ? " taxonomy-tag--brand" : ""}`}>{it}</span>
-                            ))}
-                            <PriceHint text={g.hint} />
-                          </span>
-                        ) : g.items.map((it) => (
-                          <span key={it} className={`taxonomy-tag${g.brand ? " taxonomy-tag--brand" : ""}${"quiet" in g && g.quiet ? " taxonomy-tag--quiet" : ""}`}>{it}</span>
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-
-                {t.note ? <p className="profile-note">{t.note}</p> : null}
-              </section>
-
-              {t.places.length > 0 ? <TrainerAddressMap places={t.places} /> : null}
-
-              {t.club.slug ? <section className="profile-block">
-                <h2 className="profile-heading">Место</h2>
-                <div className="profile-spotlight">
-                  <span className="profile-spotlight__logo" aria-hidden="true">{t.club.logo}</span>
-                  <div>
-                    <Link className="profile-spotlight__title" to="/clubs/$slug" params={{ slug: t.club.slug }}>
-                      {t.club.name}
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-                    </Link>
-                    <p className="profile-spotlight__meta">{t.club.meta}</p>
-                  </div>
-                  <Link className="profile-spotlight__action" to="/clubs/$slug" params={{ slug: t.club.slug }}>Страница клуба</Link>
-                </div>
-                <p className="profile-note">Занятия проходят в клубе — адрес и расписание уточняйте у тренера.</p>
-              </section> : null}
-
-              <TrainerContactIcons
-                slug={t.slug}
-                phone={contacts.phone}
-                telegram={contacts.telegram}
-                threads={contacts.threads}
-                instagram={contacts.instagram}
-                heading="Как со мной связаться"
-                locked={!t.trusted}
-              />
-
-              <section className="profile-block" id="reviews">
-                <div className="profile-block__head">
-                  <h2 className="profile-heading">Отзывы{hasRating ? ` · ${t.rating.reviewCount}` : ""}</h2>
-                  {t.ownStatus === "pending" ? (
-                    <p className="review-note">
-                      Ваш <Link to="/account/reviews">отзыв</Link> на модерации
-                      {t.ownComment ? `. ${t.ownComment}` : null}
-                    </p>
-                  ) : ownNote ? (
-                    <p className="review-note">
-                      {ownNote}{t.ownComment ? `. ${t.ownComment}` : null}
-                    </p>
-                  ) : isOwner ? null : !t.trusted ? (
-                    <span title="Аккаунт не подтверждён">
-                      <button type="button" className="review-add" disabled>
-                        {reviewLabel}
-                      </button>
-                    </span>
-                  ) : magicDoor ? (
-                    <button type="button" className="review-add" onClick={openDoorMail}>
-                      {reviewLabel}
-                    </button>
-                  ) : user ? (
-                    reviewFormOpen ? null : (
-                      <button type="button" className="review-add" onClick={() => setReviewFormOpen(true)}>
-                        {reviewLabel}
-                      </button>
-                    )
-                  ) : (
-                    <div className="review-gate">
-                      <Link className="review-add" to="/auth/login" search={{ redirect: `/trainers/${t.slug}#reviews` }}>
-                        {reviewLabel}
+                      <Link
+                        className="profile-spotlight__action"
+                        to="/clubs/$slug"
+                        params={{ slug: t.club.slug }}
+                      >
+                        Страница клуба
                       </Link>
-                      <p>Отзыв можно оставить после регистрации. После входа вы вернётесь к этой форме.</p>
                     </div>
-                  )}
-                </div>
-                {hasRating ? <p className="profile-block__head-meta">{t.rating.value} из 5 · {t.rating.reviewCount} {pluralRu(t.rating.reviewCount, "отзыв", "отзыва", "отзывов")}</p> : null}
-                {reviewFormOpen && user && t.trusted ? (
-                  <ReviewForm slug={t.slug} onClose={() => setReviewFormOpen(false)} onSent={() => setReviewSent(true)} />
+                    <p className="profile-note">
+                      Занятия проходят в клубе — адрес и расписание уточняйте у тренера.
+                    </p>
+                  </section>
                 ) : null}
-                {t.reviews.length === 0 ? <p className="profile-text">Отзывов пока нет.</p> : <ul className="review-list">
-                  {t.reviews.slice(0, reviewsShown).map((r) => (
-                    <li key={r.id} className="review-item">
-                      <div className="review-item__head">
-                        <span className="review-item__who">
-                          <UserAvatar name={r.author} src={r.avatarPath} />
-                          <span className="review-item__pair">
-                            {r.authorSlug ? (
-                              <Link
-                                className="review-item__author"
-                                to="/trainers/$slug"
-                                params={{ slug: r.authorSlug }}
-                                search={{ src: "catalog" }}
-                                title="Открыть профиль"
-                              >
-                                {r.author}
-                              </Link>
-                            ) : (
-                              <span className="review-item__author">{r.author}</span>
-                            )}
-                            <ReviewStars rating={r.rating} />
-                          </span>
-                        </span>
-                        <span className="review-item__date">{r.date}</span>
-                      </div>
-                      <ReviewExcerpt className="review-item__text" html={r.text} />
-                      {r.messages.map((message, index) => (
-                        <div key={`${r.id}-${index}`} className="review-reply">
-                          <span className="review-reply__who">
-                            <UserAvatar name={message.author} src={message.avatarPath} size={28} />
-                            <span>{message.role === "trainer" ? "Ответ тренера" : message.author}</span>
-                          </span>
-                          <p>{message.body}</p>
-                        </div>
-                      ))}
-                      {(() => {
-                        const last = r.messages.at(-1)?.role;
-                        const trainerHasReplied = r.messages.some((message) => message.role === "trainer");
-                        const trainerTurn = isOwner && last !== "trainer";
-                        const authorTurn = r.isMine && !isOwner && trainerHasReplied && last === "trainer";
-                        return trainerTurn || authorTurn ? <ReviewReply id={r.id} /> : null;
-                      })()}
-                    </li>
-                  ))}
-                </ul>}
-                {reviewsShown < t.reviews.length && (
-                  <button
-                    type="button"
-                    className="reviews-more"
-                    onClick={() => setReviewsShown((n) => Math.min(n + 5, t.reviews.length))}
-                  >
-                    Показать ещё {Math.min(5, t.reviews.length - reviewsShown)} из {t.reviews.length - reviewsShown}
-                  </button>
-                )}
-              </section>
-            </div>
 
-            {t.similar.length > 0 ? (
-              <section className="similar-trainers" aria-labelledby="similar-heading">
-                <div className="similar-trainers__head">
-                  <h2 className="profile-heading" id="similar-heading">Похожие тренеры</h2>
-                </div>
-                <div className="similar-trainers__track">
-                  {t.similar.map((trainer) => (
-                    <CatalogTrainerCard key={trainer.slug} trainer={trainer} countImpression={false} />
-                  ))}
-                </div>
-              </section>
-            ) : null}
-          </div>
-        </article>
+                <TrainerContactIcons
+                  slug={t.slug}
+                  phone={contacts.phone}
+                  telegram={contacts.telegram}
+                  threads={contacts.threads}
+                  instagram={contacts.instagram}
+                  heading="Как со мной связаться"
+                  locked={!t.trusted}
+                />
+
+                {blog ? <TrainerBlogTile nick={blog.nick} posts={blog.posts} /> : null}
+
+                <section className="profile-block" id="reviews">
+                  <div className="profile-block__head">
+                    <h2 className="profile-heading">
+                      Отзывы{hasRating ? ` · ${t.rating.reviewCount}` : ""}
+                    </h2>
+                    {t.ownStatus === "pending" ? (
+                      <p className="review-note">
+                        Ваш <Link to="/account/reviews">отзыв</Link> на модерации
+                        {t.ownComment ? `. ${t.ownComment}` : null}
+                      </p>
+                    ) : ownNote ? (
+                      <p className="review-note">
+                        {ownNote}
+                        {t.ownComment ? `. ${t.ownComment}` : null}
+                      </p>
+                    ) : isOwner ? null : !t.trusted ? (
+                      <span title="Аккаунт не подтверждён">
+                        <button type="button" className="review-add" disabled>
+                          {reviewLabel}
+                        </button>
+                      </span>
+                    ) : magicDoor ? (
+                      <button type="button" className="review-add" onClick={openDoorMail}>
+                        {reviewLabel}
+                      </button>
+                    ) : user ? (
+                      reviewFormOpen ? null : (
+                        <button
+                          type="button"
+                          className="review-add"
+                          onClick={() => setReviewFormOpen(true)}
+                        >
+                          {reviewLabel}
+                        </button>
+                      )
+                    ) : (
+                      <div className="review-gate">
+                        <Link
+                          className="review-add"
+                          to="/auth/login"
+                          search={{ redirect: `/trainers/${t.slug}#reviews` }}
+                        >
+                          {reviewLabel}
+                        </Link>
+                        <p>
+                          Отзыв можно оставить после регистрации. После входа вы вернётесь к этой
+                          форме.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  {hasRating ? (
+                    <p className="profile-block__head-meta">
+                      {t.rating.value} из 5 · {t.rating.reviewCount}{" "}
+                      {pluralRu(t.rating.reviewCount, "отзыв", "отзыва", "отзывов")}
+                    </p>
+                  ) : null}
+                  {reviewFormOpen && user && t.trusted ? (
+                    <ReviewForm
+                      slug={t.slug}
+                      onClose={() => setReviewFormOpen(false)}
+                      onSent={() => setReviewSent(true)}
+                    />
+                  ) : null}
+                  {t.reviews.length === 0 ? (
+                    <p className="profile-text">Отзывов пока нет.</p>
+                  ) : (
+                    <ul className="review-list">
+                      {t.reviews.slice(0, reviewsShown).map((r) => (
+                        <li key={r.id} className="review-item">
+                          <div className="review-item__head">
+                            <span className="review-item__who">
+                              <UserAvatar name={r.author} src={r.avatarPath} />
+                              <span className="review-item__pair">
+                                {r.authorSlug ? (
+                                  <Link
+                                    className="review-item__author"
+                                    to="/trainers/$slug"
+                                    params={{ slug: r.authorSlug }}
+                                    search={{ src: "catalog" }}
+                                    title="Открыть профиль"
+                                  >
+                                    {r.author}
+                                  </Link>
+                                ) : (
+                                  <span className="review-item__author">{r.author}</span>
+                                )}
+                                <ReviewStars rating={r.rating} />
+                              </span>
+                            </span>
+                            <span className="review-item__date">{r.date}</span>
+                          </div>
+                          <ReviewExcerpt className="review-item__text" html={r.text} />
+                          {r.messages.map((message, index) => (
+                            <div key={`${r.id}-${index}`} className="review-reply">
+                              <span className="review-reply__who">
+                                <UserAvatar
+                                  name={message.author}
+                                  src={message.avatarPath}
+                                  size={28}
+                                />
+                                <span>
+                                  {message.role === "trainer" ? "Ответ тренера" : message.author}
+                                </span>
+                              </span>
+                              <p>{message.body}</p>
+                            </div>
+                          ))}
+                          {(() => {
+                            const last = r.messages.at(-1)?.role;
+                            const trainerHasReplied = r.messages.some(
+                              (message) => message.role === "trainer",
+                            );
+                            const trainerTurn = isOwner && last !== "trainer";
+                            const authorTurn =
+                              r.isMine && !isOwner && trainerHasReplied && last === "trainer";
+                            return trainerTurn || authorTurn ? <ReviewReply id={r.id} /> : null;
+                          })()}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {reviewsShown < t.reviews.length && (
+                    <button
+                      type="button"
+                      className="reviews-more"
+                      onClick={() => setReviewsShown((n) => Math.min(n + 5, t.reviews.length))}
+                    >
+                      Показать ещё {Math.min(5, t.reviews.length - reviewsShown)} из{" "}
+                      {t.reviews.length - reviewsShown}
+                    </button>
+                  )}
+                </section>
+              </div>
+
+              {t.similar.length > 0 ? (
+                <section className="similar-trainers" aria-labelledby="similar-heading">
+                  <div className="similar-trainers__head">
+                    <h2 className="profile-heading" id="similar-heading">
+                      Похожие тренеры
+                    </h2>
+                  </div>
+                  <div className="similar-trainers__track">
+                    {t.similar.map((trainer) => (
+                      <CatalogTrainerCard
+                        key={trainer.slug}
+                        trainer={trainer}
+                        countImpression={false}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+            </div>
+          </article>
         </div>
       </main>
 

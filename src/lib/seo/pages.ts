@@ -1,6 +1,15 @@
 import { listPublishedSportCategories } from "@/lib/catalog/sport-taxonomy";
 import { seoHead } from "@/lib/seo/head";
-import { aboutPage, breadcrumbList, collectionPage, contactPage, homeGraph, webPage, type SeoCrumb } from "@/lib/seo/schema";
+import {
+  aboutPage,
+  blogPosting,
+  breadcrumbList,
+  collectionPage,
+  contactPage,
+  homeGraph,
+  webPage,
+  type SeoCrumb,
+} from "@/lib/seo/schema";
 import { absoluteUrl, SITE_EMAIL, siteTitle } from "@/lib/seo/site";
 
 /**
@@ -24,6 +33,9 @@ export const SEO_PAGE_TYPES = {
   privacy: ["BreadcrumbList", "WebPage"],
   join: ["BreadcrumbList", "WebPage"],
   club: ["BreadcrumbList", "SportsActivityLocation", "PostalAddress"],
+  blog: ["BreadcrumbList", "CollectionPage", "ItemList"],
+  author: ["BreadcrumbList", "CollectionPage", "ItemList"],
+  article: ["BreadcrumbList", "BlogPosting"],
   clubs: [],
   search: [],
   auth: [],
@@ -48,7 +60,8 @@ export const MAP_DESCRIPTION =
 
 export const CLUBS_CRUMB = "Клубы";
 const CLUBS_TITLE = siteTitle("Спортивные клубы и залы Беларуси");
-const CLUBS_DESCRIPTION = "Каталог клубов, студий и залов Беларуси. Карточки появятся здесь после публикации.";
+const CLUBS_DESCRIPTION =
+  "Каталог клубов, студий и залов Беларуси. Карточки появятся здесь после публикации.";
 
 const INFO_PAGES = {
   about: {
@@ -74,7 +87,8 @@ const INFO_PAGES = {
     path: "/privacy",
     crumb: "Политика конфиденциальности",
     title: siteTitle("Политика конфиденциальности"),
-    description: "Какие данные обрабатывает trenio.by: аккаунт, карточка тренера, сообщения, отзывы и cookie города.",
+    description:
+      "Какие данные обрабатывает trenio.by: аккаунт, карточка тренера, сообщения, отзывы и cookie города.",
   },
   join: {
     path: "/join/trainer",
@@ -167,6 +181,7 @@ export type ClubSeoSource = {
   name: string;
   city: { slug: string; label: string };
   address: string;
+  index?: boolean;
 };
 
 /** Visible club crumbs. The city step matches the nav under the header. */
@@ -193,6 +208,7 @@ export function clubPageHead(club: ClubSeoSource | null | undefined) {
     description: `${club.name}: направления, тренеры и контакты. ${club.address}.`,
     path,
     type: "profile",
+    index: club.index !== false,
     jsonLd: [
       breadcrumbList(clubBreadcrumbs(club)),
       {
@@ -235,6 +251,217 @@ export function clubsIndexHead(clubs: Array<{ slug: string; name: string }>) {
         path: "/clubs",
         description: CLUBS_DESCRIPTION,
         items: clubs.map((club) => ({ name: club.name, path: `/clubs/${club.slug}` })),
+      }),
+    ],
+  });
+}
+
+const BLOG_TITLE = siteTitle("Блог тренеров");
+const BLOG_DESCRIPTION =
+  "Тренеры пишут сами: как ставить движение, с чего начать и что оставить после чужого ролика.";
+
+export function blogIndexHead(
+  posts: Array<{ title: string; path: string | null }>,
+  filtered = false,
+) {
+  const items = posts.flatMap((post) => (post.path ? [{ name: post.title, path: post.path }] : []));
+  if (items.length === 0 || filtered) {
+    return seoHead({
+      title: BLOG_TITLE,
+      description: BLOG_DESCRIPTION,
+      path: "/blog",
+      index: false,
+    });
+  }
+  return seoHead({
+    title: BLOG_TITLE,
+    description: BLOG_DESCRIPTION,
+    path: "/blog",
+    jsonLd: [
+      breadcrumbList([
+        { name: "Главная", path: "/" },
+        { name: "Блог", path: "/blog" },
+      ]),
+      collectionPage({
+        name: "Блог тренеров",
+        path: "/blog",
+        description: BLOG_DESCRIPTION,
+        items,
+      }),
+    ],
+  });
+}
+
+export function blogCategoryHead(category: {
+  slug: string;
+  label: string;
+  posts: Array<{ title: string; path: string | null }>;
+}) {
+  const path = `/blog/${category.slug}`;
+  const description = `Статьи тренеров: ${category.label}. Тренировки, техника и опыт.`;
+  const items = category.posts.flatMap((post) =>
+    post.path ? [{ name: post.title, path: post.path }] : [],
+  );
+  if (items.length === 0) {
+    return seoHead({
+      title: siteTitle(`Блог: ${category.label}`),
+      description,
+      path,
+      index: false,
+    });
+  }
+  return seoHead({
+    title: siteTitle(`Блог: ${category.label}`),
+    description,
+    path,
+    jsonLd: [
+      breadcrumbList([
+        { name: "Главная", path: "/" },
+        { name: "Блог", path: "/blog" },
+        { name: category.label, path },
+      ]),
+      collectionPage({ name: `Блог: ${category.label}`, path, description, items }),
+    ],
+  });
+}
+
+export function blogArticleHead(
+  article: {
+    title: string;
+    description: string;
+    path: string;
+    categorySlug: string;
+    categoryLabel: string;
+    publishedAt: string | null;
+    authorNick: string;
+    authorPath?: string;
+    trainerSlug: string;
+    coverPath: string;
+    index: boolean;
+  } | null,
+) {
+  if (!article) {
+    return seoHead({
+      title: siteTitle("Статья"),
+      description: "Статья тренера.",
+      path: "/blog",
+      index: false,
+    });
+  }
+  if (!article.index || !article.publishedAt) {
+    return seoHead({
+      title: siteTitle(article.title),
+      description: article.description,
+      path: article.path,
+      index: false,
+    });
+  }
+  return seoHead({
+    title: siteTitle(article.title),
+    description: article.description,
+    path: article.path,
+    type: "article",
+    image: article.coverPath || null,
+    imageAlt: article.coverPath ? article.title : undefined,
+    jsonLd: [
+    breadcrumbList([
+      { name: "Главная", path: "/" },
+      { name: "Блог", path: "/blog" },
+      ...(article.categorySlug && article.categoryLabel
+        ? [{ name: article.categoryLabel, path: `/blog/${article.categorySlug}` }]
+        : []),
+      { name: article.title, path: article.path },
+    ]),
+      blogPosting({
+        title: article.title,
+        description: article.description,
+        path: article.path,
+        publishedAt: article.publishedAt,
+        authorName: article.authorNick,
+        authorPath: article.authorPath || undefined,
+        image: article.coverPath || undefined,
+      }),
+    ],
+  });
+}
+
+export function blogAuthorsHead(authors: Array<{ nick: string; label: string }>) {
+  const items = authors.map((author) => ({
+    name: author.label,
+    path: `/blog/author/${author.nick}`,
+  }));
+  if (items.length === 0) {
+    return seoHead({
+      title: siteTitle("Авторы блога"),
+      description: "Тренеры, которые ведут блог на Trenio.",
+      path: "/blog/author",
+      index: false,
+    });
+  }
+  return seoHead({
+    title: siteTitle("Авторы блога"),
+    description: "Тренеры, которые ведут блог на Trenio.",
+    path: "/blog/author",
+    jsonLd: [
+      breadcrumbList([
+        { name: "Главная", path: "/" },
+        { name: "Блог", path: "/blog" },
+        { name: "Авторы", path: "/blog/author" },
+      ]),
+      collectionPage({
+        name: "Авторы блога",
+        path: "/blog/author",
+        description: "Тренеры, которые ведут блог на Trenio.",
+        items,
+      }),
+    ],
+  });
+}
+
+export function blogAuthorHead(
+  author: {
+    nick: string;
+    label: string;
+    tiles: Array<{ title: string; path: string | null }>;
+  } | null,
+  filtered = false,
+) {
+  if (!author) {
+    return seoHead({
+      title: siteTitle("Автор"),
+      description: "Статьи тренера.",
+      path: "/blog/author",
+      index: false,
+    });
+  }
+  const path = `/blog/author/${author.nick}`;
+  const items = author.tiles.flatMap((tile) =>
+    tile.path ? [{ name: tile.title, path: tile.path }] : [],
+  );
+  if (items.length === 0 || filtered) {
+    return seoHead({
+      title: siteTitle(author.label),
+      description: `Статьи тренера ${author.label}.`,
+      path,
+      index: false,
+    });
+  }
+  return seoHead({
+    title: siteTitle(`Блог: ${author.label}`),
+    description: `Статьи тренера ${author.label}.`,
+    path,
+    jsonLd: [
+      breadcrumbList([
+        { name: "Главная", path: "/" },
+        { name: "Блог", path: "/blog" },
+        { name: "Авторы", path: "/blog/author" },
+        { name: author.label, path },
+      ]),
+      collectionPage({
+        name: author.label,
+        path,
+        description: `Статьи тренера ${author.label}.`,
+        items,
       }),
     ],
   });

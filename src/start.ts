@@ -6,6 +6,18 @@ import { handleTelegramMenuWebhook, telegramWebhookPath } from "./lib/telegram/w
 import { handleMobileApi } from "./lib/mobile/http";
 import { settleCabinetEntry } from "./lib/catalog/cabinet-entry.server";
 
+/** A raw `<` in a path makes the router redirect to the same URL forever. Answer 404 once. */
+const unsafePathMiddleware = createMiddleware().server(async ({ request, next }) => {
+  const path = new URL(request.url).pathname;
+  if (/[<>"']|%3c|%3e|%22|%27/i.test(path)) {
+    return new Response(null, {
+      status: 302,
+      headers: { location: "/404", "cache-control": "no-store" },
+    });
+  }
+  return next();
+});
+
 const mobileApiMiddleware = createMiddleware().server(async ({ request, next }) => {
   const handled = await handleMobileApi(request);
   if (handled) return handled;
@@ -20,7 +32,8 @@ const telegramMenuMiddleware = createMiddleware().server(async ({ request, next 
   return next();
 });
 
-const PREVIEW_HTML = "<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Кабинет</title></head><body></body></html>";
+const PREVIEW_HTML =
+  '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Кабинет</title></head><body></body></html>';
 
 const cabinetDeskMiddleware = createMiddleware().server(async ({ request, next }) => {
   const url = new URL(request.url);
@@ -74,5 +87,11 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 });
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [mobileApiMiddleware, telegramMenuMiddleware, cabinetDeskMiddleware, errorMiddleware],
+  requestMiddleware: [
+    unsafePathMiddleware,
+    mobileApiMiddleware,
+    telegramMenuMiddleware,
+    cabinetDeskMiddleware,
+    errorMiddleware,
+  ],
 }));

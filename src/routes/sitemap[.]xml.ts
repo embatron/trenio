@@ -6,11 +6,13 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async () => {
         const { listIndexableCatalogPaths, listPublishedTrainerSitemapEntries } = await import("@/lib/seo/trainer-sitemap.server");
-        const [catalogPaths, trainers] = await Promise.all([
+        const { blogSitemapEntries } = await import("@/lib/blog/sitemap");
+        const [catalogPaths, trainers, articles] = await Promise.all([
           listIndexableCatalogPaths(),
           listPublishedTrainerSitemapEntries(),
+          blogSitemapEntries(),
         ]);
-        const body = renderSitemapXml(catalogPaths, trainers);
+        const body = renderSitemapXml(catalogPaths, trainers, articles);
         return new Response(body, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",

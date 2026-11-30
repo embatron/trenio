@@ -571,23 +571,45 @@ export function Logo({ className }: { className?: string }) {
     <Link to="/" className={className ?? "logo"} aria-label="Я ищу тренера на trenio.by">
       <img {...frame} className="logo__img logo__img--color" src="/brand/trenio-by-light.svg" />
       <img {...frame} className="logo__img logo__img--on-dark" src="/brand/trenio-by-dark.svg" />
-      <img {...frame} width={396} height={113} className="logo__img logo__img--knockout" src="/brand/trenio-wordmark-white.svg" />
+      <img
+        {...frame}
+        width={396}
+        height={113}
+        className="logo__img logo__img--knockout"
+        src="/brand/trenio-wordmark-white.svg"
+      />
     </Link>
   );
 }
 
-type AccountMenuTo = "/account" | "/account/messages" | "/account/reviews" | "/account/bookings" | "/account/favorites" | "/account/settings" | "/join/trainer";
+type AccountMenuTo =
+  | "/account"
+  | "/account/messages"
+  | "/account/reviews"
+  | "/account/bookings"
+  | "/account/favorites"
+  | "/account/settings"
+  | "/join/trainer";
 type AdminMenuTo =
   | "/admin"
   | "/admin/trainers"
   | "/admin/welcomes"
   | "/admin/reviews"
+  | "/admin/blog"
   | "/admin/messages"
   | "/admin/accounts"
   | "/admin/finance"
   | "/admin/settings"
   | "/admin/site";
-type MeMenuTo = "/me" | "/me/messages" | "/me/reviews" | "/me/likes" | "/me/favorites" | "/me/profile" | "/me/settings";
+type MeMenuTo =
+  | "/me"
+  | "/me/messages"
+  | "/me/reviews"
+  | "/me/likes"
+  | "/me/favorites"
+  | "/me/profile"
+  | "/me/blog"
+  | "/me/settings";
 
 type HeaderMenuItem =
   | { id: string; label: string; icon: CabinetIcon; kind: "account"; to: AccountMenuTo }
@@ -596,10 +618,28 @@ type HeaderMenuItem =
 
 const ACCOUNT_MENU: HeaderMenuItem[] = [
   { id: "profile", label: "Профиль", icon: "overview", kind: "account", to: "/account" },
-  { id: "messages", label: "Мои сообщения", icon: "messages", kind: "account", to: "/account/messages" },
+  {
+    id: "messages",
+    label: "Мои сообщения",
+    icon: "messages",
+    kind: "account",
+    to: "/account/messages",
+  },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", kind: "account", to: "/account/reviews" },
-  { id: "bookings", label: "Мои записи", icon: "bookings", kind: "account", to: "/account/bookings" },
-  { id: "favorites", label: "Избранное", icon: "favorites", kind: "account", to: "/account/favorites" },
+  {
+    id: "bookings",
+    label: "Мои записи",
+    icon: "bookings",
+    kind: "account",
+    to: "/account/bookings",
+  },
+  {
+    id: "favorites",
+    label: "Избранное",
+    icon: "favorites",
+    kind: "account",
+    to: "/account/favorites",
+  },
   { id: "settings", label: "Настройки", icon: "profile", kind: "account", to: "/account/settings" },
   { id: "join", label: "Стать тренером", icon: "join", kind: "account", to: "/join/trainer" },
 ];
@@ -607,6 +647,7 @@ const ACCOUNT_MENU: HeaderMenuItem[] = [
 const TRAINER_MENU: HeaderMenuItem[] = [
   { id: "overview", label: "Панель и статистика", icon: "overview", kind: "me", to: "/me" },
   { id: "profile", label: "Моя страница", icon: "trainers", kind: "me", to: "/me/profile" },
+  { id: "blog", label: "Мой блог", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", kind: "me", to: "/me/messages" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", kind: "me", to: "/me/reviews" },
   { id: "likes", label: "Мои лайкосы", icon: "likes", kind: "me", to: "/me/likes" },
@@ -619,6 +660,7 @@ const ADMIN_MENU: HeaderMenuItem[] = [
   { id: "trainers", label: "Тренеры", icon: "trainers", kind: "admin", to: "/admin/trainers" },
   { id: "welcomes", label: "Заявки", icon: "contacts", kind: "admin", to: "/admin/welcomes" },
   { id: "reviews", label: "Отзывы", icon: "reviews", kind: "admin", to: "/admin/reviews" },
+  { id: "blog", label: "Блог", icon: "blog", kind: "admin", to: "/admin/blog" },
   { id: "messages", label: "Сообщения", icon: "messages", kind: "admin", to: "/admin/messages" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", kind: "admin", to: "/admin/accounts" },
   { id: "finance", label: "Бухгалтерия", icon: "finance", kind: "admin", to: "/admin/finance" },
@@ -628,7 +670,12 @@ const ADMIN_MENU: HeaderMenuItem[] = [
 
 function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[] {
   if (isStaff(roles)) return ADMIN_MENU;
-  if (hasAnyRole(roles, ["trainer", "club"])) return trainerMenu(ownedSlugs);
+  if (hasAnyRole(roles, ["trainer", "club"])) {
+    return trainerMenu(ownedSlugs).filter((item) => {
+      if (item.id === "blog") return hasAnyRole(roles, ["trainer"]);
+      return true;
+    });
+  }
   return ACCOUNT_MENU;
 }
 
@@ -649,34 +696,91 @@ function menuCounts(
   own: number,
   inbox: number,
   favorites: number | undefined,
-  staff: { welcomesOpen?: number; draftsOpen?: number; publishedCount?: number; unclearCount?: number; declinedCount?: number; reviewsPending?: number },
+  staff: {
+    welcomesOpen?: number;
+    draftsOpen?: number;
+    publishedCount?: number;
+    unclearCount?: number;
+    declinedCount?: number;
+    reviewsPending?: number;
+    blogPending?: number;
+  },
   trainer: { reviews?: number; likes?: number },
   account: { reviews?: number },
 ): Record<string, number | undefined> {
   const messages = own + inbox;
-  if (isStaff(roles)) return { messages, welcomes: staff.welcomesOpen, drafts: staff.draftsOpen, active: staff.publishedCount, unclear: staff.unclearCount, declined: staff.declinedCount, reviews: staff.reviewsPending };
-  if (hasAnyRole(roles, ["trainer", "club"])) return { messages, reviews: trainer.reviews, likes: trainer.likes, favorites };
+  if (isStaff(roles))
+    return {
+      messages,
+      welcomes: staff.welcomesOpen,
+      drafts: staff.draftsOpen,
+      active: staff.publishedCount,
+      unclear: staff.unclearCount,
+      declined: staff.declinedCount,
+      reviews: staff.reviewsPending,
+      blog: staff.blogPending,
+    };
+  if (hasAnyRole(roles, ["trainer", "club"]))
+    return { messages, reviews: trainer.reviews, likes: trainer.likes, favorites };
   return { messages, reviews: account.reviews, bookings: 0, favorites };
 }
 
-function HeaderMenuLink({ item, count, onNavigate }: { item: HeaderMenuItem; count?: number; onNavigate: () => void }) {
+function HeaderMenuLink({
+  item,
+  count,
+  onNavigate,
+}: {
+  item: HeaderMenuItem;
+  count?: number;
+  onNavigate: () => void;
+}) {
   const props = { className: "account-menu__item", onClick: onNavigate };
   const hot = item.id === "messages";
-  const body = <><CabinetMark icon={item.icon} /><span className="account-menu__label">{item.label}</span><MenuCount count={count} hot={hot} full={item.id === "drafts" || item.id === "active" || item.id === "declined"} /></>;
+  const body = (
+    <>
+      <CabinetMark icon={item.icon} />
+      <span className="account-menu__label">{item.label}</span>
+      <MenuCount
+        count={count}
+        hot={hot}
+        full={item.id === "drafts" || item.id === "active" || item.id === "declined"}
+      />
+    </>
+  );
   if (item.kind === "me") {
-    return <Link to={item.to} activeOptions={item.to === "/me" ? { exact: true } : undefined} {...props}>{body}</Link>;
+    return (
+      <Link to={item.to} activeOptions={item.to === "/me" ? { exact: true } : undefined} {...props}>
+        {body}
+      </Link>
+    );
   }
   if (item.kind === "admin") {
-    return <Link to={item.to} {...props}>{body}</Link>;
+    return (
+      <Link to={item.to} {...props}>
+        {body}
+      </Link>
+    );
   }
-  return <Link to={item.to} {...props}>{body}</Link>;
+  return (
+    <Link to={item.to} {...props}>
+      {body}
+    </Link>
+  );
 }
 
 function useStaffMenuCounts(enabled: boolean) {
   const shell = useServerFn(getAdminShellFn);
   const shellRef = useRef(shell);
   shellRef.current = shell;
-  const [counts, setCounts] = useState<{ welcomesOpen?: number; draftsOpen?: number; publishedCount?: number; unclearCount?: number; declinedCount?: number; reviewsPending?: number }>({});
+  const [counts, setCounts] = useState<{
+    welcomesOpen?: number;
+    draftsOpen?: number;
+    publishedCount?: number;
+    unclearCount?: number;
+    declinedCount?: number;
+    reviewsPending?: number;
+    blogPending?: number;
+  }>({});
 
   useEffect(() => {
     if (!enabled) return;
@@ -685,7 +789,16 @@ function useStaffMenuCounts(enabled: boolean) {
       if (document.visibilityState === "hidden") return;
       try {
         const next = await shellRef.current();
-        if (!stop) setCounts({ welcomesOpen: next.welcomesOpen, draftsOpen: next.draftsOpen, publishedCount: next.publishedCount, unclearCount: next.unclearCount, declinedCount: next.declinedCount, reviewsPending: next.reviewsPending });
+        if (!stop)
+          setCounts({
+            welcomesOpen: next.welcomesOpen,
+            draftsOpen: next.draftsOpen,
+            publishedCount: next.publishedCount,
+            unclearCount: next.unclearCount,
+            declinedCount: next.declinedCount,
+            reviewsPending: next.reviewsPending,
+            blogPending: next.blogPending,
+          });
       } catch {
         /* the live pull keeps the last counters */
       }
@@ -789,7 +902,11 @@ function personalNotice(roles: readonly UserRole[] | undefined, total: number) {
 
 function NoticeMark({ labelled = false }: { labelled?: boolean }) {
   return (
-    <span className="notice-mark" aria-hidden={labelled ? undefined : true} aria-label={labelled ? "Есть оповещения" : undefined}>
+    <span
+      className="notice-mark"
+      aria-hidden={labelled ? undefined : true}
+      aria-label={labelled ? "Есть оповещения" : undefined}
+    >
       !
     </span>
   );
@@ -803,8 +920,18 @@ function AccountButton() {
 
   if (!user) {
     return (
-      <Link to="/auth/login" search={loginSearch} className="icon-btn" aria-label="Войти" title="Войти">
-        <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+      <Link
+        to="/auth/login"
+        search={loginSearch}
+        className="icon-btn"
+        aria-label="Войти"
+        title="Войти"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+          <path d="M10 17l5-5-5-5" />
+          <path d="M15 12H3" />
+        </svg>
       </Link>
     );
   }
@@ -866,13 +993,20 @@ function MegaCategoryRail({ open, onClose }: { open: boolean; onClose: () => voi
         hidden={!canPrev}
         onClick={() => scrollByDir(-1)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 6l-6 6 6 6" />
+        </svg>
       </button>
       <div className="mega-cats__viewport" ref={trackRef}>
         <ul className="mega-cats__row" id="mega-sports">
           {MEGA_CATEGORIES.map((category) => (
             <li key={category.slug}>
-              <Link className="mega-cat" to="/categories/$slug" params={{ slug: category.slug }} onClick={onClose}>
+              <Link
+                className="mega-cat"
+                to="/categories/$slug"
+                params={{ slug: category.slug }}
+                onClick={onClose}
+              >
                 <span className="mega-cat__icon" aria-hidden="true">
                   {category.featuredImage ? (
                     <img src={category.featuredImage} alt="" width={52} height={52} />
@@ -891,7 +1025,9 @@ function MegaCategoryRail({ open, onClose }: { open: boolean; onClose: () => voi
         hidden={!canNext}
         onClick={() => scrollByDir(1)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 6l6 6-6 6" />
+        </svg>
       </button>
     </div>
   );
@@ -904,8 +1040,15 @@ function MegaCityLinks({ cities, onClose }: { cities: CityCatalogPage[]; onClose
     <ul>
       {cities.map((city) => (
         <li key={city.slug}>
-          <Link className="mega-link" to="/city/$slug" params={{ slug: city.slug }} onClick={onClose}>
-            <span className="mega-mark"><MegaPin /></span>
+          <Link
+            className="mega-link"
+            to="/city/$slug"
+            params={{ slug: city.slug }}
+            onClick={onClose}
+          >
+            <span className="mega-mark">
+              <MegaPin />
+            </span>
             <span>{city.name}</span>
           </Link>
         </li>
@@ -922,8 +1065,14 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
   const logout = useAuthServerFn(logoutFn);
   const messaging = useMessaging();
   const cabinetCounts = useCabinetMenuCounts();
-  const trainerCounts = useTrainerMenuCounts(Boolean(user && hasAnyRole(user.roles, ["trainer", "club"])), open);
-  const accountCounts = useAccountMenuCounts(Boolean(user && !isStaff(user.roles) && !hasAnyRole(user.roles, ["trainer", "club"])), open);
+  const trainerCounts = useTrainerMenuCounts(
+    Boolean(user && hasAnyRole(user.roles, ["trainer", "club"])),
+    open,
+  );
+  const accountCounts = useAccountMenuCounts(
+    Boolean(user && !isStaff(user.roles) && !hasAnyRole(user.roles, ["trainer", "club"])),
+    open,
+  );
   const { keys, ready } = useFavorites();
   const face = useLiveAvatar(user?.id, user?.avatarPath);
   useEffect(() => {
@@ -959,10 +1108,19 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
             <span className="mega-account__nick">{label}</span>
             {personalNotice(user.roles, messaging.total) ? <NoticeMark labelled /> : null}
           </span>
-          <svg className="mega-account__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+          <svg className="mega-account__chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 6l6 6-6 6" />
+          </svg>
         </button>
         <div className="mega-account__list" id="mega-account">
-          {items.map((item) => <HeaderMenuLink key={item.id} item={item} count={counts[item.id]} onNavigate={onClose} />)}
+          {items.map((item) => (
+            <HeaderMenuLink
+              key={item.id}
+              item={item}
+              count={counts[item.id]}
+              onNavigate={onClose}
+            />
+          ))}
           <div className="account-menu__rule" />
           <button
             type="button"
@@ -977,7 +1135,11 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
                 .finally(() => setPending(false));
             }}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M14 6l-6 6 6 6"/><path d="M8 12h7"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <path d="M14 6l-6 6 6 6" />
+              <path d="M8 12h7" />
+            </svg>
             {pending ? "Выход…" : "Выйти"}
           </button>
         </div>
@@ -1006,7 +1168,9 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       setCitiesOpen(false);
       return;
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -1036,7 +1200,9 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             onClick={() => setSportsOpen((value) => !value)}
           >
             Выбрать спорт
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 6l6 6-6 6" />
+            </svg>
           </button>
           <MegaCategoryRail open={open} onClose={onClose} />
         </div>
@@ -1051,7 +1217,9 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             onClick={() => setCitiesOpen((value) => !value)}
           >
             Города
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 6l6 6-6 6" />
+            </svg>
           </button>
           <div className="mega-cities__list" id="mega-cities-list">
             <div className="mega-col">
@@ -1069,7 +1237,9 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <p>{TRAINER_INVITE_LINE}</p>
             <Link to="/join/trainer" className="cta" onClick={onClose}>
               Стать тренером
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 6l6 6-6 6" />
+              </svg>
             </Link>
           </div>
           <div className="mega-col mega-col--cities">
@@ -1082,13 +1252,48 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           <div className="mega-col">
             <h5>Клиентам</h5>
             <ul>
-              <li><Link className="mega-link mega-link--text" to="/" onClick={onClose}>Найти тренера</Link></li>
-              <li><Link className="mega-link mega-link--text" to="/categories" onClick={onClose}>Категории спорта</Link></li>
-              <li><Link className="mega-link mega-link--text" to="/map" search={{ sports: undefined, city: undefined }} onClick={onClose}>Тренеры на карте</Link></li>
+              <li>
+                <Link className="mega-link mega-link--text" to="/" onClick={onClose}>
+                  Найти тренера
+                </Link>
+              </li>
+              <li>
+                <Link className="mega-link mega-link--text" to="/categories" onClick={onClose}>
+                  Категории спорта
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="mega-link mega-link--text"
+                  to="/map"
+                  search={{ sports: undefined, city: undefined }}
+                  onClick={onClose}
+                >
+                  Тренеры на карте
+                </Link>
+              </li>
               {user ? null : (
                 <>
-                  <li><Link className="mega-link mega-link--text" to="/auth/signup" search={loginSearch} onClick={onClose}>Создать аккаунт</Link></li>
-                  <li><Link className="mega-link mega-link--text" to="/auth/login" search={loginSearch} onClick={onClose}>Войти</Link></li>
+                  <li>
+                    <Link
+                      className="mega-link mega-link--text"
+                      to="/auth/signup"
+                      search={loginSearch}
+                      onClick={onClose}
+                    >
+                      Создать аккаунт
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      className="mega-link mega-link--text"
+                      to="/auth/login"
+                      search={loginSearch}
+                      onClick={onClose}
+                    >
+                      Войти
+                    </Link>
+                  </li>
                 </>
               )}
             </ul>
@@ -1096,9 +1301,26 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           <div className="mega-col">
             <h5>Тренерам</h5>
             <ul>
-              <li><Link className="mega-link mega-link--text" to="/me" activeOptions={{ exact: true }} onClick={onClose}>Кабинет тренера</Link></li>
-              <li><Link className="mega-link mega-link--text" to="/join/trainer" onClick={onClose}>Оставить Instagram</Link></li>
-              <li><Link className="mega-link mega-link--text" to="/join/account" onClick={onClose}>Создать профиль тренера</Link></li>
+              <li>
+                <Link
+                  className="mega-link mega-link--text"
+                  to="/me"
+                  activeOptions={{ exact: true }}
+                  onClick={onClose}
+                >
+                  Кабинет тренера
+                </Link>
+              </li>
+              <li>
+                <Link className="mega-link mega-link--text" to="/join/trainer" onClick={onClose}>
+                  Оставить Instagram
+                </Link>
+              </li>
+              <li>
+                <Link className="mega-link mega-link--text" to="/join/account" onClick={onClose}>
+                  Создать профиль тренера
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -1106,10 +1328,18 @@ function MegaMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div className="mega-footer">
         <div className="mega-sheet mega-footer__row">
           <div className="mega-footer__links">
-            <Link to="/about" onClick={onClose}>О сервисе</Link>
-            <Link to="/contacts" onClick={onClose}>Контакты</Link>
-            <Link to="/offer" onClick={onClose}>Договор оферты</Link>
-            <Link to="/privacy" onClick={onClose}>Политика конфиденциальности</Link>
+            <Link to="/about" onClick={onClose}>
+              О сервисе
+            </Link>
+            <Link to="/contacts" onClick={onClose}>
+              Контакты
+            </Link>
+            <Link to="/offer" onClick={onClose}>
+              Договор оферты
+            </Link>
+            <Link to="/privacy" onClick={onClose}>
+              Политика конфиденциальности
+            </Link>
           </div>
           <PortalSocial onClose={onClose} />
           <span>© 2026 trenio.by</span>
@@ -1184,16 +1414,37 @@ function MessageCount() {
   const shown = messaging.total;
   const label = `Сообщения, ${shown}`;
   const className = `icon-btn favorite-count message-count${shown > 0 ? " has-items" : ""}`;
-  const icon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d={MESSAGE_ENVELOPE} /></svg>;
+  const icon = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={MESSAGE_ENVELOPE} />
+    </svg>
+  );
   const count = <span className="favorite-count__n">{shown > 99 ? "99+" : shown}</span>;
-  const mark = <span className="count-glyph">{icon}{count}</span>;
+  const mark = (
+    <span className="count-glyph">
+      {icon}
+      {count}
+    </span>
+  );
   if (staff) {
-    return <Link to="/admin/messages" className={className} aria-label={label} title="Сообщения">{mark}</Link>;
+    return (
+      <Link to="/admin/messages" className={className} aria-label={label} title="Сообщения">
+        {mark}
+      </Link>
+    );
   }
   if (trainer) {
-    return <Link to="/me/messages" className={className} aria-label={label} title="Сообщения">{mark}</Link>;
+    return (
+      <Link to="/me/messages" className={className} aria-label={label} title="Сообщения">
+        {mark}
+      </Link>
+    );
   }
-  return <Link to="/account/messages" className={className} aria-label={label} title="Сообщения">{mark}</Link>;
+  return (
+    <Link to="/account/messages" className={className} aria-label={label} title="Сообщения">
+      {mark}
+    </Link>
+  );
 }
 
 function FavoriteCount() {
@@ -1204,7 +1455,8 @@ function FavoriteCount() {
   const label = ready
     ? `Избранное, ${count} ${pluralRu(count, "карточка", "карточки", "карточек")}`
     : "Избранное";
-  const trainer = hasAnyRole(user.roles, ["trainer", "club"]) && !hasAnyRole(user.roles, ["admin", "superadmin"]);
+  const trainer =
+    hasAnyRole(user.roles, ["trainer", "club"]) && !hasAnyRole(user.roles, ["admin", "superadmin"]);
   if (trainer) {
     return (
       <Link
@@ -1264,6 +1516,7 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
       const height = Math.ceil(el.getBoundingClientRect().height);
       if (el.style.getPropertyValue("--header-h") !== `${height}px`) {
         el.style.setProperty("--header-h", `${height}px`);
+        document.documentElement.style.setProperty("--header-h", `${height}px`);
       }
     };
     const onScroll = () => {
@@ -1277,20 +1530,31 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
-      if (!document.getElementById("search-dock-sentinel")) document.body.classList.remove("is-search-docked");
+      if (!document.getElementById("search-dock-sentinel"))
+        document.body.classList.remove("is-search-docked");
     };
   }, []);
 
   return (
     <>
       <ChromeStyles />
-      <div className={`mega-overlay${menuOpen ? " is-open" : ""}`} onClick={close} aria-hidden={!menuOpen} />
-      <header className={`site-header${menuOpen ? " is-menu-open" : ""}`} id="site-header" ref={headerRef}>
+      <div
+        className={`mega-overlay${menuOpen ? " is-open" : ""}`}
+        onClick={close}
+        aria-hidden={!menuOpen}
+      />
+      <header
+        className={`site-header${menuOpen ? " is-menu-open" : ""}`}
+        id="site-header"
+        ref={headerRef}
+      >
         <InstallBanner />
         <MessagePush />
         <div className="site-header__inner">
           <Logo />
-          <div className="site-header__search">{middleSlot ?? <CatalogSearchForm variant="header" />}</div>
+          <div className="site-header__search">
+            {middleSlot ?? <CatalogSearchForm variant="header" />}
+          </div>
           <nav className="site-header__nav" aria-label="Основное меню">
             <MapLink />
             <MessageCount />
@@ -1305,10 +1569,13 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
               aria-label={noticed ? "Открыть меню, есть оповещения" : "Открыть меню"}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              <span className="burger-btn__bars" aria-hidden="true"><span/><span/><span/></span>
+              <span className="burger-btn__bars" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
               {noticed ? <NoticeMark /> : null}
             </button>
-
           </nav>
         </div>
         <MegaMenu open={menuOpen} onClose={close} />
@@ -1326,22 +1593,30 @@ export function SiteFooter() {
           <div className="site-footer__grid">
             <div className="site-footer__brand">
               <Logo />
-              <p className="site-footer__tagline">Поиск тренеров и спортивных занятий в Беларуси — индивидуально и в группе.</p>
+              <p className="site-footer__tagline">
+                Поиск тренеров, клубов и спортивных занятий в Беларуси — индивидуально и в группе.
+              </p>
               <PortalSocial />
             </div>
             <div className="site-footer__col">
               <h4>Поиск</h4>
               <div className="site-footer__links">
                 <Link to="/">Тренеры</Link>
-                <Link to="/map" search={{ sports: undefined, city: undefined }}>На карте</Link>
+                <Link to="/clubs">Клубы и секции</Link>
+                <Link to="/map" search={{ sports: undefined, city: undefined }}>
+                  На карте
+                </Link>
                 <Link to="/categories">Категории</Link>
+                <Link to="/blog">Блог</Link>
               </div>
             </div>
             <div className="site-footer__col">
-              <h4>Тренерам</h4>
+              <h4>Размещение</h4>
               <div className="site-footer__links">
                 <Link to="/join/trainer">Стать тренером</Link>
-                <Link to="/me" activeOptions={{ exact: true }}>Кабинет тренера</Link>
+                <Link to="/me" activeOptions={{ exact: true }}>
+                  Кабинет
+                </Link>
               </div>
             </div>
             <div className="site-footer__col">

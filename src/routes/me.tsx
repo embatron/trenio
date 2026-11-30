@@ -9,12 +9,16 @@ import { TRAINER_PROFILE_SECTIONS } from "@/components/trainer-card-fields";
 import { logoutFn } from "@/lib/auth/functions";
 import { logoutWithShell } from "@/lib/native/shell";
 import { useLiveAvatar } from "@/lib/auth/live-avatar";
+import { loginReturn } from "@/lib/auth/return-path";
 import { deniedCabinetTarget, hasAnyRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { getUserCabinetFn } from "@/lib/cabinet";
 import { listTrainerPricesFn } from "@/lib/catalog/trainer-price";
 import { getOwnTrainerProfileFn } from "@/lib/catalog/trainer-own";
-import { listOwnTrainerReviewsFn, listTrainerRatingSummariesFn } from "@/lib/catalog/trainer-reviews";
+import {
+  listOwnTrainerReviewsFn,
+  listTrainerRatingSummariesFn,
+} from "@/lib/catalog/trainer-reviews";
 import { getOwnTrainerViewStatsFn } from "@/lib/catalog/trainer-views";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
@@ -25,9 +29,24 @@ const ME_PAGE_SECTIONS = [
   ...TRAINER_PROFILE_SECTIONS.filter((section) => section.id !== "trainer-contacts"),
 ];
 
-const SECTIONS: Array<{ id: string; label: string; icon: CabinetIcon; to: MeSectionPath; sections?: typeof ME_PAGE_SECTIONS; sectionsMobile?: boolean }> = [
+const SECTIONS: Array<{
+  id: string;
+  label: string;
+  icon: CabinetIcon;
+  to: MeSectionPath;
+  sections?: typeof ME_PAGE_SECTIONS;
+  sectionsMobile?: boolean;
+}> = [
   { id: "overview", label: "Панель и статистика", icon: "overview", to: "/me" },
-  { id: "profile", label: "Моя страница", icon: "edit", to: "/me/profile", sections: ME_PAGE_SECTIONS, sectionsMobile: false },
+  {
+    id: "profile",
+    label: "Моя страница",
+    icon: "edit",
+    to: "/me/profile",
+    sections: ME_PAGE_SECTIONS,
+    sectionsMobile: false,
+  },
+  { id: "blog", label: "Мой блог", icon: "blog", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", to: "/me/messages" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", to: "/me/reviews" },
   { id: "likes", label: "Мои лайкосы", icon: "likes", to: "/me/likes" },
@@ -38,13 +57,15 @@ const SECTIONS: Array<{ id: string; label: string; icon: CabinetIcon; to: MeSect
 export const Route = createFileRoute("/me")({
   beforeLoad: ({ context, location }) => {
     if (!context.user) {
-      const next = location.pathname.startsWith("/me") ? location.pathname : "/me";
+      const next = loginReturn(location.pathname, location.searchStr, "/me");
       throw redirect({ to: "/auth/login", search: { redirect: next } });
     }
     const away = deniedCabinetTarget("me", context.user.roles);
     if (away) throw redirect({ href: away });
   },
-  head: () => ({ meta: [{ title: "Личный кабинет тренера — Я ищу тренера на trenio.by" }, NOINDEX_FOLLOW] }),
+  head: () => ({
+    meta: [{ title: "Личный кабинет — Я ищу тренера на trenio.by" }, NOINDEX_FOLLOW],
+  }),
   loader: async ({ context }) => {
     const isTrainer = Boolean(context.user && hasAnyRole(context.user.roles, ["trainer", "club"]));
     const waitingForPassword = Boolean(context.user?.needsDoorPassword);
@@ -86,22 +107,28 @@ function MeLayout() {
   const role = user.roles.map((item) => ROLE_LABELS[item]).join(", ");
   const active = pathname.startsWith("/me/messages")
     ? "messages"
-    : pathname === "/me" || pathname === "/me/"
-      ? "overview"
-      : SECTIONS.find((item) => pathname === item.to)?.id ?? "overview";
+    : pathname.startsWith("/me/blog")
+        ? "blog"
+        : pathname === "/me" || pathname === "/me/"
+          ? "overview"
+          : (SECTIONS.find((item) => pathname === item.to)?.id ?? "overview");
   const face = trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
-  const items = SECTIONS.filter((item) => item.id !== "profile" || trainer).map((item) => {
-    if (item.id === "messages") return { ...item, badge: messaging.total };
-    if (item.id === "reviews") return { ...item, badge: live ? live.trainerReviews : reviews.length };
-    if (item.id === "likes") return { ...item, badge: live ? live.trainerLikes : views?.likes.total ?? 0 };
-    if (item.id === "favorites") return { ...item, badge: ready ? keys.length : undefined };
-    if (item.id !== "profile") return item;
-    return active === "profile" ? item : { ...item, sections: undefined };
-  });
+  const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
+    .filter((item) => item.id !== "blog" || hasAnyRole(user.roles, ["trainer"]))
+    .map((item) => {
+      if (item.id === "messages") return { ...item, badge: messaging.total };
+      if (item.id === "reviews")
+        return { ...item, badge: live ? live.trainerReviews : reviews.length };
+      if (item.id === "likes")
+        return { ...item, badge: live ? live.trainerLikes : (views?.likes.total ?? 0) };
+      if (item.id === "favorites") return { ...item, badge: ready ? keys.length : undefined };
+      if (item.id !== "profile") return item;
+      return active === "profile" ? item : { ...item, sections: undefined };
+    });
 
   return (
     <CabinetShell
-      title="Личный кабинет тренера"
+      title={trainer ? "Личный кабинет тренера" : "Личный кабинет"}
       firstName={user.firstName}
       lastName={user.lastName}
       role={role}

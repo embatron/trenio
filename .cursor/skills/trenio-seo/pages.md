@@ -40,4 +40,4 @@ Old category slugs redirect in `src/lib/catalog/slug-policy.ts`. A renamed slug 
 
 Unpublished taxonomy (`published: false`, currently wellness) is not a public URL and not a sitemap row.
 
-There is no blog. Do not add `/blog` until an article is published.
+`/blog` stays out of the sitemap until a post is published. A published article is `/blog/{sport}/{slug}` and uses `blogArticleHead`. The author page is `/blog/author/{nick}` and uses `blogAuthorHead`. An empty index, an empty rubric, or an author without posts is noindex.

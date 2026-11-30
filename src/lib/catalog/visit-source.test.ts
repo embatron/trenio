@@ -16,7 +16,12 @@ test("a visit source follows the mark we set, then the previous address", () => 
   assert.equal(visitSource({ referrer: "https://wa.me/375291112233" }), "chat");
   assert.equal(visitSource({ referrer: "http://trenio.local/categories/boks" }), "catalog");
   assert.equal(visitSource({ referrer: "https://trenio.by/map" }), "catalog");
-  assert.equal(visitSource({ referrer: "https://trenio.by/account/messages?conversation=1" }), "chat");
+  assert.equal(visitSource({ referrer: "https://trenio.by/blog/boks/dzheb" }), "blog");
+  assert.equal(visitSource({ referrer: "https://trenio.by/categories/boks", src: "blog" }), "blog");
+  assert.equal(
+    visitSource({ referrer: "https://trenio.by/account/messages?conversation=1" }),
+    "chat",
+  );
   assert.equal(visitSource({ referrer: "https://example.com/blog" }), "other");
   assert.equal(visitSource({ referrer: "https://www.google.by/", src: "instagram" }), "instagram");
   assert.equal(visitSource({ referrer: "https://www.google.by/", src: "nope" }), "search");
@@ -24,9 +29,12 @@ test("a visit source follows the mark we set, then the previous address", () => 
 
 test("the cabinet line names only the sources that happened", () => {
   assert.equal(visitSourceLine([]), "");
-  assert.equal(visitSourceLine([
-    { source: "catalog", count: 12 },
-    { source: "search", count: 0 },
-    { source: "instagram", count: 2 },
-  ]), "каталог — 12, Instagram — 2");
+  assert.equal(
+    visitSourceLine([
+      { source: "catalog", count: 12 },
+      { source: "search", count: 0 },
+      { source: "instagram", count: 2 },
+    ]),
+    "каталог — 12, Instagram — 2",
+  );
 });

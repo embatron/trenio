@@ -13,6 +13,7 @@ import { DIRECT_CSS } from "@/components/messages/messages-workspace";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { hideReportedBlogCommentFn } from "@/lib/blog/functions";
 import { newMessageClientId } from "@/lib/messages/attachments";
 import {
   blockPairFn,
@@ -429,6 +430,7 @@ function ReportQueue({
   const queryClient = useQueryClient();
   const messagesFn = useServerFn(listMessagesFn);
   const dismissFn = useServerFn(dismissReportFn);
+  const hideCommentFn = useServerFn(hideReportedBlogCommentFn);
   const blockFn = useServerFn(blockPairFn);
   const unblockFn = useServerFn(unblockPairFn);
   const closeFn = useServerFn(closeConversationFn);
@@ -445,7 +447,7 @@ function ReportQueue({
   const thread = useQuery({
     queryKey: ["messages", opened?.conversationId, "staff-report"],
     queryFn: () => messagesFn({ data: { conversationId: opened!.conversationId } }),
-    enabled: Boolean(opened),
+    enabled: opened?.kind === "thread",
   });
 
   async function act(id: string, action: () => Promise<unknown>, done?: string) {
@@ -502,7 +504,7 @@ function ReportQueue({
                   <tr key={row.id}>
                     <td>
                       <Link className="cabinet-inline-link" to="/admin/accounts/$id" params={{ id: row.reporterId }}>{row.reporterName}</Link>
-                      <span className="cabinet-report-side">{row.reporterSide === "trainer" ? "Тренер" : "Клиент"}</span>
+                      <span className="cabinet-report-side">{row.kind === "comment" ? "Комментарий" : row.reporterSide === "trainer" ? "Тренер" : "Клиент"}</span>
                     </td>
                     <td>
                       {row.trainerSlug ? (
@@ -519,8 +521,14 @@ function ReportQueue({
                       <div className="cabinet-actions">
                         <button type="button" onClick={() => setOpenId(row.id)}>Открыть</button>
                         <button type="button" disabled={busy === row.id || row.status === "dismissed"} onClick={() => void act(row.id, () => dismissFn({ data: { reportId: row.id } }))}>Отклонить</button>
-                        <button type="button" disabled={busy === row.id} onClick={() => void act(row.id, () => closeFn({ data: { conversationId: row.conversationId } }))}>Закрыть</button>
-                        <button type="button" disabled={busy === row.id} onClick={() => void act(row.id, () => blockFn({ data: { conversationId: row.conversationId } }), "Сообщения в этом диалоге остановлены")}>Блок</button>
+                        {row.kind === "comment" ? (
+                          <button type="button" disabled={busy === row.id || row.commentHidden} onClick={() => void act(row.id, () => hideCommentFn({ data: { id: row.id } }), "Комментарий скрыт")}>Скрыть</button>
+                        ) : (
+                          <>
+                            <button type="button" disabled={busy === row.id} onClick={() => void act(row.id, () => closeFn({ data: { conversationId: row.conversationId } }))}>Закрыть</button>
+                            <button type="button" disabled={busy === row.id} onClick={() => void act(row.id, () => blockFn({ data: { conversationId: row.conversationId } }), "Сообщения в этом диалоге остановлены")}>Блок</button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -531,7 +539,28 @@ function ReportQueue({
           <TablePager page={pager.page} pages={pager.pages} total={pager.total} from={pager.from} to={pager.to} onPage={pager.setPage} />
         </>
       )}
-      {opened ? (
+      {opened?.kind === "comment" ? (
+        <div className="direct-admin-thread">
+          <p className="cabinet-report-note">
+            <strong>Комментарий · {opened.reason}.</strong> {opened.comment}
+          </p>
+          <p className="cabinet-report-comment">{opened.targetText}</p>
+          {opened.articleSlug ? (
+            <p>
+              {opened.articleCategory ? (
+                <Link className="cabinet-inline-link" to="/blog/$category/$slug" params={{ category: opened.articleCategory, slug: opened.articleSlug }}>Открыть статью</Link>
+              ) : (
+                <Link className="cabinet-inline-link" to="/blog/$category" params={{ category: opened.articleSlug }}>Открыть статью</Link>
+              )}
+            </p>
+          ) : null}
+          <div className="cabinet-actions">
+            <button type="button" disabled={busy === opened.id || opened.commentHidden} onClick={() => void act(opened.id, () => hideCommentFn({ data: { id: opened.id } }), "Комментарий скрыт")}>
+              {opened.commentHidden ? "Комментарий скрыт" : "Скрыть комментарий"}
+            </button>
+          </div>
+        </div>
+      ) : opened ? (
         <div className="direct-admin-thread">
           <p className="cabinet-report-note">
             <strong>{opened.reporterSide === "trainer" ? "Тренер" : "Клиент"} · {opened.reason}.</strong> {opened.comment}

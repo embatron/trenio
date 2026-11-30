@@ -37,4 +37,6 @@ Neither journal expires. Do not delete rows by age. `npm run logs:purge` does no
 
 A card's own text and fields are a separate record, `trainer_revisions`, at most 12 snapshots. The journal row for that write is `trainer.revision` and stores field keys, not the bio. See `.cursor/rules/trainer-revisions.mdc`.
 
+A published or hidden blog article keeps its snapshots in `blog_post_revisions`. The journal row is `trainer.blog.revision` and stores field keys, not the article text. The editor does not show that history.
+
 Skill: `.cursor/skills/trenio-logging/SKILL.md`. Product contract: `docs/TECH_SPEC.md` §4.8.

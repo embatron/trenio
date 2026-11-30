@@ -140,6 +140,33 @@ export function contactPage(input: { name: string; path: string; description: st
   };
 }
 
+export function blogPosting(input: {
+  title: string;
+  description: string;
+  path: string;
+  publishedAt: string;
+  authorName: string;
+  authorPath?: string;
+  image?: string;
+}) {
+  const image = input.image?.trim();
+  return {
+    "@context": CONTEXT,
+    "@type": "BlogPosting",
+    headline: input.title,
+    description: input.description,
+    datePublished: input.publishedAt,
+    inLanguage: "ru-BY",
+    mainEntityOfPage: absoluteUrl(input.path),
+    url: absoluteUrl(input.path),
+    author: input.authorPath
+      ? { "@type": "Person", name: input.authorName, url: absoluteUrl(input.authorPath) }
+      : { "@type": "Person", name: input.authorName },
+    publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_ORIGIN },
+    ...(image ? { image: absoluteUrl(image) } : {}),
+  };
+}
+
 export function webPage(input: { name: string; path: string; description: string }) {
   return {
     "@context": CONTEXT,

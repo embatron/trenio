@@ -34,6 +34,11 @@ Public documents go through `seoHead` in `src/lib/seo/head.ts`. A route does not
 | Offer, privacy | yes | `infoPageHead("offer")`, `infoPageHead("privacy")` | `BreadcrumbList`, `WebPage` |
 | Join | yes | `infoPageHead("join")` | `BreadcrumbList`, `WebPage` |
 | Club | yes, when a record exists | `clubPageHead` | `BreadcrumbList`, `SportsActivityLocation`, `PostalAddress` |
+| Blog index | yes, when a post is published | `blogIndexHead` | `BreadcrumbList`, `CollectionPage`, `ItemList` |
+| Blog category | yes, when that rubric has a post | `blogCategoryHead` | `BreadcrumbList`, `CollectionPage`, `ItemList` |
+| Article | yes, when that post is published | `blogArticleHead` | `BreadcrumbList`, `BlogPosting` |
+| Blog authors | yes, when an author has a post | `blogAuthorsHead` | `BreadcrumbList`, `CollectionPage`, `ItemList` |
+| Blog author | yes, when that author has a post | `blogAuthorHead` | `BreadcrumbList`, `CollectionPage`, `ItemList` |
 | Clubs index, empty | no | `clubsIndexHead([])` | none |
 | Search | no | `searchPageHead` | none |
 | Auth, account, `/me`, admin | no | `NOINDEX_FOLLOW` or `NOINDEX_NOFOLLOW` | none |
@@ -62,7 +67,7 @@ A new indexable info page uses `infoPageHead` (`AboutPage`, `ContactPage`, or `W
 - A URL that exists only as a filter.
 - A hand-written node in a route, or a `script:ld+json` meta tag.
 - `og:site_name`. Messengers print it above `og:title`, so the site name would lead every share. The page phrase is `og:title` and `twitter:title`. The site name stays on the document `<title>`.
-- `/blog`. `/clubs` stays out of the sitemap while `CLUBS_LIST` is empty.
+- An empty `/blog`. A published article, its sport rubric, and that author's page go in the sitemap. `/clubs` stays out of the sitemap while `CLUBS_LIST` is empty.
 
 Canonical is absolute and has no query string. Filtered and private URLs stay out of `sitemap.xml`.
 

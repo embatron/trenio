@@ -56,4 +56,4 @@ Never emit a telephone, an `AggregateRating` with no reviews, a graph on a `noin
 
 ## Sitemap
 
-`/sitemap.xml` lists catalog paths from `listCatalogSitemapPaths`, the static info pages, and every `published` trainer profile (`/trainers/{slug}`, with `lastmod` and the card photo when that file is a public URL). Drafts, hidden profiles, and archived profiles stay out. `/clubs` stays off the list while it is empty. There is no blog.
+`/sitemap.xml` lists catalog paths from `listCatalogSitemapPaths`, the static info pages, and every `published` trainer profile (`/trainers/{slug}`, with `lastmod` and the card photo when that file is a public URL). Drafts, hidden profiles, and archived profiles stay out. `/clubs` stays off the list while it is empty. `/blog`, a rubric, an author page, and an article enter the sitemap only after a post is published.

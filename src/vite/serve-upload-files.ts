@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Connect, Plugin } from "vite";
 
-const UPLOAD_PREFIXES = ["/trainers/", "/avatars/"];
+const UPLOAD_PREFIXES = ["/trainers/", "/avatars/", "/media/"];
 
 const TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",

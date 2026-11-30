@@ -1,13 +1,20 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useLayoutEffect, useState } from "react";
 
-import { CabinetShell, cabinetPathMatches, type AdminSectionPath, type CabinetIcon, type CabinetNavPage } from "@/components/cabinet";
+import {
+  CabinetShell,
+  cabinetPathMatches,
+  type AdminSectionPath,
+  type CabinetIcon,
+  type CabinetNavPage,
+} from "@/components/cabinet";
 import { useCabinetLive } from "@/components/cabinet-live";
 import { useMessaging } from "@/components/messages/messages-live";
 import { getAdminShellFn } from "@/lib/admin/shell";
 import { logoutFn } from "@/lib/auth/functions";
 import { logoutWithShell } from "@/lib/native/shell";
 import { useLiveAvatar } from "@/lib/auth/live-avatar";
+import { loginReturn } from "@/lib/auth/return-path";
 import { deniedCabinetTarget, ROLE_LABELS } from "@/lib/auth/roles";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 
@@ -21,19 +28,38 @@ const SETTINGS_PAGES: CabinetNavPage[] = [
   { id: "site", label: "Сайт", to: "/admin/site" },
 ];
 
-const SECTIONS: Array<{ id: string; label: string; icon: CabinetIcon; to: AdminSectionPath; pages?: CabinetNavPage[] }> = [
+const SECTIONS: Array<{
+  id: string;
+  label: string;
+  icon: CabinetIcon;
+  to: AdminSectionPath;
+  pages?: CabinetNavPage[];
+}> = [
   { id: "overview", label: "Обзор", icon: "overview", to: "/admin" },
-  { id: "trainers", label: "Тренеры", icon: "trainers", to: "/admin/trainers", pages: TRAINER_PAGES },
+  {
+    id: "trainers",
+    label: "Тренеры",
+    icon: "trainers",
+    to: "/admin/trainers",
+    pages: TRAINER_PAGES,
+  },
+  { id: "blog", label: "Блог", icon: "blog", to: "/admin/blog" },
   { id: "messages", label: "Сообщения", icon: "messages", to: "/admin/messages" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", to: "/admin/accounts" },
   { id: "finance", label: "Бухгалтерия", icon: "finance", to: "/admin/finance" },
-  { id: "settings", label: "Настройки", icon: "profile", to: "/admin/settings", pages: SETTINGS_PAGES },
+  {
+    id: "settings",
+    label: "Настройки",
+    icon: "profile",
+    to: "/admin/settings",
+    pages: SETTINGS_PAGES,
+  },
 ];
 
 export const Route = createFileRoute("/admin")({
   beforeLoad: ({ context, location }) => {
     if (!context.user) {
-      const next = location.pathname.startsWith("/admin") ? location.pathname : "/admin";
+      const next = loginReturn(location.pathname, location.searchStr, "/admin");
       throw redirect({ to: "/auth/login", search: { redirect: next } });
     }
     const away = deniedCabinetTarget("admin", context.user.roles);
@@ -90,6 +116,7 @@ function AdminLayout() {
       )?.id ?? "overview";
   const items = SECTIONS.map((item) => {
     if (item.id === "messages") return { ...item, badge: messaging.total };
+    if (item.id === "blog") return { ...item, badge: counts.blogPending };
     if (item.id !== "trainers" || !item.pages) return item;
     return {
       ...item,

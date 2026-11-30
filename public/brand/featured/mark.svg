@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="trenio">
+  <title>trenio</title>
+  <defs>
+    <radialGradient id="wash" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#fdeceb"/>
+      <stop offset="100%" stop-color="#f3c2be"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#wash)"/>
+  <svg x="520" y="220" width="560" height="560" viewBox="0 0 1000 1000">
+    <circle cx="500" cy="500" r="500" fill="#F04B50"/>
+    <g transform="translate(500 500) scale(1.3) translate(-402 -403)">
+      <circle cx="306" cy="296" r="54" fill="#FFFFFF"/>
+      <circle cx="535" cy="347" r="52" fill="#FFFFFF"/>
+      <g fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M183 345C195 410 270 440 330 410 360 395 385 382 408 372"/>
+        <path d="M408 372C320 400 262 470 268 550"/>
+        <path d="M447 550C455 490 495 455 535 455 580 455 612 495 616 550"/>
+      </g>
+      <circle cx="409" cy="454" r="26" fill="#FFFFFF"/>
+    </g>
+  </svg>
+</svg>

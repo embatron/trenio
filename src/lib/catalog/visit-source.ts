@@ -1,5 +1,14 @@
 /** Where a published-profile visit came from. The raw address is not stored. */
-export const VISIT_SOURCES = ["direct", "search", "social", "instagram", "chat", "catalog", "other"] as const;
+export const VISIT_SOURCES = [
+  "direct",
+  "search",
+  "social",
+  "instagram",
+  "chat",
+  "catalog",
+  "blog",
+  "other",
+] as const;
 
 export type VisitSource = (typeof VISIT_SOURCES)[number];
 
@@ -10,16 +19,20 @@ export const VISIT_SOURCE_TITLE: Record<VisitSource, string> = {
   instagram: "Instagram",
   chat: "Чаты",
   catalog: "Каталог",
+  blog: "Блог",
   other: "Другой сайт",
 };
 
 export const VISIT_SOURCE_NOTE: Record<VisitSource, string> = {
   catalog: "Переход с главной, из раздела, города, карты или клуба.",
-  search: "Google, Яндекс, Bing, DuckDuckGo и другие поисковые системы, если браузер передал их адрес.",
+  blog: "Переход из статьи блога.",
+  search:
+    "Google, Яндекс, Bing, DuckDuckGo и другие поисковые системы, если браузер передал их адрес.",
   instagram: "Адрес Instagram или короткая ссылка из письма, которую мы помечаем сами.",
   social: "ВКонтакте, Facebook, TikTok, YouTube, Threads и другие. Instagram считается отдельно.",
   chat: "Telegram, WhatsApp, Viber, Messenger или переход из наших сообщений.",
-  direct: "Предыдущей страницы нет: адрес ввели сами, открыли закладку, или приложение стёрло адрес.",
+  direct:
+    "Предыдущей страницы нет: адрес ввели сами, открыли закладку, или приложение стёрло адрес.",
   other: "Чужой сайт, который не поиск, не социальная сеть и не чат.",
 };
 
@@ -30,16 +43,55 @@ export const VISIT_SOURCE_LABEL: Record<VisitSource, string> = {
   instagram: "Instagram",
   chat: "чаты",
   catalog: "каталог",
+  blog: "блог",
   other: "другой сайт",
 };
 
-const SEARCH_HOSTS = ["yandex.by", "yandex.ru", "yandex.com", "yandex.kz", "ya.ru", "bing.com", "duckduckgo.com", "search.yahoo.com", "go.mail.ru", "rambler.ru", "ecosia.org"];
-const CHAT_HOSTS = ["t.me", "telegram.me", "telegram.org", "whatsapp.com", "wa.me", "viber.com", "messenger.com", "m.me"];
-const SOCIAL_HOSTS = ["vk.com", "vk.ru", "ok.ru", "facebook.com", "fb.com", "fb.me", "twitter.com", "x.com", "t.co", "tiktok.com", "youtube.com", "youtu.be", "threads.net", "linkedin.com", "pinterest.com", "snapchat.com"];
+const SEARCH_HOSTS = [
+  "yandex.by",
+  "yandex.ru",
+  "yandex.com",
+  "yandex.kz",
+  "ya.ru",
+  "bing.com",
+  "duckduckgo.com",
+  "search.yahoo.com",
+  "go.mail.ru",
+  "rambler.ru",
+  "ecosia.org",
+];
+const CHAT_HOSTS = [
+  "t.me",
+  "telegram.me",
+  "telegram.org",
+  "whatsapp.com",
+  "wa.me",
+  "viber.com",
+  "messenger.com",
+  "m.me",
+];
+const SOCIAL_HOSTS = [
+  "vk.com",
+  "vk.ru",
+  "ok.ru",
+  "facebook.com",
+  "fb.com",
+  "fb.me",
+  "twitter.com",
+  "x.com",
+  "t.co",
+  "tiktok.com",
+  "youtube.com",
+  "youtu.be",
+  "threads.net",
+  "linkedin.com",
+  "pinterest.com",
+  "snapchat.com",
+];
 
 export function knownVisitSource(value: string | null | undefined): VisitSource | null {
   const text = value?.trim() ?? "";
-  return (VISIT_SOURCES as readonly string[]).includes(text) ? text as VisitSource : null;
+  return (VISIT_SOURCES as readonly string[]).includes(text) ? (text as VisitSource) : null;
 }
 
 function hostOf(name: string, domain: string) {
@@ -47,7 +99,9 @@ function hostOf(name: string, domain: string) {
 }
 
 function isOwn(host: string) {
-  return host === "trenio.by" || host === "trenio.local" || host === "localhost" || host === "127.0.0.1";
+  return (
+    host === "trenio.by" || host === "trenio.local" || host === "localhost" || host === "127.0.0.1"
+  );
 }
 
 function isGoogle(host: string) {
@@ -86,7 +140,13 @@ export function visitSource(input: { referrer?: string | null; src?: string | nu
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
   if (isOwn(host)) {
     const path = url.pathname;
-    if (path.startsWith("/account/messages") || path.startsWith("/me/messages") || path.startsWith("/admin/messages")) return "chat";
+    if (
+      path.startsWith("/account/messages") ||
+      path.startsWith("/me/messages") ||
+      path.startsWith("/admin/messages")
+    )
+      return "chat";
+    if (path === "/blog" || path.startsWith("/blog/")) return "blog";
     return "catalog";
   }
   if (hostOf(host, "instagram.com")) return "instagram";

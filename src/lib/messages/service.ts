@@ -4,6 +4,9 @@ import { alias } from "drizzle-orm/pg-core";
 import { consumeRateLimit } from "@/auth/rate-limit";
 import { getDb } from "@/db";
 import {
+  blogCommentReports,
+  blogComments,
+  blogPosts,
   blockedPairs,
   conversationReads,
   conversations,
@@ -1845,6 +1848,60 @@ export async function reportMessage(actor: MessageActor, input: { conversationId
   return { ok: true as const, duplicate: false };
 }
 
+async function listCommentReports(): Promise<ReportRow[]> {
+  const rows = await getDb()
+    .select({
+      id: blogCommentReports.id,
+      status: blogCommentReports.status,
+      reason: blogCommentReports.reason,
+      comment: blogCommentReports.comment,
+      createdAt: blogCommentReports.createdAt,
+      body: blogComments.body,
+      commentStatus: blogComments.status,
+      reporterId: blogCommentReports.reporterId,
+      reporterFirstName: users.firstName,
+      reporterLastName: users.lastName,
+      reporterEmail: users.email,
+      trainerFullName: trainerProfiles.fullName,
+      trainerFirstName: trainerProfiles.firstName,
+      trainerLastName: trainerProfiles.lastName,
+      trainerSlug: trainerProfiles.slug,
+      categorySlug: blogPosts.categorySlug,
+      slug: blogPosts.slug,
+    })
+    .from(blogCommentReports)
+    .innerJoin(blogComments, eq(blogComments.id, blogCommentReports.commentId))
+    .innerJoin(blogPosts, eq(blogPosts.id, blogComments.postId))
+    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .innerJoin(users, eq(users.id, blogCommentReports.reporterId))
+    .orderBy(desc(blogCommentReports.createdAt));
+  return rows.map((row) => ({
+    id: row.id,
+    kind: "comment" as const,
+    status: row.status,
+    reason: row.reason,
+    comment: row.comment,
+    reporterSide: "client" as const,
+    createdAt: iso(row.createdAt) ?? new Date(0).toISOString(),
+    messageId: null,
+    preview: messagePreview(row.body) || "Комментарий",
+    targetText: row.body,
+    conversationId: "",
+    conversationStatus: "open" as const,
+    articleCategory: row.categorySlug,
+    articleSlug: row.slug,
+    commentHidden: row.commentStatus === "hidden",
+    reporterId: row.reporterId,
+    reporterName: personName(row.reporterFirstName, row.reporterLastName, row.reporterEmail),
+    trainerName: trainerLabel(
+      row.trainerFullName,
+      row.trainerFirstName,
+      row.trainerLastName ?? "",
+    ),
+    trainerSlug: row.trainerSlug,
+  }));
+}
+
 export async function listReports(actor: MessageActor): Promise<ReportRow[]> {
   if (!isStaff(actor.roles)) throw new AuthError("Недостаточно прав.", "FORBIDDEN");
   const rows = await getDb()
@@ -1878,32 +1935,46 @@ export async function listReports(actor: MessageActor): Promise<ReportRow[]> {
     .leftJoin(hostUsers, eq(hostUsers.id, conversations.hostUserId))
     .innerJoin(users, eq(users.id, messageReports.reporterId))
     .orderBy(desc(messageReports.createdAt));
-  return rows.map((row) => ({
+  const threads = rows.map((row) => ({
     id: row.id,
+    kind: "thread" as const,
     status: row.status,
     reason: row.reason,
     comment: row.comment,
-    reporterSide: row.reporterSide === "trainer" ? "trainer" : "client",
+    reporterSide: row.reporterSide === "trainer" ? ("trainer" as const) : ("client" as const),
     createdAt: iso(row.createdAt) ?? new Date(0).toISOString(),
     messageId: row.messageId == null ? null : asNumber(row.messageId),
     preview: row.body ? messagePreview(row.body) : "Вся переписка",
+    targetText: "",
     conversationId: row.conversationId,
     conversationStatus: row.conversationStatus,
+    articleCategory: "",
+    articleSlug: "",
+    commentHidden: false,
     reporterId: row.reporterId,
     reporterName: personName(row.reporterFirstName, row.reporterLastName, row.reporterEmail),
     trainerName: listedTrainer(row).name,
     trainerSlug: listedTrainer(row).slug,
   }));
+  const comments = await listCommentReports();
+  return [...threads, ...comments].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
 export async function dismissReport(actor: MessageActor, reportId: string) {
   if (!isStaff(actor.roles)) throw new AuthError("Недостаточно прав.", "FORBIDDEN");
-  const [row] = await getDb()
+  const db = getDb();
+  const [row] = await db
     .update(messageReports)
     .set({ status: "dismissed" })
     .where(eq(messageReports.id, reportId))
     .returning({ id: messageReports.id });
-  if (!row) throw new AuthError("Жалоба не найдена.", "VALIDATION");
+  if (row) return { ok: true as const };
+  const [comment] = await db
+    .update(blogCommentReports)
+    .set({ status: "dismissed" })
+    .where(eq(blogCommentReports.id, reportId))
+    .returning({ id: blogCommentReports.id });
+  if (!comment) throw new AuthError("Жалоба не найдена.", "VALIDATION");
   return { ok: true as const };
 }
 

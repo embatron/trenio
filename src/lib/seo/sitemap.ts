@@ -54,11 +54,12 @@ function urlNode(path: string, extra?: Pick<SitemapTrainer, "lastmod" | "image" 
 }
 
 /** Catalog and info URLs, then published trainer profiles. Drafts are not in `trainers`. */
-export function renderSitemapXml(catalogPaths: string[], trainers: SitemapTrainer[]) {
+export function renderSitemapXml(catalogPaths: string[], trainers: SitemapTrainer[], articles: SitemapTrainer[] = []) {
   const body = [
     ...catalogPaths.map((path) => urlNode(path)),
     ...INFO_PATHS.map((path) => urlNode(path)),
     ...trainers.map((trainer) => urlNode(trainer.path, trainer)),
+    ...articles.map((article) => urlNode(article.path, article)),
   ];
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,

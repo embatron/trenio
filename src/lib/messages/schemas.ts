@@ -252,6 +252,7 @@ export const EMPTY_MESSAGING: MessagingSummary = {
 
 export type ReportRow = {
   id: string;
+  kind: "thread" | "comment";
   status: "new" | "reviewed" | "dismissed";
   reason: string;
   comment: string;
@@ -259,8 +260,13 @@ export type ReportRow = {
   createdAt: string;
   messageId: number | null;
   preview: string;
+  /** The reported comment. Empty for a conversation. */
+  targetText: string;
   conversationId: string;
   conversationStatus: "open" | "closed";
+  articleCategory: string;
+  articleSlug: string;
+  commentHidden: boolean;
   reporterId: string;
   reporterName: string;
   trainerName: string;

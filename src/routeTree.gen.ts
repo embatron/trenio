@@ -21,6 +21,7 @@ import { Route as MapRouteImport } from './routes/map'
 import { Route as MailRouteImport } from './routes/mail'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as ContactsRouteImport } from './routes/contacts'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AboutRouteImport } from './routes/about'
@@ -31,6 +32,7 @@ import { Route as TrainerAdminIndexRouteImport } from './routes/trainer-admin.in
 import { Route as MeIndexRouteImport } from './routes/me.index'
 import { Route as ClubsIndexRouteImport } from './routes/clubs.index'
 import { Route as CategoriesIndexRouteImport } from './routes/categories.index'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as TrainersReviseRouteImport } from './routes/trainers.revise'
@@ -44,6 +46,7 @@ import { Route as MeMessagesRouteImport } from './routes/me.messages'
 import { Route as MeLikesRouteImport } from './routes/me.likes'
 import { Route as MeFavoritesRouteImport } from './routes/me.favorites'
 import { Route as MeContactsRouteImport } from './routes/me.contacts'
+import { Route as MeBlogRouteImport } from './routes/me.blog'
 import { Route as JoinTrainerRouteImport } from './routes/join.trainer'
 import { Route as JoinAccountRouteImport } from './routes/join.account'
 import { Route as HiCodeRouteImport } from './routes/hi.$code'
@@ -51,6 +54,8 @@ import { Route as ClubsSlugRouteImport } from './routes/clubs.$slug'
 import { Route as CitySlugRouteImport } from './routes/city.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
+import { Route as BlogAuthorRouteImport } from './routes/blog.author'
+import { Route as BlogCategoryRouteImport } from './routes/blog.$category'
 import { Route as AuthYandexRouteImport } from './routes/auth.yandex'
 import { Route as AuthVerifyEmailRouteImport } from './routes/auth.verify-email'
 import { Route as AuthTotpRouteImport } from './routes/auth.totp'
@@ -70,13 +75,17 @@ import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminFinanceRouteImport } from './routes/admin.finance'
+import { Route as AdminBlogRouteImport } from './routes/admin.blog'
 import { Route as AdminAccountsRouteImport } from './routes/admin.accounts'
 import { Route as AccountSettingsRouteImport } from './routes/account.settings'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AccountMessagesRouteImport } from './routes/account.messages'
 import { Route as AccountFavoritesRouteImport } from './routes/account.favorites'
 import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
+import { Route as MeBlogIndexRouteImport } from './routes/me.blog.index'
 import { Route as CitySlugIndexRouteImport } from './routes/city.$slug.index'
+import { Route as BlogAuthorIndexRouteImport } from './routes/blog.author.index'
+import { Route as BlogCategoryIndexRouteImport } from './routes/blog.$category.index'
 import { Route as AdminTrainersIndexRouteImport } from './routes/admin.trainers.index'
 import { Route as AdminAccountsIndexRouteImport } from './routes/admin.accounts.index'
 import { Route as TrainersPreviewTokenRouteImport } from './routes/trainers.preview.$token'
@@ -87,11 +96,15 @@ import { Route as OgTrainersChar123slugChar125DotjpgRouteImport } from './routes
 import { Route as OgCategoriesChar123slugChar125DotjpgRouteImport } from './routes/og.categories.{$slug}[.]jpg'
 import { Route as MessagesFilesIdRouteImport } from './routes/messages.files.$id'
 import { Route as MeMessagesConversationIdRouteImport } from './routes/me.messages.$conversationId'
+import { Route as MeBlogPostIdRouteImport } from './routes/me.blog.$postId'
 import { Route as HiCodeViewRouteImport } from './routes/hi.$code.view'
 import { Route as HiCodeEditRouteImport } from './routes/hi.$code.edit'
 import { Route as CitySlugSportRouteImport } from './routes/city.$slug.$sport'
 import { Route as CategoryParentSlugChildSlugRouteImport } from './routes/category.$parentSlug.$childSlug'
 import { Route as CategoriesParentSlugChildSlugRouteImport } from './routes/categories.$parentSlug.$childSlug'
+import { Route as BlogPreviewPostIdRouteImport } from './routes/blog.preview.$postId'
+import { Route as BlogAuthorNickRouteImport } from './routes/blog.author.$nick'
+import { Route as BlogCategorySlugRouteImport } from './routes/blog.$category.$slug'
 import { Route as AuthYandexCallbackRouteImport } from './routes/auth.yandex.callback'
 import { Route as AuthGoogleCallbackRouteImport } from './routes/auth.google.callback'
 import { Route as ApiSyncWelcomesRouteImport } from './routes/api.sync.welcomes'
@@ -106,6 +119,7 @@ import { Route as AdminAccountsIdRouteImport } from './routes/admin.accounts.$id
 import { Route as AccountMessagesConversationIdRouteImport } from './routes/account.messages.$conversationId'
 import { Route as CitySlugSportIndexRouteImport } from './routes/city.$slug.$sport.index'
 import { Route as CitySlugSportChildRouteImport } from './routes/city.$slug.$sport.$child'
+import { Route as BlogMediaCommentIdRouteImport } from './routes/blog.media.comment.$id'
 
 const TrainerAdminRoute = TrainerAdminRouteImport.update({
   id: '/trainer-admin',
@@ -167,6 +181,11 @@ const ContactsRoute = ContactsRouteImport.update({
   path: '/contacts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -216,6 +235,11 @@ const CategoriesIndexRoute = CategoriesIndexRouteImport.update({
   id: '/categories/',
   path: '/categories/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BlogRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
@@ -282,6 +306,11 @@ const MeContactsRoute = MeContactsRouteImport.update({
   path: '/contacts',
   getParentRoute: () => MeRoute,
 } as any)
+const MeBlogRoute = MeBlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => MeRoute,
+} as any)
 const JoinTrainerRoute = JoinTrainerRouteImport.update({
   id: '/join/trainer',
   path: '/join/trainer',
@@ -316,6 +345,16 @@ const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
   id: '/categories/$slug',
   path: '/categories/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const BlogAuthorRoute = BlogAuthorRouteImport.update({
+  id: '/author',
+  path: '/author',
+  getParentRoute: () => BlogRoute,
+} as any)
+const BlogCategoryRoute = BlogCategoryRouteImport.update({
+  id: '/$category',
+  path: '/$category',
+  getParentRoute: () => BlogRoute,
 } as any)
 const AuthYandexRoute = AuthYandexRouteImport.update({
   id: '/auth/yandex',
@@ -412,6 +451,11 @@ const AdminFinanceRoute = AdminFinanceRouteImport.update({
   path: '/finance',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBlogRoute = AdminBlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAccountsRoute = AdminAccountsRouteImport.update({
   id: '/accounts',
   path: '/accounts',
@@ -442,10 +486,25 @@ const AccountBookingsRoute = AccountBookingsRouteImport.update({
   path: '/bookings',
   getParentRoute: () => AccountRoute,
 } as any)
+const MeBlogIndexRoute = MeBlogIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MeBlogRoute,
+} as any)
 const CitySlugIndexRoute = CitySlugIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => CitySlugRoute,
+} as any)
+const BlogAuthorIndexRoute = BlogAuthorIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BlogAuthorRoute,
+} as any)
+const BlogCategoryIndexRoute = BlogCategoryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BlogCategoryRoute,
 } as any)
 const AdminTrainersIndexRoute = AdminTrainersIndexRouteImport.update({
   id: '/',
@@ -501,6 +560,11 @@ const MeMessagesConversationIdRoute =
     path: '/$conversationId',
     getParentRoute: () => MeMessagesRoute,
   } as any)
+const MeBlogPostIdRoute = MeBlogPostIdRouteImport.update({
+  id: '/$postId',
+  path: '/$postId',
+  getParentRoute: () => MeBlogRoute,
+} as any)
 const HiCodeViewRoute = HiCodeViewRouteImport.update({
   id: '/view',
   path: '/view',
@@ -528,6 +592,21 @@ const CategoriesParentSlugChildSlugRoute =
     path: '/categories/$parentSlug/$childSlug',
     getParentRoute: () => rootRouteImport,
   } as any)
+const BlogPreviewPostIdRoute = BlogPreviewPostIdRouteImport.update({
+  id: '/preview/$postId',
+  path: '/preview/$postId',
+  getParentRoute: () => BlogRoute,
+} as any)
+const BlogAuthorNickRoute = BlogAuthorNickRouteImport.update({
+  id: '/$nick',
+  path: '/$nick',
+  getParentRoute: () => BlogAuthorRoute,
+} as any)
+const BlogCategorySlugRoute = BlogCategorySlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BlogCategoryRoute,
+} as any)
 const AuthYandexCallbackRoute = AuthYandexCallbackRouteImport.update({
   id: '/callback',
   path: '/callback',
@@ -599,6 +678,11 @@ const CitySlugSportChildRoute = CitySlugSportChildRouteImport.update({
   path: '/$child',
   getParentRoute: () => CitySlugSportRoute,
 } as any)
+const BlogMediaCommentIdRoute = BlogMediaCommentIdRouteImport.update({
+  id: '/media/comment/$id',
+  path: '/media/comment/$id',
+  getParentRoute: () => BlogRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -607,6 +691,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/blog': typeof BlogRouteWithChildren
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
   '/mail': typeof MailRoute
@@ -625,6 +710,7 @@ export interface FileRoutesByFullPath {
   '/account/reviews': typeof AccountReviewsRoute
   '/account/settings': typeof AccountSettingsRoute
   '/admin/accounts': typeof AdminAccountsRouteWithChildren
+  '/admin/blog': typeof AdminBlogRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -644,6 +730,8 @@ export interface FileRoutesByFullPath {
   '/auth/totp': typeof AuthTotpRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/yandex': typeof AuthYandexRouteWithChildren
+  '/blog/$category': typeof BlogCategoryRouteWithChildren
+  '/blog/author': typeof BlogAuthorRouteWithChildren
   '/categories/$slug': typeof CategoriesSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/city/$slug': typeof CitySlugRouteWithChildren
@@ -651,6 +739,7 @@ export interface FileRoutesByFullPath {
   '/hi/$code': typeof HiCodeRouteWithChildren
   '/join/account': typeof JoinAccountRoute
   '/join/trainer': typeof JoinTrainerRoute
+  '/me/blog': typeof MeBlogRouteWithChildren
   '/me/contacts': typeof MeContactsRoute
   '/me/favorites': typeof MeFavoritesRoute
   '/me/likes': typeof MeLikesRoute
@@ -664,6 +753,7 @@ export interface FileRoutesByFullPath {
   '/trainers/revise': typeof TrainersReviseRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/categories/': typeof CategoriesIndexRoute
   '/clubs/': typeof ClubsIndexRoute
   '/me/': typeof MeIndexRoute
@@ -680,11 +770,15 @@ export interface FileRoutesByFullPath {
   '/api/sync/welcomes': typeof ApiSyncWelcomesRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/auth/yandex/callback': typeof AuthYandexCallbackRoute
+  '/blog/$category/$slug': typeof BlogCategorySlugRoute
+  '/blog/author/$nick': typeof BlogAuthorNickRoute
+  '/blog/preview/$postId': typeof BlogPreviewPostIdRoute
   '/categories/$parentSlug/$childSlug': typeof CategoriesParentSlugChildSlugRoute
   '/category/$parentSlug/$childSlug': typeof CategoryParentSlugChildSlugRoute
   '/city/$slug/$sport': typeof CitySlugSportRouteWithChildren
   '/hi/$code/edit': typeof HiCodeEditRoute
   '/hi/$code/view': typeof HiCodeViewRoute
+  '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
   '/messages/files/$id': typeof MessagesFilesIdRoute
   '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
@@ -695,7 +789,11 @@ export interface FileRoutesByFullPath {
   '/trainers/preview/$token': typeof TrainersPreviewTokenRoute
   '/admin/accounts/': typeof AdminAccountsIndexRoute
   '/admin/trainers/': typeof AdminTrainersIndexRoute
+  '/blog/$category/': typeof BlogCategoryIndexRoute
+  '/blog/author/': typeof BlogAuthorIndexRoute
   '/city/$slug/': typeof CitySlugIndexRoute
+  '/me/blog/': typeof MeBlogIndexRoute
+  '/blog/media/comment/$id': typeof BlogMediaCommentIdRoute
   '/city/$slug/$sport/$child': typeof CitySlugSportChildRoute
   '/city/$slug/$sport/': typeof CitySlugSportIndexRoute
 }
@@ -719,6 +817,7 @@ export interface FileRoutesByTo {
   '/account/messages': typeof AccountMessagesRouteWithChildren
   '/account/reviews': typeof AccountReviewsRoute
   '/account/settings': typeof AccountSettingsRoute
+  '/admin/blog': typeof AdminBlogRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -756,6 +855,7 @@ export interface FileRoutesByTo {
   '/trainers/revise': typeof TrainersReviseRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/blog': typeof BlogIndexRoute
   '/categories': typeof CategoriesIndexRoute
   '/clubs': typeof ClubsIndexRoute
   '/me': typeof MeIndexRoute
@@ -772,10 +872,14 @@ export interface FileRoutesByTo {
   '/api/sync/welcomes': typeof ApiSyncWelcomesRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/auth/yandex/callback': typeof AuthYandexCallbackRoute
+  '/blog/$category/$slug': typeof BlogCategorySlugRoute
+  '/blog/author/$nick': typeof BlogAuthorNickRoute
+  '/blog/preview/$postId': typeof BlogPreviewPostIdRoute
   '/categories/$parentSlug/$childSlug': typeof CategoriesParentSlugChildSlugRoute
   '/category/$parentSlug/$childSlug': typeof CategoryParentSlugChildSlugRoute
   '/hi/$code/edit': typeof HiCodeEditRoute
   '/hi/$code/view': typeof HiCodeViewRoute
+  '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
   '/messages/files/$id': typeof MessagesFilesIdRoute
   '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
@@ -786,7 +890,11 @@ export interface FileRoutesByTo {
   '/trainers/preview/$token': typeof TrainersPreviewTokenRoute
   '/admin/accounts': typeof AdminAccountsIndexRoute
   '/admin/trainers': typeof AdminTrainersIndexRoute
+  '/blog/$category': typeof BlogCategoryIndexRoute
+  '/blog/author': typeof BlogAuthorIndexRoute
   '/city/$slug': typeof CitySlugIndexRoute
+  '/me/blog': typeof MeBlogIndexRoute
+  '/blog/media/comment/$id': typeof BlogMediaCommentIdRoute
   '/city/$slug/$sport/$child': typeof CitySlugSportChildRoute
   '/city/$slug/$sport': typeof CitySlugSportIndexRoute
 }
@@ -798,6 +906,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/blog': typeof BlogRouteWithChildren
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
   '/mail': typeof MailRoute
@@ -816,6 +925,7 @@ export interface FileRoutesById {
   '/account/reviews': typeof AccountReviewsRoute
   '/account/settings': typeof AccountSettingsRoute
   '/admin/accounts': typeof AdminAccountsRouteWithChildren
+  '/admin/blog': typeof AdminBlogRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -835,6 +945,8 @@ export interface FileRoutesById {
   '/auth/totp': typeof AuthTotpRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/yandex': typeof AuthYandexRouteWithChildren
+  '/blog/$category': typeof BlogCategoryRouteWithChildren
+  '/blog/author': typeof BlogAuthorRouteWithChildren
   '/categories/$slug': typeof CategoriesSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/city/$slug': typeof CitySlugRouteWithChildren
@@ -842,6 +954,7 @@ export interface FileRoutesById {
   '/hi/$code': typeof HiCodeRouteWithChildren
   '/join/account': typeof JoinAccountRoute
   '/join/trainer': typeof JoinTrainerRoute
+  '/me/blog': typeof MeBlogRouteWithChildren
   '/me/contacts': typeof MeContactsRoute
   '/me/favorites': typeof MeFavoritesRoute
   '/me/likes': typeof MeLikesRoute
@@ -855,6 +968,7 @@ export interface FileRoutesById {
   '/trainers/revise': typeof TrainersReviseRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/categories/': typeof CategoriesIndexRoute
   '/clubs/': typeof ClubsIndexRoute
   '/me/': typeof MeIndexRoute
@@ -871,11 +985,15 @@ export interface FileRoutesById {
   '/api/sync/welcomes': typeof ApiSyncWelcomesRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/auth/yandex/callback': typeof AuthYandexCallbackRoute
+  '/blog/$category/$slug': typeof BlogCategorySlugRoute
+  '/blog/author/$nick': typeof BlogAuthorNickRoute
+  '/blog/preview/$postId': typeof BlogPreviewPostIdRoute
   '/categories/$parentSlug/$childSlug': typeof CategoriesParentSlugChildSlugRoute
   '/category/$parentSlug/$childSlug': typeof CategoryParentSlugChildSlugRoute
   '/city/$slug/$sport': typeof CitySlugSportRouteWithChildren
   '/hi/$code/edit': typeof HiCodeEditRoute
   '/hi/$code/view': typeof HiCodeViewRoute
+  '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
   '/messages/files/$id': typeof MessagesFilesIdRoute
   '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
@@ -886,7 +1004,11 @@ export interface FileRoutesById {
   '/trainers/preview/$token': typeof TrainersPreviewTokenRoute
   '/admin/accounts/': typeof AdminAccountsIndexRoute
   '/admin/trainers/': typeof AdminTrainersIndexRoute
+  '/blog/$category/': typeof BlogCategoryIndexRoute
+  '/blog/author/': typeof BlogAuthorIndexRoute
   '/city/$slug/': typeof CitySlugIndexRoute
+  '/me/blog/': typeof MeBlogIndexRoute
+  '/blog/media/comment/$id': typeof BlogMediaCommentIdRoute
   '/city/$slug/$sport/$child': typeof CitySlugSportChildRoute
   '/city/$slug/$sport/': typeof CitySlugSportIndexRoute
 }
@@ -899,6 +1021,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/blog'
     | '/contacts'
     | '/favorites'
     | '/mail'
@@ -917,6 +1040,7 @@ export interface FileRouteTypes {
     | '/account/reviews'
     | '/account/settings'
     | '/admin/accounts'
+    | '/admin/blog'
     | '/admin/finance'
     | '/admin/messages'
     | '/admin/reviews'
@@ -936,6 +1060,8 @@ export interface FileRouteTypes {
     | '/auth/totp'
     | '/auth/verify-email'
     | '/auth/yandex'
+    | '/blog/$category'
+    | '/blog/author'
     | '/categories/$slug'
     | '/category/$slug'
     | '/city/$slug'
@@ -943,6 +1069,7 @@ export interface FileRouteTypes {
     | '/hi/$code'
     | '/join/account'
     | '/join/trainer'
+    | '/me/blog'
     | '/me/contacts'
     | '/me/favorites'
     | '/me/likes'
@@ -956,6 +1083,7 @@ export interface FileRouteTypes {
     | '/trainers/revise'
     | '/account/'
     | '/admin/'
+    | '/blog/'
     | '/categories/'
     | '/clubs/'
     | '/me/'
@@ -972,11 +1100,15 @@ export interface FileRouteTypes {
     | '/api/sync/welcomes'
     | '/auth/google/callback'
     | '/auth/yandex/callback'
+    | '/blog/$category/$slug'
+    | '/blog/author/$nick'
+    | '/blog/preview/$postId'
     | '/categories/$parentSlug/$childSlug'
     | '/category/$parentSlug/$childSlug'
     | '/city/$slug/$sport'
     | '/hi/$code/edit'
     | '/hi/$code/view'
+    | '/me/blog/$postId'
     | '/me/messages/$conversationId'
     | '/messages/files/$id'
     | '/og/categories/{$slug}.jpg'
@@ -987,7 +1119,11 @@ export interface FileRouteTypes {
     | '/trainers/preview/$token'
     | '/admin/accounts/'
     | '/admin/trainers/'
+    | '/blog/$category/'
+    | '/blog/author/'
     | '/city/$slug/'
+    | '/me/blog/'
+    | '/blog/media/comment/$id'
     | '/city/$slug/$sport/$child'
     | '/city/$slug/$sport/'
   fileRoutesByTo: FileRoutesByTo
@@ -1011,6 +1147,7 @@ export interface FileRouteTypes {
     | '/account/messages'
     | '/account/reviews'
     | '/account/settings'
+    | '/admin/blog'
     | '/admin/finance'
     | '/admin/messages'
     | '/admin/reviews'
@@ -1048,6 +1185,7 @@ export interface FileRouteTypes {
     | '/trainers/revise'
     | '/account'
     | '/admin'
+    | '/blog'
     | '/categories'
     | '/clubs'
     | '/me'
@@ -1064,10 +1202,14 @@ export interface FileRouteTypes {
     | '/api/sync/welcomes'
     | '/auth/google/callback'
     | '/auth/yandex/callback'
+    | '/blog/$category/$slug'
+    | '/blog/author/$nick'
+    | '/blog/preview/$postId'
     | '/categories/$parentSlug/$childSlug'
     | '/category/$parentSlug/$childSlug'
     | '/hi/$code/edit'
     | '/hi/$code/view'
+    | '/me/blog/$postId'
     | '/me/messages/$conversationId'
     | '/messages/files/$id'
     | '/og/categories/{$slug}.jpg'
@@ -1078,7 +1220,11 @@ export interface FileRouteTypes {
     | '/trainers/preview/$token'
     | '/admin/accounts'
     | '/admin/trainers'
+    | '/blog/$category'
+    | '/blog/author'
     | '/city/$slug'
+    | '/me/blog'
+    | '/blog/media/comment/$id'
     | '/city/$slug/$sport/$child'
     | '/city/$slug/$sport'
   id:
@@ -1089,6 +1235,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/blog'
     | '/contacts'
     | '/favorites'
     | '/mail'
@@ -1107,6 +1254,7 @@ export interface FileRouteTypes {
     | '/account/reviews'
     | '/account/settings'
     | '/admin/accounts'
+    | '/admin/blog'
     | '/admin/finance'
     | '/admin/messages'
     | '/admin/reviews'
@@ -1126,6 +1274,8 @@ export interface FileRouteTypes {
     | '/auth/totp'
     | '/auth/verify-email'
     | '/auth/yandex'
+    | '/blog/$category'
+    | '/blog/author'
     | '/categories/$slug'
     | '/category/$slug'
     | '/city/$slug'
@@ -1133,6 +1283,7 @@ export interface FileRouteTypes {
     | '/hi/$code'
     | '/join/account'
     | '/join/trainer'
+    | '/me/blog'
     | '/me/contacts'
     | '/me/favorites'
     | '/me/likes'
@@ -1146,6 +1297,7 @@ export interface FileRouteTypes {
     | '/trainers/revise'
     | '/account/'
     | '/admin/'
+    | '/blog/'
     | '/categories/'
     | '/clubs/'
     | '/me/'
@@ -1162,11 +1314,15 @@ export interface FileRouteTypes {
     | '/api/sync/welcomes'
     | '/auth/google/callback'
     | '/auth/yandex/callback'
+    | '/blog/$category/$slug'
+    | '/blog/author/$nick'
+    | '/blog/preview/$postId'
     | '/categories/$parentSlug/$childSlug'
     | '/category/$parentSlug/$childSlug'
     | '/city/$slug/$sport'
     | '/hi/$code/edit'
     | '/hi/$code/view'
+    | '/me/blog/$postId'
     | '/me/messages/$conversationId'
     | '/messages/files/$id'
     | '/og/categories/{$slug}.jpg'
@@ -1177,7 +1333,11 @@ export interface FileRouteTypes {
     | '/trainers/preview/$token'
     | '/admin/accounts/'
     | '/admin/trainers/'
+    | '/blog/$category/'
+    | '/blog/author/'
     | '/city/$slug/'
+    | '/me/blog/'
+    | '/blog/media/comment/$id'
     | '/city/$slug/$sport/$child'
     | '/city/$slug/$sport/'
   fileRoutesById: FileRoutesById
@@ -1189,6 +1349,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  BlogRoute: typeof BlogRouteWithChildren
   ContactsRoute: typeof ContactsRoute
   FavoritesRoute: typeof FavoritesRoute
   MailRoute: typeof MailRoute
@@ -1323,6 +1484,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -1392,6 +1560,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/categories/'
       preLoaderRoute: typeof CategoriesIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/blog/': {
+      id: '/blog/'
+      path: '/'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof BlogRoute
     }
     '/admin/': {
       id: '/admin/'
@@ -1484,6 +1659,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeContactsRouteImport
       parentRoute: typeof MeRoute
     }
+    '/me/blog': {
+      id: '/me/blog'
+      path: '/blog'
+      fullPath: '/me/blog'
+      preLoaderRoute: typeof MeBlogRouteImport
+      parentRoute: typeof MeRoute
+    }
     '/join/trainer': {
       id: '/join/trainer'
       path: '/join/trainer'
@@ -1532,6 +1714,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/categories/$slug'
       preLoaderRoute: typeof CategoriesSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/blog/author': {
+      id: '/blog/author'
+      path: '/author'
+      fullPath: '/blog/author'
+      preLoaderRoute: typeof BlogAuthorRouteImport
+      parentRoute: typeof BlogRoute
+    }
+    '/blog/$category': {
+      id: '/blog/$category'
+      path: '/$category'
+      fullPath: '/blog/$category'
+      preLoaderRoute: typeof BlogCategoryRouteImport
+      parentRoute: typeof BlogRoute
     }
     '/auth/yandex': {
       id: '/auth/yandex'
@@ -1666,6 +1862,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFinanceRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/blog': {
+      id: '/admin/blog'
+      path: '/blog'
+      fullPath: '/admin/blog'
+      preLoaderRoute: typeof AdminBlogRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/accounts': {
       id: '/admin/accounts'
       path: '/accounts'
@@ -1708,12 +1911,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountBookingsRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/me/blog/': {
+      id: '/me/blog/'
+      path: '/'
+      fullPath: '/me/blog/'
+      preLoaderRoute: typeof MeBlogIndexRouteImport
+      parentRoute: typeof MeBlogRoute
+    }
     '/city/$slug/': {
       id: '/city/$slug/'
       path: '/'
       fullPath: '/city/$slug/'
       preLoaderRoute: typeof CitySlugIndexRouteImport
       parentRoute: typeof CitySlugRoute
+    }
+    '/blog/author/': {
+      id: '/blog/author/'
+      path: '/'
+      fullPath: '/blog/author/'
+      preLoaderRoute: typeof BlogAuthorIndexRouteImport
+      parentRoute: typeof BlogAuthorRoute
+    }
+    '/blog/$category/': {
+      id: '/blog/$category/'
+      path: '/'
+      fullPath: '/blog/$category/'
+      preLoaderRoute: typeof BlogCategoryIndexRouteImport
+      parentRoute: typeof BlogCategoryRoute
     }
     '/admin/trainers/': {
       id: '/admin/trainers/'
@@ -1785,6 +2009,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeMessagesConversationIdRouteImport
       parentRoute: typeof MeMessagesRoute
     }
+    '/me/blog/$postId': {
+      id: '/me/blog/$postId'
+      path: '/$postId'
+      fullPath: '/me/blog/$postId'
+      preLoaderRoute: typeof MeBlogPostIdRouteImport
+      parentRoute: typeof MeBlogRoute
+    }
     '/hi/$code/view': {
       id: '/hi/$code/view'
       path: '/view'
@@ -1819,6 +2050,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/categories/$parentSlug/$childSlug'
       preLoaderRoute: typeof CategoriesParentSlugChildSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/blog/preview/$postId': {
+      id: '/blog/preview/$postId'
+      path: '/preview/$postId'
+      fullPath: '/blog/preview/$postId'
+      preLoaderRoute: typeof BlogPreviewPostIdRouteImport
+      parentRoute: typeof BlogRoute
+    }
+    '/blog/author/$nick': {
+      id: '/blog/author/$nick'
+      path: '/$nick'
+      fullPath: '/blog/author/$nick'
+      preLoaderRoute: typeof BlogAuthorNickRouteImport
+      parentRoute: typeof BlogAuthorRoute
+    }
+    '/blog/$category/$slug': {
+      id: '/blog/$category/$slug'
+      path: '/$slug'
+      fullPath: '/blog/$category/$slug'
+      preLoaderRoute: typeof BlogCategorySlugRouteImport
+      parentRoute: typeof BlogCategoryRoute
     }
     '/auth/yandex/callback': {
       id: '/auth/yandex/callback'
@@ -1918,6 +2170,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CitySlugSportChildRouteImport
       parentRoute: typeof CitySlugSportRoute
     }
+    '/blog/media/comment/$id': {
+      id: '/blog/media/comment/$id'
+      path: '/media/comment/$id'
+      fullPath: '/blog/media/comment/$id'
+      preLoaderRoute: typeof BlogMediaCommentIdRouteImport
+      parentRoute: typeof BlogRoute
+    }
   }
 }
 
@@ -1992,6 +2251,7 @@ const AdminTrainersRouteWithChildren = AdminTrainersRoute._addFileChildren(
 
 interface AdminRouteChildren {
   AdminAccountsRoute: typeof AdminAccountsRouteWithChildren
+  AdminBlogRoute: typeof AdminBlogRoute
   AdminFinanceRoute: typeof AdminFinanceRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminReviewsRoute: typeof AdminReviewsRoute
@@ -2004,6 +2264,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAccountsRoute: AdminAccountsRouteWithChildren,
+  AdminBlogRoute: AdminBlogRoute,
   AdminFinanceRoute: AdminFinanceRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminReviewsRoute: AdminReviewsRoute,
@@ -2015,6 +2276,65 @@ const AdminRouteChildren: AdminRouteChildren = {
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface BlogCategoryRouteChildren {
+  BlogCategorySlugRoute: typeof BlogCategorySlugRoute
+  BlogCategoryIndexRoute: typeof BlogCategoryIndexRoute
+}
+
+const BlogCategoryRouteChildren: BlogCategoryRouteChildren = {
+  BlogCategorySlugRoute: BlogCategorySlugRoute,
+  BlogCategoryIndexRoute: BlogCategoryIndexRoute,
+}
+
+const BlogCategoryRouteWithChildren = BlogCategoryRoute._addFileChildren(
+  BlogCategoryRouteChildren,
+)
+
+interface BlogAuthorRouteChildren {
+  BlogAuthorNickRoute: typeof BlogAuthorNickRoute
+  BlogAuthorIndexRoute: typeof BlogAuthorIndexRoute
+}
+
+const BlogAuthorRouteChildren: BlogAuthorRouteChildren = {
+  BlogAuthorNickRoute: BlogAuthorNickRoute,
+  BlogAuthorIndexRoute: BlogAuthorIndexRoute,
+}
+
+const BlogAuthorRouteWithChildren = BlogAuthorRoute._addFileChildren(
+  BlogAuthorRouteChildren,
+)
+
+interface BlogRouteChildren {
+  BlogCategoryRoute: typeof BlogCategoryRouteWithChildren
+  BlogAuthorRoute: typeof BlogAuthorRouteWithChildren
+  BlogIndexRoute: typeof BlogIndexRoute
+  BlogPreviewPostIdRoute: typeof BlogPreviewPostIdRoute
+  BlogMediaCommentIdRoute: typeof BlogMediaCommentIdRoute
+}
+
+const BlogRouteChildren: BlogRouteChildren = {
+  BlogCategoryRoute: BlogCategoryRouteWithChildren,
+  BlogAuthorRoute: BlogAuthorRouteWithChildren,
+  BlogIndexRoute: BlogIndexRoute,
+  BlogPreviewPostIdRoute: BlogPreviewPostIdRoute,
+  BlogMediaCommentIdRoute: BlogMediaCommentIdRoute,
+}
+
+const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
+
+interface MeBlogRouteChildren {
+  MeBlogPostIdRoute: typeof MeBlogPostIdRoute
+  MeBlogIndexRoute: typeof MeBlogIndexRoute
+}
+
+const MeBlogRouteChildren: MeBlogRouteChildren = {
+  MeBlogPostIdRoute: MeBlogPostIdRoute,
+  MeBlogIndexRoute: MeBlogIndexRoute,
+}
+
+const MeBlogRouteWithChildren =
+  MeBlogRoute._addFileChildren(MeBlogRouteChildren)
 
 interface MeMessagesRouteChildren {
   MeMessagesConversationIdRoute: typeof MeMessagesConversationIdRoute
@@ -2029,6 +2349,7 @@ const MeMessagesRouteWithChildren = MeMessagesRoute._addFileChildren(
 )
 
 interface MeRouteChildren {
+  MeBlogRoute: typeof MeBlogRouteWithChildren
   MeContactsRoute: typeof MeContactsRoute
   MeFavoritesRoute: typeof MeFavoritesRoute
   MeLikesRoute: typeof MeLikesRoute
@@ -2041,6 +2362,7 @@ interface MeRouteChildren {
 }
 
 const MeRouteChildren: MeRouteChildren = {
+  MeBlogRoute: MeBlogRouteWithChildren,
   MeContactsRoute: MeContactsRoute,
   MeFavoritesRoute: MeFavoritesRoute,
   MeLikesRoute: MeLikesRoute,
@@ -2152,6 +2474,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  BlogRoute: BlogRouteWithChildren,
   ContactsRoute: ContactsRoute,
   FavoritesRoute: FavoritesRoute,
   MailRoute: MailRoute,

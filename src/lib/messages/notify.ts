@@ -274,6 +274,7 @@ export async function notifyStaffAboutReport(input: {
   trainerName: string;
   reason: string;
   comment: string;
+  kind?: "thread" | "comment";
 }) {
   const rows = await getDb()
     .select({ email: users.email })
@@ -282,40 +283,47 @@ export async function notifyStaffAboutReport(input: {
     .where(and(inArray(userRoles.role, ["admin", "superadmin"]), eq(users.status, "active")));
   const to = [...new Set(rows.map((row) => row.email))];
   const { writeLog } = await import("@/lib/log/logger");
+  const aboutComment = input.kind === "comment";
   if (to.length === 0) {
     void writeLog({
       level: "warn",
-      domain: "message",
-      action: "message.report.notify",
+      domain: aboutComment ? "form" : "message",
+      action: aboutComment ? "form.blog.comment.report" : "message.report.notify",
       outcome: "failure",
       message: "Нет администратора для письма о жалобе.",
       target: input.conversationId,
     });
     return;
   }
-  const side = input.reporterSide === "trainer" ? "Тренер" : "Клиент";
+  const title = aboutComment ? "Жалоба на комментарий" : "Жалоба на переписку";
+  const side = aboutComment ? "Читатель" : input.reporterSide === "trainer" ? "Тренер" : "Клиент";
   const letter = renderLetter({
     service: true,
-    title: "Жалоба на переписку",
+    title,
     person: { name: input.reporterName, avatarUrl: input.reporterAvatar, caption: side },
     quote: input.comment,
-    lines: [`Тренер: ${input.trainerName}`, `Причина: ${input.reason}`],
+    lines: [
+      aboutComment ? `Автор статьи: ${input.trainerName}` : `Тренер: ${input.trainerName}`,
+      `Причина: ${input.reason}`,
+    ],
     action: { href: `${mailAppUrl()}/admin/messages`, label: "Разобрать" },
   });
   await sendMail({
     to,
-    subject: `Жалоба на переписку: ${input.trainerName}`,
+    subject: `${title}: ${input.trainerName}`,
     text: letter.text,
     html: letter.html,
   });
   void writeLog({
     level: "info",
-    domain: "message",
-    action: "message.report.notify",
+    domain: aboutComment ? "form" : "message",
+    action: aboutComment ? "form.blog.comment.report" : "message.report.notify",
     outcome: "success",
-    message: "Письмо о жалобе ушло администраторам.",
+    message: aboutComment
+      ? "Письмо о жалобе на комментарий ушло администраторам."
+      : "Письмо о жалобе ушло администраторам.",
     target: input.conversationId,
-    context: { recipients: to.length, side: input.reporterSide },
+    context: { recipients: to.length, side: aboutComment ? "comment" : input.reporterSide },
   });
 }
 

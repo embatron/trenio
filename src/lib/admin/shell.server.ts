@@ -1,13 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
-import { trainerProfiles, trainerReviews } from "@/db/schema";
+import { blogPosts, trainerProfiles, trainerReviews } from "@/db/schema";
 import { hiddenStaffIds } from "@/lib/admin/access";
-import { countOpenWelcomes } from "@/lib/admin/welcomes";
+import { countOpenWelcomes } from "@/lib/admin/welcomes.server";
 import type { UserRole } from "@/lib/auth/types";
 
 export type AdminShellCounts = {
   reviewsPending: number;
+  blogPending: number;
   welcomesOpen: number;
   draftsOpen: number;
   publishedCount: number;
@@ -15,7 +16,12 @@ export type AdminShellCounts = {
   declinedCount: number;
 };
 
-async function countTrainerSlices(): Promise<{ draftsOpen: number; publishedCount: number; unclearCount: number; declinedCount: number }> {
+async function countTrainerSlices(): Promise<{
+  draftsOpen: number;
+  publishedCount: number;
+  unclearCount: number;
+  declinedCount: number;
+}> {
   const db = getDb();
   const [row] = await db
     .select({
@@ -52,10 +58,27 @@ async function countTrainerSlices(): Promise<{ draftsOpen: number; publishedCoun
   };
 }
 
+async function countPendingBlogPosts() {
+  try {
+    const [row] = await getDb()
+      .select({ total: sql<number>`count(*)::int` })
+      .from(blogPosts)
+      .where(eq(blogPosts.status, "pending"));
+    return Number(row?.total ?? 0);
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error
+        ? String((error as { code?: string }).code)
+        : "";
+    if (code === "42P01" || code === "42703" || code === "42704" || code === "22P02") return 0;
+    throw error;
+  }
+}
+
 /** Queue sizes shown beside the admin cabinet links. */
 export async function loadAdminShell(roles: UserRole[]): Promise<AdminShellCounts> {
   const db = getDb();
-  const [hidden, rows, welcomesOpen, slices] = await Promise.all([
+  const [hidden, rows, welcomesOpen, slices, blogPending] = await Promise.all([
     hiddenStaffIds(roles),
     db
       .select({ userId: trainerReviews.userId })
@@ -63,9 +86,11 @@ export async function loadAdminShell(roles: UserRole[]): Promise<AdminShellCount
       .where(eq(trainerReviews.status, "pending")),
     countOpenWelcomes(),
     countTrainerSlices(),
+    countPendingBlogPosts(),
   ]);
   return {
     reviewsPending: rows.filter((row) => !hidden.has(row.userId)).length,
+    blogPending,
     welcomesOpen,
     draftsOpen: slices.draftsOpen,
     publishedCount: slices.publishedCount,

@@ -1,5 +1,13 @@
 import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
-import { Children, Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  Children,
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { CredentialsRequiredDialog } from "@/components/auth/credentials-required-dialog";
@@ -92,16 +100,31 @@ export function CabinetNotice({
 
   return (
     <CabinetModal onClick={onClose}>
-      <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="cabinet-notice-title" onClick={(event) => event.stopPropagation()}>
+      <div
+        className="cabinet-modal__card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cabinet-notice-title"
+        onClick={(event) => event.stopPropagation()}
+      >
         <h2 id="cabinet-notice-title">{title}</h2>
         <p>{message}</p>
-        <button type="button" onClick={onClose}>Закрыть</button>
+        <button type="button" onClick={onClose}>
+          Закрыть
+        </button>
       </div>
     </CabinetModal>
   );
 }
 
-export type AccountSectionPath = "/account" | "/account/reviews" | "/account/bookings" | "/account/favorites" | "/account/settings" | "/account/messages" | "/join/trainer";
+export type AccountSectionPath =
+  | "/account"
+  | "/account/reviews"
+  | "/account/bookings"
+  | "/account/favorites"
+  | "/account/settings"
+  | "/account/messages"
+  | "/join/trainer";
 
 export type AdminSectionPath =
   | "/admin"
@@ -112,6 +135,7 @@ export type AdminSectionPath =
   | "/admin/trainers/declined"
   | "/admin/welcomes"
   | "/admin/reviews"
+  | "/admin/blog"
   | "/admin/messages"
   | "/admin/accounts"
   | "/admin/finance"
@@ -128,6 +152,7 @@ export type MeSectionPath =
   | "/me/likes"
   | "/me/favorites"
   | "/me/profile"
+  | "/me/blog"
   | "/me/contacts"
   | "/me/settings";
 
@@ -149,9 +174,11 @@ export function cabinetPathMatches(pathname: string, to: string) {
 }
 
 export function currentCabinetPage(pathname: string, pages: readonly CabinetNavPage[]) {
-  return pages
-    .filter((page) => cabinetPathMatches(pathname, page.to))
-    .sort((a, b) => b.to.length - a.to.length)[0] ?? null;
+  return (
+    pages
+      .filter((page) => cabinetPathMatches(pathname, page.to))
+      .sort((a, b) => b.to.length - a.to.length)[0] ?? null
+  );
 }
 
 export type CabinetNavItem = {
@@ -172,7 +199,15 @@ export function CabinetStyles() {
 }
 
 /** Admin table filters start closed, the same way the map and a category do. From 768px the search and the button share one row. */
-export function CabinetFilterBar({ children, active = 0, search }: { children?: ReactNode; active?: number; search?: ReactNode }) {
+export function CabinetFilterBar({
+  children,
+  active = 0,
+  search,
+}: {
+  children?: ReactNode;
+  active?: number;
+  search?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const hasFilters = Children.count(children) > 0;
   return (
@@ -187,7 +222,9 @@ export function CabinetFilterBar({ children, active = 0, search }: { children?: 
         >
           Фильтры
           {active > 0 ? <span className="cabinet-filter-bar__count">{active}</span> : null}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </button>
       ) : null}
       {hasFilters && open ? <div className="cabinet-filters">{children}</div> : null}
@@ -251,7 +288,10 @@ export function CabinetShell({
     const apply = () => {
       const headerH = Math.ceil(header.getBoundingClientRect().height);
       root.style.setProperty("--cabinet-sticky-top", `${headerH}px`);
-      root.style.setProperty("--cabinet-side-h", `${Math.ceil(side.getBoundingClientRect().height)}px`);
+      root.style.setProperty(
+        "--cabinet-side-h",
+        `${Math.ceil(side.getBoundingClientRect().height)}px`,
+      );
     };
     apply();
     const observer = new ResizeObserver(apply);
@@ -265,15 +305,26 @@ export function CabinetShell({
       root.style.removeProperty("--cabinet-side-h");
     };
   }, []);
-  const sectionKey = items.find((item) => item.id === active)?.sections?.map((section) => section.id).join("|") ?? "";
-  const pageHere = currentCabinetPage(pathname, items.flatMap((item) => item.pages ?? []));
-  const pageSig = items.map((item) => item.pages?.map((page) => `${page.id}:${page.badge ?? ""}`).join(",") ?? "").join("|");
+  const sectionKey =
+    items
+      .find((item) => item.id === active)
+      ?.sections?.map((section) => section.id)
+      .join("|") ?? "";
+  const pageHere = currentCabinetPage(
+    pathname,
+    items.flatMap((item) => item.pages ?? []),
+  );
+  const pageSig = items
+    .map((item) => item.pages?.map((page) => `${page.id}:${page.badge ?? ""}`).join(",") ?? "")
+    .join("|");
   const [currentSection, setCurrentSection] = useState<string | null>(null);
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const spyPause = useRef(0);
   const syncSection = useRef<() => void>(() => {});
   useEffect(() => {
-    navRef.current?.querySelector(".is-active")?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    navRef.current
+      ?.querySelector(".is-active")
+      ?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [active]);
   useEffect(() => {
     setSectionsOpen(false);
@@ -294,7 +345,9 @@ export function CabinetShell({
         const node = document.getElementById(id);
         if (node && node.getBoundingClientRect().top <= line) next = id;
       }
-      const atEnd = window.scrollY > 8 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const atEnd =
+        window.scrollY > 8 &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
       if (atEnd) {
         for (const id of ids) {
           const node = document.getElementById(id);
@@ -337,8 +390,14 @@ export function CabinetShell({
     const header = document.getElementById("site-header");
     const destination = () => {
       const headerH = header ? Math.ceil(header.getBoundingClientRect().height) : 96;
-      const sideH = stackedSticky && sideRef.current ? Math.ceil(sideRef.current.getBoundingClientRect().height) : 0;
-      return Math.max(0, window.scrollY + target.getBoundingClientRect().top - headerH - sideH - 16);
+      const sideH =
+        stackedSticky && sideRef.current
+          ? Math.ceil(sideRef.current.getBoundingClientRect().height)
+          : 0;
+      return Math.max(
+        0,
+        window.scrollY + target.getBoundingClientRect().top - headerH - sideH - 16,
+      );
     };
     const top = destination();
     const token = ++spyPause.current;
@@ -385,7 +444,13 @@ export function CabinetShell({
               <UserAvatar name={name} src={avatarUrl} size={36} />
               <div>
                 {publicSlug ? (
-                  <a className="cabinet-id__line" href={`/trainers/${publicSlug}?src=catalog`} target="_blank" rel="noopener noreferrer" title="Открыть публичный профиль">
+                  <a
+                    className="cabinet-id__line"
+                    href={`/trainers/${publicSlug}?src=catalog`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Открыть публичный профиль"
+                  >
                     <strong>{identity}</strong>
                     <span className="cabinet-id__open" aria-hidden="true">
                       <svg viewBox="0 0 24 24">
@@ -396,7 +461,9 @@ export function CabinetShell({
                     </span>
                   </a>
                 ) : (
-                  <div className="cabinet-id__line"><strong>{identity}</strong></div>
+                  <div className="cabinet-id__line">
+                    <strong>{identity}</strong>
+                  </div>
                 )}
                 <span>{role}</span>
               </div>
@@ -405,7 +472,15 @@ export function CabinetShell({
               ref={navEl}
               className={sectionsOpen ? "cabinet-nav is-open" : "cabinet-nav"}
               aria-label="Разделы кабинета"
-              style={sectionKey ? { ["--nav-sub-row" as string]: String(items.findIndex((item) => item.id === active) + 2) } : undefined}
+              style={
+                sectionKey
+                  ? {
+                      ["--nav-sub-row" as string]: String(
+                        items.findIndex((item) => item.id === active) + 2,
+                      ),
+                    }
+                  : undefined
+              }
             >
               <button
                 type="button"
@@ -418,10 +493,14 @@ export function CabinetShell({
                   {currentItem ? <CabinetMark icon={currentItem.icon} /> : null}
                   <span className="cabinet-nav__label">{toggleLabel}</span>
                   {typeof toggleBadge === "number" ? (
-                    <span className={navBadgeClass(toggleBadgeId, toggleBadge)}>{navBadgeText(toggleBadgeId, toggleBadge)}</span>
+                    <span className={navBadgeClass(toggleBadgeId, toggleBadge)}>
+                      {navBadgeText(toggleBadgeId, toggleBadge)}
+                    </span>
                   ) : null}
                 </span>
-                <svg className="cabinet-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+                <svg className="cabinet-nav__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 6l6 6-6 6" />
+                </svg>
               </button>
               <div
                 className="cabinet-nav__body"
@@ -431,99 +510,135 @@ export function CabinetShell({
                   if (node instanceof Element && node.closest("a, button")) setSectionsOpen(false);
                 }}
               >
-              <div className="cabinet-nav__items" ref={navRef}>
-                {items.map((item) => {
-                  const className = item.id === active ? "is-active" : undefined;
-                  const onChild = Boolean(pageHere && item.pages?.some((page) => page.id === pageHere.id));
-                  const current = item.id === active && !onChild ? "page" as const : undefined;
-                  const icon = <CabinetMark icon={item.icon} />;
-                  const badge = typeof item.badge === "number" ? (
-                    <span className={navBadgeClass(item.id, item.badge)}>{navBadgeText(item.id, item.badge)}</span>
-                  ) : null;
-                  const pages = item.id === active && item.pages?.length ? (
-                    <div className="cabinet-nav__sub" aria-label={item.label}>
-                      {item.pages.map((page) => {
-                        const here = page.id === pageHere?.id;
-                        return (
+                <div className="cabinet-nav__items" ref={navRef}>
+                  {items.map((item) => {
+                    const className = item.id === active ? "is-active" : undefined;
+                    const onChild = Boolean(
+                      pageHere && item.pages?.some((page) => page.id === pageHere.id),
+                    );
+                    const current = item.id === active && !onChild ? ("page" as const) : undefined;
+                    const icon = <CabinetMark icon={item.icon} />;
+                    const badge =
+                      typeof item.badge === "number" ? (
+                        <span className={navBadgeClass(item.id, item.badge)}>
+                          {navBadgeText(item.id, item.badge)}
+                        </span>
+                      ) : null;
+                    const pages =
+                      item.id === active && item.pages?.length ? (
+                        <div className="cabinet-nav__sub" aria-label={item.label}>
+                          {item.pages.map((page) => {
+                            const here = page.id === pageHere?.id;
+                            return (
+                              <Link
+                                key={page.id}
+                                to={page.to}
+                                className={here ? "is-current" : undefined}
+                                aria-current={here ? "page" : undefined}
+                              >
+                                <span className="cabinet-nav__label">{page.label}</span>
+                                {typeof page.badge === "number" ? (
+                                  <span className={navBadgeClass(page.id, page.badge)}>
+                                    {navBadgeText(page.id, page.badge)}
+                                  </span>
+                                ) : null}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      ) : null;
+                    if (item.to === "/trainer-admin") {
+                      return (
+                        <Fragment key={item.id}>
                           <Link
-                            key={page.id}
-                            to={page.to}
-                            className={here ? "is-current" : undefined}
-                            aria-current={here ? "page" : undefined}
+                            to="/trainer-admin"
+                            search={item.search ?? {}}
+                            className={className}
+                            aria-current={current}
                           >
-                            <span className="cabinet-nav__label">{page.label}</span>
-                            {typeof page.badge === "number" ? (
-                              <span className={navBadgeClass(page.id, page.badge)}>{navBadgeText(page.id, page.badge)}</span>
-                            ) : null}
+                            {icon}
+                            <span className="cabinet-nav__label">{item.label}</span>
+                            {badge}
                           </Link>
-                        );
-                      })}
-                    </div>
-                  ) : null;
-                  if (item.to === "/trainer-admin") {
+                          {pages}
+                        </Fragment>
+                      );
+                    }
+                    if (item.to) {
+                      return (
+                        <Fragment key={item.id}>
+                          <Link
+                            to={item.to}
+                            activeOptions={
+                              item.to === "/me" || item.to === "/admin"
+                                ? { exact: true }
+                                : undefined
+                            }
+                            className={className}
+                            aria-current={current}
+                          >
+                            {icon}
+                            <span className="cabinet-nav__label">{item.label}</span>
+                            {badge}
+                          </Link>
+                          {pages}
+                        </Fragment>
+                      );
+                    }
                     return (
                       <Fragment key={item.id}>
-                        <Link to="/trainer-admin" search={item.search ?? {}} className={className} aria-current={current}>
+                        <button
+                          type="button"
+                          className={className}
+                          aria-current={current}
+                          onClick={() => onSelect?.(item.id)}
+                        >
                           {icon}
                           <span className="cabinet-nav__label">{item.label}</span>
                           {badge}
-                        </Link>
+                        </button>
                         {pages}
                       </Fragment>
                     );
-                  }
-                  if (item.to) {
-                    return (
-                      <Fragment key={item.id}>
-                        <Link to={item.to} activeOptions={item.to === "/me" || item.to === "/admin" ? { exact: true } : undefined} className={className} aria-current={current}>
-                          {icon}
-                          <span className="cabinet-nav__label">{item.label}</span>
-                          {badge}
-                        </Link>
-                        {pages}
-                      </Fragment>
-                    );
-                  }
-                  return (
-                    <Fragment key={item.id}>
-                      <button
-                        type="button"
-                        className={className}
-                        aria-current={current}
-                        onClick={() => onSelect?.(item.id)}
-                      >
-                        {icon}
-                        <span className="cabinet-nav__label">{item.label}</span>
-                        {badge}
-                      </button>
-                      {pages}
-                    </Fragment>
-                  );
-                })}
-              </div>
-              {sectionKey ? (
-                <div className={items.find((item) => item.id === active)?.sectionsMobile === false ? "cabinet-nav__sub cabinet-nav__sub--sections" : "cabinet-nav__sub"} aria-label="Разделы профиля">
-                  {items.find((item) => item.id === active)?.sections?.map((section) => (
-                    <a
-                      key={section.id}
-                      href={`#${section.id}`}
-                      className={section.id === currentSection ? "is-current" : undefined}
-                      aria-current={section.id === currentSection ? "location" : undefined}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        event.currentTarget.focus({ preventScroll: true });
-                        moveToSection(section.id);
-                      }}
-                    >
-                      {section.label}
-                    </a>
-                  ))}
+                  })}
                 </div>
-              ) : null}
+                {sectionKey ? (
+                  <div
+                    className={
+                      items.find((item) => item.id === active)?.sectionsMobile === false
+                        ? "cabinet-nav__sub cabinet-nav__sub--sections"
+                        : "cabinet-nav__sub"
+                    }
+                    aria-label="Разделы профиля"
+                  >
+                    {items
+                      .find((item) => item.id === active)
+                      ?.sections?.map((section) => (
+                        <a
+                          key={section.id}
+                          href={`#${section.id}`}
+                          className={section.id === currentSection ? "is-current" : undefined}
+                          aria-current={section.id === currentSection ? "location" : undefined}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.currentTarget.focus({ preventScroll: true });
+                            moveToSection(section.id);
+                          }}
+                        >
+                          {section.label}
+                        </a>
+                      ))}
+                  </div>
+                ) : null}
               </div>
             </nav>
-            <button type="button" className="cabinet-logout" onClick={onLogout} disabled={logoutPending}>
+            <button
+              type="button"
+              className="cabinet-logout"
+              onClick={onLogout}
+              disabled={logoutPending}
+            >
               {logoutPending ? "Выход…" : "Выйти"}
             </button>
           </aside>
@@ -766,7 +881,8 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-tabs button[aria-selected="true"] .cabinet-tab__count { color: var(--primary); }
 .cabinet-status { display: inline-grid; place-items: center; width: fit-content; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; font: inherit; font-size: 12px; font-weight: var(--fw-title); line-height: 1; text-align: center; white-space: nowrap; color: #fff; }
 .cabinet-row .cabinet-status { display: inline-flex; align-items: center; justify-content: center; }
-.cabinet-status--pending, .cabinet-status--draft { background: #f59e0b; color: #fff; }
+.cabinet-status--pending { background: var(--accent-cyan); color: var(--dark); }
+.cabinet-status--draft { background: #f59e0b; color: #fff; }
 .cabinet-status--published { background: #16a34a; color: #fff; }
 .cabinet-status--rejected, .cabinet-status--hidden, .cabinet-status--archived, .cabinet-status--declined { background: #9ca3af; color: #fff; }
 .cabinet-status-stack { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; align-self: center; width: 10.5rem; }
@@ -783,7 +899,7 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-actions button.cabinet-status { color: #fff; }
 .cabinet-row .cabinet-status--pending,
 .cabinet-actions .cabinet-status--pending,
-.cabinet-table .cabinet-status--pending { background: #f59e0b; color: #fff; }
+.cabinet-table .cabinet-status--pending { background: var(--accent-cyan); color: var(--dark); }
 .cabinet-row .cabinet-status--published,
 .cabinet-actions .cabinet-status--published,
 .cabinet-table .cabinet-status--published { background: #16a34a; color: #fff; }
@@ -843,7 +959,7 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-reject { display: grid; gap: 8px; margin-top: 8px; }
 .cabinet-reject textarea { width: 100%; min-height: 88px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); font: inherit; font-size: 15px; resize: vertical; }
 .cabinet-table strong { display: block; color: var(--dark); }
-.cabinet-table:not(.cabinet-table--trainers) span:not(.cabinet-status):not(.cabinet-person__mark):not(.cabinet-sr):not(.user-avatar):not(.trainer-name):not(.trainer-name__line) { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cabinet-table:not(.cabinet-table--trainers) span:not(.cabinet-status):not(.cabinet-person__mark):not(.cabinet-sr):not(.user-avatar):not(.trainer-name):not(.trainer-name__line):not(.blog-own-table__icon):not(.blog-own-table__sr) { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .cabinet-table--trainers { width: 100%; }
 .cabinet-table--trainers th, .cabinet-table--trainers td { padding: 6px 4px; line-height: 1.25; white-space: nowrap; }
 .cabinet-table--trainers th { font-size: 11px; }
