@@ -1,6 +1,7 @@
 /**
- * One SMS a day for a card owner who signs in with a phone.
- * The client spoke last, the mailbox is not confirmed, and «Сообщения» is on.
+ * One SMS a day for a phone login, the card owner or the plain user.
+ * The other person spoke last, the mailbox is not confirmed, and «Сообщения» is on.
+ * A portal welcome does not qualify.
  * A second message the same Europe/Minsk day does not send another SMS.
  *
  * Cron, Europe/Minsk, once an hour:

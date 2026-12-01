@@ -16,13 +16,13 @@ const THREAD_URL = /^https:\/\/trenio\.by\/me\/messages\/[0-9a-f]{8}-[0-9a-f]{4}
 export function phoneMessageSmsDue(input: {
   phoneLogin: boolean;
   allowsMessages: boolean;
-  clientSpokeLast: boolean;
+  otherSpokeLast: boolean;
   sentOn: string | null;
   today: string;
 }): boolean {
   return input.phoneLogin
     && input.allowsMessages
-    && input.clientSpokeLast
+    && input.otherSpokeLast
     && input.sentOn !== input.today;
 }
 
@@ -44,6 +44,7 @@ type Candidate = {
   phoneVerifiedAt: Date | null;
   allowsMessages: boolean;
   slug: string;
+  side: "owner" | "client";
   conversationId: string;
   sentOn: string | null;
 };
@@ -58,31 +59,72 @@ function rowsOf<T>(result: unknown): T[] {
 
 async function candidates(): Promise<Candidate[]> {
   const result = await getDb().execute(sql`
-    SELECT DISTINCT ON (owner.id)
-      owner.id AS user_id,
-      owner.phone,
-      owner.email,
-      owner.email_verified_at,
-      owner.phone_verified_at,
-      owner.mail_messages,
-      profile.slug,
-      conversation.id AS conversation_id,
+    WITH waiting AS (
+      SELECT
+        owner.id AS user_id,
+        owner.phone,
+        owner.email,
+        owner.email_verified_at,
+        owner.phone_verified_at,
+        owner.mail_messages,
+        profile.slug,
+        'owner'::text AS side,
+        conversation.id AS conversation_id,
+        last_message.created_at
+      FROM trainer_profiles AS profile
+      JOIN users AS owner ON owner.id = profile.owner_user_id
+      JOIN conversations AS conversation ON conversation.trainer_profile_id = profile.id
+      JOIN LATERAL (
+        SELECT sender_id, created_at
+        FROM messages
+        WHERE conversation_id = conversation.id AND deleted_at IS NULL
+        ORDER BY id DESC
+        LIMIT 1
+      ) AS last_message ON true
+      WHERE last_message.sender_id = conversation.user_id
+        AND owner.id <> conversation.user_id
+        AND (conversation.peer_deleted_at IS NULL OR last_message.created_at > conversation.peer_deleted_at)
+        AND profile.slug <> 'test-trener'
+      UNION ALL
+      SELECT
+        client.id,
+        client.phone,
+        client.email,
+        client.email_verified_at,
+        client.phone_verified_at,
+        client.mail_messages,
+        profile.slug,
+        'client'::text,
+        conversation.id,
+        last_message.created_at
+      FROM conversations AS conversation
+      JOIN users AS client ON client.id = conversation.user_id
+      JOIN trainer_profiles AS profile ON profile.id = conversation.trainer_profile_id
+      JOIN LATERAL (
+        SELECT sender_id, created_at
+        FROM messages
+        WHERE conversation_id = conversation.id AND deleted_at IS NULL
+        ORDER BY id DESC
+        LIMIT 1
+      ) AS last_message ON true
+      WHERE last_message.sender_id <> conversation.user_id
+        AND (conversation.user_deleted_at IS NULL OR last_message.created_at > conversation.user_deleted_at)
+        AND profile.slug <> 'test-trener'
+    )
+    SELECT DISTINCT ON (waiting.user_id)
+      waiting.user_id,
+      waiting.phone,
+      waiting.email,
+      waiting.email_verified_at,
+      waiting.phone_verified_at,
+      waiting.mail_messages,
+      waiting.slug,
+      waiting.side,
+      waiting.conversation_id,
       to_char(sms.sent_on, 'YYYY-MM-DD') AS sent_on
-    FROM trainer_profiles AS profile
-    JOIN users AS owner ON owner.id = profile.owner_user_id
-    JOIN conversations AS conversation ON conversation.trainer_profile_id = profile.id
-    JOIN LATERAL (
-      SELECT sender_id, created_at
-      FROM messages
-      WHERE conversation_id = conversation.id AND deleted_at IS NULL
-      ORDER BY id DESC
-      LIMIT 1
-    ) AS last_message ON true
-    LEFT JOIN message_phone_sms AS sms ON sms.user_id = owner.id
-    WHERE last_message.sender_id = conversation.user_id
-      AND (conversation.peer_deleted_at IS NULL OR last_message.created_at > conversation.peer_deleted_at)
-      AND profile.slug <> 'test-trener'
-    ORDER BY owner.id, last_message.created_at DESC
+    FROM waiting
+    LEFT JOIN message_phone_sms AS sms ON sms.user_id = waiting.user_id
+    ORDER BY waiting.user_id, waiting.created_at DESC
   `);
   return rowsOf<{
     user_id: string;
@@ -92,6 +134,7 @@ async function candidates(): Promise<Candidate[]> {
     phone_verified_at: Date | null;
     mail_messages: boolean;
     slug: string;
+    side: "owner" | "client";
     conversation_id: string;
     sent_on: string | null;
   }>(result).map((row) => ({
@@ -102,6 +145,7 @@ async function candidates(): Promise<Candidate[]> {
     phoneVerifiedAt: row.phone_verified_at,
     allowsMessages: row.mail_messages,
     slug: row.slug,
+    side: row.side,
     conversationId: row.conversation_id,
     sentOn: row.sent_on,
   }));
@@ -117,7 +161,7 @@ function due(row: Candidate, today: string): boolean {
       phoneVerifiedAt: row.phoneVerifiedAt,
     }),
     allowsMessages: row.allowsMessages,
-    clientSpokeLast: true,
+    otherSpokeLast: true,
     sentOn: row.sentOn,
     today,
   });
@@ -178,9 +222,16 @@ export async function runPhoneMessageSms(input: { dry?: boolean; linkSlug?: stri
   const today = minskToday();
   const linkSlug = (input.linkSlug ?? "").trim().toLowerCase();
   const dueRows = (await candidates()).filter((row) => due(row, today));
-  const chosen = linkSlug ? dueRows.filter((row) => row.slug.toLowerCase() === linkSlug) : dueRows;
+  const chosen = linkSlug
+    ? dueRows.filter((row) => row.side === "owner" && row.slug.toLowerCase() === linkSlug)
+    : dueRows;
   if (input.dry) {
-    return { today, slugs: chosen.map((row) => row.slug), sent: 0, skipped: 0 };
+    return {
+      today,
+      people: chosen.map((row) => ({ side: row.side, slug: row.slug })),
+      sent: 0,
+      skipped: 0,
+    };
   }
   let sent = 0;
   let skipped = 0;
@@ -192,5 +243,10 @@ export async function runPhoneMessageSms(input: { dry?: boolean; linkSlug?: stri
     if (result === "sent") sent += 1;
     else if (result === "skipped") skipped += 1;
   }
-  return { today, slugs: chosen.map((row) => row.slug), sent, skipped };
+  return {
+    today,
+    people: chosen.map((row) => ({ side: row.side, slug: row.slug })),
+    sent,
+    skipped,
+  };
 }

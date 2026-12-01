@@ -29,7 +29,7 @@ Only an account-safety event becomes one short SMS (`PHONE_SMS` in `src/lib/mail
 
 Each text fits one Cyrillic SMS (70 characters), starts with `Trenio.by:`, and carries no message body and no link.
 
-A published or rejected review and a review reply do not get an SMS. A confirmed mailbox still gets message and review letters. A card owner with no confirmed mailbox gets one message SMS per Europe/Minsk day when a client spoke last and «Сообщения» is on. The text is `Trenio.by: вам написали. Откройте кабинет.` It has no message body and no link. `npm run messages:phone-sms` sends it. The day is `message_phone_sms`.
+A published or rejected review and a review reply do not get an SMS. A confirmed mailbox still gets message and review letters. A phone login with no confirmed mailbox gets one message SMS per Europe/Minsk day when the other person spoke last and «Сообщения» is on. That person is the card owner or the plain user who opened the dialog. A portal welcome does not send it. The text is `Trenio.by: вам написали. Откройте кабинет.` It has no message body and no link. `npm run messages:phone-sms` sends it. The day is `message_phone_sms`.
 
 ## Do
 

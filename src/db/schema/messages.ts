@@ -196,7 +196,7 @@ export const messageNotices = pgTable(
   ],
 );
 
-/** One phone-login message SMS per card owner. `sent_on` is the Europe/Minsk day. */
+/** One phone-login message SMS per account, owner or client. `sent_on` is the Europe/Minsk day. */
 export const messagePhoneSms = pgTable("message_phone_sms", {
   userId: uuid("user_id")
     .primaryKey()

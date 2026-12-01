@@ -9,7 +9,8 @@ export function canReceiveMailbox(email: string, emailVerifiedAt: Date | null): 
 /**
  * A phone login has no mailbox. Account-safety notices are one short SMS.
  * A review stays quiet. A direct message is one SMS per Europe/Minsk day
- * from the phone-message job, not a letter. A confirmed mailbox still gets the letter.
+ * from the phone-message job, for the card owner or the plain user.
+ * A confirmed mailbox still gets the letter.
  */
 export function phoneNoticeInsteadOfMail(input: {
   email: string;

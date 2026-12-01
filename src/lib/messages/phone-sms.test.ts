@@ -5,28 +5,28 @@ import { PHONE_MESSAGE_SMS, phoneMessageLinkSms, phoneMessageSmsDue } from "./ph
 
 const today = "2026-12-01";
 
-test("a phone login gets one message SMS on a day the client spoke last", () => {
+test("a phone login gets one message SMS on a day the other person spoke last", () => {
   assert.equal([...PHONE_MESSAGE_SMS].length <= 70, true);
   assert.match(PHONE_MESSAGE_SMS, /^Trenio\.by: /);
   assert.equal(PHONE_MESSAGE_SMS.includes("http"), false);
   assert.equal(phoneMessageSmsDue({
     phoneLogin: true,
     allowsMessages: true,
-    clientSpokeLast: true,
+    otherSpokeLast: true,
     sentOn: null,
     today,
   }), true);
   assert.equal(phoneMessageSmsDue({
     phoneLogin: true,
     allowsMessages: true,
-    clientSpokeLast: true,
+    otherSpokeLast: true,
     sentOn: "2026-11-30",
     today,
   }), true);
   assert.equal(phoneMessageSmsDue({
     phoneLogin: true,
     allowsMessages: true,
-    clientSpokeLast: true,
+    otherSpokeLast: true,
     sentOn: today,
     today,
   }), false);
@@ -36,21 +36,21 @@ test("a reply, a mailbox, or a switched-off notice sends nothing", () => {
   assert.equal(phoneMessageSmsDue({
     phoneLogin: true,
     allowsMessages: true,
-    clientSpokeLast: false,
+    otherSpokeLast: false,
     sentOn: null,
     today,
   }), false);
   assert.equal(phoneMessageSmsDue({
     phoneLogin: false,
     allowsMessages: true,
-    clientSpokeLast: true,
+    otherSpokeLast: true,
     sentOn: null,
     today,
   }), false);
   assert.equal(phoneMessageSmsDue({
     phoneLogin: true,
     allowsMessages: false,
-    clientSpokeLast: true,
+    otherSpokeLast: true,
     sentOn: null,
     today,
   }), false);

@@ -152,7 +152,7 @@ const STATEMENTS = [
      conversation_id uuid REFERENCES conversations(id) ON DELETE SET NULL,
      sent_at timestamptz NOT NULL DEFAULT now()
    )`,
-  "COMMENT ON TABLE message_phone_sms IS 'One message SMS per phone-login card owner. sent_on is the Europe/Minsk day.'",
+  "COMMENT ON TABLE message_phone_sms IS 'One message SMS per phone login, card owner or client. sent_on is the Europe/Minsk day.'",
 ];
 
 async function main() {
