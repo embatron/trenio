@@ -146,6 +146,13 @@ const STATEMENTS = [
      PRIMARY KEY (message_id, user_id)
    )`,
   "COMMENT ON TABLE message_reactions IS 'One thumb from one account on one message. The sender does not mark their own text.'",
+  `CREATE TABLE IF NOT EXISTS message_phone_sms (
+     user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+     sent_on date NOT NULL,
+     conversation_id uuid REFERENCES conversations(id) ON DELETE SET NULL,
+     sent_at timestamptz NOT NULL DEFAULT now()
+   )`,
+  "COMMENT ON TABLE message_phone_sms IS 'One message SMS per phone-login card owner. sent_on is the Europe/Minsk day.'",
 ];
 
 async function main() {

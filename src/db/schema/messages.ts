@@ -4,6 +4,7 @@ import {
   bigint,
   check,
   index,
+  date,
   integer,
   pgEnum,
   pgTable,
@@ -194,6 +195,16 @@ export const messageNotices = pgTable(
     check("message_notices_channel", sql`${table.channel} in ('push', 'letter')`),
   ],
 );
+
+/** One phone-login message SMS per card owner. `sent_on` is the Europe/Minsk day. */
+export const messagePhoneSms = pgTable("message_phone_sms", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  sentOn: date("sent_on").notNull(),
+  conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** One thumb from one account on one message. The sender does not mark their own text. */
 export const messageReactions = pgTable(
