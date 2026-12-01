@@ -1,0 +1,28 @@
+---
+description: The project-lead trainer account is one exception
+alwaysApply: true
+---
+
+# Unlisted trainer
+
+`embatron` (`embatron@gmail.com`) is the project lead. The account role is `trainer` only. This is the one trainer exception. Do not copy it onto another card.
+
+## Same as every trainer
+
+The blog is not part of the exception. The cabinet `/me/blog`, a published article, the author page, and «Мой блог» on `/trainers/embatron` work the same way as for any other published trainer.
+
+## What stays out
+
+Catalog cards, the map, counters, the sitemap, favorites, staff trainer lists, and staff statistics leave the card out. `@` suggestions skip it. The public page has the message and the contacts, and no reviews, likes, bookmark, share, or training place.
+
+## The message button
+
+On this account the button reads «Написать». Every other trainer keeps «Написать тренеру». The icon and the thread stay the same.
+
+```ts
+// wrong: a published article never reaches «Мой блог»
+if (isUnlistedTrainer(row.slug)) continue;
+
+// right: mentions skip the card; the author list does not
+profileDirectLabel(slug);
+```

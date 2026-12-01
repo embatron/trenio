@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   isUnlistedAccount,
   isUnlistedTrainer,
+  profileDirectLabel,
   unlistedPageStatus,
   UNLISTED_TRAINER_EMAIL,
   UNLISTED_TRAINER_SLUG,
@@ -21,4 +22,6 @@ test("the project lead is the only unlisted trainer", () => {
   assert.equal(unlistedPageStatus("embatron", "published"), "published");
   assert.equal(unlistedPageStatus("embatron", "hidden"), "hidden");
   assert.equal(unlistedPageStatus("test-trener", "published"), "published");
+  assert.equal(profileDirectLabel("embatron"), "Написать");
+  assert.equal(profileDirectLabel("test-trener"), "Написать тренеру");
 });

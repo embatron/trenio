@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { DirectMark } from "@/components/messages/direct-mark";
 import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
 import { directMessageHref } from "@/lib/auth/roles";
+import { profileDirectLabel } from "@/lib/catalog/unlisted-trainer";
 import { recordTrainerContactClick } from "@/lib/catalog/trainer-contact-client";
 
 function DirectMessageLink({
@@ -101,10 +102,11 @@ export function CardDirectLink({
 
 /** Primary profile CTA directly below the trainer photos. */
 export function ProfileDirectButton({ slug, locked = false }: { slug: string; locked?: boolean }) {
+  const label = profileDirectLabel(slug);
   return (
-    <DirectMessageLink slug={slug} className="profile-message-cta" label="Написать тренеру" locked={locked} ask>
+    <DirectMessageLink slug={slug} className="profile-message-cta" label={label} locked={locked} ask>
       <DirectMark />
-      <span>Написать тренеру</span>
+      <span>{label}</span>
     </DirectMessageLink>
   );
 }

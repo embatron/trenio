@@ -43,6 +43,7 @@
 17. **Trainer revisions** — each card keeps the last 12 snapshots of its text and fields. Staff see the diff on `/admin/trainers/$slug`. See `.cursor/rules/trainer-revisions.mdc`.
 18. **Trainer blog** — a trainer writes a block document; staff publish it. Drafts are not public. Embeds stay canonical URLs, and history starts at publication. See `.cursor/rules/blog.mdc`.
 19. **Header notices** — the header bell lists a new message, blog activity, and a review or card change. Each row uses the mark of that subject, and the list scrolls and loads the next page. The header has no favorites bookmark. See `.cursor/rules/notices.mdc`.
+20. **Unlisted trainer** — `embatron` is the one trainer exception. The blog works like every other trainer. The message button on that account says «Написать». See `.cursor/rules/unlisted-trainer.mdc`.
 
 ## Stack quick reference
 
@@ -61,7 +62,7 @@
 | `.cursor/skills/trenio-docs-sync/` | After tasks — sync documentation |
 | `.cursor/skills/trenio-instagram-trainers/` | Import public Instagram trainer profiles into drafts, apply operator notes and an attached Threads profile, read pinned «about» and training posts through the staged text program, preserve or naturally adapt the trainer's voice, choose still photos by composition and scroll past videos, geocode the street, write each draft to the local database and the live site through `/api/sync/trainer`, and leave it unpublished. Command: `/import-instagram-trainers` |
 | `.cursor/skills/trenio-send-msgs/` | Send the first Instagram outreach from the signed-in `trenioby` account. Handles, a count, and other words written with the command are the scope. With no named accounts, take the oldest drafts from the site database and send only into an empty dialog, with a different 5–10 minute pause after each send. Every other letter is two bubbles, and neighboring letters change a few words without changing the offer. Commands: `/messages`, `/send-msgs` |
-| `.cursor/skills/trenio-send-claim/` | Send the application welcome: the page is ready, the given name is substituted, and that trainer's short link is included. Command: `/send-claim` |
+| `.cursor/skills/trenio-send-claim/` | Send the application welcome as two messages: the public page, then that trainer's short link with a note that the link confirms the profile. Command: `/send-claim` |
 | `.cursor/skills/trenio-cabinet-link/` | Confirm a trainer mailbox and issue a one-time cabinet link. Command: `/cabinet-link` |
 | `.cursor/skills/trenio-send-ready/` | Send the combined Instagram letter: the catalog is being created and this trainer's page is already assembled, with the given name and that trainer's short link. Command: `/send-ready` |
 | `.cursor/skills/trenio-sync-trainers/` | Copy trainer cards, catalog status, and message marks between the laptop and the live site, and copy every trainer application from the live site onto the laptop. The local `test-trener` card stays on the laptop. Command: `/sync-trainers` |

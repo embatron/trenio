@@ -1667,7 +1667,6 @@ async function loadAuthors(): Promise<AuthorRow[]> {
   const taken = new Set<string>();
   const list: AuthorRow[] = [];
   for (const row of rows) {
-    if (isUnlistedTrainer(row.slug)) continue;
     const key = blogAuthorKey({
       email: row.email,
       handle: row.handle,
