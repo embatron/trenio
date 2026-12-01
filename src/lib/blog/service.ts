@@ -895,7 +895,7 @@ export async function listPublicBlogTiles(tag = ""): Promise<BlogTile[]> {
             and(
               eq(blogPostTags.postId, blogPosts.id),
               eq(blogTags.slug, theme),
-              eq(blogTags.kind, "topic"),
+              inArray(blogTags.kind, ["topic", "author"]),
             ),
           ),
       )
@@ -927,29 +927,28 @@ function themeCounts(
   };
 }
 
-/** The catalog theme dictionary. A theme with no published article still stays in the rail. */
+/** Theme tags that published posts actually carry. The unused dictionary stays out. */
 export async function listBlogThemes(): Promise<{ themes: BlogThemeCount[]; total: number }> {
   const db = getDb();
-  const publishedCount = sql<number>`count(distinct ${blogPosts.id}) filter (where ${blogPosts.status} = 'published')`;
   const [rows, [all]] = await Promise.all([
     db
       .select({
         slug: blogTags.slug,
         label: blogTags.label,
-        total: publishedCount,
+        total: sql<number>`count(distinct ${blogPosts.id})`,
       })
       .from(blogTags)
-      .leftJoin(blogPostTags, eq(blogPostTags.tagId, blogTags.id))
-      .leftJoin(blogPosts, eq(blogPosts.id, blogPostTags.postId))
-      .where(eq(blogTags.kind, "topic"))
-      .groupBy(blogTags.slug, blogTags.label, blogTags.sort)
-      .orderBy(desc(publishedCount), asc(blogTags.sort), asc(blogTags.label)),
+      .innerJoin(blogPostTags, eq(blogPostTags.tagId, blogTags.id))
+      .innerJoin(blogPosts, eq(blogPosts.id, blogPostTags.postId))
+      .where(and(inArray(blogTags.kind, ["topic", "author"]), eq(blogPosts.status, "published")))
+      .groupBy(blogTags.slug, blogTags.label)
+      .orderBy(desc(sql`count(distinct ${blogPosts.id})`), asc(blogTags.label)),
     db.select({ total: count() }).from(blogPosts).where(eq(blogPosts.status, "published")),
   ]);
   return themeCounts(rows, all?.total ?? 0);
 }
 
-/** Topic tags on this author's published posts. Counts are that author's posts. */
+/** Theme tags on this author's published posts. Counts are that author's posts. */
 export async function listAuthorBlogThemes(
   userId: string,
 ): Promise<{ themes: BlogThemeCount[]; total: number }> {
@@ -965,7 +964,7 @@ export async function listAuthorBlogThemes(
       .from(blogTags)
       .innerJoin(blogPostTags, eq(blogPostTags.tagId, blogTags.id))
       .innerJoin(blogPosts, eq(blogPosts.id, blogPostTags.postId))
-      .where(and(eq(blogTags.kind, "topic"), own))
+      .where(and(inArray(blogTags.kind, ["topic", "author"]), own))
       .groupBy(blogTags.slug, blogTags.label)
       .orderBy(desc(sql`count(distinct ${blogPosts.id})`), asc(blogTags.label)),
     db.select({ total: count() }).from(blogPosts).where(own),
@@ -1848,7 +1847,7 @@ export async function getBlogAuthor(nick: string, tag = "") {
             and(
               eq(blogPostTags.postId, blogPosts.id),
               eq(blogTags.slug, theme),
-              eq(blogTags.kind, "topic"),
+              inArray(blogTags.kind, ["topic", "author"]),
             ),
           ),
       )
