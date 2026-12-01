@@ -31,5 +31,6 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
     await closeDb();
   });

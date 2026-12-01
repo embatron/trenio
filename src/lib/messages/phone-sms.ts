@@ -151,7 +151,7 @@ async function deliver(row: Candidate, today: string, text: string) {
   const sent = await sendQuickSms(phone, text);
   if (!sent) {
     await release(row.userId, today);
-    void writeLog({
+    await writeLog({
       level: "warn",
       domain: "sms",
       action: "sms.message",
@@ -162,7 +162,7 @@ async function deliver(row: Candidate, today: string, text: string) {
     });
     return "skipped" as const;
   }
-  void writeLog({
+  await writeLog({
     level: "info",
     domain: "sms",
     action: "sms.message",
