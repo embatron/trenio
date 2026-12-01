@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { BlogEmbed } from "@/components/blog/blog-embed";
 import { BlogFigures } from "@/components/blog/blog-figures";
 import { BlogMentionLink } from "@/components/blog/blog-mention-ui";
+import { OutboundLink } from "@/components/blog/outbound-link";
 import { recordBlogViewFn } from "@/lib/blog/functions";
 import type { BlogDocument, BlogSpan } from "@/lib/blog/document";
 import type { BlogMention } from "@/lib/blog/mention-suggest";
@@ -30,11 +31,7 @@ function SpanLine({ spans, mentions }: { spans: BlogSpan[]; mentions: readonly B
         </Link>
       );
     } else if (span.href) {
-      node = (
-        <a href={span.href} rel="nofollow noopener" target="_blank">
-          {node}
-        </a>
-      );
+      node = <OutboundLink href={span.href}>{node}</OutboundLink>;
     }
     return <span key={index}>{node}</span>;
   });

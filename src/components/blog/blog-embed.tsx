@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { OutboundLink } from "@/components/blog/outbound-link";
 import { tiktokEmbedSrc, youtubeEmbedSrc } from "@/lib/blog/document";
 
 function loadEmbed(src: string, id: string) {
@@ -73,9 +74,7 @@ export function BlogEmbed({
           data-instgrm-permalink={url}
           data-instgrm-version="14"
         >
-          <a href={url} target="_blank" rel="noreferrer">
-            Смотреть в Instagram
-          </a>
+          <OutboundLink href={url}>Смотреть в Instagram</OutboundLink>
         </blockquote>
       </figure>
     );

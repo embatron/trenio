@@ -1,3 +1,4 @@
+import { isGodUser } from "@/lib/auth/god";
 import type { UserRole } from "@/lib/auth/types";
 
 export const NOTICE_KINDS = [
@@ -35,6 +36,14 @@ export function noticeKindLabel(kind: NoticeKind) {
   if (kind === "card") return "Карточка";
   if (kind === "blog_comment" || kind === "comment_mention") return "Комментарий";
   return "Статья";
+}
+
+/**
+ * The project lead already gets the letter for a blog decision, a review, and a card status.
+ * The bell does not repeat that letter. Messages, mentions, and comments stay.
+ */
+export function noticeCoveredByLetter(userId: string, kind: NoticeKind) {
+  return isGodUser(userId) && (kind === "blog_decision" || kind === "review" || kind === "card");
 }
 
 export function noticeDedupe(kind: NoticeKind, target: string, nick = "") {

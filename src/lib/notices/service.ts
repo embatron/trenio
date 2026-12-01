@@ -20,6 +20,7 @@ import {
   commentNoticeRecipients,
   mentionRecipients,
   messageNoticePath,
+  noticeCoveredByLetter,
   noticeDedupe,
   noticeFamily,
   noticeKeyPrefix,
@@ -75,6 +76,7 @@ async function saveNotice(input: {
   href: string;
   reopen: boolean;
 }) {
+  if (noticeCoveredByLetter(input.userId, input.kind)) return;
   const title = clip(input.title, 180);
   const detail = input.detail.trim().slice(0, 240);
   const href = input.href.slice(0, 300);
@@ -376,17 +378,25 @@ export async function recordReviewNotices(input: {
 }) {
   await guarded("notice.review", input.reviewId, async () => {
     const author = reviewAuthorNotice(input.status, input.trainerSlug, input.trainerName);
-    await saveNotice({
-      userId: input.authorUserId,
-      kind: "review",
-      dedupeKey: noticeDedupe("review", input.reviewId, "author"),
-      title: author.title,
-      detail: author.detail,
-      href: author.href,
-      reopen: true,
-    });
+    const authorSkipped = noticeCoveredByLetter(input.authorUserId, "review");
+    if (!authorSkipped) {
+      await saveNotice({
+        userId: input.authorUserId,
+        kind: "review",
+        dedupeKey: noticeDedupe("review", input.reviewId, "author"),
+        title: author.title,
+        detail: author.detail,
+        href: author.href,
+        reopen: true,
+      });
+    }
     const trainerKey = noticeDedupe("review", input.reviewId, "trainer");
-    if (input.status === "published" && input.ownerUserId && input.ownerUserId !== input.authorUserId) {
+    const tellTrainer =
+      input.status === "published" &&
+      Boolean(input.ownerUserId) &&
+      input.ownerUserId !== input.authorUserId &&
+      !noticeCoveredByLetter(input.ownerUserId ?? "", "review");
+    if (tellTrainer && input.ownerUserId) {
       const received = reviewReceivedNotice(input.authorName);
       await saveNotice({
         userId: input.ownerUserId,
@@ -402,14 +412,16 @@ export async function recordReviewNotices(input: {
         .delete(accountNotices)
         .where(and(eq(accountNotices.dedupeKey, trainerKey), eq(accountNotices.kind, "review")));
     }
-    void writeLog({
-      level: "info",
-      domain: "catalog",
-      action: "notice.review",
-      outcome: "success",
-      message: input.status === "published" ? "Оповещение: отзыв опубликован." : "Оповещение: отзыв отклонён.",
-      target: input.trainerSlug,
-    });
+    if (!authorSkipped || tellTrainer) {
+      void writeLog({
+        level: "info",
+        domain: "catalog",
+        action: "notice.review",
+        outcome: "success",
+        message: input.status === "published" ? "Оповещение: отзыв опубликован." : "Оповещение: отзыв отклонён.",
+        target: input.trainerSlug,
+      });
+    }
   });
 }
 
@@ -437,7 +449,7 @@ export async function recordReviewReplyNotice(input: {
       : input.trainerSlug;
     const toAuthor = input.role === "trainer";
     const userId = toAuthor ? input.authorUserId : owner?.ownerUserId;
-    if (!userId) return;
+    if (!userId || noticeCoveredByLetter(userId, "review")) return;
     if (toAuthor && userId === owner?.ownerUserId) return;
     if (!toAuthor && userId === input.authorUserId) return;
     const copy = reviewReplyNotice(toAuthor ? trainerName : input.authorName, toAuthor ? "author" : "trainer");
@@ -462,7 +474,7 @@ export async function recordBlogDecisionNotice(input: {
   update: boolean;
   path: string | null;
 }) {
-  if (!input.userId) return;
+  if (!input.userId || noticeCoveredByLetter(input.userId, "blog_decision")) return;
   await guarded("notice.blog", input.postId, async () => {
     const copy = blogDecisionNotice(input);
     await saveNotice({
@@ -494,7 +506,7 @@ export async function recordCardNotice(input: {
   next: string;
 }) {
   const note = profileStatusNotice(input.previous, input.next);
-  if (!note || !input.userId) return;
+  if (!note || !input.userId || noticeCoveredByLetter(input.userId, "card")) return;
   await guarded("notice.card", input.slug, async () => {
     const copy = cardNotice(note.title, note.lead, input.slug, input.next === "published");
     await saveNotice({

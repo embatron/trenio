@@ -9,6 +9,7 @@ import {
   commentNoticeRecipients,
   mentionRecipients,
   messageNoticePath,
+  noticeCoveredByLetter,
   noticeDedupe,
   noticeFamily,
   noticeFamilyLabel,
@@ -17,6 +18,16 @@ import {
   reviewReceivedNotice,
   reviewReplyNotice,
 } from "@/lib/notices/logic";
+
+test("the project lead gets the letter without a second bell row", () => {
+  const lead = "00000000-0000-0000-0000-000000000000";
+  assert.equal(noticeCoveredByLetter(lead, "blog_decision"), true);
+  assert.equal(noticeCoveredByLetter(lead, "review"), true);
+  assert.equal(noticeCoveredByLetter(lead, "card"), true);
+  assert.equal(noticeCoveredByLetter(lead, "message"), false);
+  assert.equal(noticeCoveredByLetter(lead, "blog_comment"), false);
+  assert.equal(noticeCoveredByLetter("11111111-1111-4111-8111-111111111111", "blog_decision"), false);
+});
 
 test("a mention is an @nick, and a mailbox written in a word is not", () => {
   assert.deepEqual(blogMentionNicksIn("Смотрите @test-trener. и почту anna@mail.ru."), [
