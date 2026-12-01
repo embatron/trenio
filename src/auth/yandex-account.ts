@@ -13,6 +13,7 @@ import { isReservedAccountEmail } from "@/lib/auth/pending-email";
 import type { UserRole } from "@/lib/auth/types";
 import type { YandexIdentity } from "@/lib/auth/yandex-identity";
 import { destinationAfterAuth } from "@/lib/auth/return-path";
+import { isTombstoneEmail, takeProviderLogin } from "@/lib/account/delete-account";
 import { grantTrainerVerification } from "@/lib/catalog/trainer-verified.server";
 
 export type YandexLoginResult =
@@ -44,9 +45,13 @@ export async function openYandexAccount(
   const email = normalizeEmail(identity.email);
   if (isReservedAccountEmail(email)) return { kind: "refuse", reason: "invalid" };
   const db = getDb();
-  const [bySub] = await db.select().from(users).where(eq(users.yandexSub, identity.sub)).limit(1);
+  const [rawSub] = await db.select().from(users).where(eq(users.yandexSub, identity.sub)).limit(1);
+  if (rawSub && isTombstoneEmail(rawSub.email)) {
+    await db.update(users).set({ yandexSub: null, updatedAt: new Date() }).where(eq(users.id, rawSub.id));
+  }
+  const bySub = rawSub && !isTombstoneEmail(rawSub.email) ? rawSub : null;
   const [byEmail] = bySub ? [] : await db.select().from(users).where(eq(users.email, email)).limit(1);
-  let user = bySub ?? byEmail ?? null;
+  let user = await takeProviderLogin(bySub ?? byEmail ?? null);
   let created = false;
 
   const decision = decideYandexLink({
@@ -81,7 +86,7 @@ export async function openYandexAccount(
       if (!isUniqueViolation(error)) throw error;
       const [againEmail] = await db.select().from(users).where(eq(users.email, email)).limit(1);
       const [againSub] = againEmail ? [] : await db.select().from(users).where(eq(users.yandexSub, identity.sub)).limit(1);
-      user = againEmail ?? againSub ?? null;
+      user = await takeProviderLogin(againEmail ?? againSub ?? null);
       if (!user) return { kind: "refuse", reason: "taken" };
       const again = decideYandexLink({
         exists: true,

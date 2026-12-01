@@ -69,6 +69,25 @@ export function accountHoldOpen(deletedAt: Date | string | null | undefined, now
   return accountHoldUntil(start).getTime() > now.getTime();
 }
 
+/** A stamp earlier than the row is not a hold. The sweep must not erase that account. */
+export function deletedBeforeCreate(user: {
+  createdAt: Date | string;
+  deletedAt: Date | string | null;
+}): boolean {
+  if (!user.deletedAt) return false;
+  const deleted = user.deletedAt instanceof Date ? user.deletedAt.getTime() : new Date(user.deletedAt).getTime();
+  const created = user.createdAt instanceof Date ? user.createdAt.getTime() : new Date(user.createdAt).getTime();
+  return !Number.isNaN(deleted) && !Number.isNaN(created) && deleted < created;
+}
+
+export function holdReallyExpired(
+  user: { email: string; createdAt: Date | string; deletedAt: Date | string | null },
+  now = new Date(),
+): boolean {
+  if (!user.deletedAt || isTombstoneEmail(user.email) || deletedBeforeCreate(user)) return false;
+  return !accountHoldOpen(user.deletedAt, now);
+}
+
 export function isTombstoneEmail(email: string): boolean {
   return /^deleted\.[0-9a-f-]{36}@users\.trenio\.invalid$/i.test(email);
 }
@@ -293,6 +312,18 @@ async function dropPersonalRecords(userId: string, profileIds: string[], slugs: 
 
 async function purgeAccountRecord(user: User, message = "Срок хранения удалённого аккаунта истёк."): Promise<void> {
   if (isTombstoneEmail(user.email) || isGodUser(user.id) || PERMANENT_USER_IDS.has(user.id)) return;
+  if (deletedBeforeCreate(user)) {
+    await writeLog({
+      level: "warn",
+      domain: "account",
+      action: "account.purge",
+      outcome: "skipped",
+      message: "Дата удаления раньше создания аккаунта. Строка остаётся.",
+      subject: user.email,
+      actorUserId: user.id,
+    });
+    return;
+  }
   const db = getDb();
   const profiles = await db.select().from(trainerProfiles).where(eq(trainerProfiles.ownerUserId, user.id));
   const profileIds = profiles.map((profile) => profile.id);
@@ -477,6 +508,9 @@ async function purgeAccountRecord(user: User, message = "Срок хранени
         telegramUserId: null,
         telegramUsername: null,
         telegramBotSeenAt: null,
+        googleSub: null,
+        yandexSub: null,
+        appleSub: null,
         mailMessages: false,
         mailReviews: false,
         mailSite: false,
@@ -513,8 +547,9 @@ async function purgeAccountRecord(user: User, message = "Срок хранени
 }
 
 export async function resolveDeletedLogin(user: User): Promise<"restore" | "gone"> {
-  if (accountHoldOpen(user.deletedAt) && !isTombstoneEmail(user.email)) return "restore";
-  if (user.deletedAt && !isTombstoneEmail(user.email)) {
+  if (isTombstoneEmail(user.email)) return "gone";
+  if (deletedBeforeCreate(user) || accountHoldOpen(user.deletedAt)) return "restore";
+  if (user.deletedAt) {
     try {
       await purgeAccountRecord(user);
     } catch (error) {
@@ -531,7 +566,7 @@ export async function purgeExpiredAccounts(now = new Date()): Promise<number> {
     .where(and(eq(users.status, "deleted"), isNotNull(users.deletedAt)));
   let purged = 0;
   for (const user of rows) {
-    if (isTombstoneEmail(user.email) || accountHoldOpen(user.deletedAt, now)) continue;
+    if (isTombstoneEmail(user.email) || !holdReallyExpired(user, now)) continue;
     try {
       await purgeAccountRecord(user);
       purged += 1;
@@ -540,6 +575,42 @@ export async function purgeExpiredAccounts(now = new Date()): Promise<number> {
     }
   }
   return purged;
+}
+
+async function reviveHeldAccount(userId: string) {
+  const now = new Date();
+  const db = getDb();
+  await db.transaction(async (tx) => {
+    const profiles = await tx
+      .select({ id: trainerProfiles.id, heldStatus: trainerProfiles.heldStatus })
+      .from(trainerProfiles)
+      .where(eq(trainerProfiles.ownerUserId, userId));
+    for (const profile of profiles) {
+      const status = heldProfileStatus(profile.heldStatus);
+      if (!status) continue;
+      await tx
+        .update(trainerProfiles)
+        .set({ status, heldStatus: null, updatedAt: now })
+        .where(eq(trainerProfiles.id, profile.id));
+    }
+    await tx
+      .update(users)
+      .set({ status: "active", deletedAt: null, updatedAt: now })
+      .where(eq(users.id, userId));
+  });
+}
+
+/** Google, Yandex, or Apple. A tombstone is not an account. A real hold is restored. */
+export async function takeProviderLogin(user: User | null): Promise<User | null> {
+  if (!user || isTombstoneEmail(user.email)) return null;
+  if (user.status !== "deleted") return user;
+  if (holdReallyExpired(user)) {
+    await purgeAccountRecord(user);
+    return null;
+  }
+  await reviveHeldAccount(user.id);
+  const [fresh] = await getDb().select().from(users).where(eq(users.id, user.id)).limit(1);
+  return fresh ?? null;
 }
 
 export async function restoreOwnAccount(
@@ -561,8 +632,8 @@ export async function restoreOwnAccount(
     throw new AuthError("Аккаунт заблокирован. Обратитесь в поддержку.", "ACCOUNT_SUSPENDED");
   }
   if (user.status === "deleted") {
-    if (!accountHoldOpen(user.deletedAt) || isTombstoneEmail(user.email)) {
-      if (user.deletedAt && !isTombstoneEmail(user.email)) {
+    if (isTombstoneEmail(user.email) || (!deletedBeforeCreate(user) && !accountHoldOpen(user.deletedAt))) {
+      if (user.deletedAt && holdReallyExpired(user)) {
         try {
           await purgeAccountRecord(user);
         } catch (error) {
@@ -571,26 +642,7 @@ export async function restoreOwnAccount(
       }
       throw new AuthError("Неверный логин или пароль.", "INVALID_CREDENTIALS");
     }
-    const now = new Date();
-    const db = getDb();
-    await db.transaction(async (tx) => {
-      const profiles = await tx
-        .select({ id: trainerProfiles.id, heldStatus: trainerProfiles.heldStatus })
-        .from(trainerProfiles)
-        .where(eq(trainerProfiles.ownerUserId, user.id));
-      for (const profile of profiles) {
-        const status = heldProfileStatus(profile.heldStatus);
-        if (!status) continue;
-        await tx
-          .update(trainerProfiles)
-          .set({ status, heldStatus: null, updatedAt: now })
-          .where(eq(trainerProfiles.id, profile.id));
-      }
-      await tx
-        .update(users)
-        .set({ status: "active", deletedAt: null, updatedAt: now })
-        .where(eq(users.id, user.id));
-    });
+    await reviveHeldAccount(user.id);
   }
 
   return createSession(user.id, meta);

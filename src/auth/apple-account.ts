@@ -11,6 +11,7 @@ import { decideAppleLink } from "@/lib/auth/auth-decisions";
 import { storedGivenName } from "@/lib/auth/login-name";
 import { isPendingSignupEmail, isReservedAccountEmail, pendingSignupEmail } from "@/lib/auth/pending-email";
 import { destinationAfterAuth } from "@/lib/auth/return-path";
+import { isTombstoneEmail, takeProviderLogin } from "@/lib/account/delete-account";
 import { grantTrainerVerification } from "@/lib/catalog/trainer-verified.server";
 import type { UserRole } from "@/lib/auth/types";
 import type { AppleIdentity } from "@/lib/mobile/apple-token";
@@ -46,11 +47,15 @@ export async function openAppleAccount(
   const presented = identity.email ? normalizeEmail(identity.email) : null;
   if (presented && isReservedAccountEmail(presented)) return { kind: "refuse", reason: "invalid" };
   const db = getDb();
-  const [bySub] = await db.select().from(users).where(eq(users.appleSub, identity.sub)).limit(1);
+  const [rawSub] = await db.select().from(users).where(eq(users.appleSub, identity.sub)).limit(1);
+  if (rawSub && isTombstoneEmail(rawSub.email)) {
+    await db.update(users).set({ appleSub: null, updatedAt: new Date() }).where(eq(users.id, rawSub.id));
+  }
+  const bySub = rawSub && !isTombstoneEmail(rawSub.email) ? rawSub : null;
   const [byEmail] = bySub || !presented
     ? []
     : await db.select().from(users).where(eq(users.email, presented)).limit(1);
-  let user = bySub ?? byEmail ?? null;
+  let user = await takeProviderLogin(bySub ?? byEmail ?? null);
   let created = false;
 
   const decision = decideAppleLink({
@@ -91,7 +96,7 @@ export async function openAppleAccount(
       const [againEmail] = againSub || !presented
         ? []
         : await db.select().from(users).where(eq(users.email, presented)).limit(1);
-      user = againSub ?? againEmail ?? null;
+      user = await takeProviderLogin(againSub ?? againEmail ?? null);
       if (!user) return { kind: "refuse", reason: "taken" };
       const again = decideAppleLink({
         exists: true,
