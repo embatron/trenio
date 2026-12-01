@@ -2,8 +2,8 @@ import type { MessageNotice } from "@/lib/messages/schemas";
 
 const MESSAGE_PATHS = ["/admin/messages", "/account/messages", "/me/messages"];
 
-/** An admin message stays in the dialog. It does not send a letter, push, bell, or SMS. */
-export function senderSkipsMessageNotice(roles: readonly string[]): boolean {
+/** An admin message skips the letter and the daily SMS. Telegram, the browser notice, and the bell still go out. */
+export function senderSkipsMessageMail(roles: readonly string[]): boolean {
   return roles.includes("admin") || roles.includes("superadmin");
 }
 

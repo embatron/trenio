@@ -8,6 +8,7 @@ import { reviewPlainText } from "@/lib/catalog/review-html";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { renderLetter } from "@/lib/mail/letter";
 import { canReceiveMailbox, messageTelegramNoticeAllowed, telegramThreadButton } from "@/lib/mail/notice-rules";
+import { senderSkipsMessageMail } from "@/lib/messages/notice";
 import { letterWaitMs, presenceFor } from "@/lib/messages/presence";
 import { sendMessagePushes } from "@/lib/messages/push";
 import { recipientAllowsMail } from "@/lib/mail/preferences";
@@ -182,7 +183,20 @@ export async function deliverMessageNotice(input: {
     action: { href: url, label: "Открыть переписку" },
   });
 
-  if (!canReceiveMailbox(row.email, row.emailVerifiedAt) || isPendingSignupEmail(row.email)) {
+  const senderRoles = await db
+    .select({ role: userRoles.role })
+    .from(userRoles)
+    .where(eq(userRoles.userId, posted.senderId));
+  if (senderSkipsMessageMail(senderRoles.map((item) => item.role))) {
+    void writeLog({
+      level: "info",
+      domain: "email",
+      action: "email.notice",
+      outcome: "skipped",
+      message: "Письмо о сообщении не отправлено: его написал администратор.",
+      target: input.conversationId,
+    });
+  } else if (!canReceiveMailbox(row.email, row.emailVerifiedAt) || isPendingSignupEmail(row.email)) {
     void writeLog({
       level: "info",
       domain: "email",
