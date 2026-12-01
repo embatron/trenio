@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { nextMessageAnnounce, onMessagePage } from "@/lib/messages/notice";
+import { nextMessageAnnounce, onMessagePage, senderSkipsMessageNotice } from "@/lib/messages/notice";
 
 const fresh = { conversationId: "c1", messageId: 4, name: "Анна" };
+
+test("an admin message does not raise an outside notice", () => {
+  assert.equal(senderSkipsMessageNotice(["admin"]), true);
+  assert.equal(senderSkipsMessageNotice(["superadmin"]), true);
+  assert.equal(senderSkipsMessageNotice(["trainer", "admin"]), true);
+  assert.equal(senderSkipsMessageNotice(["user"]), false);
+  assert.equal(senderSkipsMessageNotice(["trainer"]), false);
+  assert.equal(senderSkipsMessageNotice(["club"]), false);
+});
 
 test("the first snapshot does not toast unread that was already there", () => {
   assert.deepEqual(nextMessageAnnounce(null, fresh, "/"), { seen: 4, announce: false });

@@ -8,7 +8,6 @@ import { isGodUser } from "@/lib/auth/god";
 import { SITE_EMAIL } from "@/lib/seo/site";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { reviewTextLength } from "@/lib/catalog/review-html";
-import { scheduleMessageNotification } from "@/lib/messages/notify";
 import { planTrainerWelcome, shouldSendPublishWelcome, type WelcomePairThread } from "@/lib/messages/welcome-publish";
 import { renderTrainerWelcome, trainerWelcomeSource } from "@/lib/site-texts/defaults";
 import { loadSiteText } from "@/lib/site-texts/store";
@@ -138,17 +137,12 @@ async function deliverTrainerWelcome(user: { id: string; firstName: string; conf
       senderId: admin.id,
       body,
       clientId: randomUUID(),
-    }).returning({ id: messages.id, createdAt: messages.createdAt });
+    }).returning({ createdAt: messages.createdAt });
     if (!message) return null;
     await tx.update(conversations).set({ lastMessageAt: message.createdAt }).where(eq(conversations.id, conversationId));
-    return { conversationId, messageId: message.id };
+    return { conversationId };
   });
   if (!saved) return;
-  scheduleMessageNotification({
-    conversationId: saved.conversationId,
-    messageId: Number(saved.messageId),
-    recipientId: user.id,
-  });
   void writeLog({
     level: "info",
     domain: "message",

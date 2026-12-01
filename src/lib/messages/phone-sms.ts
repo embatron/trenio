@@ -85,6 +85,11 @@ async function candidates(): Promise<Candidate[]> {
         AND owner.id <> conversation.user_id
         AND (conversation.peer_deleted_at IS NULL OR last_message.created_at > conversation.peer_deleted_at)
         AND profile.slug <> 'test-trener'
+        AND NOT EXISTS (
+          SELECT 1 FROM user_roles AS sender_role
+          WHERE sender_role.user_id = last_message.sender_id
+            AND sender_role.role IN ('admin', 'superadmin')
+        )
       UNION ALL
       SELECT
         client.id,
@@ -110,6 +115,11 @@ async function candidates(): Promise<Candidate[]> {
       WHERE last_message.sender_id <> conversation.user_id
         AND (conversation.user_deleted_at IS NULL OR last_message.created_at > conversation.user_deleted_at)
         AND profile.slug <> 'test-trener'
+        AND NOT EXISTS (
+          SELECT 1 FROM user_roles AS sender_role
+          WHERE sender_role.user_id = last_message.sender_id
+            AND sender_role.role IN ('admin', 'superadmin')
+        )
     )
     SELECT DISTINCT ON (waiting.user_id)
       waiting.user_id,

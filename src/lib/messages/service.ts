@@ -37,6 +37,7 @@ import {
 } from "@/lib/messages/attachments";
 import { imageDecodes, removeMessageFile, writeMessageFile, writeMessagePreview } from "@/lib/messages/attachment-store";
 import { logCaught, writeLog } from "@/lib/log/logger";
+import { senderSkipsMessageNotice } from "@/lib/messages/notice";
 import { readMessageNotice, recordMessageNotice } from "@/lib/notices/service";
 import { notifyStaffAboutReport, scheduleMessageNotification } from "@/lib/messages/notify";
 import { publishReaction, publishThread } from "@/lib/messages/live-hub";
@@ -1125,7 +1126,7 @@ export async function sendMessage(
 
   if (!saved.duplicate) {
     const recipientId = actor.id === loaded.conversation.userId ? loaded.profile.ownerUserId : loaded.conversation.userId;
-    if (recipientId && recipientId !== actor.id) {
+    if (recipientId && recipientId !== actor.id && !senderSkipsMessageNotice(actor.roles)) {
       scheduleMessageNotification({
         conversationId,
         messageId: asNumber(saved.row.id),

@@ -2,6 +2,11 @@ import type { MessageNotice } from "@/lib/messages/schemas";
 
 const MESSAGE_PATHS = ["/admin/messages", "/account/messages", "/me/messages"];
 
+/** An admin message stays in the dialog. It does not send a letter, push, bell, or SMS. */
+export function senderSkipsMessageNotice(roles: readonly string[]): boolean {
+  return roles.includes("admin") || roles.includes("superadmin");
+}
+
 /** The inbox already shows the new row, so the page does not also toast. */
 export function onMessagePage(pathname: string) {
   return MESSAGE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
