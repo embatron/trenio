@@ -3096,6 +3096,41 @@ a.blog-comment__author:hover { color: var(--primary); }
 .blog-youtube { margin: 0 0 1.35em; }
 .blog-tiktok iframe { display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; background: transparent; }
 .blog-youtube iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #111; }
+.blog-youtube__open {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #111;
+  cursor: pointer;
+}
+.blog-youtube__open img,
+.blog-editor__surface .ProseMirror .blog-youtube__open img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0;
+}
+.blog-youtube__mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--primary);
+  transform: translate(-50%, -50%);
+}
+.blog-youtube__mark svg { width: 28px; height: 28px; }
+.blog-youtube__mark path { fill: #fff; }
 .blog-editor .blog-youtube { position: relative; }
 .blog-editor.is-page {
   position: fixed;

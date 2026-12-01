@@ -924,8 +924,8 @@ export function BlogEditor({
               onSubmit={(event) => {
                 event.preventDefault();
                 const embed = readBlogEmbed(embedText);
-                if (!embed.ok) {
-                  setEmbedNote(embed.message);
+                if (!embed.ok || embed.type !== embedOpen) {
+                  setEmbedNote(embed.ok ? "Это адрес другой площадки." : embed.message);
                   return;
                 }
                 editor

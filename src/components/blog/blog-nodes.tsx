@@ -139,6 +139,7 @@ function BlockFrame({
   return (
     <NodeViewWrapper
       className={hot ? "blog-editor__figures is-armed" : "blog-editor__figures"}
+      contentEditable={false}
       data-drag-handle
       tabIndex={0}
       onClick={(event) => {

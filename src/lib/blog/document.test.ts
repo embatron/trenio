@@ -117,6 +117,56 @@ test("a pasted embed is read from a messy address and refused when it is not a p
   );
   assert.equal(readBlogEmbed("https://example.com/watch?v=dQw4w9WgXcQ").ok, false);
   assert.equal(readBlogEmbed("").ok, false);
+  const canonical = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+  for (const raw of [
+    "https://m.youtube.com/shorts/dQw4w9WgXcQ?si=abc",
+    "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube.com/live/dQw4w9WgXcQ",
+    "https://www.youtube.com/embed/dQw4w9WgXcQ",
+    "https://www.youtube.com/e/dQw4w9WgXcQ",
+    "https://www.youtube.com/watch/dQw4w9WgXcQ",
+    "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+    "https://www.youtube.com/attribution_link?a=x&u=%2Fwatch%3Fv%3DdQw4w9WgXcQ%26feature%3Dshare",
+    '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
+  ]) {
+    assert.deepEqual(parseBlogEmbed(raw), { type: "youtube", url: canonical });
+  }
+  assert.deepEqual(parseBlogEmbed("https://m.instagram.com/reels/AbC12/?igsh=share"), {
+    type: "instagram",
+    url: "https://www.instagram.com/reel/AbC12",
+  });
+  assert.deepEqual(parseBlogEmbed("https://www.instagram.com/coach.name/reel/AbC12/"), {
+    type: "instagram",
+    url: "https://www.instagram.com/reel/AbC12",
+  });
+  assert.deepEqual(parseBlogEmbed("https://www.instagram.com/share/reels/AbC12"), {
+    type: "instagram",
+    url: "https://www.instagram.com/reel/AbC12",
+  });
+  assert.deepEqual(
+    parseBlogEmbed("https://l.instagram.com/?u=https%3A%2F%2Fwww.instagram.com%2Fp%2FAbC12%2F"),
+    { type: "instagram", url: "https://www.instagram.com/p/AbC12" },
+  );
+  assert.equal(readBlogEmbed("https://www.instagram.com/stories/coach/123").ok, false);
+  assert.deepEqual(parseBlogEmbed("https://m.threads.net/@coach.name/post/XYZ_1?xmt=1"), {
+    type: "threads",
+    url: "https://www.threads.net/@coach.name/post/XYZ_1",
+  });
+  assert.equal(readBlogEmbed("https://www.threads.net/t/XYZ_1").ok, false);
+  assert.deepEqual(parseBlogEmbed("https://m.tiktok.com/@coach.name/video/1234567890123456789"), {
+    type: "tiktok",
+    url: "https://www.tiktok.com/@coach.name/video/1234567890123456789",
+  });
+  assert.deepEqual(parseBlogEmbed("https://www.tiktok.com/@coach.name/photo/1234567890123456789"), {
+    type: "tiktok",
+    url: "https://www.tiktok.com/@coach.name/photo/1234567890123456789",
+  });
+  assert.deepEqual(parseBlogEmbed("https://www.tiktok.com/player/v1/1234567890123456789"), {
+    type: "tiktok",
+    url: "https://www.tiktok.com/embed/v2/1234567890123456789",
+  });
+  assert.equal(readBlogEmbed("https://www.tiktok.com/t/ZMabc/").ok, false);
+  assert.equal(parseBlogEmbed("https://www.youtube.com/@coach"), null);
 });
 
 test("the short text is the first two sentences", () => {

@@ -399,7 +399,7 @@ export type BlogEmbedRead =
   { ok: true; type: BlogEmbedType; url: string; note: string } | { ok: false; message: string };
 
 function embedHost(url: URL) {
-  return url.hostname.toLowerCase().replace(/^www\./, "");
+  return url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
 }
 
 function embedPlatform(host: string): BlogEmbedType | "" {
@@ -450,6 +450,55 @@ function embedCandidates(raw: string) {
   return [...found];
 }
 
+function instagramKind(value: string): "p" | "reel" | "tv" | "" {
+  if (value === "p") return "p";
+  if (value === "reel" || value === "reels") return "reel";
+  if (value === "tv") return "tv";
+  return "";
+}
+
+function instagramPost(parts: string[]) {
+  const direct = instagramKind(parts[0] ?? "");
+  if (direct && POST_CODE.test(parts[1] ?? "")) return { kind: direct, code: parts[1] ?? "" };
+  if (parts[0] === "share") {
+    const shared = instagramKind(parts[1] ?? "");
+    if (shared && POST_CODE.test(parts[2] ?? "")) return { kind: shared, code: parts[2] ?? "" };
+  }
+  const nested = instagramKind(parts[1] ?? "");
+  const user = (parts[0] ?? "").replace(/^@/, "");
+  if (HANDLE.test(user) && nested && POST_CODE.test(parts[2] ?? ""))
+    return { kind: nested, code: parts[2] ?? "" };
+  return null;
+}
+
+/** One local rewrite for a wrapper that already carries the post address. No request. */
+function unwrapEmbed(url: URL) {
+  const host = embedHost(url);
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (host === "l.instagram.com") {
+    const inner = url.searchParams.get("u");
+    const next = inner ? toEmbedUrl(inner) : null;
+    if (next && embedPlatform(embedHost(next)) === "instagram") return next;
+  }
+  if (
+    embedPlatform(host) === "youtube" &&
+    (parts[0] === "attribution_link" || parts[0] === "redirect")
+  ) {
+    const raw = url.searchParams.get("u") || url.searchParams.get("q") || "";
+    let decoded = raw;
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      decoded = raw;
+    }
+    const next = decoded.startsWith("/")
+      ? toEmbedUrl(`https://www.youtube.com${decoded}`)
+      : toEmbedUrl(decoded);
+    if (next && embedPlatform(embedHost(next)) === "youtube") return next;
+  }
+  return url;
+}
+
 function classifyEmbed(url: URL): BlogEmbedRead {
   const host = embedHost(url);
   const platform = embedPlatform(host);
@@ -457,14 +506,16 @@ function classifyEmbed(url: URL): BlogEmbedRead {
   if (platform === "youtube") {
     let id = "";
     if (host === "youtu.be") id = parts[0] ?? "";
-    else if (parts[0] === "watch") id = url.searchParams.get("v") ?? "";
+    else if (parts[0] === "watch") id = url.searchParams.get("v") || parts[1] || "";
     else if (
       parts[0] === "embed" ||
       parts[0] === "shorts" ||
       parts[0] === "live" ||
-      parts[0] === "v"
+      parts[0] === "v" ||
+      parts[0] === "e"
     )
       id = parts[1] ?? "";
+    id = id.split(/[?&#]/)[0] ?? "";
     if (!YOUTUBE_ID.test(id)) {
       return {
         ok: false,
@@ -475,29 +526,16 @@ function classifyEmbed(url: URL): BlogEmbedRead {
     return { ok: true, type: "youtube", url: `https://www.youtube.com/watch?v=${id}`, note: "" };
   }
   if (platform === "instagram") {
-    const kind = parts[0] ?? "";
-    const code = parts[1] ?? "";
-    if ((kind === "p" || kind === "reel" || kind === "tv") && POST_CODE.test(code)) {
+    const post = instagramPost(parts);
+    if (post) {
       return {
         ok: true,
         type: "instagram",
-        url: `https://www.instagram.com/${kind}/${code}`,
+        url: `https://www.instagram.com/${post.kind}/${post.code}`,
         note: "",
       };
     }
-    if (
-      kind === "share" &&
-      (parts[1] === "p" || parts[1] === "reel" || parts[1] === "tv") &&
-      POST_CODE.test(parts[2] ?? "")
-    ) {
-      return {
-        ok: true,
-        type: "instagram",
-        url: `https://www.instagram.com/${parts[1]}/${parts[2]}`,
-        note: "",
-      };
-    }
-    if (kind === "stories" || kind === "share") {
+    if ((parts[0] ?? "") === "stories" || (parts[0] ?? "") === "share") {
       return {
         ok: false,
         message:
@@ -509,6 +547,12 @@ function classifyEmbed(url: URL): BlogEmbedRead {
   if (platform === "threads") {
     const user = (parts[0] ?? "").replace(/^@/, "");
     const code = parts[2] ?? "";
+    if (parts[0] === "t") {
+      return {
+        ok: false,
+        message: "Короткая ссылка Threads не содержит пост. Откройте пост и скопируйте полный адрес.",
+      };
+    }
     if (HANDLE.test(user) && parts[1] === "post" && POST_CODE.test(code)) {
       return {
         ok: true,
@@ -520,7 +564,7 @@ function classifyEmbed(url: URL): BlogEmbedRead {
     return { ok: false, message: "Это не пост Threads. Нужна ссылка на сам пост." };
   }
   if (platform === "tiktok") {
-    if (host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+    if (host === "vm.tiktok.com" || host === "vt.tiktok.com" || parts[0] === "t") {
       return {
         ok: false,
         message:
@@ -536,7 +580,11 @@ function classifyEmbed(url: URL): BlogEmbedRead {
           ? (parts[1] ?? "").replace(/\.html$/, "")
           : parts[0] === "embed" && parts[1] === "v2"
             ? (parts[2] ?? "")
-            : "";
+            : parts[0] === "embed"
+              ? (parts[1] ?? "")
+              : parts[0] === "player" && parts[1] === "v1"
+                ? (parts[2] ?? "")
+                : "";
     if (TIKTOK_ID.test(id) && HANDLE.test(user) && (kind === "video" || kind === "photo")) {
       return {
         ok: true,
@@ -564,7 +612,7 @@ export function readBlogEmbed(raw: string): BlogEmbedRead {
   for (const candidate of list) {
     const url = toEmbedUrl(candidate);
     if (!url) continue;
-    const read = classifyEmbed(url);
+    const read = classifyEmbed(unwrapEmbed(url));
     if (!read.ok) {
       if (read.message) specific = specific || read.message;
       continue;
@@ -579,9 +627,14 @@ export function readBlogEmbed(raw: string): BlogEmbedRead {
   };
 }
 
-export function youtubeEmbedSrc(url: string) {
+export function youtubeVideoId(url: string) {
   const id = url.match(/[?&]v=([A-Za-z0-9_-]{11})/)?.[1] ?? "";
-  return YOUTUBE_ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : "";
+  return YOUTUBE_ID.test(id) ? id : "";
+}
+
+export function youtubeEmbedSrc(url: string) {
+  const id = youtubeVideoId(url);
+  return id ? `https://www.youtube-nocookie.com/embed/${id}` : "";
 }
 
 export function tiktokEmbedSrc(url: string) {
