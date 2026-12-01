@@ -2,11 +2,10 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { BlogBody, BlogViewPing } from "@/components/blog/blog-body";
-import { BlogArticleCrumbs } from "@/components/blog/blog-public";
+import { BlogArticleCrumbs, BlogArticleTags } from "@/components/blog/blog-public";
 import { BlogLive, BlogStats, BlogTalk } from "@/components/blog/blog-talk";
 import { ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { UserAvatar } from "@/components/user-avatar";
-import { trainerSportCityPath } from "@/lib/catalog/catalog-sports";
 import { defaultBlogCover } from "@/lib/blog/featured";
 import { formatBlogDate } from "@/lib/blog/format";
 import { getBlogArticleFn } from "@/lib/blog/functions";
@@ -170,40 +169,7 @@ export function BlogArticleScreen({ article }: { article: BlogArticle }) {
           <BlogStats viewCount={article.viewCount} />
           <AuthorLink article={article}>{name}</AuthorLink>
         </p>
-        {article.tags.length > 0 ? (
-          <ul className="blog-tag-list">
-            {article.tags.map((tag) => (
-              <li key={tag.id}>
-                {tag.kind === "sport" ? (
-                  <a
-                    href={trainerSportCityPath("", {
-                      slug: tag.slug,
-                      parentSlug: tag.parentSlug,
-                    })}
-                  >
-                    {tag.label}
-                  </a>
-                ) : tag.kind === "category" ? (
-                  <Link
-                    to="/blog/$category"
-                    params={{ category: tag.slug }}
-                    activeOptions={{ exact: true }}
-                  >
-                    {tag.label}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/blog"
-                    search={/^[a-z0-9-]{1,60}$/.test(tag.slug) ? { tag: tag.slug } : {}}
-                    activeOptions={{ exact: true }}
-                  >
-                    {tag.label}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <BlogArticleTags tags={article.tags} />
         {article.dek ? <p className="blog-dek">{article.dek}</p> : null}
         <BlogBody
           document={publicBlogDocument(article.document, article.dek)}

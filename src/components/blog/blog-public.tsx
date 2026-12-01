@@ -47,6 +47,28 @@ export function BlogCategoryCrumbs({ label }: { label: string }) {
   );
 }
 
+const ARTICLE_TAG = /^[a-z0-9-]{1,60}$/;
+
+/** Every tag on an article opens the articles that carry it. */
+export function BlogArticleTags({
+  tags,
+}: {
+  tags: Array<{ id: string; slug: string; label: string }>;
+}) {
+  if (tags.length === 0) return null;
+  return (
+    <ul className="blog-tag-list">
+      {tags.map((tag) => (
+        <li key={tag.id}>
+          <Link to="/blog" search={ARTICLE_TAG.test(tag.slug) ? { tag: tag.slug } : {}}>
+            {tag.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function BlogArticleCrumbs({
   category,
   label,

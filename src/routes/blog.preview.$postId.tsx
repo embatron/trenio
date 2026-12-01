@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-route
 import type { ReactNode } from "react";
 
 import { BlogBody } from "@/components/blog/blog-body";
-import { BlogPreviewCrumbs } from "@/components/blog/blog-public";
+import { BlogArticleTags, BlogPreviewCrumbs } from "@/components/blog/blog-public";
 import { UserAvatar } from "@/components/user-avatar";
 import { loginReturn } from "@/lib/auth/return-path";
 import { coverFocusPosition, publicBlogDocument } from "@/lib/blog/document";
@@ -131,26 +131,7 @@ function BlogPreviewPage() {
         {date ? <time dateTime={article.publishedAt ?? undefined}>{date}</time> : null}
         <AuthorLink article={article}>{name}</AuthorLink>
       </p>
-      {article.tags.length > 0 ? (
-        <ul className="blog-tag-list">
-          {article.tags.map((tag) => (
-            <li key={tag.id}>
-              {tag.kind === "category" || tag.kind === "sport" ? (
-                <Link to="/blog/$category" params={{ category: tag.slug }}>
-                  {tag.label}
-                </Link>
-              ) : (
-                <Link
-                  to="/blog"
-                  search={/^[a-z0-9-]{1,60}$/.test(tag.slug) ? { tag: tag.slug } : {}}
-                >
-                  {tag.label}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <BlogArticleTags tags={article.tags} />
       {article.dek ? <p className="blog-dek">{article.dek}</p> : null}
       <BlogBody
         document={publicBlogDocument(article.document, article.dek)}

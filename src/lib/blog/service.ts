@@ -895,7 +895,6 @@ export async function listPublicBlogTiles(tag = ""): Promise<BlogTile[]> {
             and(
               eq(blogPostTags.postId, blogPosts.id),
               eq(blogTags.slug, theme),
-              inArray(blogTags.kind, ["topic", "author"]),
             ),
           ),
       )
@@ -927,7 +926,7 @@ function themeCounts(
   };
 }
 
-/** Theme tags that published posts actually carry. The unused dictionary stays out. */
+/** Tags published posts carry, including a sport or a section. The unused dictionary stays out. */
 export async function listBlogThemes(): Promise<{ themes: BlogThemeCount[]; total: number }> {
   const db = getDb();
   const [rows, [all]] = await Promise.all([
@@ -940,7 +939,7 @@ export async function listBlogThemes(): Promise<{ themes: BlogThemeCount[]; tota
       .from(blogTags)
       .innerJoin(blogPostTags, eq(blogPostTags.tagId, blogTags.id))
       .innerJoin(blogPosts, eq(blogPosts.id, blogPostTags.postId))
-      .where(and(inArray(blogTags.kind, ["topic", "author"]), eq(blogPosts.status, "published")))
+      .where(eq(blogPosts.status, "published"))
       .groupBy(blogTags.slug, blogTags.label)
       .orderBy(desc(sql`count(distinct ${blogPosts.id})`), asc(blogTags.label)),
     db.select({ total: count() }).from(blogPosts).where(eq(blogPosts.status, "published")),
@@ -964,7 +963,7 @@ export async function listAuthorBlogThemes(
       .from(blogTags)
       .innerJoin(blogPostTags, eq(blogPostTags.tagId, blogTags.id))
       .innerJoin(blogPosts, eq(blogPosts.id, blogPostTags.postId))
-      .where(and(inArray(blogTags.kind, ["topic", "author"]), own))
+      .where(own)
       .groupBy(blogTags.slug, blogTags.label)
       .orderBy(desc(sql`count(distinct ${blogPosts.id})`), asc(blogTags.label)),
     db.select({ total: count() }).from(blogPosts).where(own),
@@ -1847,7 +1846,6 @@ export async function getBlogAuthor(nick: string, tag = "") {
             and(
               eq(blogPostTags.postId, blogPosts.id),
               eq(blogTags.slug, theme),
-              inArray(blogTags.kind, ["topic", "author"]),
             ),
           ),
       )
