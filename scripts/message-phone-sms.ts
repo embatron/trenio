@@ -22,7 +22,7 @@ const slug = slugAt >= 0 ? process.argv[slugAt + 1] ?? "" : "";
 async function main() {
   if (link && !slug) throw new Error("Для ссылки нужен --slug.");
   const result = await runPhoneMessageSms({ dry, linkSlug: link ? slug : "" });
-  console.info(JSON.stringify({ dry, today: result.today, slugs: result.slugs, sent: result.sent, skipped: result.skipped }));
+  console.info(JSON.stringify({ dry, today: result.today, people: result.people, sent: result.sent, skipped: result.skipped }));
 }
 
 main()
