@@ -927,21 +927,23 @@ function themeCounts(
   };
 }
 
+/** The catalog theme dictionary. A theme with no published article still stays in the rail. */
 export async function listBlogThemes(): Promise<{ themes: BlogThemeCount[]; total: number }> {
   const db = getDb();
+  const publishedCount = sql<number>`count(distinct ${blogPosts.id}) filter (where ${blogPosts.status} = 'published')`;
   const [rows, [all]] = await Promise.all([
     db
       .select({
         slug: blogTags.slug,
         label: blogTags.label,
-        total: sql<number>`count(distinct ${blogPosts.id})`,
+        total: publishedCount,
       })
       .from(blogTags)
-      .innerJoin(blogPostTags, eq(blogPostTags.tagId, blogTags.id))
-      .innerJoin(blogPosts, eq(blogPosts.id, blogPostTags.postId))
-      .where(and(eq(blogTags.kind, "topic"), eq(blogPosts.status, "published")))
-      .groupBy(blogTags.slug, blogTags.label)
-      .orderBy(desc(sql`count(distinct ${blogPosts.id})`), asc(blogTags.label)),
+      .leftJoin(blogPostTags, eq(blogPostTags.tagId, blogTags.id))
+      .leftJoin(blogPosts, eq(blogPosts.id, blogPostTags.postId))
+      .where(eq(blogTags.kind, "topic"))
+      .groupBy(blogTags.slug, blogTags.label, blogTags.sort)
+      .orderBy(desc(publishedCount), asc(blogTags.sort), asc(blogTags.label)),
     db.select({ total: count() }).from(blogPosts).where(eq(blogPosts.status, "published")),
   ]);
   return themeCounts(rows, all?.total ?? 0);
