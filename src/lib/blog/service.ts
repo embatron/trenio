@@ -912,6 +912,19 @@ export async function listPublicBlogTiles(tag = ""): Promise<BlogTile[]> {
   return tilesFrom(rows);
 }
 
+/** Newest published articles for the homepage ribbon. Local fixture ids stay on /blog. */
+export async function listHomeBlogTiles(): Promise<BlogTile[]> {
+  const rows = await getDb()
+    .select(postSelect)
+    .from(blogPosts)
+    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .innerJoin(users, eq(users.id, blogPosts.authorUserId))
+    .where(and(eq(blogPosts.status, "published"), sql`${blogPosts.id}::text not like 'c0ffee00-%'`))
+    .orderBy(sql`${blogPosts.publishedAt} desc nulls last`)
+    .limit(10);
+  return tilesFrom(rows);
+}
+
 function themeCounts(
   rows: { slug: string; label: string; total: number }[],
   total: number,

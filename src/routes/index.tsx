@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { STAR_PATH } from "@/components/review-stars";
 import { SportIcon } from "@/components/sport-icon";
@@ -16,6 +17,8 @@ import { homeStatFrame, homeStatLabels } from "@/lib/catalog/home-stat-labels";
 import { getHomeStatsFn, type HomeStats } from "@/lib/catalog/home-stats";
 import { listTrainerPricesFn, priceForCard } from "@/lib/catalog/trainer-price";
 import { listHomeReviewsFn, type HomeReviewCard } from "@/lib/catalog/home-reviews";
+import { listHomeBlogFn, type HomeBlogCard } from "@/lib/blog/home";
+import { formatBlogDate } from "@/lib/blog/format";
 import { listTrainerRatingSummariesFn } from "@/lib/catalog/trainer-reviews";
 import { CatalogEmpty } from "@/components/catalog-empty";
 import { CatalogTrainerCard, type CatalogTrainerCardData } from "@/components/catalog-trainer-card";
@@ -382,17 +385,19 @@ function PopularSlider() {
 }
 
 export const Route = createFileRoute("/")({
+  staleTime: 0,
   head: () => homePageHead(HOME_FAQ),
   loader: async () => {
-    const [ratings, prices, stats, trainers, place, reviews] = await Promise.all([
+    const [ratings, prices, stats, trainers, place, reviews, posts] = await Promise.all([
       listTrainerRatingSummariesFn(),
       listTrainerPricesFn(),
       getHomeStatsFn(),
       listCatalogTrainersFn(),
       resolveVisitorPlaceFn(),
       listHomeReviewsFn(),
+      listHomeBlogFn(),
     ]);
-    return { ratings, prices, stats, trainers, place, reviews };
+    return { ratings, prices, stats, trainers, place, reviews, posts };
   },
   component: Index,
 });
@@ -685,7 +690,7 @@ body:has(.trenio-root) { background: var(--white); }
 
 /* Stats band */
 .section-title--logo { display: flex; align-items: center; gap: 0.4em; flex-wrap: wrap; }
-.section-title__logo { display: block; height: 1em; width: auto; }
+.section-title__logo { display: inline-block; height: 1em; width: auto; vertical-align: -0.08em; }
 .stats-band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 34px 28px; border-radius: var(--card-radius); background: linear-gradient(135deg, var(--dark) 0%, #1f2937 60%, #2a1416 100%); color: #fff; position: relative; overflow: hidden; cursor: pointer; }
 .stats-band::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 85% 15%, rgba(var(--primary-rgb), 0.35), transparent 55%), radial-gradient(circle at 10% 90%, rgba(75, 240, 235, 0.18), transparent 50%); pointer-events: none; }
 .stats-band:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
@@ -717,6 +722,10 @@ body:has(.trenio-root) { background: var(--white); }
   position: relative;
   --reviews-fade: clamp(72px, 12vw, 160px);
   --reviews-fade-left: clamp(36px, 6vw, 96px);
+}
+.reviews-rail--story {
+  --reviews-fade: clamp(96px, 16vw, 210px);
+  --reviews-fade-left: clamp(48px, 8vw, 120px);
 }
 .reviews-rail__viewport {
   min-width: 0;
@@ -854,6 +863,7 @@ body:has(.trenio-root) { background: var(--white); }
 }
 @media (max-width: 767px) {
   .reviews-rail { --reviews-fade: 56px; --reviews-fade-left: 28px; }
+  .reviews-rail--story { --reviews-fade: 80px; --reviews-fade-left: 40px; }
   .reviews-rail__edge { display: none !important; }
   .review-card { min-height: 0; padding: 22px 20px 18px; border-radius: 22px; }
   .review-card__mark { font-size: 64px; right: 16px; }
@@ -878,6 +888,44 @@ body:has(.trenio-root) { background: var(--white); }
   .review-card:hover .review-card__mark { opacity: 0.4; }
 }
 .review-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.story-card {
+  background: linear-gradient(135deg, var(--dark) 0%, #1f2937 60%, #2a1416 100%);
+  color: #fff;
+  border-color: transparent;
+  overflow: hidden;
+}
+.story-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(var(--primary-rgb), 0.35), transparent 55%),
+    radial-gradient(circle at 10% 90%, rgba(75, 240, 235, 0.18), transparent 50%);
+  pointer-events: none;
+}
+.story-card > * { position: relative; z-index: 1; }
+.story-card .review-card__text {
+  color: #fff;
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.08;
+  font-weight: var(--fw-heading);
+  letter-spacing: -0.035em;
+}
+.story-card .review-card__name { color: #fff; }
+.story-card .review-card__role { color: rgba(255, 255, 255, 0.72); }
+.story-card .review-card__more { color: #fff; }
+.story-card__lead {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .home-more {
   display: flex; align-items: center; justify-content: center;
   width: 100%; max-width: 280px; min-height: 48px; margin: 22px auto 0; padding: 0 22px;
@@ -1031,10 +1079,23 @@ function wrapReviewLoop(el: HTMLElement) {
   return loop;
 }
 
-function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
+function HomeRibbon({
+  label,
+  count,
+  className = "",
+  resetKey = "",
+  children,
+}: {
+  label: string;
+  count: number;
+  className?: string;
+  resetKey?: string;
+  children: (copy: (typeof REVIEW_LOOP)[number]) => ReactNode;
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
   const animatingRef = useRef(false);
   const frameRef = useRef<number | null>(null);
+  const shownKey = useRef(resetKey);
 
   const placeBleed = useCallback(() => {
     const el = trackRef.current;
@@ -1042,7 +1103,7 @@ function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
     const bleed = el.closest<HTMLElement>(".reviews-bleed");
     const section = bleed?.parentElement;
     if (!bleed || !section) return;
-    const headingLeft = document.getElementById("reviews-heading")?.getBoundingClientRect().left ?? 0;
+    const headingLeft = section.querySelector("h2")?.getBoundingClientRect().left ?? 0;
     bleed.style.width = `${document.documentElement.clientWidth}px`;
     bleed.style.marginLeft = `${-section.getBoundingClientRect().left}px`;
     bleed.style.setProperty("--reviews-inset", `${Math.max(0, Math.round(headingLeft))}px`);
@@ -1064,7 +1125,11 @@ function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
     };
 
     placeBleed();
-    wrapReviewLoop(el);
+    const loop = wrapReviewLoop(el);
+    if (shownKey.current !== resetKey && loop) {
+      el.scrollLeft = loop.origin;
+      shownKey.current = resetKey;
+    }
     el.addEventListener("scroll", onScroll, { passive: true });
     const onResize = () => {
       placeBleed();
@@ -1079,7 +1144,7 @@ function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
       observer.disconnect();
       if (frameRef.current != null) cancelAnimationFrame(frameRef.current);
     };
-  }, [placeBleed, reviews.length]);
+  }, [placeBleed, count, resetKey]);
 
   useEffect(() => {
     const el = trackRef.current;
@@ -1157,7 +1222,7 @@ function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
       el.removeEventListener("pointercancel", finish);
       el.removeEventListener("touchstart", onTouch);
     };
-  }, [reviews.length]);
+  }, [count]);
 
   const step = (direction: number) => {
     const el = trackRef.current;
@@ -1196,7 +1261,7 @@ function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
 
   return (
     <div className="reviews-bleed">
-      <div className="reviews-rail" role="region" aria-roledescription="карусель" aria-label="Отзывы учеников">
+      <div className={`reviews-rail${className ? ` ${className}` : ""}`} role="region" aria-roledescription="карусель" aria-label={label}>
         <button
           type="button"
           className="reviews-rail__edge reviews-rail__edge--prev is-visible"
@@ -1209,60 +1274,7 @@ function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
         </button>
         <div className="reviews-rail__viewport" ref={trackRef}>
           <ul className="reviews-track">
-            {REVIEW_LOOP.map((copy) =>
-              reviews.map((review) => (
-                <li
-                  key={`${copy}-${review.id}`}
-                  className="review-slide"
-                  data-review-copy={copy}
-                  aria-hidden={copy === "real" ? undefined : true}
-                >
-                  <Link
-                    className="review-card"
-                    to="/trainers/$slug"
-                    params={{ slug: review.trainerSlug }}
-                    hash="reviews"
-                    search={{ src: "catalog" }}
-                    tabIndex={copy === "real" ? 0 : -1}
-                  >
-                    <span className="review-card__mark" aria-hidden="true">
-                      “
-                    </span>
-                    <span className="review-card__stars" aria-label={`Оценка ${review.rating} из 5`}>
-                      {Array.from({ length: 5 }, (_, index) => (
-                        <svg
-                          key={index}
-                          viewBox="0 0 24 24"
-                          className={index < review.rating ? undefined : "is-empty"}
-                          aria-hidden="true"
-                        >
-                          <path d={STAR_PATH} />
-                        </svg>
-                      ))}
-                    </span>
-                    <p className="review-card__text">{review.text}</p>
-                    <span className="review-card__foot">
-                      <span className="review-card__author">
-                        <UserAvatar name={review.trainerName} src={review.photo} size={56} />
-                        <span className="review-card__meta">
-                          <span className="review-card__name">{review.author}</span>
-                          <span className="review-card__role">
-                            для {review.trainerName}
-                            {review.sport ? ` · ${review.sport}` : ""}
-                          </span>
-                        </span>
-                      </span>
-                      <span className="review-card__more">
-                        Читать отзыв
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M5 12h14M13 6l6 6-6 6" />
-                        </svg>
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              )),
-            )}
+            {REVIEW_LOOP.map((copy) => children(copy))}
           </ul>
         </div>
         <button
@@ -1284,11 +1296,177 @@ function HomeReviews({ reviews }: { reviews: HomeReviewCard[] }) {
   if (reviews.length === 0) {
     return <p className="section-sub">Отзывов пока нет.</p>;
   }
-  return <HomeReviewSlider reviews={reviews} />;
+  return (
+    <HomeRibbon label="Отзывы учеников" count={reviews.length}>
+      {(copy) =>
+        reviews.map((review) => (
+          <li
+            key={`${copy}-${review.id}`}
+            className="review-slide"
+            data-review-copy={copy}
+            aria-hidden={copy === "real" ? undefined : true}
+          >
+            <Link
+              className="review-card"
+              to="/trainers/$slug"
+              params={{ slug: review.trainerSlug }}
+              hash="reviews"
+              search={{ src: "catalog" }}
+              tabIndex={copy === "real" ? 0 : -1}
+            >
+              <span className="review-card__mark" aria-hidden="true">
+                “
+              </span>
+              <span className="review-card__stars" aria-label={`Оценка ${review.rating} из 5`}>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <svg
+                    key={index}
+                    viewBox="0 0 24 24"
+                    className={index < review.rating ? undefined : "is-empty"}
+                    aria-hidden="true"
+                  >
+                    <path d={STAR_PATH} />
+                  </svg>
+                ))}
+              </span>
+              <p className="review-card__text">{review.text}</p>
+              <span className="review-card__foot">
+                <span className="review-card__author">
+                  <UserAvatar name={review.trainerName} src={review.photo} size={56} />
+                  <span className="review-card__meta">
+                    <span className="review-card__name">{review.author}</span>
+                    <span className="review-card__role">
+                      для {review.trainerName}
+                      {review.sport ? ` · ${review.sport}` : ""}
+                    </span>
+                  </span>
+                </span>
+                <span className="review-card__more">
+                  Читать отзыв
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))
+      }
+    </HomeRibbon>
+  );
+}
+
+function sameHomePosts(left: HomeBlogCard[], right: HomeBlogCard[]) {
+  return (
+    left.length === right.length &&
+    left.every((post, index) => {
+      const other = right[index];
+      return (
+        other?.id === post.id &&
+        other.title === post.title &&
+        other.lead === post.lead &&
+        other.photo === post.photo &&
+        other.publishedAt === post.publishedAt
+      );
+    })
+  );
+}
+
+function HomeBlog({ posts }: { posts: HomeBlogCard[] }) {
+  const [cards, setCards] = useState(posts);
+  const load = useServerFn(listHomeBlogFn);
+  useEffect(() => {
+    setCards((current) => (sameHomePosts(current, posts) ? current : posts));
+  }, [posts]);
+  useEffect(() => {
+    let stop = false;
+    const pull = () => {
+      if (document.hidden) return;
+      void load()
+        .then((next) => {
+          if (stop) return;
+          setCards((current) => (sameHomePosts(current, next) ? current : next));
+        })
+        .catch(() => {});
+    };
+    const timer = window.setInterval(pull, 60_000);
+    document.addEventListener("visibilitychange", pull);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", pull);
+    };
+  }, [load]);
+  if (cards.length === 0) return null;
+  return (
+    <HomeRibbon
+      label="Статьи блога"
+      count={cards.length}
+      className="reviews-rail--story"
+      resetKey={cards[0]?.id ?? ""}
+    >
+      {(copy) =>
+        cards.map((post) => {
+          const lead = post.lead.trim();
+          const showLead = lead.length > 0 && lead !== post.title.trim();
+          const date = formatBlogDate(post.publishedAt);
+          const body = (
+            <>
+              <p className="review-card__text">{post.title}</p>
+              {showLead ? <p className="story-card__lead">{lead}</p> : null}
+              <span className="review-card__foot">
+                <span className="review-card__author">
+                  <UserAvatar name={post.author} src={post.photo} size={72} />
+                  <span className="review-card__meta">
+                    <span className="review-card__name">{post.author}</span>
+                    {date ? <span className="review-card__role">{date}</span> : null}
+                  </span>
+                </span>
+                <span className="review-card__more">
+                  Читать статью
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </span>
+              </span>
+            </>
+          );
+          return (
+            <li
+              key={`${copy}-${post.id}`}
+              className="review-slide"
+              data-review-copy={copy}
+              aria-hidden={copy === "real" ? undefined : true}
+            >
+              {post.categorySlug ? (
+                <Link
+                  className="review-card story-card"
+                  to="/blog/$category/$slug"
+                  params={{ category: post.categorySlug, slug: post.slug }}
+                  tabIndex={copy === "real" ? 0 : -1}
+                >
+                  {body}
+                </Link>
+              ) : (
+                <Link
+                  className="review-card story-card"
+                  to="/blog/$category"
+                  params={{ category: post.slug }}
+                  tabIndex={copy === "real" ? 0 : -1}
+                >
+                  {body}
+                </Link>
+              )}
+            </li>
+          );
+        })
+      }
+    </HomeRibbon>
+  );
 }
 
 function Index() {
-  const { ratings, prices, stats, trainers: published, place, reviews } = Route.useLoaderData();
+  const { ratings, prices, stats, trainers: published, place, reviews, posts } = Route.useLoaderData();
   const homeCityName = catalogFilterCities(place)[0] ?? "Минск";
   const homeCity = cityCatalogByName(homeCityName);
   const homeFold = homeCityName.trim().toLowerCase().replaceAll("ё", "е");
@@ -1510,7 +1688,8 @@ function Index() {
             <div className="section-head section-head--stacked">
               <div>
                 <h2 className="section-title" id="reviews-heading">
-                  Что говорят клиенты
+                  Что говорят клиенты о тренерах на{" "}
+                  <img className="section-title__logo" src="/brand/trenio-by-light.svg" width={594} height={139} alt="trenio.by" />
                 </h2>
                 {reviews.length === 0 ? (
                   <p className="section-sub">Отзывы появятся, когда клиенты оценят тренеров.</p>
@@ -1519,6 +1698,20 @@ function Index() {
             </div>
             <HomeReviews reviews={reviews} />
           </section>
+
+          {posts.length > 0 ? (
+            <section className="content-section" aria-labelledby="blog-heading">
+              <div className="section-head section-head--stacked">
+                <div>
+                  <h2 className="section-title" id="blog-heading">
+                    Блог на{" "}
+                    <img className="section-title__logo" src="/brand/trenio-by-light.svg" width={594} height={139} alt="trenio.by" />
+                  </h2>
+                </div>
+              </div>
+              <HomeBlog posts={posts} />
+            </section>
+          ) : null}
 
           <section className="content-section" aria-labelledby="cta-heading">
             <div className="cta-banner">
