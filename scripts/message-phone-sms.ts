@@ -4,8 +4,8 @@
  * A message from an admin does not qualify.
  * A second message the same Europe/Minsk day does not send another SMS.
  *
- * Cron, Europe/Minsk, once an hour:
- *   5 * * * * cd /var/www/html/trenio && npm run messages:phone-sms
+ * Cron, 09:00 Europe/Minsk. The server clock is UTC, and Belarus has no daylight saving:
+ *   0 6 * * * cd /var/www/html/trenio && npm run messages:phone-sms
  *
  * `--dry` prints slugs and sends nothing.
  * `--link --slug <slug>` is the one-off note with the thread URL.
