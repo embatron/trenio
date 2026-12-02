@@ -27,6 +27,7 @@ import { ensureTrainerDoorSchema } from "@/lib/catalog/trainer-door-schema";
 import { canonicalThreadsUrl } from "@/lib/catalog/threads-url";
 import { canonicalInstagramUrl, canonicalTelegramUrl, parseTelegramHandle } from "@/lib/catalog/trainer-welcome";
 import { normalizeEmail } from "@/auth/password";
+import { isPendingSignupEmail, visibleAccountEmail } from "@/lib/auth/pending-email";
 import { hasAnyRole } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
 import { assertBelarusCity } from "@/lib/catalog/belarus-city.server";
@@ -385,7 +386,7 @@ export const getOwnTrainerProfileFn = createServerFn({ method: "GET" })
       .limit(1);
     const phone = formatBelarusPhone(account?.phone || row?.phone || "");
     const phoneVerified = account?.phoneVerifiedAt != null;
-    const email = normalizeEmail(account?.email ?? "");
+    const email = visibleAccountEmail(normalizeEmail(account?.email ?? ""));
     const emailVerified = account?.emailVerifiedAt != null && email !== "";
     if (!row) return { ...emptyProfile, phone, phoneVerified, email, emailVerified };
     const version = row.updatedAt.getTime();
@@ -569,8 +570,8 @@ export const saveOwnTrainerProfileFn = createServerFn({ method: "POST" })
       phone,
       instagramUrl: data.instagram,
       telegram: data.telegram,
-      email: normalizeEmail(account?.email ?? ""),
-      emailVerifiedAt: account?.emailVerifiedAt ?? null,
+      email: visibleAccountEmail(normalizeEmail(account?.email ?? "")),
+      emailVerifiedAt: visibleAccountEmail(account?.email) ? account?.emailVerifiedAt ?? null : null,
       instagramHandle: instagramHandle(data.instagram, context.user.id),
       experienceYears: lead ? 0 : data.experienceYears,
       formats: lead ? [] : [...new Set(data.formats)],
@@ -658,7 +659,7 @@ export const saveOwnTrainerProfileFn = createServerFn({ method: "POST" })
           ? publishMessage("cabinet", false, true)
           : savedNotice,
       actorUserId: context.user.id,
-      subject: context.user.email,
+      subject: isPendingSignupEmail(context.user.email) ? null : context.user.email,
       target: profileSlug,
       context: publishedNow || withdrawnNow ? { via: "cabinet", staff: false } : undefined,
     });

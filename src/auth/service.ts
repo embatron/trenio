@@ -65,7 +65,7 @@ import { renderLetter } from "@/lib/mail/letter";
 import type { MailKind } from "@/lib/mail/kinds";
 import { mailTransportReady, sendMail } from "@/lib/mail/send.server";
 import { hasAnyRole, signupRoleToIntent, type PublicSignupRole } from "@/lib/auth/roles";
-import { isPendingSignupEmail } from "@/lib/auth/pending-email";
+import { isPendingSignupEmail, isReservedAccountEmail, visibleAccountEmail } from "@/lib/auth/pending-email";
 import { PHONE_SMS } from "@/lib/mail/notice-rules";
 import { staffTotpAtLogin } from "@/lib/auth/staff-totp";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
@@ -839,6 +839,9 @@ function emailCode(): string {
 export async function requestAccountEmailCode(userId: string, emailRaw: string, stepUpToken: string) {
   await consumeStepUpGrant(userId, stepUpToken);
   const email = normalizeEmail(emailRaw);
+  if (!visibleAccountEmail(email) || isPendingSignupEmail(email) || isReservedAccountEmail(email)) {
+    throw new AuthError("Укажите настоящую почту.", "VALIDATION");
+  }
   const user = await findUserById(userId);
   if (!user) throw new AuthError("Требуется авторизация.", "UNAUTHORIZED");
   if (email === user.email && user.emailVerifiedAt) {

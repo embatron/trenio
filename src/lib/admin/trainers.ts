@@ -13,6 +13,7 @@ import { sendProfileStatusNotice } from "@/lib/mail/account-notices";
 import { recordCardNotice } from "@/lib/notices/service";
 import { listActorJournal, mergeJournal } from "@/lib/log/journal";
 import { normalizeEmail } from "@/auth/password";
+import { isPendingSignupEmail, staffMailboxForPhoneAccount, visibleAccountEmail } from "@/lib/auth/pending-email";
 import { confirmAccountPhoneCode, requestAccountPhoneCode } from "@/auth/service";
 import { getDb } from "@/db";
 import {
@@ -527,8 +528,8 @@ export const getAdminTrainersFn = createServerFn({ method: "GET" })
       telegram: row.telegram,
       threads: row.threads,
       email: row.ownerId
-        ? hidden.has(row.ownerId) ? "" : (row.email ?? "")
-        : row.contactEmail,
+        ? hidden.has(row.ownerId) ? "" : visibleAccountEmail(row.email)
+        : visibleAccountEmail(row.contactEmail),
       experienceYears: row.experienceYears,
       formats: row.formats,
       audiences: effectiveAudiences(row.audiences),
@@ -555,7 +556,7 @@ export const getAdminTrainersFn = createServerFn({ method: "GET" })
           createdSource: row.createdSource,
         }),
         telegram: row.telegram,
-        email: row.ownerId && !hidden.has(row.ownerId) ? (row.email ?? "") : row.ownerId ? "" : row.contactEmail,
+        email: row.ownerId && !hidden.has(row.ownerId) ? visibleAccountEmail(row.email) : row.ownerId ? "" : visibleAccountEmail(row.contactEmail),
       }), trainerAccountReady({
         verified: row.verified,
         emailVerifiedAt: row.accountEmailVerifiedAt,
@@ -574,8 +575,8 @@ export const getAdminTrainersFn = createServerFn({ method: "GET" })
             firstName: row.ownerFirstName ?? "",
             lastName: row.ownerLastName ?? "",
             name: [row.ownerFirstName, row.ownerLastName].filter(Boolean).join(" "),
-            email: row.email ?? "",
-            emailVerified: row.accountEmailVerifiedAt != null,
+            email: visibleAccountEmail(row.email),
+            emailVerified: visibleAccountEmail(row.email) !== "" && row.accountEmailVerifiedAt != null,
             emailVerifiedAt: row.accountEmailVerifiedAt?.toISOString() ?? null,
             phone: row.accountPhone ?? "",
             phoneVerified: row.accountPhoneVerifiedAt != null,
@@ -688,10 +689,12 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
     const places = await resolveTrainingPlaces(data.places, existing ? placesFromProfile(existing) : []);
     const mirror = mirrorTrainingPlace(places);
     let phone = trainerCardPhone(data.phone);
-    let email = data.email.trim();
+    let email = visibleAccountEmail(data.email);
     let ownerEmailVerifiedAt: Date | null | undefined;
     let ownerPhoneVerifiedAt: Date | null | undefined;
     let ownerNotice: { email: string; emailVerifiedAt: Date | null } | null = null;
+    let adoptEmail: { email: string; verifiedAt: Date } | null = null;
+    let previousEmailVerifiedAt: Date | null = null;
     if (existing?.ownerUserId) {
       const [owner] = await db
         .select({ phone: users.phone, email: users.email, emailVerifiedAt: users.emailVerifiedAt, phoneVerifiedAt: users.phoneVerifiedAt })
@@ -699,10 +702,26 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
         .where(eq(users.id, existing.ownerUserId))
         .limit(1);
       if (owner?.phone) phone = formatBelarusPhone(owner.phone);
-      email = owner?.email ?? "";
-      ownerEmailVerifiedAt = owner?.emailVerifiedAt ?? null;
+      const decision = staffMailboxForPhoneAccount({
+        accountEmail: owner?.email ?? "",
+        typed: normalizeEmail(data.email),
+      });
+      email = decision.email;
+      previousEmailVerifiedAt = isPendingSignupEmail(owner?.email) ? null : owner?.emailVerifiedAt ?? null;
+      ownerEmailVerifiedAt = decision.confirm ? new Date() : previousEmailVerifiedAt;
+      if (decision.confirm && ownerEmailVerifiedAt) {
+        const [taken] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, decision.email))
+          .limit(1);
+        if (taken && taken.id !== existing.ownerUserId) {
+          throw new AuthError("Этот e-mail уже занят.", "EMAIL_TAKEN");
+        }
+        adoptEmail = { email: decision.email, verifiedAt: ownerEmailVerifiedAt };
+      }
       ownerPhoneVerifiedAt = owner?.phoneVerifiedAt ?? null;
-      if (owner) ownerNotice = { email: owner.email, emailVerifiedAt: owner.emailVerifiedAt };
+      if (owner) ownerNotice = { email: decision.email, emailVerifiedAt: ownerEmailVerifiedAt ?? null };
     }
     const threads = canonicalThreadsUrl(data.threads);
     if (threads == null) {
@@ -760,6 +779,13 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
         const handle = handleFrom(data.instagram, existing.instagramHandle);
         await db.transaction(async (tx) => {
           await stampTrainerRevision(tx, "admin", context.user.id);
+          if (adoptEmail && existing.ownerUserId) {
+            await tx.update(users).set({
+              email: adoptEmail.email,
+              emailVerifiedAt: adoptEmail.verifiedAt,
+              updatedAt: adoptEmail.verifiedAt,
+            }).where(eq(users.id, existing.ownerUserId));
+          }
           await tx.update(trainerProfiles).set({
             ...values,
             instagramHandle: handle || existing.instagramHandle,
@@ -838,6 +864,19 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
       throw failure;
     }
 
+    if (adoptEmail) {
+      void writeLog({
+        level: "info",
+        domain: "account",
+        action: "account.email.confirm",
+        outcome: "success",
+        message: "Почта аккаунта подтверждена сотрудником.",
+        subject: adoptEmail.email,
+        actorUserId: context.user.id,
+        target: data.slug,
+      });
+    }
+
     await stampTrainerPublished(data.slug);
     logTrainerPresence({
       created: !existing,
@@ -858,7 +897,7 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
     const wasReady = existing
       ? trainerAccountReady({
         verified: existing.verified,
-        emailVerifiedAt: ownerEmailVerifiedAt ?? null,
+        emailVerifiedAt: previousEmailVerifiedAt,
         phoneVerifiedAt: ownerPhoneVerifiedAt ?? null,
       })
       : false;

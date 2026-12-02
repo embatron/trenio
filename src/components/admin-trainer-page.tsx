@@ -11,6 +11,7 @@ import { TrainerOverviewRating } from "@/components/trainer-cabinet-pulse";
 import { cabinetInstagram } from "@/lib/catalog/trainer-contact-cross";
 import { pageStatusOf, type OwnTrainerProfile } from "@/lib/catalog/trainer-own";
 import { displayAccountLogin } from "@/lib/auth/login-name";
+import { visibleAccountEmail } from "@/lib/auth/pending-email";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
 import {
   addAdminTrainerCertificateFn,
@@ -93,7 +94,7 @@ function pulseProfile(detail: AdminTrainerDetail): OwnTrainerProfile {
     }),
     telegram: trainer.telegram,
     threads: trainer.threads,
-    email: trainer.account?.email || trainer.email,
+    email: visibleAccountEmail(trainer.account?.email || trainer.email),
     experienceYears: trainer.experienceYears,
     formats: trainer.formats,
     audiences: trainer.audiences,
