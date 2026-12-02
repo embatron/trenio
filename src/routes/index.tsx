@@ -559,8 +559,8 @@ body:has(.trenio-root) { background: var(--white); }
   position: relative; overflow: hidden;
   border-radius: var(--card-radius); padding: 0;
   text-decoration: none; color: var(--text);
-  background: var(--white);
-  border: 1px solid rgba(var(--dark-rgb), 0.08);
+  background: transparent;
+  border: 1px solid transparent;
   display: flex; flex-direction: column;
   scroll-snap-align: none;
   transition: transform 0.28s ease, border-color 0.28s ease;
@@ -588,7 +588,7 @@ body:has(.trenio-root) { background: var(--white); }
 }
 .popular-card__bg {
   position: absolute; inset: 0;
-  background-color: var(--light-bg);
+  background-color: transparent;
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -600,11 +600,11 @@ body:has(.trenio-root) { background: var(--white); }
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px 16px;
-  background: var(--white);
+  background: transparent;
 }
 .popular-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(var(--primary-rgb), 0.22);
+  border-color: transparent;
 }
 .popular-card:hover .popular-card__bg { transform: scale(1.05); }
 .popular-card h3 { margin: 0; font-size: 19px; letter-spacing: -0.035em; font-weight: var(--fw-heading); line-height: 1.12; color: var(--dark); }
@@ -689,8 +689,9 @@ body:has(.trenio-root) { background: var(--white); }
 .step-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; position: relative; }
 
 /* Stats band */
-.section-title--logo { display: flex; align-items: center; gap: 0.4em; flex-wrap: wrap; }
-.section-title__logo { display: inline-block; height: 1em; width: auto; vertical-align: -0.08em; }
+.section-title--logo { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35em 0.4em; line-height: 1.2; }
+.section-title__brand { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; }
+.section-title__logo { display: block; height: 1em; width: auto; flex: none; transform: translateY(0.06em); }
 .stats-band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 34px 28px; border-radius: var(--card-radius); background: linear-gradient(135deg, var(--dark) 0%, #1f2937 60%, #2a1416 100%); color: #fff; position: relative; overflow: hidden; cursor: pointer; }
 .stats-band::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 85% 15%, rgba(var(--primary-rgb), 0.35), transparent 55%), radial-gradient(circle at 10% 90%, rgba(75, 240, 235, 0.18), transparent 50%); pointer-events: none; }
 .stats-band:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
@@ -1688,8 +1689,11 @@ function Index() {
             <div className="section-head section-head--stacked">
               <div>
                 <h2 className="section-title" id="reviews-heading">
-                  Что говорят клиенты о тренерах на{" "}
-                  <img className="section-title__logo" src="/brand/trenio-by-light.svg" width={594} height={139} alt="trenio.by" />
+                  Что говорят клиенты о тренерах{" "}
+                  <span className="section-title__brand">
+                    на
+                    <img className="section-title__logo" src="/brand/trenio-by-light.svg" width={594} height={139} alt="trenio.by" />
+                  </span>
                 </h2>
                 {reviews.length === 0 ? (
                   <p className="section-sub">Отзывы появятся, когда клиенты оценят тренеров.</p>
@@ -1704,8 +1708,11 @@ function Index() {
               <div className="section-head section-head--stacked">
                 <div>
                   <h2 className="section-title" id="blog-heading">
-                    Блог на{" "}
-                    <img className="section-title__logo" src="/brand/trenio-by-light.svg" width={594} height={139} alt="trenio.by" />
+                    Блог{" "}
+                    <span className="section-title__brand">
+                      на
+                      <img className="section-title__logo" src="/brand/trenio-by-light.svg" width={594} height={139} alt="trenio.by" />
+                    </span>
                   </h2>
                 </div>
               </div>
