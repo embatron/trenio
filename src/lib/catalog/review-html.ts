@@ -177,7 +177,8 @@ function hasVisibleMessageText(value: string) {
 export function reviewPlainText(html: string): string {
   const text = sanitizeReviewHtml(html)
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|li|div)>/gi, "\n")
+    .replace(/<\/(p|li|div|h[1-6])>/gi, "\n")
+    .replace(/<(?:p|li|div|h[1-6])(?:\s[^>]*)?>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")

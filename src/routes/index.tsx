@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
+import { STAR_PATH } from "@/components/review-stars";
 import { SportIcon } from "@/components/sport-icon";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+import { UserAvatar } from "@/components/user-avatar";
 import { cityCatalogByName } from "@/lib/catalog/city-pages";
 import { catalogFilterCities } from "@/lib/catalog/search-city";
 import { resolveVisitorPlaceFn } from "@/lib/catalog/visitor-place";
@@ -13,6 +15,7 @@ import { compareByPopularity, popularityChecklist, popularityScore, ratingFor } 
 import { homeStatFrame, homeStatLabels } from "@/lib/catalog/home-stat-labels";
 import { getHomeStatsFn, type HomeStats } from "@/lib/catalog/home-stats";
 import { listTrainerPricesFn, priceForCard } from "@/lib/catalog/trainer-price";
+import { listHomeReviewsFn, type HomeReviewCard } from "@/lib/catalog/home-reviews";
 import { listTrainerRatingSummariesFn } from "@/lib/catalog/trainer-reviews";
 import { CatalogEmpty } from "@/components/catalog-empty";
 import { CatalogTrainerCard, type CatalogTrainerCardData } from "@/components/catalog-trainer-card";
@@ -381,14 +384,15 @@ function PopularSlider() {
 export const Route = createFileRoute("/")({
   head: () => homePageHead(HOME_FAQ),
   loader: async () => {
-    const [ratings, prices, stats, trainers, place] = await Promise.all([
+    const [ratings, prices, stats, trainers, place, reviews] = await Promise.all([
       listTrainerRatingSummariesFn(),
       listTrainerPricesFn(),
       getHomeStatsFn(),
       listCatalogTrainersFn(),
       resolveVisitorPlaceFn(),
+      listHomeReviewsFn(),
     ]);
-    return { ratings, prices, stats, trainers, place };
+    return { ratings, prices, stats, trainers, place, reviews };
   },
   component: Index,
 });
@@ -521,7 +525,7 @@ body:has(.trenio-root) { background: var(--white); }
 .category-chip-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .category-chip-icon svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .category-chip-label { font-size: 11px; line-height: 1.25; font-weight: var(--fw-title); letter-spacing: -0.01em; text-align: center; text-wrap: balance; }
-.page-main { background: transparent; }
+.page-main { background: transparent; overflow-x: clip; }
 .page-inner { width: 100%; max-width: var(--layout-max); margin: 0 auto; padding-inline: var(--layout-gutter); }
 .category-card { padding: 20px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--white); text-decoration: none; color: inherit; display: block; }
 .category-card h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.03em; }
@@ -690,17 +694,139 @@ body:has(.trenio-root) { background: var(--white); }
 .stat-item__num { display: block; font-size: clamp(28px, 3.2vw, 36px); font-weight: var(--fw-heading); letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff 0%, #ffd9da 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .stat-item__label { display: block; margin-top: 8px; color: rgba(255, 255, 255, 0.66); font-size: 13px; font-weight: var(--fw-title); letter-spacing: 0.02em; }
 
-/* Reviews */
-.reviews-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--layout-gap); }
-.review-card { padding: 24px 22px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); display: flex; flex-direction: column; gap: 14px; }
-.review-card__stars { display: inline-flex; gap: 2px; color: #ffb400; }
-.review-card__stars svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
-.review-card__text { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text); font-weight: 500; }
-.review-card__author { display: flex; align-items: center; gap: 12px; margin-top: auto; }
-.review-card__avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--light-bg); object-fit: cover; flex: 0 0 auto; }
-.review-card__meta { display: flex; flex-direction: column; gap: 2px; }
-.review-card__name { font-size: 14px; font-weight: var(--fw-title); color: var(--dark); letter-spacing: -0.02em; }
-.review-card__role { font-size: 12px; font-weight: var(--fw-ui); color: var(--muted); }
+/* Reviews: a full-bleed rail. The last card in view dissolves at the screen edge. */
+@property --reviews-fade {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --reviews-fade-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.reviews-bleed {
+  --reviews-inset: var(--layout-gutter);
+  position: relative;
+  width: 100%;
+  margin-top: 8px;
+  background:
+    linear-gradient(180deg, rgba(var(--primary-rgb), 0) 0%, rgba(var(--primary-rgb), 0.07) 16%, rgba(var(--primary-rgb), 0.07) 84%, rgba(var(--primary-rgb), 0) 100%);
+}
+.reviews-rail {
+  position: relative;
+  --reviews-fade: clamp(72px, 12vw, 160px);
+  --reviews-fade-left: clamp(36px, 6vw, 96px);
+}
+.reviews-rail__viewport {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  scroll-padding-inline-start: var(--reviews-inset);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--reviews-fade-left), #000 calc(100% - var(--reviews-fade)), transparent 100%);
+}
+.reviews-rail__viewport::-webkit-scrollbar { display: none; }
+.reviews-rail__viewport:active { cursor: grabbing; }
+.reviews-track {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  width: max-content;
+  margin: 0;
+  padding: 22px var(--reviews-inset) 36px;
+  list-style: none;
+}
+.review-slide {
+  display: flex;
+  flex: 0 0 min(86vw, 640px);
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.review-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 280px;
+  padding: 28px 28px 22px;
+  border-radius: 28px;
+  background: var(--white);
+  border: 1px solid rgba(var(--dark-rgb), 0.06);
+  box-shadow: 0 16px 40px rgba(var(--dark-rgb), 0.05);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+}
+.review-card__mark {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  font-family: var(--blog-serif);
+  font-size: 84px;
+  line-height: 0.7;
+  color: var(--primary);
+  opacity: 0.22;
+  pointer-events: none;
+  user-select: none;
+}
+.review-card__stars { display: inline-flex; gap: 3px; color: #ffb400; }
+.review-card__stars svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.review-card__stars svg.is-empty { opacity: 0.28; }
+.review-card__text {
+  margin: 0;
+  max-width: 38em;
+  font-family: var(--blog-serif);
+  font-size: clamp(18px, 1.7vw, 22px);
+  line-height: 1.45;
+  color: var(--dark);
+  font-weight: 500;
+}
+.review-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; }
+.review-card__author { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.review-card__meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.review-card__name { font-size: 15px; font-weight: var(--fw-title); color: var(--dark); letter-spacing: -0.02em; }
+.review-card__role { font-size: 13px; font-weight: var(--fw-ui); color: var(--muted); transition: color 0.2s ease; }
+.review-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: var(--primary-dark);
+  font-size: 14px;
+  font-weight: var(--fw-title);
+  transition: gap 0.2s ease, color 0.2s ease;
+}
+.review-card__more svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: var(--icon-stroke); fill: none; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; }
+.reviews-rail__edge {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -8px;
+  border: 1px solid rgba(var(--dark-rgb), 0.08);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--dark);
+  box-shadow: 0 10px 24px rgba(var(--dark-rgb), 0.12);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.reviews-rail__edge--prev { left: max(12px, calc(var(--reviews-inset) - 22px)); }
+.reviews-rail__edge--next { right: 18px; }
+.reviews-rail__edge.is-visible { display: grid; }
+.reviews-rail__edge svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.reviews-rail__edge:hover { border-color: var(--primary); color: var(--primary); }
+.reviews-rail__edge:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
 /* CTA: become a trainer */
 .cta-banner { position: relative; padding: 44px 48px; border-radius: var(--card-radius); background: linear-gradient(120deg, var(--primary) 0%, #ff7a5c 55%, var(--primary-dark) 100%); color: #fff; overflow: hidden; display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: center; box-shadow: var(--shadow); }
@@ -721,8 +847,17 @@ body:has(.trenio-root) { background: var(--white); }
   .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats-band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 10px; padding: 28px 18px; }
   .stat-item:nth-child(3) { border-left: 0; }
-  .reviews-grid { grid-template-columns: 1fr; }
   .cta-banner { grid-template-columns: 1fr; padding: 32px 26px; }
+}
+@media (min-width: 900px) {
+  .review-slide { flex-basis: min(620px, calc((100vw - var(--reviews-inset) - 48px) / 2.15)); }
+}
+@media (max-width: 767px) {
+  .reviews-rail { --reviews-fade: 56px; --reviews-fade-left: 28px; }
+  .reviews-rail__edge { display: none !important; }
+  .review-card { min-height: 0; padding: 22px 20px 18px; border-radius: 22px; }
+  .review-card__mark { font-size: 64px; right: 16px; }
+  .review-card__foot { align-items: flex-start; flex-direction: column; gap: 12px; }
 }
 @media (max-width: 620px) {
   .steps-grid { grid-template-columns: 1fr; }
@@ -731,7 +866,18 @@ body:has(.trenio-root) { background: var(--white); }
 }
 @media (hover: hover) and (pointer: fine) {
   .stat-item:hover { transform: translateY(-3px); }
+  .review-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(var(--primary-rgb), 0.4);
+    box-shadow: 0 24px 54px rgba(var(--primary-rgb), 0.16);
+  }
+  .review-card:hover .review-card__role,
+  .review-card:hover .review-card__more { color: var(--primary); }
+  .review-card:hover .review-card__more { gap: 10px; }
+  .review-card:hover .review-card__more svg { transform: translateX(3px); }
+  .review-card:hover .review-card__mark { opacity: 0.4; }
 }
+.review-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .home-more {
   display: flex; align-items: center; justify-content: center;
   width: 100%; max-width: 280px; min-height: 48px; margin: 22px auto 0; padding: 0 22px;
@@ -754,6 +900,7 @@ body:has(.trenio-root) { background: var(--white); }
   .stat-item { transition: none; }
   .home-card-in { animation: none; }
   .home-more { transition: none; }
+  .review-card, .review-card__more, .review-card__more svg, .review-card__role, .reviews-rail__viewport { transition: none; }
 }
 `;
 
@@ -852,8 +999,296 @@ function HomeStatsBand({ stats }: { stats: HomeStats }) {
   );
 }
 
+const REVIEW_LOOP = ["before", "real", "after"] as const;
+
+function reviewLoopMetrics(el: HTMLElement) {
+  const real = el.querySelector<HTMLElement>('[data-review-copy="real"]');
+  const after = el.querySelector<HTMLElement>('[data-review-copy="after"]');
+  const track = el.querySelector<HTMLElement>(".reviews-track");
+  if (!real || !after || !track) return null;
+  const inset = Number.parseFloat(getComputedStyle(track).paddingLeft) || 0;
+  const leftOf = (slide: HTMLElement) =>
+    slide.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+  const origin = leftOf(real) - inset;
+  const width = leftOf(after) - leftOf(real);
+  if (width < 8) return null;
+  return { origin, width };
+}
+
+/** Keep the visible cards on the middle copy. The jump is the same picture. */
+function wrapReviewLoop(el: HTMLElement) {
+  const loop = reviewLoopMetrics(el);
+  if (!loop) return null;
+  let guard = 0;
+  while (el.scrollLeft < loop.origin - 0.5 && guard < 6) {
+    el.scrollLeft += loop.width;
+    guard += 1;
+  }
+  while (el.scrollLeft >= loop.origin + loop.width - 0.5 && guard < 12) {
+    el.scrollLeft -= loop.width;
+    guard += 1;
+  }
+  return loop;
+}
+
+function HomeReviewSlider({ reviews }: { reviews: HomeReviewCard[] }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const animatingRef = useRef(false);
+  const frameRef = useRef<number | null>(null);
+
+  const placeBleed = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const bleed = el.closest<HTMLElement>(".reviews-bleed");
+    const section = bleed?.parentElement;
+    if (!bleed || !section) return;
+    const headingLeft = document.getElementById("reviews-heading")?.getBoundingClientRect().left ?? 0;
+    bleed.style.width = `${document.documentElement.clientWidth}px`;
+    bleed.style.marginLeft = `${-section.getBoundingClientRect().left}px`;
+    bleed.style.setProperty("--reviews-inset", `${Math.max(0, Math.round(headingLeft))}px`);
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    let wrapping = false;
+
+    const onScroll = () => {
+      if (animatingRef.current || wrapping) return;
+      wrapping = true;
+      const snap = el.style.scrollSnapType;
+      el.style.scrollSnapType = "none";
+      wrapReviewLoop(el);
+      el.style.scrollSnapType = snap;
+      wrapping = false;
+    };
+
+    placeBleed();
+    wrapReviewLoop(el);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const onResize = () => {
+      placeBleed();
+      wrapReviewLoop(el);
+    };
+    window.addEventListener("resize", onResize);
+    const observer = new ResizeObserver(onResize);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      observer.disconnect();
+      if (frameRef.current != null) cancelAnimationFrame(frameRef.current);
+    };
+  }, [placeBleed, reviews.length]);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    let pointerId = -1;
+    let startX = 0;
+    let startScroll = 0;
+    let dragged = false;
+
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      if (frameRef.current != null) cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+      animatingRef.current = false;
+      pointerId = event.pointerId;
+      startX = event.clientX;
+      startScroll = el.scrollLeft;
+      dragged = false;
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      const distance = event.clientX - startX;
+      if (!dragged && Math.abs(distance) < 6) return;
+      if (!dragged) {
+        dragged = true;
+        el.style.scrollSnapType = "none";
+        el.setPointerCapture(event.pointerId);
+      }
+      el.scrollLeft = startScroll - distance;
+    };
+    const finish = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      pointerId = -1;
+      if (!dragged) {
+        el.style.scrollSnapType = "";
+        return;
+      }
+      const blockClick = (click: Event) => {
+        click.preventDefault();
+        click.stopPropagation();
+        el.removeEventListener("click", blockClick, true);
+      };
+      el.addEventListener("click", blockClick, true);
+      const track = el.querySelector<HTMLElement>(".reviews-track");
+      const inset = track ? Number.parseFloat(getComputedStyle(track).paddingLeft) || 0 : 0;
+      let target = el.scrollLeft;
+      let best = Infinity;
+      for (const card of el.querySelectorAll<HTMLElement>('.review-slide[data-review-copy="real"]')) {
+        const left = card.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft - inset;
+        const distance = Math.abs(left - el.scrollLeft);
+        if (distance < best) {
+          best = distance;
+          target = left;
+        }
+      }
+      el.scrollLeft = target;
+      wrapReviewLoop(el);
+      el.style.scrollSnapType = "";
+    };
+
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", finish);
+    el.addEventListener("pointercancel", finish);
+    const onTouch = () => {
+      if (frameRef.current != null) cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+      animatingRef.current = false;
+    };
+    el.addEventListener("touchstart", onTouch, { passive: true });
+    return () => {
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", finish);
+      el.removeEventListener("pointercancel", finish);
+      el.removeEventListener("touchstart", onTouch);
+    };
+  }, [reviews.length]);
+
+  const step = (direction: number) => {
+    const el = trackRef.current;
+    const card = el?.querySelector<HTMLElement>(".review-slide");
+    if (!el || !card) return;
+    if (frameRef.current != null) cancelAnimationFrame(frameRef.current);
+    const track = card.parentElement;
+    const gap = track ? Number.parseFloat(getComputedStyle(track).columnGap) || 22 : 22;
+    const distance = direction * (card.offsetWidth + gap);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      el.scrollLeft += distance;
+      wrapReviewLoop(el);
+      return;
+    }
+    const from = el.scrollLeft;
+    const to = from + distance;
+    const start = performance.now();
+    animatingRef.current = true;
+    el.style.scrollSnapType = "none";
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 480);
+      const eased = progress < 0.5 ? 4 * progress * progress * progress : 1 - ((-2 * progress + 2) ** 3) / 2;
+      el.scrollLeft = from + (to - from) * eased;
+      if (progress < 1) {
+        frameRef.current = requestAnimationFrame(tick);
+        return;
+      }
+      wrapReviewLoop(el);
+      el.style.scrollSnapType = "";
+      animatingRef.current = false;
+      frameRef.current = null;
+    };
+    frameRef.current = requestAnimationFrame(tick);
+  };
+
+  return (
+    <div className="reviews-bleed">
+      <div className="reviews-rail" role="region" aria-roledescription="карусель" aria-label="Отзывы учеников">
+        <button
+          type="button"
+          className="reviews-rail__edge reviews-rail__edge--prev is-visible"
+          aria-label="Назад"
+          onClick={() => step(-1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <div className="reviews-rail__viewport" ref={trackRef}>
+          <ul className="reviews-track">
+            {REVIEW_LOOP.map((copy) =>
+              reviews.map((review) => (
+                <li
+                  key={`${copy}-${review.id}`}
+                  className="review-slide"
+                  data-review-copy={copy}
+                  aria-hidden={copy === "real" ? undefined : true}
+                >
+                  <Link
+                    className="review-card"
+                    to="/trainers/$slug"
+                    params={{ slug: review.trainerSlug }}
+                    hash="reviews"
+                    search={{ src: "catalog" }}
+                    tabIndex={copy === "real" ? 0 : -1}
+                  >
+                    <span className="review-card__mark" aria-hidden="true">
+                      “
+                    </span>
+                    <span className="review-card__stars" aria-label={`Оценка ${review.rating} из 5`}>
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <svg
+                          key={index}
+                          viewBox="0 0 24 24"
+                          className={index < review.rating ? undefined : "is-empty"}
+                          aria-hidden="true"
+                        >
+                          <path d={STAR_PATH} />
+                        </svg>
+                      ))}
+                    </span>
+                    <p className="review-card__text">{review.text}</p>
+                    <span className="review-card__foot">
+                      <span className="review-card__author">
+                        <UserAvatar name={review.trainerName} src={review.photo} size={56} />
+                        <span className="review-card__meta">
+                          <span className="review-card__name">{review.author}</span>
+                          <span className="review-card__role">
+                            для {review.trainerName}
+                            {review.sport ? ` · ${review.sport}` : ""}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="review-card__more">
+                        Читать отзыв
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M5 12h14M13 6l6 6-6 6" />
+                        </svg>
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              )),
+            )}
+          </ul>
+        </div>
+        <button
+          type="button"
+          className="reviews-rail__edge reviews-rail__edge--next is-visible"
+          aria-label="Вперёд"
+          onClick={() => step(1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function HomeReviews({ reviews }: { reviews: HomeReviewCard[] }) {
+  if (reviews.length === 0) {
+    return <p className="section-sub">Отзывов пока нет.</p>;
+  }
+  return <HomeReviewSlider reviews={reviews} />;
+}
+
 function Index() {
-  const { ratings, prices, stats, trainers: published, place } = Route.useLoaderData();
+  const { ratings, prices, stats, trainers: published, place, reviews } = Route.useLoaderData();
   const homeCityName = catalogFilterCities(place)[0] ?? "Минск";
   const homeCity = cityCatalogByName(homeCityName);
   const homeFold = homeCityName.trim().toLowerCase().replaceAll("ё", "е");
@@ -1077,10 +1512,12 @@ function Index() {
                 <h2 className="section-title" id="reviews-heading">
                   Что говорят клиенты
                 </h2>
-                <p className="section-sub">Отзывы появятся, когда клиенты оценят тренеров.</p>
+                {reviews.length === 0 ? (
+                  <p className="section-sub">Отзывы появятся, когда клиенты оценят тренеров.</p>
+                ) : null}
               </div>
             </div>
-            <p className="section-sub">Отзывов пока нет.</p>
+            <HomeReviews reviews={reviews} />
           </section>
 
           <section className="content-section" aria-labelledby="cta-heading">

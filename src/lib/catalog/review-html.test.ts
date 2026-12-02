@@ -16,6 +16,7 @@ test("compactReviewHtml drops blank paragraphs and repeated spaces", () => {
   const html = "<p>Мне 38.&nbsp;</p><p><br></p><p>Объясняет  понятно.&nbsp;</p><p><br><br></p>";
   assert.equal(compactReviewHtml(html), "<p>Мне 38.</p><p>Объясняет понятно.</p>");
   assert.equal(reviewVisibleText(html), "Мне 38. Объясняет понятно.");
+  assert.equal(reviewVisibleText("чемпиона)<p>Лет 10 не ходил"), "чемпиона) Лет 10 не ходил");
 });
 
 test("compactReviewHtml keeps a short list and a single line break", () => {
