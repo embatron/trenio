@@ -163,11 +163,11 @@ export function BlogArticleScreen({ article }: { article: BlogArticle }) {
           <AuthorLink article={article} className="blog-byline__face" label={name}>
             <UserAvatar name={name} src={article.authorFace.avatarPath} size={28} />
           </AuthorLink>
+          <AuthorLink article={article}>{name}</AuthorLink>
           <time dateTime={article.publishedAt ?? undefined}>
             {formatBlogDate(article.publishedAt)}
           </time>
           <BlogStats viewCount={article.viewCount} path={article.path} />
-          <AuthorLink article={article}>{name}</AuthorLink>
         </p>
         <BlogArticleTags tags={article.tags} />
         {article.dek ? <p className="blog-dek">{article.dek}</p> : null}

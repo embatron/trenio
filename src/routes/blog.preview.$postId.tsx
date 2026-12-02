@@ -128,8 +128,8 @@ function BlogPreviewPage() {
         <AuthorLink article={article} className="blog-byline__face" label={name}>
           <UserAvatar name={name} src={article.authorFace.avatarPath} size={28} />
         </AuthorLink>
-        {date ? <time dateTime={article.publishedAt ?? undefined}>{date}</time> : null}
         <AuthorLink article={article}>{name}</AuthorLink>
+        {date ? <time dateTime={article.publishedAt ?? undefined}>{date}</time> : null}
       </p>
       <BlogArticleTags tags={article.tags} />
       {article.dek ? <p className="blog-dek">{article.dek}</p> : null}
