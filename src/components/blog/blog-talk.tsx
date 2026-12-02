@@ -16,6 +16,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { DirectMark } from "@/components/messages/direct-mark";
+import { ShareProfileButton } from "@/components/share-profile";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/user-avatar";
 import { isAuthorizationRequired } from "@/lib/auth/errors";
@@ -515,7 +516,7 @@ export function BlogLive({ article, children }: { article: BlogArticle; children
   );
 }
 
-export function BlogStats({ viewCount }: { viewCount: number }) {
+export function BlogStats({ viewCount, path }: { viewCount: number; path: string | null }) {
   const { comments } = useBlogLive();
   return (
     <span className="blog-meta">
@@ -545,6 +546,9 @@ export function BlogStats({ viewCount }: { viewCount: number }) {
         </svg>
         <span>{comments.length}</span>
       </a>
+      {path ? (
+        <ShareProfileButton path={path} className="blog-meta__item" label="Скопировать ссылку" />
+      ) : null}
     </span>
   );
 }
@@ -1061,10 +1065,10 @@ export function BlogTalk({ article }: { article: BlogArticle }) {
                 .finally(() => setPending(false));
             }}
           >
-            <label htmlFor="blog-comment">Комментарий</label>
             {photo ? <PhotoDraft photo={photo} onClear={() => keepPhoto(photo, null, false, setPhoto, setError)} /> : null}
             <CommentField
               id="blog-comment"
+              label="Комментарий"
               text={text}
               pending={pending}
               sendLabel="Отправить"

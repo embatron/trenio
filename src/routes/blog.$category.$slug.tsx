@@ -166,7 +166,7 @@ export function BlogArticleScreen({ article }: { article: BlogArticle }) {
           <time dateTime={article.publishedAt ?? undefined}>
             {formatBlogDate(article.publishedAt)}
           </time>
-          <BlogStats viewCount={article.viewCount} />
+          <BlogStats viewCount={article.viewCount} path={article.path} />
           <AuthorLink article={article}>{name}</AuthorLink>
         </p>
         <BlogArticleTags tags={article.tags} />

@@ -1582,6 +1582,9 @@ a.blog-author__nick:hover {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+button.blog-meta__item { cursor: pointer; }
+button.blog-meta__item:hover,
+button.blog-meta__item:focus-visible { color: var(--dark); }
 #blog-comments {
   scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 16px);
 }

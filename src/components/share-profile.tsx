@@ -40,16 +40,27 @@ function writeClipboard(text: string) {
   return false;
 }
 
-export function ShareProfileButton({ slug, className }: { slug: string; className: string }) {
+export function ShareProfileButton({
+  slug,
+  path,
+  className,
+  label = "Скопировать ссылку на профиль",
+}: {
+  slug?: string;
+  path?: string;
+  className: string;
+  label?: string;
+}) {
+  const target = path ?? `/trainers/${slug ?? ""}`;
   return (
     <button
       type="button"
       className={className}
-      aria-label="Скопировать ссылку на профиль"
+      aria-label={label}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (writeClipboard(absoluteUrl(`/trainers/${slug}`))) showCopiedLink();
+        if (writeClipboard(absoluteUrl(target))) showCopiedLink();
       }}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
