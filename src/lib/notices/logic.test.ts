@@ -17,6 +17,7 @@ import {
   reviewAuthorNotice,
   reviewReceivedNotice,
   reviewReplyNotice,
+  likeNotice,
 } from "@/lib/notices/logic";
 
 test("the project lead gets the letter without a second bell row", () => {
@@ -69,6 +70,13 @@ test("a notice keeps one row per conversation or per mention", () => {
   assert.equal(noticeKindLabel("blog_comment"), "Комментарий");
   assert.equal(noticeKindLabel("blog_decision"), "Статья");
   assert.equal(noticeKindLabel("card"), "Карточка");
+  assert.equal(noticeKindLabel("like"), "Лайкос");
+  assert.equal(noticeFamily("like"), "other");
+  assert.deepEqual(likeNotice("Анна"), {
+    title: "Анна",
+    detail: "Новый лайкос",
+    href: "/me/likes",
+  });
   assert.equal(messageNoticePath(["trainer"], "conv"), "/me/messages/conv");
   assert.equal(messageNoticePath(["user"], "conv"), "/account/messages/conv");
   assert.equal(

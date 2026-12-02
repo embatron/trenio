@@ -8,7 +8,9 @@ import { isGodUser } from "@/lib/auth/god";
 import { SITE_EMAIL } from "@/lib/seo/site";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { reviewTextLength } from "@/lib/catalog/review-html";
+import { publishThread } from "@/lib/messages/live-hub";
 import { scheduleMessageNotification } from "@/lib/messages/notify";
+import { recordMessageNotice } from "@/lib/notices/service";
 import { planTrainerWelcome, shouldSendPublishWelcome, type WelcomePairThread } from "@/lib/messages/welcome-publish";
 import { renderTrainerWelcome, trainerWelcomeSource } from "@/lib/site-texts/defaults";
 import { loadSiteText } from "@/lib/site-texts/store";
@@ -149,6 +151,12 @@ async function deliverTrainerWelcome(user: { id: string; firstName: string; conf
     messageId: Number(saved.messageId),
     recipientId: user.id,
   });
+  await recordMessageNotice(saved.conversationId, admin.id, user.id);
+  try {
+    publishThread(saved.conversationId, [user.id, admin.id]);
+  } catch (error) {
+    logCaught("message", "message.live", error, { target: saved.conversationId });
+  }
   void writeLog({
     level: "info",
     domain: "message",

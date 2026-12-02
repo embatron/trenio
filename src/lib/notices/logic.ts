@@ -9,6 +9,7 @@ export const NOTICE_KINDS = [
   "blog_decision",
   "review",
   "card",
+  "like",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -19,7 +20,7 @@ export const NOTICE_PAGE_SIZE = 6;
 
 export function noticeFamily(kind: NoticeKind): NoticeFamily {
   if (kind === "message") return "message";
-  if (kind === "review" || kind === "card") return "other";
+  if (kind === "review" || kind === "card" || kind === "like") return "other";
   return "blog";
 }
 
@@ -34,6 +35,7 @@ export function noticeKindLabel(kind: NoticeKind) {
   if (kind === "message") return "Сообщение";
   if (kind === "review") return "Отзыв";
   if (kind === "card") return "Карточка";
+  if (kind === "like") return "Лайкос";
   if (kind === "blog_comment" || kind === "comment_mention") return "Комментарий";
   return "Статья";
 }
@@ -166,6 +168,14 @@ export function blogCommentNotice(input: {
     title: input.authorName || "Комментарий",
     detail: input.reply ? "Ответ на ваш комментарий" : "Новый комментарий к статье",
     href: `${input.path}#comment-${input.commentId}`,
+  };
+}
+
+export function likeNotice(name: string) {
+  return {
+    title: name.trim() || "Лайкос",
+    detail: "Новый лайкос",
+    href: "/me/likes",
   };
 }
 

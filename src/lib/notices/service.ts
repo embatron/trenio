@@ -6,6 +6,7 @@ import { accountNotices } from "@/db/schema/notices";
 import { trainerProfiles } from "@/db/schema/trainer-profiles";
 import { userRoles, users } from "@/db/schema/users";
 import { accountNick } from "@/lib/auth/login-name";
+import { accountLikePersonName } from "@/lib/catalog/account-like-rules";
 import type { UserRole } from "@/lib/auth/types";
 import { documentMentionNicks, trainerMentionToken } from "@/lib/blog/document";
 import { blogArticlePath } from "@/lib/blog/preview";
@@ -18,6 +19,7 @@ import {
   blogDecisionNotice,
   cardNotice,
   commentNoticeRecipients,
+  likeNotice,
   mentionRecipients,
   messageNoticePath,
   noticeCoveredByLetter,
@@ -495,6 +497,55 @@ export async function recordBlogDecisionNotice(input: {
       target: input.postId,
       context: { decision: input.decision, update: input.update },
     });
+  });
+}
+
+/** One row per person who liked this card. Taking the like back removes that row. */
+export async function recordLikeNotice(input: {
+  ownerUserId: string;
+  actorUserId: string;
+  profileId: string;
+}) {
+  if (!input.ownerUserId || input.ownerUserId === input.actorUserId) return;
+  await guarded("notice.like", input.profileId, async () => {
+    const [actor] = await getDb()
+      .select({
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        status: users.status,
+      })
+      .from(users)
+      .where(eq(users.id, input.actorUserId))
+      .limit(1);
+    const copy = likeNotice(
+      actor
+        ? accountLikePersonName(actor.firstName, actor.lastName, actor.email, actor.status)
+        : "Лайкос",
+    );
+    await saveNotice({
+      userId: input.ownerUserId,
+      kind: "like",
+      dedupeKey: noticeDedupe("like", input.profileId, input.actorUserId),
+      title: copy.title,
+      detail: copy.detail,
+      href: copy.href,
+      reopen: true,
+    });
+  });
+}
+
+export async function clearLikeNotice(ownerUserId: string, profileId: string, actorUserId: string) {
+  if (!ownerUserId || !actorUserId) return;
+  await guarded("notice.like", profileId, async () => {
+    await getDb()
+      .delete(accountNotices)
+      .where(
+        and(
+          eq(accountNotices.userId, ownerUserId),
+          eq(accountNotices.dedupeKey, noticeDedupe("like", profileId, actorUserId)),
+        ),
+      );
   });
 }
 

@@ -15,8 +15,10 @@ import {
   type AccountLikeMark,
 } from "@/lib/catalog/account-like-load.server";
 import { canPlaceAccountLike } from "@/lib/catalog/account-like-rules";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { publishCabinet } from "@/lib/messages/live-hub";
+import { clearLikeNotice, recordLikeNotice } from "@/lib/notices/service";
 
 const slugSchema = z.object({
   slug: z.string().trim().regex(/^[a-z0-9._-]{1,80}$/),
@@ -66,6 +68,9 @@ export const toggleAccountLikeFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
   .validator(slugSchema)
   .handler(async ({ data, context }): Promise<{ liked: boolean; count: number }> => {
+    if (isUnlistedTrainer(data.slug)) {
+      throw new AuthError("Тренер не найден.", "VALIDATION");
+    }
     if (!canPlaceAccountLike(context.user.roles)) {
       void writeLog({
         level: "warn",
@@ -131,6 +136,17 @@ export const toggleAccountLikeFn = createServerFn({ method: "POST" })
         target: data.slug,
         context: { on: liked },
       });
+      if (card.ownerUserId) {
+        if (liked) {
+          await recordLikeNotice({
+            ownerUserId: card.ownerUserId,
+            actorUserId: context.user.id,
+            profileId: card.id,
+          });
+        } else {
+          await clearLikeNotice(card.ownerUserId, card.id, context.user.id);
+        }
+      }
       publishCabinet([context.user.id, card.ownerUserId]);
       return { liked, count: total };
     } catch (error) {

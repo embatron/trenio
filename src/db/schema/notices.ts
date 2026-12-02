@@ -10,6 +10,7 @@ export const accountNoticeKindEnum = pgEnum("account_notice_kind", [
   "blog_decision",
   "review",
   "card",
+  "like",
 ]);
 
 /** One row is one header notice. Install with `npm run notices:install`. */

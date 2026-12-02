@@ -18,6 +18,7 @@ import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pag
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
+import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
 import { HeaderBell } from "@/components/notices/header-bell";
 import { InstallBanner } from "@/components/install-banner";
 import { MessagePush } from "@/components/message-push";
@@ -661,6 +662,7 @@ type AccountMenuTo =
 type AdminMenuTo =
   | "/admin"
   | "/admin/trainers"
+  | "/admin/clubs"
   | "/admin/welcomes"
   | "/admin/reviews"
   | "/admin/blog"
@@ -676,6 +678,7 @@ type MeMenuTo =
   | "/me/likes"
   | "/me/favorites"
   | "/me/profile"
+  | "/me/clubs"
   | "/me/blog"
   | "/me/settings";
 
@@ -715,6 +718,7 @@ const ACCOUNT_MENU: HeaderMenuItem[] = [
 const TRAINER_MENU: HeaderMenuItem[] = [
   { id: "overview", label: "Панель и статистика", icon: "overview", kind: "me", to: "/me" },
   { id: "profile", label: "Моя страница", icon: "trainers", kind: "me", to: "/me/profile" },
+  { id: "clubs", label: "Мои клубы", icon: "accounts", kind: "me", to: "/me/clubs" },
   { id: "blog", label: "Мой блог", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", kind: "me", to: "/me/messages" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", kind: "me", to: "/me/reviews" },
@@ -726,6 +730,7 @@ const TRAINER_MENU: HeaderMenuItem[] = [
 const ADMIN_MENU: HeaderMenuItem[] = [
   { id: "overview", label: "Обзор", icon: "overview", kind: "admin", to: "/admin" },
   { id: "trainers", label: "Тренеры", icon: "trainers", kind: "admin", to: "/admin/trainers" },
+  { id: "clubs", label: "Клубы", icon: "accounts", kind: "admin", to: "/admin/clubs" },
   { id: "welcomes", label: "Заявки", icon: "contacts", kind: "admin", to: "/admin/welcomes" },
   { id: "reviews", label: "Отзывы", icon: "reviews", kind: "admin", to: "/admin/reviews" },
   { id: "blog", label: "Блог", icon: "blog", kind: "admin", to: "/admin/blog" },
@@ -740,6 +745,7 @@ function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[
   if (isStaff(roles)) return ADMIN_MENU;
   if (hasAnyRole(roles, ["trainer", "club"])) {
     return trainerMenu(ownedSlugs).filter((item) => {
+      if (item.id === "clubs") return hasAnyRole(roles, ["club"]);
       if (item.id === "blog") return hasAnyRole(roles, ["trainer"]);
       return true;
     });
@@ -1476,6 +1482,44 @@ export function PortalSocial({ onClose }: { onClose?: () => void }) {
   );
 }
 
+function MessageCount() {
+  const { user } = useRouteContext({ from: "__root__" });
+  const messaging = useMessaging();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  if (!user) return null;
+  const count = messaging.total;
+  const className = `icon-btn${count > 0 ? " favorite-count message-count has-items" : ""}`;
+  const label = count > 0 ? `Сообщения, ${count}` : "Сообщения";
+  const mark = (
+    <>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={MESSAGE_ENVELOPE} />
+      </svg>
+      {count > 0 ? <span className="favorite-count__n">{count > 99 ? "99+" : count}</span> : null}
+    </>
+  );
+  const current = (href: string) => (path === href || path.startsWith(`${href}/`) ? ("page" as const) : undefined);
+  if (isStaff(user.roles)) {
+    return (
+      <Link to="/admin/messages" className={className} aria-label={label} title="Сообщения" aria-current={current("/admin/messages")}>
+        {mark}
+      </Link>
+    );
+  }
+  if (hasAnyRole(user.roles, ["trainer", "club"])) {
+    return (
+      <Link to="/me/messages" className={className} aria-label={label} title="Сообщения" aria-current={current("/me/messages")}>
+        {mark}
+      </Link>
+    );
+  }
+  return (
+    <Link to="/account/messages" className={className} aria-label={label} title="Сообщения" aria-current={current("/account/messages")}>
+      {mark}
+    </Link>
+  );
+}
+
 function MapLink() {
   const onMap = useRouterState({ select: (state) => state.location.pathname === "/map" });
   return (
@@ -1565,6 +1609,7 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
           </div>
           <nav className="site-header__nav" aria-label="Основное меню">
             <MapLink />
+            <MessageCount />
             <HeaderBell />
             <AccountButton />
             <button
@@ -1621,6 +1666,7 @@ export function SiteFooter() {
               <h4>Размещение</h4>
               <div className="site-footer__links">
                 <Link to="/join/trainer">Стать тренером</Link>
+                <Link to="/join/club">Добавить клуб</Link>
                 <Link to="/me" activeOptions={{ exact: true }}>
                   Кабинет
                 </Link>

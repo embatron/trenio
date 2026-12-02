@@ -11,6 +11,7 @@ const STATEMENTS = [
   `ALTER TYPE account_notice_kind ADD VALUE IF NOT EXISTS 'blog_decision'`,
   `ALTER TYPE account_notice_kind ADD VALUE IF NOT EXISTS 'review'`,
   `ALTER TYPE account_notice_kind ADD VALUE IF NOT EXISTS 'card'`,
+  `ALTER TYPE account_notice_kind ADD VALUE IF NOT EXISTS 'like'`,
   `CREATE TABLE IF NOT EXISTS account_notices (
      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

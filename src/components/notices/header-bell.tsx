@@ -2,6 +2,7 @@ import { useRouteContext, useRouter, useRouterState } from "@tanstack/react-rout
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { useCabinetLive } from "@/components/cabinet-live";
 import { NoticeBellIcon, NoticeTypeIcon } from "@/components/notices/bell-mark";
 import { useMessaging } from "@/components/messages/messages-live";
 import { listNoticesFn, markNoticeReadFn } from "@/lib/notices/functions";
@@ -22,6 +23,7 @@ function noticeWhen(iso: string) {
 export function HeaderBell() {
   const { user } = useRouteContext({ from: "__root__" });
   const messaging = useMessaging();
+  const live = useCabinetLive();
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const listFn = useServerFn(listNoticesFn);
@@ -69,7 +71,7 @@ export function HeaderBell() {
   useEffect(() => {
     if (!user) return;
     void load();
-  }, [user, load, messaging.total]);
+  }, [user, load, messaging.total, live?.trainerLikes]);
 
   useEffect(() => {
     setOpen(false);
