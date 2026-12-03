@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import { CatalogModeTabs, type CatalogMode } from "@/components/catalog-mode-tabs";
 import { catalogSportByName } from "@/lib/catalog/catalog-sports";
 import { resolveBelarusCity } from "@/lib/catalog/city-taxonomy";
 import { renderLocationSuggestions } from "@/lib/catalog/location-suggestions";
@@ -121,12 +122,16 @@ export function CatalogSearchForm({
   location,
   audience = "adult",
   format = "individual",
+  mode = "trainer",
+  showModeTabs = true,
 }: {
   variant: "hero" | "header";
   sport?: string;
   location?: string;
   audience?: CatalogSearchAudience;
   format?: CatalogSearchFormat;
+  mode?: CatalogMode;
+  showModeTabs?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const locationTouched = useRef(Boolean(location?.trim()));
@@ -293,18 +298,18 @@ export function CatalogSearchForm({
         const typedSport = sportInput?.value.trim() || "";
         const typedLocation = locationInput?.value.trim() || "";
         const nextSport = catalogSportByName(typedSport)?.label ?? typedSport;
-        const nextLocation = resolveBelarusCity(typedLocation) ?? (typedLocation || DEFAULT_SEARCH_CITY);
+        const nextLocation =
+          resolveBelarusCity(typedLocation) ?? (typedLocation || DEFAULT_SEARCH_CITY);
         if (sportInput) sportInput.value = nextSport;
         if (locationInput) locationInput.value = nextLocation;
-        void navigate({
-          to: "/search",
-          search: {
-            sport: nextSport,
-            location: nextLocation,
-            audience: activeAudience,
-            format: activeFormat,
-          },
-        });
+        const search = {
+          sport: nextSport,
+          location: nextLocation,
+          audience: activeAudience,
+          format: activeFormat,
+        };
+        if (mode === "club") void navigate({ to: "/clubs", search });
+        else void navigate({ to: "/search", search });
       });
     }
 
@@ -318,30 +323,61 @@ export function CatalogSearchForm({
       cancelled = true;
       cleanups.forEach((cleanup) => cleanup());
     };
-  }, [audience, fixedLocation, format, navigate, sport]);
+  }, [audience, fixedLocation, format, mode, navigate, sport]);
 
   const cityValue = fixedLocation || DEFAULT_SEARCH_CITY;
 
   return (
-    <div className={`search-block catalog-search search-block--${variant}`} ref={rootRef} data-catalog-search="">
+    <div
+      className={`search-block catalog-search search-block--${variant}`}
+      ref={rootRef}
+      data-catalog-search=""
+    >
       <style dangerouslySetInnerHTML={{ __html: FORM_CSS }} />
+      {showModeTabs ? (
+        <div style={{ marginBottom: "14px" }}>
+          <CatalogModeTabs
+            mode={mode}
+            sport={sport}
+            location={cityValue}
+            audience={audience}
+            format={format}
+          />
+        </div>
+      ) : null}
       {variant === "hero" ? (
         <div className="search-intent" aria-label="Тип поиска">
           <span className="intent-group">
             <span className="intent-label">Для:</span>
-            <button className={`audience-tab${audience === "adult" ? " is-active" : ""}`} type="button" data-audience="adult">
+            <button
+              className={`audience-tab${audience === "adult" ? " is-active" : ""}`}
+              type="button"
+              data-audience="adult"
+            >
               для себя
             </button>
-            <button className={`audience-tab${audience === "child" ? " is-active" : ""}`} type="button" data-audience="child">
+            <button
+              className={`audience-tab${audience === "child" ? " is-active" : ""}`}
+              type="button"
+              data-audience="child"
+            >
               для ребёнка
             </button>
           </span>
           <span className="intent-group">
             <span className="intent-label">Формат:</span>
-            <button className={`format-tab${format === "individual" ? " is-active" : ""}`} type="button" data-format="individual">
+            <button
+              className={`format-tab${format === "individual" ? " is-active" : ""}`}
+              type="button"
+              data-format="individual"
+            >
               индивидуально
             </button>
-            <button className={`format-tab${format === "group" ? " is-active" : ""}`} type="button" data-format="group">
+            <button
+              className={`format-tab${format === "group" ? " is-active" : ""}`}
+              type="button"
+              data-format="group"
+            >
               в группе
             </button>
           </span>
@@ -350,14 +386,38 @@ export function CatalogSearchForm({
       <form className="search-shell" data-search-form={variant}>
         {variant === "header" ? (
           <>
-            <div className="search-field intent-select combo-select" data-intent-dropdown="audience">
-              <button className="intent-dropdown__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-                <span className="intent-dropdown__value">{audience === "child" ? "для ребёнка" : "для себя"}</span>
+            <div
+              className="search-field intent-select combo-select"
+              data-intent-dropdown="audience"
+            >
+              <button
+                className="intent-dropdown__trigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span className="intent-dropdown__value">
+                  {audience === "child" ? "для ребёнка" : "для себя"}
+                </span>
                 <Chevron />
               </button>
               <div className="combo-menu" role="listbox" aria-label="Для кого">
-                <button className={`combo-option${audience === "adult" ? " is-active" : ""}`} type="button" data-value="adult" data-label="для себя">для себя</button>
-                <button className={`combo-option${audience === "child" ? " is-active" : ""}`} type="button" data-value="child" data-label="для ребёнка">для ребёнка</button>
+                <button
+                  className={`combo-option${audience === "adult" ? " is-active" : ""}`}
+                  type="button"
+                  data-value="adult"
+                  data-label="для себя"
+                >
+                  для себя
+                </button>
+                <button
+                  className={`combo-option${audience === "child" ? " is-active" : ""}`}
+                  type="button"
+                  data-value="child"
+                  data-label="для ребёнка"
+                >
+                  для ребёнка
+                </button>
               </div>
             </div>
           </>
@@ -372,7 +432,14 @@ export function CatalogSearchForm({
             </svg>
           </span>
           <span className="field-label">Вид спорта</span>
-          <input className="combo-input" type="search" name="sport" placeholder="Вид спорта" defaultValue={sport} autoComplete="off" />
+          <input
+            className="combo-input"
+            type="search"
+            name="sport"
+            placeholder="Вид спорта"
+            defaultValue={sport}
+            autoComplete="off"
+          />
           <div className="combo-menu" role="listbox" aria-label="Виды спорта" />
         </label>
         <label className="search-field combo-select" data-combo="location">
@@ -383,7 +450,14 @@ export function CatalogSearchForm({
             </svg>
           </span>
           <span className="field-label">Город</span>
-          <input className="combo-input" type="search" name="location" placeholder="Город" defaultValue={cityValue} autoComplete="off" />
+          <input
+            className="combo-input"
+            type="search"
+            name="location"
+            placeholder="Город"
+            defaultValue={cityValue}
+            autoComplete="off"
+          />
           <div className="combo-menu" role="listbox" aria-label="Города Беларуси" />
         </label>
         <button className="search-submit" type="submit" aria-label="Найти">

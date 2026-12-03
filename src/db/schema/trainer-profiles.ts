@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { users } from "./users";
+import { catalogProfiles } from "./catalog-profiles";
 
 export const trainerProfileStatusEnum = pgEnum("trainer_profile_status", [
   "draft",
@@ -52,6 +53,9 @@ export const trainerProfiles = pgTable(
   "trainer_profiles",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    catalogProfileId: uuid("catalog_profile_id").references(() => catalogProfiles.id, {
+      onDelete: "restrict",
+    }),
     slug: varchar("slug", { length: 30 }).notNull(),
     instagramHandle: varchar("instagram_handle", { length: 30 }).notNull(),
     sourceUrl: varchar("source_url", { length: 300 }).notNull(),
@@ -87,14 +91,19 @@ export const trainerProfiles = pgTable(
     citySlug: varchar("city_slug", { length: 18 }).notNull().default(""),
     district: varchar("district", { length: 120 }).notNull().default(""),
     /** Up to three Belarus places: city, district, street, coordinates. */
-    trainingPlaces: jsonb("training_places").$type<Array<{
-      city: string;
-      district: string;
-      address: string;
-      lat: number | null;
-      lng: number | null;
-      geocodeStatus: "ok" | "not_found" | "pending" | null;
-    }>>().notNull().default([]),
+    trainingPlaces: jsonb("training_places")
+      .$type<
+        Array<{
+          city: string;
+          district: string;
+          address: string;
+          lat: number | null;
+          lng: number | null;
+          geocodeStatus: "ok" | "not_found" | "pending" | null;
+        }>
+      >()
+      .notNull()
+      .default([]),
     /** First training place, kept for the coordinate index. */
     address: text("address"),
     addressLat: doublePrecision("address_lat"),
@@ -107,7 +116,10 @@ export const trainerProfiles = pgTable(
     /** Up to 9 profile photos. The first one is `avatarPath`. */
     photos: jsonb("photos").$type<string[]>().notNull().default([]),
     /** Up to five certificates or diplomas. Each item is `{ path, caption }`. Older rows may still store a path string. */
-    certificates: jsonb("certificates").$type<Array<{ path: string; caption: string } | string>>().notNull().default([]),
+    certificates: jsonb("certificates")
+      .$type<Array<{ path: string; caption: string } | string>>()
+      .notNull()
+      .default([]),
     phone: varchar("phone", { length: 32 }).notNull().default(""),
     /** Same address as the owner's login email. Shown publicly only after that email is verified. */
     email: varchar("email", { length: 320 }).notNull().default(""),
@@ -152,6 +164,7 @@ export const trainerProfiles = pgTable(
   },
   (table) => [
     uniqueIndex("trainer_profiles_slug_unique").on(table.slug),
+    uniqueIndex("trainer_profiles_catalog_profile_unique").on(table.catalogProfileId),
     uniqueIndex("trainer_profiles_instagram_handle_unique").on(table.instagramHandle),
     uniqueIndex("trainer_profiles_claim_token_unique").on(table.claimToken),
     uniqueIndex("trainer_profiles_claim_path_unique").on(table.claimPath),

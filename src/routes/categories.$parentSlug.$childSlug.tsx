@@ -9,6 +9,7 @@ import { catalogFindVoice, catalogSportById, sportCrowdPhrase } from "@/lib/cata
 import { categoryRouteHead } from "@/lib/seo/catalog";
 import { documentLead, siteTitle } from "@/lib/seo/site";
 import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
+import { listCatalogClubs } from "@/lib/clubs/functions";
 import { listTrainerPricesFn } from "@/lib/catalog/trainer-price";
 import { listTrainerRatingSummariesFn } from "@/lib/catalog/trainer-reviews";
 import { resolveVisitorPlaceFn } from "@/lib/catalog/visitor-place";
@@ -72,20 +73,21 @@ export const Route = createFileRoute("/categories/$parentSlug/$childSlug")({
     });
   },
   loader: async () => {
-    const [ratings, prices, place, trainers] = await Promise.all([
+    const [ratings, prices, place, trainers, clubs] = await Promise.all([
       listTrainerRatingSummariesFn(),
       listTrainerPricesFn(),
       resolveVisitorPlaceFn(),
       listCatalogTrainersFn(),
+      listCatalogClubs(),
     ]);
-    return { ratings, prices, place, trainers };
+    return { ratings, prices, place, trainers, clubs };
   },
   component: ChildCategoryPage,
 });
 
 function ChildCategoryPage() {
   const { parentSlug, childSlug } = Route.useParams();
-  const { ratings, prices, place, trainers } = Route.useLoaderData();
+  const { ratings, prices, place, trainers, clubs } = Route.useLoaderData();
   const category = resolveChildCategory(parentSlug, childSlug);
 
   if (!category) return null;
@@ -104,6 +106,7 @@ function ChildCategoryPage() {
       prices={prices}
       place={place}
       trainers={trainers}
+      clubs={clubs}
     />
   );
 }

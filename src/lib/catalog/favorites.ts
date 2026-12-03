@@ -4,8 +4,9 @@ import { z } from "zod";
 
 import { requireAuthMiddleware } from "@/auth/middleware";
 import { getDb } from "@/db";
-import { trainerProfiles, userFavorites, users } from "@/db/schema";
+import { catalogProfiles, clubBranches, trainerProfiles, userFavorites, users } from "@/db/schema";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
+import { isUnlistedTrainer, listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { AuthError } from "@/lib/auth/errors";
 import { getPublishedTrainer } from "@/lib/catalog/published-trainers";
 import { favoriteKeysFor } from "@/lib/catalog/favorite-keys.server";
@@ -13,7 +14,10 @@ import { publishCabinet } from "@/lib/messages/live-hub";
 
 const favoriteSchema = z.object({
   type: z.enum(["trainer", "club"]),
-  slug: z.string().trim().regex(/^[a-z0-9._-]{1,80}$/),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9._-]{1,80}$/),
 });
 
 export type FavoriteTarget = z.infer<typeof favoriteSchema>;
@@ -34,6 +38,9 @@ export const toggleFavoriteFn = createServerFn({ method: "POST" })
   .validator(favoriteSchema)
   .handler(async ({ data, context }) => {
     const db = getDb();
+    if (data.type === "trainer" && isUnlistedTrainer(data.slug)) {
+      throw new AuthError("Тренер не найден.", "VALIDATION");
+    }
     if (data.type === "trainer" && !getPublishedTrainer(data.slug)) {
       const [card] = await db
         .select({ status: trainerProfiles.status })
@@ -42,13 +49,26 @@ export const toggleFavoriteFn = createServerFn({ method: "POST" })
         .limit(1);
       if (card?.status !== "published") throw new AuthError("Тренер не найден.", "VALIDATION");
     }
+    if (data.type === "club") {
+      const [card] = await db
+        .select({ status: catalogProfiles.status })
+        .from(clubBranches)
+        .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+        .where(eq(catalogProfiles.slug, data.slug))
+        .limit(1);
+      if (card?.status !== "published") throw new AuthError("Клуб не найден.", "VALIDATION");
+    }
 
     const where = and(
       eq(userFavorites.userId, context.user.id),
       eq(userFavorites.targetType, data.type),
       eq(userFavorites.targetSlug, data.slug),
     );
-    const [existing] = await db.select({ id: userFavorites.id }).from(userFavorites).where(where).limit(1);
+    const [existing] = await db
+      .select({ id: userFavorites.id })
+      .from(userFavorites)
+      .where(where)
+      .limit(1);
 
     if (existing) {
       await db.delete(userFavorites).where(eq(userFavorites.id, existing.id));
@@ -95,7 +115,18 @@ export type FavoriteTrainerFace = {
 /** Published cards other people can keep. The static seed list is empty, so the bookmark reads the database. */
 export const favoriteTrainerFacesFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
-  .validator(z.object({ slugs: z.array(z.string().trim().regex(/^[a-z0-9._-]{1,80}$/)).max(200) }))
+  .validator(
+    z.object({
+      slugs: z
+        .array(
+          z
+            .string()
+            .trim()
+            .regex(/^[a-z0-9._-]{1,80}$/),
+        )
+        .max(200),
+    }),
+  )
   .handler(async ({ data }): Promise<FavoriteTrainerFace[]> => {
     const slugs = [...new Set(data.slugs)];
     if (slugs.length === 0) return [];
@@ -120,10 +151,13 @@ export const favoriteTrainerFacesFn = createServerFn({ method: "POST" })
       })
       .from(trainerProfiles)
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
-      .where(and(eq(trainerProfiles.status, "published"), inArray(trainerProfiles.slug, slugs)));
+      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), inArray(trainerProfiles.slug, slugs)));
     return rows.map((row) => {
-      const tags = (row.sports ?? []).map((sport) => sport.label?.trim() || sport.slug).filter(Boolean);
-      const name = [row.firstName, row.lastName].filter(Boolean).join(" ") || row.fullName || row.slug;
+      const tags = (row.sports ?? [])
+        .map((sport) => sport.label?.trim() || sport.slug)
+        .filter(Boolean);
+      const name =
+        [row.firstName, row.lastName].filter(Boolean).join(" ") || row.fullName || row.slug;
       return {
         slug: row.slug,
         name,

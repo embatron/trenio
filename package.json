@@ -31,6 +31,8 @@
     "trainers:declined": "tsx --env-file=.env scripts/apply-trainer-declined.ts",
     "trainers:revisions": "tsx --env-file=.env scripts/apply-trainer-revisions.ts",
     "trainers:verified": "tsx --env-file=.env scripts/apply-trainer-verified.ts",
+    "clubs:install": "tsx --env-file=.env scripts/apply-club-foundation.ts",
+    "clubs:mockups": "tsx --env-file=.env scripts/seed-club-mockups.ts",
     "blog:install": "tsx --env-file=.env scripts/apply-blog.ts",
     "notices:install": "tsx --env-file=.env scripts/apply-notices.ts",
     "notices:check": "tsx --env-file=.env scripts/check-notice-paths.ts",

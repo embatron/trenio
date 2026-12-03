@@ -13,6 +13,7 @@ import { loginReturn } from "@/lib/auth/return-path";
 import { deniedCabinetTarget, hasAnyRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { getUserCabinetFn } from "@/lib/cabinet";
+import { listOwnClubsFn } from "@/lib/clubs/functions";
 import { listTrainerPricesFn } from "@/lib/catalog/trainer-price";
 import { getOwnTrainerProfileFn } from "@/lib/catalog/trainer-own";
 import {
@@ -46,6 +47,7 @@ const SECTIONS: Array<{
     sections: ME_PAGE_SECTIONS,
     sectionsMobile: false,
   },
+  { id: "clubs", label: "Мои клубы", icon: "accounts", to: "/me/clubs" },
   { id: "blog", label: "Мой блог", icon: "blog", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", to: "/me/messages" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", to: "/me/reviews" },
@@ -67,9 +69,10 @@ export const Route = createFileRoute("/me")({
     meta: [{ title: "Личный кабинет — Я ищу тренера на trenio.by" }, NOINDEX_FOLLOW],
   }),
   loader: async ({ context }) => {
-    const isTrainer = Boolean(context.user && hasAnyRole(context.user.roles, ["trainer", "club"]));
+    const isTrainer = Boolean(context.user && hasAnyRole(context.user.roles, ["trainer"]));
+    const isClub = Boolean(context.user && hasAnyRole(context.user.roles, ["club"]));
     const waitingForPassword = Boolean(context.user?.needsDoorPassword);
-    const [cabinet, ratings, prices, trainer, reviews, views] = await Promise.all([
+    const [cabinet, ratings, prices, trainer, reviews, views, clubs] = await Promise.all([
       waitingForPassword
         ? Promise.resolve({
             phone: null,
@@ -86,15 +89,16 @@ export const Route = createFileRoute("/me")({
       isTrainer && !waitingForPassword ? getOwnTrainerProfileFn() : Promise.resolve(null),
       isTrainer && !waitingForPassword ? listOwnTrainerReviewsFn() : Promise.resolve([]),
       isTrainer && !waitingForPassword ? getOwnTrainerViewStatsFn() : Promise.resolve(null),
+      isClub && !waitingForPassword ? listOwnClubsFn() : Promise.resolve([]),
     ]);
-    return { cabinet, ratings, prices, trainer, reviews, views };
+    return { cabinet, ratings, prices, trainer, reviews, views, clubs };
   },
   component: MeLayout,
 });
 
 function MeLayout() {
   const { user } = Route.useRouteContext();
-  const { trainer, reviews, views } = Route.useLoaderData();
+  const { trainer, reviews, views, clubs } = Route.useLoaderData();
   const messaging = useMessaging();
   const live = useCabinetLive();
   const { keys, ready } = useFavorites();
@@ -107,13 +111,16 @@ function MeLayout() {
   const role = user.roles.map((item) => ROLE_LABELS[item]).join(", ");
   const active = pathname.startsWith("/me/messages")
     ? "messages"
-    : pathname.startsWith("/me/blog")
+    : pathname.startsWith("/me/clubs")
+      ? "clubs"
+      : pathname.startsWith("/me/blog")
         ? "blog"
         : pathname === "/me" || pathname === "/me/"
           ? "overview"
           : (SECTIONS.find((item) => pathname === item.to)?.id ?? "overview");
   const face = trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
   const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
+    .filter((item) => item.id !== "clubs" || clubs.length > 0)
     .filter((item) => item.id !== "blog" || hasAnyRole(user.roles, ["trainer"]))
     .map((item) => {
       if (item.id === "messages") return { ...item, badge: messaging.total };
@@ -128,7 +135,13 @@ function MeLayout() {
 
   return (
     <CabinetShell
-      title={trainer ? "Личный кабинет тренера" : "Личный кабинет"}
+      title={
+        trainer
+          ? "Личный кабинет тренера"
+          : clubs.length > 0
+            ? "Личный кабинет клуба"
+            : "Личный кабинет"
+      }
       firstName={user.firstName}
       lastName={user.lastName}
       role={role}

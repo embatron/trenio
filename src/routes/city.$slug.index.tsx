@@ -3,6 +3,7 @@ import { catalogSportLocation, catalogSportsFromQuery } from "@/lib/catalog/cata
 import { catalogPageHead } from "@/lib/seo/catalog";
 import { cityCatalogBySlug } from "@/lib/catalog/city-pages";
 import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
+import { listCatalogClubs } from "@/lib/clubs/functions";
 import { listTrainerPricesFn } from "@/lib/catalog/trainer-price";
 import { listTrainerRatingSummariesFn } from "@/lib/catalog/trainer-reviews";
 import { CategoryCatalogPage } from "@/routes/categories.$slug";
@@ -24,12 +25,13 @@ export const Route = createFileRoute("/city/$slug/")({
     return catalogPageHead(city, null, sports.length > 1);
   },
   loader: async () => {
-    const [ratings, prices, trainers] = await Promise.all([
+    const [ratings, prices, trainers, clubs] = await Promise.all([
       listTrainerRatingSummariesFn(),
       listTrainerPricesFn(),
       listCatalogTrainersFn(),
+      listCatalogClubs(),
     ]);
-    return { ratings, prices, trainers };
+    return { ratings, prices, trainers, clubs };
   },
   component: CityCatalogRoute,
 });
@@ -37,7 +39,7 @@ export const Route = createFileRoute("/city/$slug/")({
 function CityCatalogRoute() {
   const { slug } = Route.useParams();
   const { sports: sportsQuery } = Route.useSearch();
-  const { ratings, prices, trainers } = Route.useLoaderData();
+  const { ratings, prices, trainers, clubs } = Route.useLoaderData();
   const city = cityCatalogBySlug(slug);
   if (!city) return null;
   const sportSelection = catalogSportsFromQuery(sportsQuery);
@@ -48,6 +50,7 @@ function CityCatalogRoute() {
       ratings={ratings}
       prices={prices}
       trainers={trainers}
+      clubs={clubs}
       cityCatalog={city}
       sportSelection={sportSelection}
       place={{ cities: [city.name], query: "", source: "none", lookupOnClient: false }}

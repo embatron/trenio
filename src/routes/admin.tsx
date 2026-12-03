@@ -43,6 +43,7 @@ const SECTIONS: Array<{
     to: "/admin/trainers",
     pages: TRAINER_PAGES,
   },
+  { id: "clubs", label: "Клубы", icon: "accounts", to: "/admin/clubs" },
   { id: "blog", label: "Блог", icon: "blog", to: "/admin/blog" },
   { id: "messages", label: "Сообщения", icon: "messages", to: "/admin/messages" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", to: "/admin/accounts" },

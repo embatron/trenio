@@ -2,10 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { CatalogTrainerCard } from "@/components/catalog-trainer-card";
+import { ClubCatalogCard } from "@/components/club-catalog-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { favoriteTrainerFacesFn, type FavoriteTrainerFace } from "@/lib/catalog/favorites";
 import { getPublishedTrainer } from "@/lib/catalog/published-trainers";
+import { listPublicClubsBySlugsFn } from "@/lib/clubs/functions";
+import type { ClubRecord } from "@/lib/clubs/model";
 import { ratingFor, type TrainerRatingSnapshot } from "@/lib/catalog/trainer-popularity";
 import { priceForCard, type TrainerPriceMap } from "@/lib/catalog/trainer-price";
 type FavoriteCard = {
@@ -36,6 +39,8 @@ function toCard(
   prices: TrainerPriceMap,
   faces: Record<string, FavoriteTrainerFace>,
   facesReady: boolean,
+  clubs: Record<string, ClubRecord>,
+  clubsReady: boolean,
 ): FavoriteCard {
   const splitAt = key.indexOf(":");
   const type = key.slice(0, splitAt) === "club" ? "club" : "trainer";
@@ -83,9 +88,21 @@ function toCard(
         missing: false,
       };
     }
-    if (!trainer) {
-      return { type, slug, name: slug, firstName: slug, lastName: "", photo: "", line: "Тренер снят с каталога", desc: "", city: "", rating: "0", reviews: 0, missing: true };
-    }
+    if (!trainer)
+      return {
+        type,
+        slug,
+        name: slug,
+        firstName: slug,
+        lastName: "",
+        photo: "",
+        line: "Тренер снят с каталога",
+        desc: "",
+        city: "",
+        rating: "0",
+        reviews: 0,
+        missing: true,
+      };
     return {
       type,
       slug,
@@ -99,16 +116,30 @@ function toCard(
       city: trainer.city.label,
       district: trainer.district,
       tags: trainer.sports.map((sport) => sport.label),
-      sports: trainer.sports.map((sport) => ({ slug: sport.slug, parentSlug: sport.parentSlug, label: sport.label })),
+      sports: trainer.sports,
       citySlug: trainer.city.slug,
       experience: trainer.experience,
-      price: priceForCard(trainer.slug, trainer.priceFrom, prices),
+      price: priceForCard(trainer.slug, trainer.priceFrom ?? 0, prices),
       rating: rating.rating,
       reviews: rating.reviews,
       missing: false,
     };
   }
-  return { type, slug, name: slug, firstName: slug, lastName: "", photo: "", line: "Клуб", desc: "", city: "", rating: "0", reviews: 0, missing: true };
+  const club = clubs[slug];
+  return {
+    type,
+    slug,
+    name: club?.name ?? slug,
+    firstName: slug,
+    lastName: "",
+    photo: club?.photos[0] ?? "",
+    line: club ? "Клуб" : clubsReady ? "Клуб снят с каталога" : "Загрузка…",
+    desc: "",
+    city: club?.city ?? "",
+    rating: "0",
+    reviews: 0,
+    missing: !club,
+  };
 }
 
 export function FavoriteCards({
@@ -128,8 +159,13 @@ export function FavoriteCards({
     .filter((item) => item.type === "trainer" && !getPublishedTrainer(item.slug))
     .map((item) => item.slug);
   const wantedKey = wanted.join("|");
+  const wantedClubs = keys.filter((key) => key.startsWith("club:")).map((key) => key.slice(5));
+  const wantedClubKey = wantedClubs.join("|");
   const [faces, setFaces] = useState<Record<string, FavoriteTrainerFace>>({});
   const [facesReady, setFacesReady] = useState(wanted.length === 0);
+  const [clubs, setClubs] = useState<Record<string, ClubRecord>>({});
+  const [clubsReady, setClubsReady] = useState(wantedClubs.length === 0);
+
   useEffect(() => {
     if (!wantedKey) {
       setFaces({});
@@ -151,19 +187,47 @@ export function FavoriteCards({
       cancelled = true;
     };
   }, [wantedKey]);
-  const cards = keys.map((key) => toCard(key, ratings, prices, faces, facesReady));
+
+  useEffect(() => {
+    if (!wantedClubKey) {
+      setClubs({});
+      setClubsReady(true);
+      return;
+    }
+    let cancelled = false;
+    setClubsReady(false);
+    void listPublicClubsBySlugsFn({ data: { slugs: wantedClubKey.split("|") } })
+      .then((rows) => {
+        if (cancelled) return;
+        setClubs(Object.fromEntries(rows.map((row) => [row.slug, row])));
+        setClubsReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setClubsReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantedClubKey]);
+
+  const cards = keys.map((key) =>
+    toCard(key, ratings, prices, faces, facesReady, clubs, clubsReady),
+  );
   const pager = useTablePage(cards);
   const pageCards = pager.rows;
   const trainers = pageCards.filter((card) => card.type === "trainer" && !card.missing);
-  const rest = pageCards.filter((card) => card.missing || card.type === "club");
+  const clubCards = pageCards.filter((card) => card.type === "club" && !card.missing);
+  const rest = pageCards.filter((card) => card.missing);
 
   if (cards.length === 0) {
     return (
       <article className="cabinet-card">
         <h2>Избранное</h2>
         <p className="cabinet-empty">
-          Нажмите закладку на карточке тренера, и он останется здесь.{" "}
-          <Link className="cabinet-inline-link" to="/">Смотреть тренеров</Link>
+          Нажмите закладку на карточке тренера или клуба, и они останутся здесь.{" "}
+          <Link className="cabinet-inline-link" to="/">
+            Смотреть каталог
+          </Link>
         </p>
       </article>
     );
@@ -200,6 +264,13 @@ export function FavoriteCards({
           ))}
         </div>
       ) : null}
+      {clubCards.length > 0 ? (
+        <div className="clubs-grid">
+          {clubCards.map((card) => (
+            <ClubCatalogCard key={`${card.type}:${card.slug}`} club={clubs[card.slug]} />
+          ))}
+        </div>
+      ) : null}
       {rest.length > 0 ? (
         <ul className="favorites-missing">
           {rest.map((card) => (
@@ -208,14 +279,25 @@ export function FavoriteCards({
                 <strong>{card.name}</strong>
                 <span>{card.line}</span>
               </div>
-              <FavoriteButton target={{ type: card.type, slug: card.slug }} className="trainer-card__save favorites-missing__save" />
+              <FavoriteButton
+                target={{ type: card.type, slug: card.slug }}
+                className="trainer-card__save favorites-missing__save"
+              />
             </li>
           ))}
         </ul>
       ) : null}
-      <TablePager page={pager.page} pages={pager.pages} total={pager.total} from={pager.from} to={pager.to} onPage={pager.setPage} />
+      <TablePager
+        page={pager.page}
+        pages={pager.pages}
+        total={pager.total}
+        from={pager.from}
+        to={pager.to}
+        onPage={pager.setPage}
+      />
       <style>{`
         .cabinet-card .favorites-missing { margin: 0 18px 16px; }
+        .cabinet-card .clubs-grid { margin-bottom: 24px; }
         .favorites-missing { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
         .favorites-missing li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--white); }
         .favorites-missing strong { display: block; color: var(--dark); }

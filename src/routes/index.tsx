@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
+import { CatalogSeekSwitch } from "@/components/catalog-seek-switch";
+import { readCatalogSeek, writeCatalogSeek, type CatalogSeek } from "@/lib/catalog/catalog-seek";
 import { STAR_PATH } from "@/components/review-stars";
 import { SportIcon } from "@/components/sport-icon";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
@@ -913,6 +915,14 @@ function HomeReviews({ reviews }: { reviews: HomeReviewCard[] }) {
 
 function Index() {
   const { ratings, prices, stats, trainers: published, place, reviews, posts } = Route.useLoaderData();
+  const [seek, setSeek] = useState<CatalogSeek>("trainer");
+  const chooseSeek = (mode: CatalogSeek) => {
+    setSeek(mode);
+    writeCatalogSeek(mode);
+  };
+  useEffect(() => {
+    setSeek(readCatalogSeek());
+  }, []);
   const homeCityName = catalogFilterCities(place)[0] ?? "Минск";
   const homeCity = cityCatalogByName(homeCityName);
   const homeFold = homeCityName.trim().toLowerCase().replaceAll("ё", "е");
@@ -1001,14 +1011,16 @@ function Index() {
     <div className="trenio-root">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-      <SiteHeader middleSlot={<CatalogSearchForm variant="header" />} />
+      <SiteHeader middleSlot={<CatalogSearchForm variant="header" mode={seek} />} />
 
       <section className="hero-top">
         <div className="hero-top-inner">
           <main className="hero-stack">
-            <h1 className="hero-title">Я ищу тренера</h1>
+            <h1 className="hero-title">
+              <CatalogSeekSwitch mode={seek} onChange={chooseSeek} variant="display" />
+            </h1>
             <div className="hero-search-zone">
-              <CatalogSearchForm variant="hero" />
+              <CatalogSearchForm variant="hero" mode={seek} showModeTabs={false} />
               <div className="search-dock-sentinel" id="search-dock-sentinel" aria-hidden="true" />
             </div>
           </main>

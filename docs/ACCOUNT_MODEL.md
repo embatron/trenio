@@ -123,9 +123,12 @@ Intent при регистрации (`last_signup_intent`) и platform role с�
 
 ### ClubBranch
 
-- `id`, `brand_id` (nullable), `name`, `slug`, `city`, `district`, `address`, `description`, `contacts`, `status`, timestamps
-
-Даже у одиночного клуба: один `Brand` + один или несколько `ClubBranch`.
+- Реализован первый срез: `catalog_profiles` + `club_branches` + `club_memberships` + `contact_points`.
+- `profile_id` — стабильный UUID корня; название, тип, город, адрес/координаты, направления, аудитория, формат, цена, описание, часы и фото.
+- Владелец управляет через активную `club_memberships`; роль `club` в `user_roles` нужна для совместимости кабинета, но не даёт права без membership.
+- Создание `/join/club`, список `/me/clubs`, редактирование `/me/clubs/$slug`, staff moderation `/admin/clubs`.
+- Публичный `/clubs/$slug` показывает только опубликованный клуб или preview владельца/staff. Фиктивные отзывы, рейтинг и тренеры не создаются.
+- Бренд текста `brand_name` необязателен. Отдельный Brand, аффилиации, клубный inbox и программы — следующие пакеты [CLUB_IMPLEMENTATION_SPEC.md](./CLUB_IMPLEMENTATION_SPEC.md).
 
 ### TrainerBranchLink
 

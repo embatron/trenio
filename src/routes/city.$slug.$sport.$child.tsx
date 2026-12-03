@@ -4,6 +4,7 @@ import { catalogPageHead } from "@/lib/seo/catalog";
 import { cityCatalogBySlug } from "@/lib/catalog/city-pages";
 import { canonicalCategoryPath } from "@/lib/catalog/slug-policy";
 import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
+import { listCatalogClubs } from "@/lib/clubs/functions";
 import { listTrainerPricesFn } from "@/lib/catalog/trainer-price";
 import { listTrainerRatingSummariesFn } from "@/lib/catalog/trainer-reviews";
 import { CategoryCatalogPage } from "@/routes/categories.$slug";
@@ -41,19 +42,20 @@ export const Route = createFileRoute("/city/$slug/$sport/$child")({
     return catalogPageHead(city, sport, !citySportPageIsOpen(loaderData?.trainers, city, sport));
   },
   loader: async () => {
-    const [ratings, prices, trainers] = await Promise.all([
+    const [ratings, prices, trainers, clubs] = await Promise.all([
       listTrainerRatingSummariesFn(),
       listTrainerPricesFn(),
       listCatalogTrainersFn(),
+      listCatalogClubs(),
     ]);
-    return { ratings, prices, trainers };
+    return { ratings, prices, trainers, clubs };
   },
   component: CityNestedSportRoute,
 });
 
 function CityNestedSportRoute() {
   const { slug, sport: parentSlug, child } = Route.useParams();
-  const { ratings, prices, trainers } = Route.useLoaderData();
+  const { ratings, prices, trainers, clubs } = Route.useLoaderData();
   const city = cityCatalogBySlug(slug);
   const sport = catalogSportById(`${parentSlug}/${child}`);
   if (!city || !sport) return null;
@@ -64,6 +66,7 @@ function CityNestedSportRoute() {
       ratings={ratings}
       prices={prices}
       trainers={trainers}
+      clubs={clubs}
       cityCatalog={city}
       pageSport={sport}
       place={{ cities: [city.name], query: "", source: "none", lookupOnClient: false }}

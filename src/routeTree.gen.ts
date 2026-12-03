@@ -8,2197 +8,2274 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as TrainerAdminRouteImport } from './routes/trainer-admin'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as SearchRouteImport } from './routes/search'
-import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as OpenRouteImport } from './routes/open'
-import { Route as OfferRouteImport } from './routes/offer'
-import { Route as MeRouteImport } from './routes/me'
-import { Route as MapRouteImport } from './routes/map'
-import { Route as MailRouteImport } from './routes/mail'
-import { Route as FavoritesRouteImport } from './routes/favorites'
-import { Route as ContactsRouteImport } from './routes/contacts'
-import { Route as BlogRouteImport } from './routes/blog'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AccountRouteImport } from './routes/account'
-import { Route as AboutRouteImport } from './routes/about'
-import { Route as R404RouteImport } from './routes/404'
-import { Route as R403RouteImport } from './routes/403'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as TrainerAdminIndexRouteImport } from './routes/trainer-admin.index'
-import { Route as MeIndexRouteImport } from './routes/me.index'
-import { Route as ClubsIndexRouteImport } from './routes/clubs.index'
-import { Route as CategoriesIndexRouteImport } from './routes/categories.index'
-import { Route as BlogIndexRouteImport } from './routes/blog.index'
-import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AccountIndexRouteImport } from './routes/account.index'
-import { Route as TrainersReviseRouteImport } from './routes/trainers.revise'
-import { Route as TrainersSlugRouteImport } from './routes/trainers.$slug'
-import { Route as TrainerAdminMessagesRouteImport } from './routes/trainer-admin.messages'
-import { Route as MeStatsRouteImport } from './routes/me.stats'
-import { Route as MeSettingsRouteImport } from './routes/me.settings'
-import { Route as MeReviewsRouteImport } from './routes/me.reviews'
-import { Route as MeProfileRouteImport } from './routes/me.profile'
-import { Route as MeMessagesRouteImport } from './routes/me.messages'
-import { Route as MeLikesRouteImport } from './routes/me.likes'
-import { Route as MeFavoritesRouteImport } from './routes/me.favorites'
-import { Route as MeContactsRouteImport } from './routes/me.contacts'
-import { Route as MeBlogRouteImport } from './routes/me.blog'
-import { Route as JoinTrainerRouteImport } from './routes/join.trainer'
-import { Route as JoinAccountRouteImport } from './routes/join.account'
-import { Route as HiCodeRouteImport } from './routes/hi.$code'
-import { Route as ClubsSlugRouteImport } from './routes/clubs.$slug'
-import { Route as CitySlugRouteImport } from './routes/city.$slug'
-import { Route as CategorySlugRouteImport } from './routes/category.$slug'
-import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
-import { Route as BlogAuthorRouteImport } from './routes/blog.author'
-import { Route as BlogCategoryRouteImport } from './routes/blog.$category'
-import { Route as AuthYandexRouteImport } from './routes/auth.yandex'
-import { Route as AuthVerifyEmailRouteImport } from './routes/auth.verify-email'
-import { Route as AuthTotpRouteImport } from './routes/auth.totp'
-import { Route as AuthSignupRouteImport } from './routes/auth.signup'
-import { Route as AuthSetPasswordRouteImport } from './routes/auth.set-password'
-import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
-import { Route as AuthPasswordRouteImport } from './routes/auth.password'
-import { Route as AuthLoginRouteImport } from './routes/auth.login'
-import { Route as AuthGoogleRouteImport } from './routes/auth.google'
-import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
-import { Route as AuthCredentialsRouteImport } from './routes/auth.credentials'
-import { Route as AuthConfirmEmailRouteImport } from './routes/auth.confirm-email'
-import { Route as AdminWelcomesRouteImport } from './routes/admin.welcomes'
-import { Route as AdminTrainersRouteImport } from './routes/admin.trainers'
-import { Route as AdminSiteRouteImport } from './routes/admin.site'
-import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
-import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
-import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
-import { Route as AdminFinanceRouteImport } from './routes/admin.finance'
-import { Route as AdminBlogRouteImport } from './routes/admin.blog'
-import { Route as AdminAccountsRouteImport } from './routes/admin.accounts'
-import { Route as AccountSettingsRouteImport } from './routes/account.settings'
-import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
-import { Route as AccountMessagesRouteImport } from './routes/account.messages'
-import { Route as AccountFavoritesRouteImport } from './routes/account.favorites'
-import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
-import { Route as MeBlogIndexRouteImport } from './routes/me.blog.index'
-import { Route as CitySlugIndexRouteImport } from './routes/city.$slug.index'
-import { Route as BlogAuthorIndexRouteImport } from './routes/blog.author.index'
-import { Route as BlogCategoryIndexRouteImport } from './routes/blog.$category.index'
-import { Route as AdminTrainersIndexRouteImport } from './routes/admin.trainers.index'
-import { Route as AdminAccountsIndexRouteImport } from './routes/admin.accounts.index'
-import { Route as TrainersPreviewTokenRouteImport } from './routes/trainers.preview.$token'
-import { Route as TrainersEditTokenRouteImport } from './routes/trainers.edit.$token'
-import { Route as TrainersClaimTokenRouteImport } from './routes/trainers.claim.$token'
-import { Route as TrainerAdminMessagesConversationIdRouteImport } from './routes/trainer-admin.messages.$conversationId'
-import { Route as OgTrainersChar123slugChar125DotjpgRouteImport } from './routes/og.trainers.{$slug}[.]jpg'
-import { Route as OgCategoriesChar123slugChar125DotjpgRouteImport } from './routes/og.categories.{$slug}[.]jpg'
-import { Route as MessagesFilesIdRouteImport } from './routes/messages.files.$id'
-import { Route as MeMessagesConversationIdRouteImport } from './routes/me.messages.$conversationId'
-import { Route as MeBlogPostIdRouteImport } from './routes/me.blog.$postId'
-import { Route as HiCodeViewRouteImport } from './routes/hi.$code.view'
-import { Route as HiCodeEditRouteImport } from './routes/hi.$code.edit'
-import { Route as CitySlugSportRouteImport } from './routes/city.$slug.$sport'
-import { Route as CategoryParentSlugChildSlugRouteImport } from './routes/category.$parentSlug.$childSlug'
-import { Route as CategoriesParentSlugChildSlugRouteImport } from './routes/categories.$parentSlug.$childSlug'
-import { Route as BlogPreviewPostIdRouteImport } from './routes/blog.preview.$postId'
-import { Route as BlogAuthorNickRouteImport } from './routes/blog.author.$nick'
-import { Route as BlogCategorySlugRouteImport } from './routes/blog.$category.$slug'
-import { Route as AuthYandexCallbackRouteImport } from './routes/auth.yandex.callback'
-import { Route as AuthGoogleCallbackRouteImport } from './routes/auth.google.callback'
-import { Route as ApiSyncWelcomesRouteImport } from './routes/api.sync.welcomes'
-import { Route as ApiSyncTrainerRouteImport } from './routes/api.sync.trainer'
-import { Route as ApiSyncMarksRouteImport } from './routes/api.sync.marks'
-import { Route as AdminTrainersUnclearRouteImport } from './routes/admin.trainers.unclear'
-import { Route as AdminTrainersDraftsRouteImport } from './routes/admin.trainers.drafts'
-import { Route as AdminTrainersDeclinedRouteImport } from './routes/admin.trainers.declined'
-import { Route as AdminTrainersActiveRouteImport } from './routes/admin.trainers.active'
-import { Route as AdminTrainersSlugRouteImport } from './routes/admin.trainers.$slug'
-import { Route as AdminAccountsIdRouteImport } from './routes/admin.accounts.$id'
-import { Route as AccountMessagesConversationIdRouteImport } from './routes/account.messages.$conversationId'
-import { Route as CitySlugSportIndexRouteImport } from './routes/city.$slug.$sport.index'
-import { Route as CitySlugSportChildRouteImport } from './routes/city.$slug.$sport.$child'
-import { Route as BlogMediaCommentIdRouteImport } from './routes/blog.media.comment.$id'
+import { Route as rootRouteImport } from "./routes/__root";
+import { Route as TrainerAdminRouteImport } from "./routes/trainer-admin";
+import { Route as SitemapDotxmlRouteImport } from "./routes/sitemap[.]xml";
+import { Route as SearchRouteImport } from "./routes/search";
+import { Route as RobotsDottxtRouteImport } from "./routes/robots[.]txt";
+import { Route as PrivacyRouteImport } from "./routes/privacy";
+import { Route as OpenRouteImport } from "./routes/open";
+import { Route as OfferRouteImport } from "./routes/offer";
+import { Route as MeRouteImport } from "./routes/me";
+import { Route as MapRouteImport } from "./routes/map";
+import { Route as MailRouteImport } from "./routes/mail";
+import { Route as FavoritesRouteImport } from "./routes/favorites";
+import { Route as ContactsRouteImport } from "./routes/contacts";
+import { Route as BlogRouteImport } from "./routes/blog";
+import { Route as AdminRouteImport } from "./routes/admin";
+import { Route as AccountRouteImport } from "./routes/account";
+import { Route as AboutRouteImport } from "./routes/about";
+import { Route as R404RouteImport } from "./routes/404";
+import { Route as R403RouteImport } from "./routes/403";
+import { Route as IndexRouteImport } from "./routes/index";
+import { Route as TrainerAdminIndexRouteImport } from "./routes/trainer-admin.index";
+import { Route as MeIndexRouteImport } from "./routes/me.index";
+import { Route as ClubsIndexRouteImport } from "./routes/clubs.index";
+import { Route as CategoriesIndexRouteImport } from "./routes/categories.index";
+import { Route as BlogIndexRouteImport } from "./routes/blog.index";
+import { Route as AdminIndexRouteImport } from "./routes/admin.index";
+import { Route as AccountIndexRouteImport } from "./routes/account.index";
+import { Route as TrainersReviseRouteImport } from "./routes/trainers.revise";
+import { Route as TrainersSlugRouteImport } from "./routes/trainers.$slug";
+import { Route as TrainerAdminMessagesRouteImport } from "./routes/trainer-admin.messages";
+import { Route as MeStatsRouteImport } from "./routes/me.stats";
+import { Route as MeSettingsRouteImport } from "./routes/me.settings";
+import { Route as MeReviewsRouteImport } from "./routes/me.reviews";
+import { Route as MeProfileRouteImport } from "./routes/me.profile";
+import { Route as MeMessagesRouteImport } from "./routes/me.messages";
+import { Route as MeLikesRouteImport } from "./routes/me.likes";
+import { Route as MeFavoritesRouteImport } from "./routes/me.favorites";
+import { Route as MeContactsRouteImport } from "./routes/me.contacts";
+import { Route as MeBlogRouteImport } from "./routes/me.blog";
+import { Route as JoinTrainerRouteImport } from "./routes/join.trainer";
+import { Route as JoinClubRouteImport } from "./routes/join.club";
+import { Route as JoinAccountRouteImport } from "./routes/join.account";
+import { Route as HiCodeRouteImport } from "./routes/hi.$code";
+import { Route as ClubsSlugRouteImport } from "./routes/clubs.$slug";
+import { Route as CitySlugRouteImport } from "./routes/city.$slug";
+import { Route as CategorySlugRouteImport } from "./routes/category.$slug";
+import { Route as CategoriesSlugRouteImport } from "./routes/categories.$slug";
+import { Route as BlogAuthorRouteImport } from "./routes/blog.author";
+import { Route as BlogCategoryRouteImport } from "./routes/blog.$category";
+import { Route as AuthYandexRouteImport } from "./routes/auth.yandex";
+import { Route as AuthVerifyEmailRouteImport } from "./routes/auth.verify-email";
+import { Route as AuthTotpRouteImport } from "./routes/auth.totp";
+import { Route as AuthSignupRouteImport } from "./routes/auth.signup";
+import { Route as AuthSetPasswordRouteImport } from "./routes/auth.set-password";
+import { Route as AuthResetPasswordRouteImport } from "./routes/auth.reset-password";
+import { Route as AuthPasswordRouteImport } from "./routes/auth.password";
+import { Route as AuthLoginRouteImport } from "./routes/auth.login";
+import { Route as AuthGoogleRouteImport } from "./routes/auth.google";
+import { Route as AuthForgotPasswordRouteImport } from "./routes/auth.forgot-password";
+import { Route as AuthCredentialsRouteImport } from "./routes/auth.credentials";
+import { Route as AuthConfirmEmailRouteImport } from "./routes/auth.confirm-email";
+import { Route as AdminWelcomesRouteImport } from "./routes/admin.welcomes";
+import { Route as AdminTrainersRouteImport } from "./routes/admin.trainers";
+import { Route as AdminSiteRouteImport } from "./routes/admin.site";
+import { Route as AdminSettingsRouteImport } from "./routes/admin.settings";
+import { Route as AdminReviewsRouteImport } from "./routes/admin.reviews";
+import { Route as AdminMessagesRouteImport } from "./routes/admin.messages";
+import { Route as AdminFinanceRouteImport } from "./routes/admin.finance";
+import { Route as AdminBlogRouteImport } from "./routes/admin.blog";
+import { Route as AdminAccountsRouteImport } from "./routes/admin.accounts";
+import { Route as AccountSettingsRouteImport } from "./routes/account.settings";
+import { Route as AccountReviewsRouteImport } from "./routes/account.reviews";
+import { Route as AccountMessagesRouteImport } from "./routes/account.messages";
+import { Route as AccountFavoritesRouteImport } from "./routes/account.favorites";
+import { Route as AccountBookingsRouteImport } from "./routes/account.bookings";
+import { Route as MeClubsIndexRouteImport } from "./routes/me.clubs.index";
+import { Route as MeBlogIndexRouteImport } from "./routes/me.blog.index";
+import { Route as CitySlugIndexRouteImport } from "./routes/city.$slug.index";
+import { Route as BlogAuthorIndexRouteImport } from "./routes/blog.author.index";
+import { Route as BlogCategoryIndexRouteImport } from "./routes/blog.$category.index";
+import { Route as AdminTrainersIndexRouteImport } from "./routes/admin.trainers.index";
+import { Route as AdminClubsIndexRouteImport } from "./routes/admin.clubs.index";
+import { Route as AdminAccountsIndexRouteImport } from "./routes/admin.accounts.index";
+import { Route as TrainersPreviewTokenRouteImport } from "./routes/trainers.preview.$token";
+import { Route as TrainersEditTokenRouteImport } from "./routes/trainers.edit.$token";
+import { Route as TrainersClaimTokenRouteImport } from "./routes/trainers.claim.$token";
+import { Route as TrainerAdminMessagesConversationIdRouteImport } from "./routes/trainer-admin.messages.$conversationId";
+import { Route as OgTrainersChar123slugChar125DotjpgRouteImport } from "./routes/og.trainers.{$slug}[.]jpg";
+import { Route as OgCategoriesChar123slugChar125DotjpgRouteImport } from "./routes/og.categories.{$slug}[.]jpg";
+import { Route as MessagesFilesIdRouteImport } from "./routes/messages.files.$id";
+import { Route as MeMessagesConversationIdRouteImport } from "./routes/me.messages.$conversationId";
+import { Route as MeClubsSlugRouteImport } from "./routes/me.clubs.$slug";
+import { Route as MeBlogPostIdRouteImport } from "./routes/me.blog.$postId";
+import { Route as HiCodeViewRouteImport } from "./routes/hi.$code.view";
+import { Route as HiCodeEditRouteImport } from "./routes/hi.$code.edit";
+import { Route as CitySlugSportRouteImport } from "./routes/city.$slug.$sport";
+import { Route as CategoryParentSlugChildSlugRouteImport } from "./routes/category.$parentSlug.$childSlug";
+import { Route as CategoriesParentSlugChildSlugRouteImport } from "./routes/categories.$parentSlug.$childSlug";
+import { Route as BlogPreviewPostIdRouteImport } from "./routes/blog.preview.$postId";
+import { Route as BlogAuthorNickRouteImport } from "./routes/blog.author.$nick";
+import { Route as BlogCategorySlugRouteImport } from "./routes/blog.$category.$slug";
+import { Route as AuthYandexCallbackRouteImport } from "./routes/auth.yandex.callback";
+import { Route as AuthGoogleCallbackRouteImport } from "./routes/auth.google.callback";
+import { Route as ApiSyncWelcomesRouteImport } from "./routes/api.sync.welcomes";
+import { Route as ApiSyncTrainerRouteImport } from "./routes/api.sync.trainer";
+import { Route as ApiSyncMarksRouteImport } from "./routes/api.sync.marks";
+import { Route as AdminTrainersUnclearRouteImport } from "./routes/admin.trainers.unclear";
+import { Route as AdminTrainersDraftsRouteImport } from "./routes/admin.trainers.drafts";
+import { Route as AdminTrainersDeclinedRouteImport } from "./routes/admin.trainers.declined";
+import { Route as AdminTrainersActiveRouteImport } from "./routes/admin.trainers.active";
+import { Route as AdminTrainersSlugRouteImport } from "./routes/admin.trainers.$slug";
+import { Route as AdminAccountsIdRouteImport } from "./routes/admin.accounts.$id";
+import { Route as AccountMessagesConversationIdRouteImport } from "./routes/account.messages.$conversationId";
+import { Route as CitySlugSportIndexRouteImport } from "./routes/city.$slug.$sport.index";
+import { Route as CitySlugSportChildRouteImport } from "./routes/city.$slug.$sport.$child";
+import { Route as BlogMediaCommentIdRouteImport } from "./routes/blog.media.comment.$id";
 
 const TrainerAdminRoute = TrainerAdminRouteImport.update({
-  id: '/trainer-admin',
-  path: '/trainer-admin',
+  id: "/trainer-admin",
+  path: "/trainer-admin",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
+  id: "/sitemap.xml",
+  path: "/sitemap.xml",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
+  id: "/search",
+  path: "/search",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
-  id: '/robots.txt',
-  path: '/robots.txt',
+  id: "/robots.txt",
+  path: "/robots.txt",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
+  id: "/privacy",
+  path: "/privacy",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const OpenRoute = OpenRouteImport.update({
-  id: '/open',
-  path: '/open',
+  id: "/open",
+  path: "/open",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const OfferRoute = OfferRouteImport.update({
-  id: '/offer',
-  path: '/offer',
+  id: "/offer",
+  path: "/offer",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const MeRoute = MeRouteImport.update({
-  id: '/me',
-  path: '/me',
+  id: "/me",
+  path: "/me",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const MapRoute = MapRouteImport.update({
-  id: '/map',
-  path: '/map',
+  id: "/map",
+  path: "/map",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const MailRoute = MailRouteImport.update({
-  id: '/mail',
-  path: '/mail',
+  id: "/mail",
+  path: "/mail",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const FavoritesRoute = FavoritesRouteImport.update({
-  id: '/favorites',
-  path: '/favorites',
+  id: "/favorites",
+  path: "/favorites",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ContactsRoute = ContactsRouteImport.update({
-  id: '/contacts',
-  path: '/contacts',
+  id: "/contacts",
+  path: "/contacts",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const BlogRoute = BlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
+  id: "/blog",
+  path: "/blog",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+  id: "/admin",
+  path: "/admin",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AccountRoute = AccountRouteImport.update({
-  id: '/account',
-  path: '/account',
+  id: "/account",
+  path: "/account",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
+  id: "/about",
+  path: "/about",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const R404Route = R404RouteImport.update({
-  id: '/404',
-  path: '/404',
+  id: "/404",
+  path: "/404",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const R403Route = R403RouteImport.update({
-  id: '/403',
-  path: '/403',
+  id: "/403",
+  path: "/403",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TrainerAdminIndexRoute = TrainerAdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => TrainerAdminRoute,
-} as any)
+} as any);
 const MeIndexRoute = MeIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const ClubsIndexRoute = ClubsIndexRouteImport.update({
-  id: '/clubs/',
-  path: '/clubs/',
+  id: "/clubs/",
+  path: "/clubs/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const CategoriesIndexRoute = CategoriesIndexRouteImport.update({
-  id: '/categories/',
-  path: '/categories/',
+  id: "/categories/",
+  path: "/categories/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const BlogIndexRoute = BlogIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => BlogRoute,
-} as any)
+} as any);
 const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AccountIndexRoute = AccountIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => AccountRoute,
-} as any)
+} as any);
 const TrainersReviseRoute = TrainersReviseRouteImport.update({
-  id: '/trainers/revise',
-  path: '/trainers/revise',
+  id: "/trainers/revise",
+  path: "/trainers/revise",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TrainersSlugRoute = TrainersSlugRouteImport.update({
-  id: '/trainers/$slug',
-  path: '/trainers/$slug',
+  id: "/trainers/$slug",
+  path: "/trainers/$slug",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TrainerAdminMessagesRoute = TrainerAdminMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
+  id: "/messages",
+  path: "/messages",
   getParentRoute: () => TrainerAdminRoute,
-} as any)
+} as any);
 const MeStatsRoute = MeStatsRouteImport.update({
-  id: '/stats',
-  path: '/stats',
+  id: "/stats",
+  path: "/stats",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeSettingsRoute = MeSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+  id: "/settings",
+  path: "/settings",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeReviewsRoute = MeReviewsRouteImport.update({
-  id: '/reviews',
-  path: '/reviews',
+  id: "/reviews",
+  path: "/reviews",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeProfileRoute = MeProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
+  id: "/profile",
+  path: "/profile",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeMessagesRoute = MeMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
+  id: "/messages",
+  path: "/messages",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeLikesRoute = MeLikesRouteImport.update({
-  id: '/likes',
-  path: '/likes',
+  id: "/likes",
+  path: "/likes",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeFavoritesRoute = MeFavoritesRouteImport.update({
-  id: '/favorites',
-  path: '/favorites',
+  id: "/favorites",
+  path: "/favorites",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeContactsRoute = MeContactsRouteImport.update({
-  id: '/contacts',
-  path: '/contacts',
+  id: "/contacts",
+  path: "/contacts",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const MeBlogRoute = MeBlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
+  id: "/blog",
+  path: "/blog",
   getParentRoute: () => MeRoute,
-} as any)
+} as any);
 const JoinTrainerRoute = JoinTrainerRouteImport.update({
-  id: '/join/trainer',
-  path: '/join/trainer',
+  id: "/join/trainer",
+  path: "/join/trainer",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
+const JoinClubRoute = JoinClubRouteImport.update({
+  id: "/join/club",
+  path: "/join/club",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const JoinAccountRoute = JoinAccountRouteImport.update({
-  id: '/join/account',
-  path: '/join/account',
+  id: "/join/account",
+  path: "/join/account",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const HiCodeRoute = HiCodeRouteImport.update({
-  id: '/hi/$code',
-  path: '/hi/$code',
+  id: "/hi/$code",
+  path: "/hi/$code",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ClubsSlugRoute = ClubsSlugRouteImport.update({
-  id: '/clubs/$slug',
-  path: '/clubs/$slug',
+  id: "/clubs/$slug",
+  path: "/clubs/$slug",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const CitySlugRoute = CitySlugRouteImport.update({
-  id: '/city/$slug',
-  path: '/city/$slug',
+  id: "/city/$slug",
+  path: "/city/$slug",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const CategorySlugRoute = CategorySlugRouteImport.update({
-  id: '/category/$slug',
-  path: '/category/$slug',
+  id: "/category/$slug",
+  path: "/category/$slug",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
-  id: '/categories/$slug',
-  path: '/categories/$slug',
+  id: "/categories/$slug",
+  path: "/categories/$slug",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const BlogAuthorRoute = BlogAuthorRouteImport.update({
-  id: '/author',
-  path: '/author',
+  id: "/author",
+  path: "/author",
   getParentRoute: () => BlogRoute,
-} as any)
+} as any);
 const BlogCategoryRoute = BlogCategoryRouteImport.update({
-  id: '/$category',
-  path: '/$category',
+  id: "/$category",
+  path: "/$category",
   getParentRoute: () => BlogRoute,
-} as any)
+} as any);
 const AuthYandexRoute = AuthYandexRouteImport.update({
-  id: '/auth/yandex',
-  path: '/auth/yandex',
+  id: "/auth/yandex",
+  path: "/auth/yandex",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
-  id: '/auth/verify-email',
-  path: '/auth/verify-email',
+  id: "/auth/verify-email",
+  path: "/auth/verify-email",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthTotpRoute = AuthTotpRouteImport.update({
-  id: '/auth/totp',
-  path: '/auth/totp',
+  id: "/auth/totp",
+  path: "/auth/totp",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthSignupRoute = AuthSignupRouteImport.update({
-  id: '/auth/signup',
-  path: '/auth/signup',
+  id: "/auth/signup",
+  path: "/auth/signup",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthSetPasswordRoute = AuthSetPasswordRouteImport.update({
-  id: '/auth/set-password',
-  path: '/auth/set-password',
+  id: "/auth/set-password",
+  path: "/auth/set-password",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
-  id: '/auth/reset-password',
-  path: '/auth/reset-password',
+  id: "/auth/reset-password",
+  path: "/auth/reset-password",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthPasswordRoute = AuthPasswordRouteImport.update({
-  id: '/auth/password',
-  path: '/auth/password',
+  id: "/auth/password",
+  path: "/auth/password",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthLoginRoute = AuthLoginRouteImport.update({
-  id: '/auth/login',
-  path: '/auth/login',
+  id: "/auth/login",
+  path: "/auth/login",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthGoogleRoute = AuthGoogleRouteImport.update({
-  id: '/auth/google',
-  path: '/auth/google',
+  id: "/auth/google",
+  path: "/auth/google",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
-  id: '/auth/forgot-password',
-  path: '/auth/forgot-password',
+  id: "/auth/forgot-password",
+  path: "/auth/forgot-password",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthCredentialsRoute = AuthCredentialsRouteImport.update({
-  id: '/auth/credentials',
-  path: '/auth/credentials',
+  id: "/auth/credentials",
+  path: "/auth/credentials",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthConfirmEmailRoute = AuthConfirmEmailRouteImport.update({
-  id: '/auth/confirm-email',
-  path: '/auth/confirm-email',
+  id: "/auth/confirm-email",
+  path: "/auth/confirm-email",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AdminWelcomesRoute = AdminWelcomesRouteImport.update({
-  id: '/welcomes',
-  path: '/welcomes',
+  id: "/welcomes",
+  path: "/welcomes",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminTrainersRoute = AdminTrainersRouteImport.update({
-  id: '/trainers',
-  path: '/trainers',
+  id: "/trainers",
+  path: "/trainers",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminSiteRoute = AdminSiteRouteImport.update({
-  id: '/site',
-  path: '/site',
+  id: "/site",
+  path: "/site",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+  id: "/settings",
+  path: "/settings",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminReviewsRoute = AdminReviewsRouteImport.update({
-  id: '/reviews',
-  path: '/reviews',
+  id: "/reviews",
+  path: "/reviews",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
+  id: "/messages",
+  path: "/messages",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminFinanceRoute = AdminFinanceRouteImport.update({
-  id: '/finance',
-  path: '/finance',
+  id: "/finance",
+  path: "/finance",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminBlogRoute = AdminBlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
+  id: "/blog",
+  path: "/blog",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AdminAccountsRoute = AdminAccountsRouteImport.update({
-  id: '/accounts',
-  path: '/accounts',
+  id: "/accounts",
+  path: "/accounts",
   getParentRoute: () => AdminRoute,
-} as any)
+} as any);
 const AccountSettingsRoute = AccountSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+  id: "/settings",
+  path: "/settings",
   getParentRoute: () => AccountRoute,
-} as any)
+} as any);
 const AccountReviewsRoute = AccountReviewsRouteImport.update({
-  id: '/reviews',
-  path: '/reviews',
+  id: "/reviews",
+  path: "/reviews",
   getParentRoute: () => AccountRoute,
-} as any)
+} as any);
 const AccountMessagesRoute = AccountMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
+  id: "/messages",
+  path: "/messages",
   getParentRoute: () => AccountRoute,
-} as any)
+} as any);
 const AccountFavoritesRoute = AccountFavoritesRouteImport.update({
-  id: '/favorites',
-  path: '/favorites',
+  id: "/favorites",
+  path: "/favorites",
   getParentRoute: () => AccountRoute,
-} as any)
+} as any);
 const AccountBookingsRoute = AccountBookingsRouteImport.update({
-  id: '/bookings',
-  path: '/bookings',
+  id: "/bookings",
+  path: "/bookings",
   getParentRoute: () => AccountRoute,
-} as any)
+} as any);
+const MeClubsIndexRoute = MeClubsIndexRouteImport.update({
+  id: "/clubs/",
+  path: "/clubs/",
+  getParentRoute: () => MeRoute,
+} as any);
 const MeBlogIndexRoute = MeBlogIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => MeBlogRoute,
-} as any)
+} as any);
 const CitySlugIndexRoute = CitySlugIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => CitySlugRoute,
-} as any)
+} as any);
 const BlogAuthorIndexRoute = BlogAuthorIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => BlogAuthorRoute,
-} as any)
+} as any);
 const BlogCategoryIndexRoute = BlogCategoryIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => BlogCategoryRoute,
-} as any)
+} as any);
 const AdminTrainersIndexRoute = AdminTrainersIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => AdminTrainersRoute,
-} as any)
+} as any);
+const AdminClubsIndexRoute = AdminClubsIndexRouteImport.update({
+  id: "/clubs/",
+  path: "/clubs/",
+  getParentRoute: () => AdminRoute,
+} as any);
 const AdminAccountsIndexRoute = AdminAccountsIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => AdminAccountsRoute,
-} as any)
+} as any);
 const TrainersPreviewTokenRoute = TrainersPreviewTokenRouteImport.update({
-  id: '/trainers/preview/$token',
-  path: '/trainers/preview/$token',
+  id: "/trainers/preview/$token",
+  path: "/trainers/preview/$token",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TrainersEditTokenRoute = TrainersEditTokenRouteImport.update({
-  id: '/trainers/edit/$token',
-  path: '/trainers/edit/$token',
+  id: "/trainers/edit/$token",
+  path: "/trainers/edit/$token",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TrainersClaimTokenRoute = TrainersClaimTokenRouteImport.update({
-  id: '/trainers/claim/$token',
-  path: '/trainers/claim/$token',
+  id: "/trainers/claim/$token",
+  path: "/trainers/claim/$token",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TrainerAdminMessagesConversationIdRoute =
   TrainerAdminMessagesConversationIdRouteImport.update({
-    id: '/$conversationId',
-    path: '/$conversationId',
+    id: "/$conversationId",
+    path: "/$conversationId",
     getParentRoute: () => TrainerAdminMessagesRoute,
-  } as any)
+  } as any);
 const OgTrainersChar123slugChar125DotjpgRoute =
   OgTrainersChar123slugChar125DotjpgRouteImport.update({
-    id: '/og/trainers/{$slug}.jpg',
-    path: '/og/trainers/{$slug}.jpg',
+    id: "/og/trainers/{$slug}.jpg",
+    path: "/og/trainers/{$slug}.jpg",
     getParentRoute: () => rootRouteImport,
-  } as any)
+  } as any);
 const OgCategoriesChar123slugChar125DotjpgRoute =
   OgCategoriesChar123slugChar125DotjpgRouteImport.update({
-    id: '/og/categories/{$slug}.jpg',
-    path: '/og/categories/{$slug}.jpg',
+    id: "/og/categories/{$slug}.jpg",
+    path: "/og/categories/{$slug}.jpg",
     getParentRoute: () => rootRouteImport,
-  } as any)
+  } as any);
 const MessagesFilesIdRoute = MessagesFilesIdRouteImport.update({
-  id: '/messages/files/$id',
-  path: '/messages/files/$id',
+  id: "/messages/files/$id",
+  path: "/messages/files/$id",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const MeMessagesConversationIdRoute =
   MeMessagesConversationIdRouteImport.update({
-    id: '/$conversationId',
-    path: '/$conversationId',
+    id: "/$conversationId",
+    path: "/$conversationId",
     getParentRoute: () => MeMessagesRoute,
-  } as any)
+  } as any);
+const MeClubsSlugRoute = MeClubsSlugRouteImport.update({
+  id: "/clubs/$slug",
+  path: "/clubs/$slug",
+  getParentRoute: () => MeRoute,
+} as any);
 const MeBlogPostIdRoute = MeBlogPostIdRouteImport.update({
-  id: '/$postId',
-  path: '/$postId',
+  id: "/$postId",
+  path: "/$postId",
   getParentRoute: () => MeBlogRoute,
-} as any)
+} as any);
 const HiCodeViewRoute = HiCodeViewRouteImport.update({
-  id: '/view',
-  path: '/view',
+  id: "/view",
+  path: "/view",
   getParentRoute: () => HiCodeRoute,
-} as any)
+} as any);
 const HiCodeEditRoute = HiCodeEditRouteImport.update({
-  id: '/edit',
-  path: '/edit',
+  id: "/edit",
+  path: "/edit",
   getParentRoute: () => HiCodeRoute,
-} as any)
+} as any);
 const CitySlugSportRoute = CitySlugSportRouteImport.update({
-  id: '/$sport',
-  path: '/$sport',
+  id: "/$sport",
+  path: "/$sport",
   getParentRoute: () => CitySlugRoute,
-} as any)
+} as any);
 const CategoryParentSlugChildSlugRoute =
   CategoryParentSlugChildSlugRouteImport.update({
-    id: '/category/$parentSlug/$childSlug',
-    path: '/category/$parentSlug/$childSlug',
+    id: "/category/$parentSlug/$childSlug",
+    path: "/category/$parentSlug/$childSlug",
     getParentRoute: () => rootRouteImport,
-  } as any)
+  } as any);
 const CategoriesParentSlugChildSlugRoute =
   CategoriesParentSlugChildSlugRouteImport.update({
-    id: '/categories/$parentSlug/$childSlug',
-    path: '/categories/$parentSlug/$childSlug',
+    id: "/categories/$parentSlug/$childSlug",
+    path: "/categories/$parentSlug/$childSlug",
     getParentRoute: () => rootRouteImport,
-  } as any)
+  } as any);
 const BlogPreviewPostIdRoute = BlogPreviewPostIdRouteImport.update({
-  id: '/preview/$postId',
-  path: '/preview/$postId',
+  id: "/preview/$postId",
+  path: "/preview/$postId",
   getParentRoute: () => BlogRoute,
-} as any)
+} as any);
 const BlogAuthorNickRoute = BlogAuthorNickRouteImport.update({
-  id: '/$nick',
-  path: '/$nick',
+  id: "/$nick",
+  path: "/$nick",
   getParentRoute: () => BlogAuthorRoute,
-} as any)
+} as any);
 const BlogCategorySlugRoute = BlogCategorySlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
+  id: "/$slug",
+  path: "/$slug",
   getParentRoute: () => BlogCategoryRoute,
-} as any)
+} as any);
 const AuthYandexCallbackRoute = AuthYandexCallbackRouteImport.update({
-  id: '/callback',
-  path: '/callback',
+  id: "/callback",
+  path: "/callback",
   getParentRoute: () => AuthYandexRoute,
-} as any)
+} as any);
 const AuthGoogleCallbackRoute = AuthGoogleCallbackRouteImport.update({
-  id: '/callback',
-  path: '/callback',
+  id: "/callback",
+  path: "/callback",
   getParentRoute: () => AuthGoogleRoute,
-} as any)
+} as any);
 const ApiSyncWelcomesRoute = ApiSyncWelcomesRouteImport.update({
-  id: '/api/sync/welcomes',
-  path: '/api/sync/welcomes',
+  id: "/api/sync/welcomes",
+  path: "/api/sync/welcomes",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ApiSyncTrainerRoute = ApiSyncTrainerRouteImport.update({
-  id: '/api/sync/trainer',
-  path: '/api/sync/trainer',
+  id: "/api/sync/trainer",
+  path: "/api/sync/trainer",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ApiSyncMarksRoute = ApiSyncMarksRouteImport.update({
-  id: '/api/sync/marks',
-  path: '/api/sync/marks',
+  id: "/api/sync/marks",
+  path: "/api/sync/marks",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AdminTrainersUnclearRoute = AdminTrainersUnclearRouteImport.update({
-  id: '/unclear',
-  path: '/unclear',
+  id: "/unclear",
+  path: "/unclear",
   getParentRoute: () => AdminTrainersRoute,
-} as any)
+} as any);
 const AdminTrainersDraftsRoute = AdminTrainersDraftsRouteImport.update({
-  id: '/drafts',
-  path: '/drafts',
+  id: "/drafts",
+  path: "/drafts",
   getParentRoute: () => AdminTrainersRoute,
-} as any)
+} as any);
 const AdminTrainersDeclinedRoute = AdminTrainersDeclinedRouteImport.update({
-  id: '/declined',
-  path: '/declined',
+  id: "/declined",
+  path: "/declined",
   getParentRoute: () => AdminTrainersRoute,
-} as any)
+} as any);
 const AdminTrainersActiveRoute = AdminTrainersActiveRouteImport.update({
-  id: '/active',
-  path: '/active',
+  id: "/active",
+  path: "/active",
   getParentRoute: () => AdminTrainersRoute,
-} as any)
+} as any);
 const AdminTrainersSlugRoute = AdminTrainersSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
+  id: "/$slug",
+  path: "/$slug",
   getParentRoute: () => AdminTrainersRoute,
-} as any)
+} as any);
 const AdminAccountsIdRoute = AdminAccountsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
+  id: "/$id",
+  path: "/$id",
   getParentRoute: () => AdminAccountsRoute,
-} as any)
+} as any);
 const AccountMessagesConversationIdRoute =
   AccountMessagesConversationIdRouteImport.update({
-    id: '/$conversationId',
-    path: '/$conversationId',
+    id: "/$conversationId",
+    path: "/$conversationId",
     getParentRoute: () => AccountMessagesRoute,
-  } as any)
+  } as any);
 const CitySlugSportIndexRoute = CitySlugSportIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => CitySlugSportRoute,
-} as any)
+} as any);
 const CitySlugSportChildRoute = CitySlugSportChildRouteImport.update({
-  id: '/$child',
-  path: '/$child',
+  id: "/$child",
+  path: "/$child",
   getParentRoute: () => CitySlugSportRoute,
-} as any)
+} as any);
 const BlogMediaCommentIdRoute = BlogMediaCommentIdRouteImport.update({
-  id: '/media/comment/$id',
-  path: '/media/comment/$id',
+  id: "/media/comment/$id",
+  path: "/media/comment/$id",
   getParentRoute: () => BlogRoute,
-} as any)
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/403': typeof R403Route
-  '/404': typeof R404Route
-  '/about': typeof AboutRoute
-  '/account': typeof AccountRouteWithChildren
-  '/admin': typeof AdminRouteWithChildren
-  '/blog': typeof BlogRouteWithChildren
-  '/contacts': typeof ContactsRoute
-  '/favorites': typeof FavoritesRoute
-  '/mail': typeof MailRoute
-  '/map': typeof MapRoute
-  '/me': typeof MeRouteWithChildren
-  '/offer': typeof OfferRoute
-  '/open': typeof OpenRoute
-  '/privacy': typeof PrivacyRoute
-  '/robots.txt': typeof RobotsDottxtRoute
-  '/search': typeof SearchRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/trainer-admin': typeof TrainerAdminRouteWithChildren
-  '/account/bookings': typeof AccountBookingsRoute
-  '/account/favorites': typeof AccountFavoritesRoute
-  '/account/messages': typeof AccountMessagesRouteWithChildren
-  '/account/reviews': typeof AccountReviewsRoute
-  '/account/settings': typeof AccountSettingsRoute
-  '/admin/accounts': typeof AdminAccountsRouteWithChildren
-  '/admin/blog': typeof AdminBlogRoute
-  '/admin/finance': typeof AdminFinanceRoute
-  '/admin/messages': typeof AdminMessagesRoute
-  '/admin/reviews': typeof AdminReviewsRoute
-  '/admin/settings': typeof AdminSettingsRoute
-  '/admin/site': typeof AdminSiteRoute
-  '/admin/trainers': typeof AdminTrainersRouteWithChildren
-  '/admin/welcomes': typeof AdminWelcomesRoute
-  '/auth/confirm-email': typeof AuthConfirmEmailRoute
-  '/auth/credentials': typeof AuthCredentialsRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/password': typeof AuthPasswordRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/set-password': typeof AuthSetPasswordRoute
-  '/auth/signup': typeof AuthSignupRoute
-  '/auth/totp': typeof AuthTotpRoute
-  '/auth/verify-email': typeof AuthVerifyEmailRoute
-  '/auth/yandex': typeof AuthYandexRouteWithChildren
-  '/blog/$category': typeof BlogCategoryRouteWithChildren
-  '/blog/author': typeof BlogAuthorRouteWithChildren
-  '/categories/$slug': typeof CategoriesSlugRoute
-  '/category/$slug': typeof CategorySlugRoute
-  '/city/$slug': typeof CitySlugRouteWithChildren
-  '/clubs/$slug': typeof ClubsSlugRoute
-  '/hi/$code': typeof HiCodeRouteWithChildren
-  '/join/account': typeof JoinAccountRoute
-  '/join/trainer': typeof JoinTrainerRoute
-  '/me/blog': typeof MeBlogRouteWithChildren
-  '/me/contacts': typeof MeContactsRoute
-  '/me/favorites': typeof MeFavoritesRoute
-  '/me/likes': typeof MeLikesRoute
-  '/me/messages': typeof MeMessagesRouteWithChildren
-  '/me/profile': typeof MeProfileRoute
-  '/me/reviews': typeof MeReviewsRoute
-  '/me/settings': typeof MeSettingsRoute
-  '/me/stats': typeof MeStatsRoute
-  '/trainer-admin/messages': typeof TrainerAdminMessagesRouteWithChildren
-  '/trainers/$slug': typeof TrainersSlugRoute
-  '/trainers/revise': typeof TrainersReviseRoute
-  '/account/': typeof AccountIndexRoute
-  '/admin/': typeof AdminIndexRoute
-  '/blog/': typeof BlogIndexRoute
-  '/categories/': typeof CategoriesIndexRoute
-  '/clubs/': typeof ClubsIndexRoute
-  '/me/': typeof MeIndexRoute
-  '/trainer-admin/': typeof TrainerAdminIndexRoute
-  '/account/messages/$conversationId': typeof AccountMessagesConversationIdRoute
-  '/admin/accounts/$id': typeof AdminAccountsIdRoute
-  '/admin/trainers/$slug': typeof AdminTrainersSlugRoute
-  '/admin/trainers/active': typeof AdminTrainersActiveRoute
-  '/admin/trainers/declined': typeof AdminTrainersDeclinedRoute
-  '/admin/trainers/drafts': typeof AdminTrainersDraftsRoute
-  '/admin/trainers/unclear': typeof AdminTrainersUnclearRoute
-  '/api/sync/marks': typeof ApiSyncMarksRoute
-  '/api/sync/trainer': typeof ApiSyncTrainerRoute
-  '/api/sync/welcomes': typeof ApiSyncWelcomesRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
-  '/auth/yandex/callback': typeof AuthYandexCallbackRoute
-  '/blog/$category/$slug': typeof BlogCategorySlugRoute
-  '/blog/author/$nick': typeof BlogAuthorNickRoute
-  '/blog/preview/$postId': typeof BlogPreviewPostIdRoute
-  '/categories/$parentSlug/$childSlug': typeof CategoriesParentSlugChildSlugRoute
-  '/category/$parentSlug/$childSlug': typeof CategoryParentSlugChildSlugRoute
-  '/city/$slug/$sport': typeof CitySlugSportRouteWithChildren
-  '/hi/$code/edit': typeof HiCodeEditRoute
-  '/hi/$code/view': typeof HiCodeViewRoute
-  '/me/blog/$postId': typeof MeBlogPostIdRoute
-  '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
-  '/messages/files/$id': typeof MessagesFilesIdRoute
-  '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
-  '/og/trainers/{$slug}.jpg': typeof OgTrainersChar123slugChar125DotjpgRoute
-  '/trainer-admin/messages/$conversationId': typeof TrainerAdminMessagesConversationIdRoute
-  '/trainers/claim/$token': typeof TrainersClaimTokenRoute
-  '/trainers/edit/$token': typeof TrainersEditTokenRoute
-  '/trainers/preview/$token': typeof TrainersPreviewTokenRoute
-  '/admin/accounts/': typeof AdminAccountsIndexRoute
-  '/admin/trainers/': typeof AdminTrainersIndexRoute
-  '/blog/$category/': typeof BlogCategoryIndexRoute
-  '/blog/author/': typeof BlogAuthorIndexRoute
-  '/city/$slug/': typeof CitySlugIndexRoute
-  '/me/blog/': typeof MeBlogIndexRoute
-  '/blog/media/comment/$id': typeof BlogMediaCommentIdRoute
-  '/city/$slug/$sport/$child': typeof CitySlugSportChildRoute
-  '/city/$slug/$sport/': typeof CitySlugSportIndexRoute
+  "/": typeof IndexRoute;
+  "/403": typeof R403Route;
+  "/404": typeof R404Route;
+  "/about": typeof AboutRoute;
+  "/account": typeof AccountRouteWithChildren;
+  "/admin": typeof AdminRouteWithChildren;
+  "/blog": typeof BlogRouteWithChildren;
+  "/contacts": typeof ContactsRoute;
+  "/favorites": typeof FavoritesRoute;
+  "/mail": typeof MailRoute;
+  "/map": typeof MapRoute;
+  "/me": typeof MeRouteWithChildren;
+  "/offer": typeof OfferRoute;
+  "/open": typeof OpenRoute;
+  "/privacy": typeof PrivacyRoute;
+  "/robots.txt": typeof RobotsDottxtRoute;
+  "/search": typeof SearchRoute;
+  "/sitemap.xml": typeof SitemapDotxmlRoute;
+  "/trainer-admin": typeof TrainerAdminRouteWithChildren;
+  "/account/bookings": typeof AccountBookingsRoute;
+  "/account/favorites": typeof AccountFavoritesRoute;
+  "/account/messages": typeof AccountMessagesRouteWithChildren;
+  "/account/reviews": typeof AccountReviewsRoute;
+  "/account/settings": typeof AccountSettingsRoute;
+  "/admin/accounts": typeof AdminAccountsRouteWithChildren;
+  "/admin/blog": typeof AdminBlogRoute;
+  "/admin/finance": typeof AdminFinanceRoute;
+  "/admin/messages": typeof AdminMessagesRoute;
+  "/admin/reviews": typeof AdminReviewsRoute;
+  "/admin/settings": typeof AdminSettingsRoute;
+  "/admin/site": typeof AdminSiteRoute;
+  "/admin/trainers": typeof AdminTrainersRouteWithChildren;
+  "/admin/welcomes": typeof AdminWelcomesRoute;
+  "/auth/confirm-email": typeof AuthConfirmEmailRoute;
+  "/auth/credentials": typeof AuthCredentialsRoute;
+  "/auth/forgot-password": typeof AuthForgotPasswordRoute;
+  "/auth/google": typeof AuthGoogleRouteWithChildren;
+  "/auth/login": typeof AuthLoginRoute;
+  "/auth/password": typeof AuthPasswordRoute;
+  "/auth/reset-password": typeof AuthResetPasswordRoute;
+  "/auth/set-password": typeof AuthSetPasswordRoute;
+  "/auth/signup": typeof AuthSignupRoute;
+  "/auth/totp": typeof AuthTotpRoute;
+  "/auth/verify-email": typeof AuthVerifyEmailRoute;
+  "/auth/yandex": typeof AuthYandexRouteWithChildren;
+  "/blog/$category": typeof BlogCategoryRouteWithChildren;
+  "/blog/author": typeof BlogAuthorRouteWithChildren;
+  "/categories/$slug": typeof CategoriesSlugRoute;
+  "/category/$slug": typeof CategorySlugRoute;
+  "/city/$slug": typeof CitySlugRouteWithChildren;
+  "/clubs/$slug": typeof ClubsSlugRoute;
+  "/hi/$code": typeof HiCodeRouteWithChildren;
+  "/join/account": typeof JoinAccountRoute;
+  "/join/club": typeof JoinClubRoute;
+  "/join/trainer": typeof JoinTrainerRoute;
+  "/me/blog": typeof MeBlogRouteWithChildren;
+  "/me/contacts": typeof MeContactsRoute;
+  "/me/favorites": typeof MeFavoritesRoute;
+  "/me/likes": typeof MeLikesRoute;
+  "/me/messages": typeof MeMessagesRouteWithChildren;
+  "/me/profile": typeof MeProfileRoute;
+  "/me/reviews": typeof MeReviewsRoute;
+  "/me/settings": typeof MeSettingsRoute;
+  "/me/stats": typeof MeStatsRoute;
+  "/trainer-admin/messages": typeof TrainerAdminMessagesRouteWithChildren;
+  "/trainers/$slug": typeof TrainersSlugRoute;
+  "/trainers/revise": typeof TrainersReviseRoute;
+  "/account/": typeof AccountIndexRoute;
+  "/admin/": typeof AdminIndexRoute;
+  "/blog/": typeof BlogIndexRoute;
+  "/categories/": typeof CategoriesIndexRoute;
+  "/clubs/": typeof ClubsIndexRoute;
+  "/me/": typeof MeIndexRoute;
+  "/trainer-admin/": typeof TrainerAdminIndexRoute;
+  "/account/messages/$conversationId": typeof AccountMessagesConversationIdRoute;
+  "/admin/accounts/$id": typeof AdminAccountsIdRoute;
+  "/admin/trainers/$slug": typeof AdminTrainersSlugRoute;
+  "/admin/trainers/active": typeof AdminTrainersActiveRoute;
+  "/admin/trainers/declined": typeof AdminTrainersDeclinedRoute;
+  "/admin/trainers/drafts": typeof AdminTrainersDraftsRoute;
+  "/admin/trainers/unclear": typeof AdminTrainersUnclearRoute;
+  "/api/sync/marks": typeof ApiSyncMarksRoute;
+  "/api/sync/trainer": typeof ApiSyncTrainerRoute;
+  "/api/sync/welcomes": typeof ApiSyncWelcomesRoute;
+  "/auth/google/callback": typeof AuthGoogleCallbackRoute;
+  "/auth/yandex/callback": typeof AuthYandexCallbackRoute;
+  "/blog/$category/$slug": typeof BlogCategorySlugRoute;
+  "/blog/author/$nick": typeof BlogAuthorNickRoute;
+  "/blog/preview/$postId": typeof BlogPreviewPostIdRoute;
+  "/categories/$parentSlug/$childSlug": typeof CategoriesParentSlugChildSlugRoute;
+  "/category/$parentSlug/$childSlug": typeof CategoryParentSlugChildSlugRoute;
+  "/city/$slug/$sport": typeof CitySlugSportRouteWithChildren;
+  "/hi/$code/edit": typeof HiCodeEditRoute;
+  "/hi/$code/view": typeof HiCodeViewRoute;
+  "/me/blog/$postId": typeof MeBlogPostIdRoute;
+  "/me/clubs/$slug": typeof MeClubsSlugRoute;
+  "/me/messages/$conversationId": typeof MeMessagesConversationIdRoute;
+  "/messages/files/$id": typeof MessagesFilesIdRoute;
+  "/og/categories/{$slug}.jpg": typeof OgCategoriesChar123slugChar125DotjpgRoute;
+  "/og/trainers/{$slug}.jpg": typeof OgTrainersChar123slugChar125DotjpgRoute;
+  "/trainer-admin/messages/$conversationId": typeof TrainerAdminMessagesConversationIdRoute;
+  "/trainers/claim/$token": typeof TrainersClaimTokenRoute;
+  "/trainers/edit/$token": typeof TrainersEditTokenRoute;
+  "/trainers/preview/$token": typeof TrainersPreviewTokenRoute;
+  "/admin/accounts/": typeof AdminAccountsIndexRoute;
+  "/admin/clubs/": typeof AdminClubsIndexRoute;
+  "/admin/trainers/": typeof AdminTrainersIndexRoute;
+  "/blog/$category/": typeof BlogCategoryIndexRoute;
+  "/blog/author/": typeof BlogAuthorIndexRoute;
+  "/city/$slug/": typeof CitySlugIndexRoute;
+  "/me/blog/": typeof MeBlogIndexRoute;
+  "/me/clubs/": typeof MeClubsIndexRoute;
+  "/blog/media/comment/$id": typeof BlogMediaCommentIdRoute;
+  "/city/$slug/$sport/$child": typeof CitySlugSportChildRoute;
+  "/city/$slug/$sport/": typeof CitySlugSportIndexRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/403': typeof R403Route
-  '/404': typeof R404Route
-  '/about': typeof AboutRoute
-  '/contacts': typeof ContactsRoute
-  '/favorites': typeof FavoritesRoute
-  '/mail': typeof MailRoute
-  '/map': typeof MapRoute
-  '/offer': typeof OfferRoute
-  '/open': typeof OpenRoute
-  '/privacy': typeof PrivacyRoute
-  '/robots.txt': typeof RobotsDottxtRoute
-  '/search': typeof SearchRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/account/bookings': typeof AccountBookingsRoute
-  '/account/favorites': typeof AccountFavoritesRoute
-  '/account/messages': typeof AccountMessagesRouteWithChildren
-  '/account/reviews': typeof AccountReviewsRoute
-  '/account/settings': typeof AccountSettingsRoute
-  '/admin/blog': typeof AdminBlogRoute
-  '/admin/finance': typeof AdminFinanceRoute
-  '/admin/messages': typeof AdminMessagesRoute
-  '/admin/reviews': typeof AdminReviewsRoute
-  '/admin/settings': typeof AdminSettingsRoute
-  '/admin/site': typeof AdminSiteRoute
-  '/admin/welcomes': typeof AdminWelcomesRoute
-  '/auth/confirm-email': typeof AuthConfirmEmailRoute
-  '/auth/credentials': typeof AuthCredentialsRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/password': typeof AuthPasswordRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/set-password': typeof AuthSetPasswordRoute
-  '/auth/signup': typeof AuthSignupRoute
-  '/auth/totp': typeof AuthTotpRoute
-  '/auth/verify-email': typeof AuthVerifyEmailRoute
-  '/auth/yandex': typeof AuthYandexRouteWithChildren
-  '/categories/$slug': typeof CategoriesSlugRoute
-  '/category/$slug': typeof CategorySlugRoute
-  '/clubs/$slug': typeof ClubsSlugRoute
-  '/hi/$code': typeof HiCodeRouteWithChildren
-  '/join/account': typeof JoinAccountRoute
-  '/join/trainer': typeof JoinTrainerRoute
-  '/me/contacts': typeof MeContactsRoute
-  '/me/favorites': typeof MeFavoritesRoute
-  '/me/likes': typeof MeLikesRoute
-  '/me/messages': typeof MeMessagesRouteWithChildren
-  '/me/profile': typeof MeProfileRoute
-  '/me/reviews': typeof MeReviewsRoute
-  '/me/settings': typeof MeSettingsRoute
-  '/me/stats': typeof MeStatsRoute
-  '/trainer-admin/messages': typeof TrainerAdminMessagesRouteWithChildren
-  '/trainers/$slug': typeof TrainersSlugRoute
-  '/trainers/revise': typeof TrainersReviseRoute
-  '/account': typeof AccountIndexRoute
-  '/admin': typeof AdminIndexRoute
-  '/blog': typeof BlogIndexRoute
-  '/categories': typeof CategoriesIndexRoute
-  '/clubs': typeof ClubsIndexRoute
-  '/me': typeof MeIndexRoute
-  '/trainer-admin': typeof TrainerAdminIndexRoute
-  '/account/messages/$conversationId': typeof AccountMessagesConversationIdRoute
-  '/admin/accounts/$id': typeof AdminAccountsIdRoute
-  '/admin/trainers/$slug': typeof AdminTrainersSlugRoute
-  '/admin/trainers/active': typeof AdminTrainersActiveRoute
-  '/admin/trainers/declined': typeof AdminTrainersDeclinedRoute
-  '/admin/trainers/drafts': typeof AdminTrainersDraftsRoute
-  '/admin/trainers/unclear': typeof AdminTrainersUnclearRoute
-  '/api/sync/marks': typeof ApiSyncMarksRoute
-  '/api/sync/trainer': typeof ApiSyncTrainerRoute
-  '/api/sync/welcomes': typeof ApiSyncWelcomesRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
-  '/auth/yandex/callback': typeof AuthYandexCallbackRoute
-  '/blog/$category/$slug': typeof BlogCategorySlugRoute
-  '/blog/author/$nick': typeof BlogAuthorNickRoute
-  '/blog/preview/$postId': typeof BlogPreviewPostIdRoute
-  '/categories/$parentSlug/$childSlug': typeof CategoriesParentSlugChildSlugRoute
-  '/category/$parentSlug/$childSlug': typeof CategoryParentSlugChildSlugRoute
-  '/hi/$code/edit': typeof HiCodeEditRoute
-  '/hi/$code/view': typeof HiCodeViewRoute
-  '/me/blog/$postId': typeof MeBlogPostIdRoute
-  '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
-  '/messages/files/$id': typeof MessagesFilesIdRoute
-  '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
-  '/og/trainers/{$slug}.jpg': typeof OgTrainersChar123slugChar125DotjpgRoute
-  '/trainer-admin/messages/$conversationId': typeof TrainerAdminMessagesConversationIdRoute
-  '/trainers/claim/$token': typeof TrainersClaimTokenRoute
-  '/trainers/edit/$token': typeof TrainersEditTokenRoute
-  '/trainers/preview/$token': typeof TrainersPreviewTokenRoute
-  '/admin/accounts': typeof AdminAccountsIndexRoute
-  '/admin/trainers': typeof AdminTrainersIndexRoute
-  '/blog/$category': typeof BlogCategoryIndexRoute
-  '/blog/author': typeof BlogAuthorIndexRoute
-  '/city/$slug': typeof CitySlugIndexRoute
-  '/me/blog': typeof MeBlogIndexRoute
-  '/blog/media/comment/$id': typeof BlogMediaCommentIdRoute
-  '/city/$slug/$sport/$child': typeof CitySlugSportChildRoute
-  '/city/$slug/$sport': typeof CitySlugSportIndexRoute
+  "/": typeof IndexRoute;
+  "/403": typeof R403Route;
+  "/404": typeof R404Route;
+  "/about": typeof AboutRoute;
+  "/contacts": typeof ContactsRoute;
+  "/favorites": typeof FavoritesRoute;
+  "/mail": typeof MailRoute;
+  "/map": typeof MapRoute;
+  "/offer": typeof OfferRoute;
+  "/open": typeof OpenRoute;
+  "/privacy": typeof PrivacyRoute;
+  "/robots.txt": typeof RobotsDottxtRoute;
+  "/search": typeof SearchRoute;
+  "/sitemap.xml": typeof SitemapDotxmlRoute;
+  "/account/bookings": typeof AccountBookingsRoute;
+  "/account/favorites": typeof AccountFavoritesRoute;
+  "/account/messages": typeof AccountMessagesRouteWithChildren;
+  "/account/reviews": typeof AccountReviewsRoute;
+  "/account/settings": typeof AccountSettingsRoute;
+  "/admin/blog": typeof AdminBlogRoute;
+  "/admin/finance": typeof AdminFinanceRoute;
+  "/admin/messages": typeof AdminMessagesRoute;
+  "/admin/reviews": typeof AdminReviewsRoute;
+  "/admin/settings": typeof AdminSettingsRoute;
+  "/admin/site": typeof AdminSiteRoute;
+  "/admin/welcomes": typeof AdminWelcomesRoute;
+  "/auth/confirm-email": typeof AuthConfirmEmailRoute;
+  "/auth/credentials": typeof AuthCredentialsRoute;
+  "/auth/forgot-password": typeof AuthForgotPasswordRoute;
+  "/auth/google": typeof AuthGoogleRouteWithChildren;
+  "/auth/login": typeof AuthLoginRoute;
+  "/auth/password": typeof AuthPasswordRoute;
+  "/auth/reset-password": typeof AuthResetPasswordRoute;
+  "/auth/set-password": typeof AuthSetPasswordRoute;
+  "/auth/signup": typeof AuthSignupRoute;
+  "/auth/totp": typeof AuthTotpRoute;
+  "/auth/verify-email": typeof AuthVerifyEmailRoute;
+  "/auth/yandex": typeof AuthYandexRouteWithChildren;
+  "/categories/$slug": typeof CategoriesSlugRoute;
+  "/category/$slug": typeof CategorySlugRoute;
+  "/clubs/$slug": typeof ClubsSlugRoute;
+  "/hi/$code": typeof HiCodeRouteWithChildren;
+  "/join/account": typeof JoinAccountRoute;
+  "/join/club": typeof JoinClubRoute;
+  "/join/trainer": typeof JoinTrainerRoute;
+  "/me/contacts": typeof MeContactsRoute;
+  "/me/favorites": typeof MeFavoritesRoute;
+  "/me/likes": typeof MeLikesRoute;
+  "/me/messages": typeof MeMessagesRouteWithChildren;
+  "/me/profile": typeof MeProfileRoute;
+  "/me/reviews": typeof MeReviewsRoute;
+  "/me/settings": typeof MeSettingsRoute;
+  "/me/stats": typeof MeStatsRoute;
+  "/trainer-admin/messages": typeof TrainerAdminMessagesRouteWithChildren;
+  "/trainers/$slug": typeof TrainersSlugRoute;
+  "/trainers/revise": typeof TrainersReviseRoute;
+  "/account": typeof AccountIndexRoute;
+  "/admin": typeof AdminIndexRoute;
+  "/blog": typeof BlogIndexRoute;
+  "/categories": typeof CategoriesIndexRoute;
+  "/clubs": typeof ClubsIndexRoute;
+  "/me": typeof MeIndexRoute;
+  "/trainer-admin": typeof TrainerAdminIndexRoute;
+  "/account/messages/$conversationId": typeof AccountMessagesConversationIdRoute;
+  "/admin/accounts/$id": typeof AdminAccountsIdRoute;
+  "/admin/trainers/$slug": typeof AdminTrainersSlugRoute;
+  "/admin/trainers/active": typeof AdminTrainersActiveRoute;
+  "/admin/trainers/declined": typeof AdminTrainersDeclinedRoute;
+  "/admin/trainers/drafts": typeof AdminTrainersDraftsRoute;
+  "/admin/trainers/unclear": typeof AdminTrainersUnclearRoute;
+  "/api/sync/marks": typeof ApiSyncMarksRoute;
+  "/api/sync/trainer": typeof ApiSyncTrainerRoute;
+  "/api/sync/welcomes": typeof ApiSyncWelcomesRoute;
+  "/auth/google/callback": typeof AuthGoogleCallbackRoute;
+  "/auth/yandex/callback": typeof AuthYandexCallbackRoute;
+  "/blog/$category/$slug": typeof BlogCategorySlugRoute;
+  "/blog/author/$nick": typeof BlogAuthorNickRoute;
+  "/blog/preview/$postId": typeof BlogPreviewPostIdRoute;
+  "/categories/$parentSlug/$childSlug": typeof CategoriesParentSlugChildSlugRoute;
+  "/category/$parentSlug/$childSlug": typeof CategoryParentSlugChildSlugRoute;
+  "/hi/$code/edit": typeof HiCodeEditRoute;
+  "/hi/$code/view": typeof HiCodeViewRoute;
+  "/me/blog/$postId": typeof MeBlogPostIdRoute;
+  "/me/clubs/$slug": typeof MeClubsSlugRoute;
+  "/me/messages/$conversationId": typeof MeMessagesConversationIdRoute;
+  "/messages/files/$id": typeof MessagesFilesIdRoute;
+  "/og/categories/{$slug}.jpg": typeof OgCategoriesChar123slugChar125DotjpgRoute;
+  "/og/trainers/{$slug}.jpg": typeof OgTrainersChar123slugChar125DotjpgRoute;
+  "/trainer-admin/messages/$conversationId": typeof TrainerAdminMessagesConversationIdRoute;
+  "/trainers/claim/$token": typeof TrainersClaimTokenRoute;
+  "/trainers/edit/$token": typeof TrainersEditTokenRoute;
+  "/trainers/preview/$token": typeof TrainersPreviewTokenRoute;
+  "/admin/accounts": typeof AdminAccountsIndexRoute;
+  "/admin/clubs": typeof AdminClubsIndexRoute;
+  "/admin/trainers": typeof AdminTrainersIndexRoute;
+  "/blog/$category": typeof BlogCategoryIndexRoute;
+  "/blog/author": typeof BlogAuthorIndexRoute;
+  "/city/$slug": typeof CitySlugIndexRoute;
+  "/me/blog": typeof MeBlogIndexRoute;
+  "/me/clubs": typeof MeClubsIndexRoute;
+  "/blog/media/comment/$id": typeof BlogMediaCommentIdRoute;
+  "/city/$slug/$sport/$child": typeof CitySlugSportChildRoute;
+  "/city/$slug/$sport": typeof CitySlugSportIndexRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/403': typeof R403Route
-  '/404': typeof R404Route
-  '/about': typeof AboutRoute
-  '/account': typeof AccountRouteWithChildren
-  '/admin': typeof AdminRouteWithChildren
-  '/blog': typeof BlogRouteWithChildren
-  '/contacts': typeof ContactsRoute
-  '/favorites': typeof FavoritesRoute
-  '/mail': typeof MailRoute
-  '/map': typeof MapRoute
-  '/me': typeof MeRouteWithChildren
-  '/offer': typeof OfferRoute
-  '/open': typeof OpenRoute
-  '/privacy': typeof PrivacyRoute
-  '/robots.txt': typeof RobotsDottxtRoute
-  '/search': typeof SearchRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/trainer-admin': typeof TrainerAdminRouteWithChildren
-  '/account/bookings': typeof AccountBookingsRoute
-  '/account/favorites': typeof AccountFavoritesRoute
-  '/account/messages': typeof AccountMessagesRouteWithChildren
-  '/account/reviews': typeof AccountReviewsRoute
-  '/account/settings': typeof AccountSettingsRoute
-  '/admin/accounts': typeof AdminAccountsRouteWithChildren
-  '/admin/blog': typeof AdminBlogRoute
-  '/admin/finance': typeof AdminFinanceRoute
-  '/admin/messages': typeof AdminMessagesRoute
-  '/admin/reviews': typeof AdminReviewsRoute
-  '/admin/settings': typeof AdminSettingsRoute
-  '/admin/site': typeof AdminSiteRoute
-  '/admin/trainers': typeof AdminTrainersRouteWithChildren
-  '/admin/welcomes': typeof AdminWelcomesRoute
-  '/auth/confirm-email': typeof AuthConfirmEmailRoute
-  '/auth/credentials': typeof AuthCredentialsRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/password': typeof AuthPasswordRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/set-password': typeof AuthSetPasswordRoute
-  '/auth/signup': typeof AuthSignupRoute
-  '/auth/totp': typeof AuthTotpRoute
-  '/auth/verify-email': typeof AuthVerifyEmailRoute
-  '/auth/yandex': typeof AuthYandexRouteWithChildren
-  '/blog/$category': typeof BlogCategoryRouteWithChildren
-  '/blog/author': typeof BlogAuthorRouteWithChildren
-  '/categories/$slug': typeof CategoriesSlugRoute
-  '/category/$slug': typeof CategorySlugRoute
-  '/city/$slug': typeof CitySlugRouteWithChildren
-  '/clubs/$slug': typeof ClubsSlugRoute
-  '/hi/$code': typeof HiCodeRouteWithChildren
-  '/join/account': typeof JoinAccountRoute
-  '/join/trainer': typeof JoinTrainerRoute
-  '/me/blog': typeof MeBlogRouteWithChildren
-  '/me/contacts': typeof MeContactsRoute
-  '/me/favorites': typeof MeFavoritesRoute
-  '/me/likes': typeof MeLikesRoute
-  '/me/messages': typeof MeMessagesRouteWithChildren
-  '/me/profile': typeof MeProfileRoute
-  '/me/reviews': typeof MeReviewsRoute
-  '/me/settings': typeof MeSettingsRoute
-  '/me/stats': typeof MeStatsRoute
-  '/trainer-admin/messages': typeof TrainerAdminMessagesRouteWithChildren
-  '/trainers/$slug': typeof TrainersSlugRoute
-  '/trainers/revise': typeof TrainersReviseRoute
-  '/account/': typeof AccountIndexRoute
-  '/admin/': typeof AdminIndexRoute
-  '/blog/': typeof BlogIndexRoute
-  '/categories/': typeof CategoriesIndexRoute
-  '/clubs/': typeof ClubsIndexRoute
-  '/me/': typeof MeIndexRoute
-  '/trainer-admin/': typeof TrainerAdminIndexRoute
-  '/account/messages/$conversationId': typeof AccountMessagesConversationIdRoute
-  '/admin/accounts/$id': typeof AdminAccountsIdRoute
-  '/admin/trainers/$slug': typeof AdminTrainersSlugRoute
-  '/admin/trainers/active': typeof AdminTrainersActiveRoute
-  '/admin/trainers/declined': typeof AdminTrainersDeclinedRoute
-  '/admin/trainers/drafts': typeof AdminTrainersDraftsRoute
-  '/admin/trainers/unclear': typeof AdminTrainersUnclearRoute
-  '/api/sync/marks': typeof ApiSyncMarksRoute
-  '/api/sync/trainer': typeof ApiSyncTrainerRoute
-  '/api/sync/welcomes': typeof ApiSyncWelcomesRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
-  '/auth/yandex/callback': typeof AuthYandexCallbackRoute
-  '/blog/$category/$slug': typeof BlogCategorySlugRoute
-  '/blog/author/$nick': typeof BlogAuthorNickRoute
-  '/blog/preview/$postId': typeof BlogPreviewPostIdRoute
-  '/categories/$parentSlug/$childSlug': typeof CategoriesParentSlugChildSlugRoute
-  '/category/$parentSlug/$childSlug': typeof CategoryParentSlugChildSlugRoute
-  '/city/$slug/$sport': typeof CitySlugSportRouteWithChildren
-  '/hi/$code/edit': typeof HiCodeEditRoute
-  '/hi/$code/view': typeof HiCodeViewRoute
-  '/me/blog/$postId': typeof MeBlogPostIdRoute
-  '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
-  '/messages/files/$id': typeof MessagesFilesIdRoute
-  '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
-  '/og/trainers/{$slug}.jpg': typeof OgTrainersChar123slugChar125DotjpgRoute
-  '/trainer-admin/messages/$conversationId': typeof TrainerAdminMessagesConversationIdRoute
-  '/trainers/claim/$token': typeof TrainersClaimTokenRoute
-  '/trainers/edit/$token': typeof TrainersEditTokenRoute
-  '/trainers/preview/$token': typeof TrainersPreviewTokenRoute
-  '/admin/accounts/': typeof AdminAccountsIndexRoute
-  '/admin/trainers/': typeof AdminTrainersIndexRoute
-  '/blog/$category/': typeof BlogCategoryIndexRoute
-  '/blog/author/': typeof BlogAuthorIndexRoute
-  '/city/$slug/': typeof CitySlugIndexRoute
-  '/me/blog/': typeof MeBlogIndexRoute
-  '/blog/media/comment/$id': typeof BlogMediaCommentIdRoute
-  '/city/$slug/$sport/$child': typeof CitySlugSportChildRoute
-  '/city/$slug/$sport/': typeof CitySlugSportIndexRoute
+  __root__: typeof rootRouteImport;
+  "/": typeof IndexRoute;
+  "/403": typeof R403Route;
+  "/404": typeof R404Route;
+  "/about": typeof AboutRoute;
+  "/account": typeof AccountRouteWithChildren;
+  "/admin": typeof AdminRouteWithChildren;
+  "/blog": typeof BlogRouteWithChildren;
+  "/contacts": typeof ContactsRoute;
+  "/favorites": typeof FavoritesRoute;
+  "/mail": typeof MailRoute;
+  "/map": typeof MapRoute;
+  "/me": typeof MeRouteWithChildren;
+  "/offer": typeof OfferRoute;
+  "/open": typeof OpenRoute;
+  "/privacy": typeof PrivacyRoute;
+  "/robots.txt": typeof RobotsDottxtRoute;
+  "/search": typeof SearchRoute;
+  "/sitemap.xml": typeof SitemapDotxmlRoute;
+  "/trainer-admin": typeof TrainerAdminRouteWithChildren;
+  "/account/bookings": typeof AccountBookingsRoute;
+  "/account/favorites": typeof AccountFavoritesRoute;
+  "/account/messages": typeof AccountMessagesRouteWithChildren;
+  "/account/reviews": typeof AccountReviewsRoute;
+  "/account/settings": typeof AccountSettingsRoute;
+  "/admin/accounts": typeof AdminAccountsRouteWithChildren;
+  "/admin/blog": typeof AdminBlogRoute;
+  "/admin/finance": typeof AdminFinanceRoute;
+  "/admin/messages": typeof AdminMessagesRoute;
+  "/admin/reviews": typeof AdminReviewsRoute;
+  "/admin/settings": typeof AdminSettingsRoute;
+  "/admin/site": typeof AdminSiteRoute;
+  "/admin/trainers": typeof AdminTrainersRouteWithChildren;
+  "/admin/welcomes": typeof AdminWelcomesRoute;
+  "/auth/confirm-email": typeof AuthConfirmEmailRoute;
+  "/auth/credentials": typeof AuthCredentialsRoute;
+  "/auth/forgot-password": typeof AuthForgotPasswordRoute;
+  "/auth/google": typeof AuthGoogleRouteWithChildren;
+  "/auth/login": typeof AuthLoginRoute;
+  "/auth/password": typeof AuthPasswordRoute;
+  "/auth/reset-password": typeof AuthResetPasswordRoute;
+  "/auth/set-password": typeof AuthSetPasswordRoute;
+  "/auth/signup": typeof AuthSignupRoute;
+  "/auth/totp": typeof AuthTotpRoute;
+  "/auth/verify-email": typeof AuthVerifyEmailRoute;
+  "/auth/yandex": typeof AuthYandexRouteWithChildren;
+  "/blog/$category": typeof BlogCategoryRouteWithChildren;
+  "/blog/author": typeof BlogAuthorRouteWithChildren;
+  "/categories/$slug": typeof CategoriesSlugRoute;
+  "/category/$slug": typeof CategorySlugRoute;
+  "/city/$slug": typeof CitySlugRouteWithChildren;
+  "/clubs/$slug": typeof ClubsSlugRoute;
+  "/hi/$code": typeof HiCodeRouteWithChildren;
+  "/join/account": typeof JoinAccountRoute;
+  "/join/club": typeof JoinClubRoute;
+  "/join/trainer": typeof JoinTrainerRoute;
+  "/me/blog": typeof MeBlogRouteWithChildren;
+  "/me/contacts": typeof MeContactsRoute;
+  "/me/favorites": typeof MeFavoritesRoute;
+  "/me/likes": typeof MeLikesRoute;
+  "/me/messages": typeof MeMessagesRouteWithChildren;
+  "/me/profile": typeof MeProfileRoute;
+  "/me/reviews": typeof MeReviewsRoute;
+  "/me/settings": typeof MeSettingsRoute;
+  "/me/stats": typeof MeStatsRoute;
+  "/trainer-admin/messages": typeof TrainerAdminMessagesRouteWithChildren;
+  "/trainers/$slug": typeof TrainersSlugRoute;
+  "/trainers/revise": typeof TrainersReviseRoute;
+  "/account/": typeof AccountIndexRoute;
+  "/admin/": typeof AdminIndexRoute;
+  "/blog/": typeof BlogIndexRoute;
+  "/categories/": typeof CategoriesIndexRoute;
+  "/clubs/": typeof ClubsIndexRoute;
+  "/me/": typeof MeIndexRoute;
+  "/trainer-admin/": typeof TrainerAdminIndexRoute;
+  "/account/messages/$conversationId": typeof AccountMessagesConversationIdRoute;
+  "/admin/accounts/$id": typeof AdminAccountsIdRoute;
+  "/admin/trainers/$slug": typeof AdminTrainersSlugRoute;
+  "/admin/trainers/active": typeof AdminTrainersActiveRoute;
+  "/admin/trainers/declined": typeof AdminTrainersDeclinedRoute;
+  "/admin/trainers/drafts": typeof AdminTrainersDraftsRoute;
+  "/admin/trainers/unclear": typeof AdminTrainersUnclearRoute;
+  "/api/sync/marks": typeof ApiSyncMarksRoute;
+  "/api/sync/trainer": typeof ApiSyncTrainerRoute;
+  "/api/sync/welcomes": typeof ApiSyncWelcomesRoute;
+  "/auth/google/callback": typeof AuthGoogleCallbackRoute;
+  "/auth/yandex/callback": typeof AuthYandexCallbackRoute;
+  "/blog/$category/$slug": typeof BlogCategorySlugRoute;
+  "/blog/author/$nick": typeof BlogAuthorNickRoute;
+  "/blog/preview/$postId": typeof BlogPreviewPostIdRoute;
+  "/categories/$parentSlug/$childSlug": typeof CategoriesParentSlugChildSlugRoute;
+  "/category/$parentSlug/$childSlug": typeof CategoryParentSlugChildSlugRoute;
+  "/city/$slug/$sport": typeof CitySlugSportRouteWithChildren;
+  "/hi/$code/edit": typeof HiCodeEditRoute;
+  "/hi/$code/view": typeof HiCodeViewRoute;
+  "/me/blog/$postId": typeof MeBlogPostIdRoute;
+  "/me/clubs/$slug": typeof MeClubsSlugRoute;
+  "/me/messages/$conversationId": typeof MeMessagesConversationIdRoute;
+  "/messages/files/$id": typeof MessagesFilesIdRoute;
+  "/og/categories/{$slug}.jpg": typeof OgCategoriesChar123slugChar125DotjpgRoute;
+  "/og/trainers/{$slug}.jpg": typeof OgTrainersChar123slugChar125DotjpgRoute;
+  "/trainer-admin/messages/$conversationId": typeof TrainerAdminMessagesConversationIdRoute;
+  "/trainers/claim/$token": typeof TrainersClaimTokenRoute;
+  "/trainers/edit/$token": typeof TrainersEditTokenRoute;
+  "/trainers/preview/$token": typeof TrainersPreviewTokenRoute;
+  "/admin/accounts/": typeof AdminAccountsIndexRoute;
+  "/admin/clubs/": typeof AdminClubsIndexRoute;
+  "/admin/trainers/": typeof AdminTrainersIndexRoute;
+  "/blog/$category/": typeof BlogCategoryIndexRoute;
+  "/blog/author/": typeof BlogAuthorIndexRoute;
+  "/city/$slug/": typeof CitySlugIndexRoute;
+  "/me/blog/": typeof MeBlogIndexRoute;
+  "/me/clubs/": typeof MeClubsIndexRoute;
+  "/blog/media/comment/$id": typeof BlogMediaCommentIdRoute;
+  "/city/$slug/$sport/$child": typeof CitySlugSportChildRoute;
+  "/city/$slug/$sport/": typeof CitySlugSportIndexRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
+  fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
-    | '/'
-    | '/403'
-    | '/404'
-    | '/about'
-    | '/account'
-    | '/admin'
-    | '/blog'
-    | '/contacts'
-    | '/favorites'
-    | '/mail'
-    | '/map'
-    | '/me'
-    | '/offer'
-    | '/open'
-    | '/privacy'
-    | '/robots.txt'
-    | '/search'
-    | '/sitemap.xml'
-    | '/trainer-admin'
-    | '/account/bookings'
-    | '/account/favorites'
-    | '/account/messages'
-    | '/account/reviews'
-    | '/account/settings'
-    | '/admin/accounts'
-    | '/admin/blog'
-    | '/admin/finance'
-    | '/admin/messages'
-    | '/admin/reviews'
-    | '/admin/settings'
-    | '/admin/site'
-    | '/admin/trainers'
-    | '/admin/welcomes'
-    | '/auth/confirm-email'
-    | '/auth/credentials'
-    | '/auth/forgot-password'
-    | '/auth/google'
-    | '/auth/login'
-    | '/auth/password'
-    | '/auth/reset-password'
-    | '/auth/set-password'
-    | '/auth/signup'
-    | '/auth/totp'
-    | '/auth/verify-email'
-    | '/auth/yandex'
-    | '/blog/$category'
-    | '/blog/author'
-    | '/categories/$slug'
-    | '/category/$slug'
-    | '/city/$slug'
-    | '/clubs/$slug'
-    | '/hi/$code'
-    | '/join/account'
-    | '/join/trainer'
-    | '/me/blog'
-    | '/me/contacts'
-    | '/me/favorites'
-    | '/me/likes'
-    | '/me/messages'
-    | '/me/profile'
-    | '/me/reviews'
-    | '/me/settings'
-    | '/me/stats'
-    | '/trainer-admin/messages'
-    | '/trainers/$slug'
-    | '/trainers/revise'
-    | '/account/'
-    | '/admin/'
-    | '/blog/'
-    | '/categories/'
-    | '/clubs/'
-    | '/me/'
-    | '/trainer-admin/'
-    | '/account/messages/$conversationId'
-    | '/admin/accounts/$id'
-    | '/admin/trainers/$slug'
-    | '/admin/trainers/active'
-    | '/admin/trainers/declined'
-    | '/admin/trainers/drafts'
-    | '/admin/trainers/unclear'
-    | '/api/sync/marks'
-    | '/api/sync/trainer'
-    | '/api/sync/welcomes'
-    | '/auth/google/callback'
-    | '/auth/yandex/callback'
-    | '/blog/$category/$slug'
-    | '/blog/author/$nick'
-    | '/blog/preview/$postId'
-    | '/categories/$parentSlug/$childSlug'
-    | '/category/$parentSlug/$childSlug'
-    | '/city/$slug/$sport'
-    | '/hi/$code/edit'
-    | '/hi/$code/view'
-    | '/me/blog/$postId'
-    | '/me/messages/$conversationId'
-    | '/messages/files/$id'
-    | '/og/categories/{$slug}.jpg'
-    | '/og/trainers/{$slug}.jpg'
-    | '/trainer-admin/messages/$conversationId'
-    | '/trainers/claim/$token'
-    | '/trainers/edit/$token'
-    | '/trainers/preview/$token'
-    | '/admin/accounts/'
-    | '/admin/trainers/'
-    | '/blog/$category/'
-    | '/blog/author/'
-    | '/city/$slug/'
-    | '/me/blog/'
-    | '/blog/media/comment/$id'
-    | '/city/$slug/$sport/$child'
-    | '/city/$slug/$sport/'
-  fileRoutesByTo: FileRoutesByTo
+    | "/"
+    | "/403"
+    | "/404"
+    | "/about"
+    | "/account"
+    | "/admin"
+    | "/blog"
+    | "/contacts"
+    | "/favorites"
+    | "/mail"
+    | "/map"
+    | "/me"
+    | "/offer"
+    | "/open"
+    | "/privacy"
+    | "/robots.txt"
+    | "/search"
+    | "/sitemap.xml"
+    | "/trainer-admin"
+    | "/account/bookings"
+    | "/account/favorites"
+    | "/account/messages"
+    | "/account/reviews"
+    | "/account/settings"
+    | "/admin/accounts"
+    | "/admin/blog"
+    | "/admin/finance"
+    | "/admin/messages"
+    | "/admin/reviews"
+    | "/admin/settings"
+    | "/admin/site"
+    | "/admin/trainers"
+    | "/admin/welcomes"
+    | "/auth/confirm-email"
+    | "/auth/credentials"
+    | "/auth/forgot-password"
+    | "/auth/google"
+    | "/auth/login"
+    | "/auth/password"
+    | "/auth/reset-password"
+    | "/auth/set-password"
+    | "/auth/signup"
+    | "/auth/totp"
+    | "/auth/verify-email"
+    | "/auth/yandex"
+    | "/blog/$category"
+    | "/blog/author"
+    | "/categories/$slug"
+    | "/category/$slug"
+    | "/city/$slug"
+    | "/clubs/$slug"
+    | "/hi/$code"
+    | "/join/account"
+    | "/join/club"
+    | "/join/trainer"
+    | "/me/blog"
+    | "/me/contacts"
+    | "/me/favorites"
+    | "/me/likes"
+    | "/me/messages"
+    | "/me/profile"
+    | "/me/reviews"
+    | "/me/settings"
+    | "/me/stats"
+    | "/trainer-admin/messages"
+    | "/trainers/$slug"
+    | "/trainers/revise"
+    | "/account/"
+    | "/admin/"
+    | "/blog/"
+    | "/categories/"
+    | "/clubs/"
+    | "/me/"
+    | "/trainer-admin/"
+    | "/account/messages/$conversationId"
+    | "/admin/accounts/$id"
+    | "/admin/trainers/$slug"
+    | "/admin/trainers/active"
+    | "/admin/trainers/declined"
+    | "/admin/trainers/drafts"
+    | "/admin/trainers/unclear"
+    | "/api/sync/marks"
+    | "/api/sync/trainer"
+    | "/api/sync/welcomes"
+    | "/auth/google/callback"
+    | "/auth/yandex/callback"
+    | "/blog/$category/$slug"
+    | "/blog/author/$nick"
+    | "/blog/preview/$postId"
+    | "/categories/$parentSlug/$childSlug"
+    | "/category/$parentSlug/$childSlug"
+    | "/city/$slug/$sport"
+    | "/hi/$code/edit"
+    | "/hi/$code/view"
+    | "/me/blog/$postId"
+    | "/me/clubs/$slug"
+    | "/me/messages/$conversationId"
+    | "/messages/files/$id"
+    | "/og/categories/{$slug}.jpg"
+    | "/og/trainers/{$slug}.jpg"
+    | "/trainer-admin/messages/$conversationId"
+    | "/trainers/claim/$token"
+    | "/trainers/edit/$token"
+    | "/trainers/preview/$token"
+    | "/admin/accounts/"
+    | "/admin/clubs/"
+    | "/admin/trainers/"
+    | "/blog/$category/"
+    | "/blog/author/"
+    | "/city/$slug/"
+    | "/me/blog/"
+    | "/me/clubs/"
+    | "/blog/media/comment/$id"
+    | "/city/$slug/$sport/$child"
+    | "/city/$slug/$sport/";
+  fileRoutesByTo: FileRoutesByTo;
   to:
-    | '/'
-    | '/403'
-    | '/404'
-    | '/about'
-    | '/contacts'
-    | '/favorites'
-    | '/mail'
-    | '/map'
-    | '/offer'
-    | '/open'
-    | '/privacy'
-    | '/robots.txt'
-    | '/search'
-    | '/sitemap.xml'
-    | '/account/bookings'
-    | '/account/favorites'
-    | '/account/messages'
-    | '/account/reviews'
-    | '/account/settings'
-    | '/admin/blog'
-    | '/admin/finance'
-    | '/admin/messages'
-    | '/admin/reviews'
-    | '/admin/settings'
-    | '/admin/site'
-    | '/admin/welcomes'
-    | '/auth/confirm-email'
-    | '/auth/credentials'
-    | '/auth/forgot-password'
-    | '/auth/google'
-    | '/auth/login'
-    | '/auth/password'
-    | '/auth/reset-password'
-    | '/auth/set-password'
-    | '/auth/signup'
-    | '/auth/totp'
-    | '/auth/verify-email'
-    | '/auth/yandex'
-    | '/categories/$slug'
-    | '/category/$slug'
-    | '/clubs/$slug'
-    | '/hi/$code'
-    | '/join/account'
-    | '/join/trainer'
-    | '/me/contacts'
-    | '/me/favorites'
-    | '/me/likes'
-    | '/me/messages'
-    | '/me/profile'
-    | '/me/reviews'
-    | '/me/settings'
-    | '/me/stats'
-    | '/trainer-admin/messages'
-    | '/trainers/$slug'
-    | '/trainers/revise'
-    | '/account'
-    | '/admin'
-    | '/blog'
-    | '/categories'
-    | '/clubs'
-    | '/me'
-    | '/trainer-admin'
-    | '/account/messages/$conversationId'
-    | '/admin/accounts/$id'
-    | '/admin/trainers/$slug'
-    | '/admin/trainers/active'
-    | '/admin/trainers/declined'
-    | '/admin/trainers/drafts'
-    | '/admin/trainers/unclear'
-    | '/api/sync/marks'
-    | '/api/sync/trainer'
-    | '/api/sync/welcomes'
-    | '/auth/google/callback'
-    | '/auth/yandex/callback'
-    | '/blog/$category/$slug'
-    | '/blog/author/$nick'
-    | '/blog/preview/$postId'
-    | '/categories/$parentSlug/$childSlug'
-    | '/category/$parentSlug/$childSlug'
-    | '/hi/$code/edit'
-    | '/hi/$code/view'
-    | '/me/blog/$postId'
-    | '/me/messages/$conversationId'
-    | '/messages/files/$id'
-    | '/og/categories/{$slug}.jpg'
-    | '/og/trainers/{$slug}.jpg'
-    | '/trainer-admin/messages/$conversationId'
-    | '/trainers/claim/$token'
-    | '/trainers/edit/$token'
-    | '/trainers/preview/$token'
-    | '/admin/accounts'
-    | '/admin/trainers'
-    | '/blog/$category'
-    | '/blog/author'
-    | '/city/$slug'
-    | '/me/blog'
-    | '/blog/media/comment/$id'
-    | '/city/$slug/$sport/$child'
-    | '/city/$slug/$sport'
+    | "/"
+    | "/403"
+    | "/404"
+    | "/about"
+    | "/contacts"
+    | "/favorites"
+    | "/mail"
+    | "/map"
+    | "/offer"
+    | "/open"
+    | "/privacy"
+    | "/robots.txt"
+    | "/search"
+    | "/sitemap.xml"
+    | "/account/bookings"
+    | "/account/favorites"
+    | "/account/messages"
+    | "/account/reviews"
+    | "/account/settings"
+    | "/admin/blog"
+    | "/admin/finance"
+    | "/admin/messages"
+    | "/admin/reviews"
+    | "/admin/settings"
+    | "/admin/site"
+    | "/admin/welcomes"
+    | "/auth/confirm-email"
+    | "/auth/credentials"
+    | "/auth/forgot-password"
+    | "/auth/google"
+    | "/auth/login"
+    | "/auth/password"
+    | "/auth/reset-password"
+    | "/auth/set-password"
+    | "/auth/signup"
+    | "/auth/totp"
+    | "/auth/verify-email"
+    | "/auth/yandex"
+    | "/categories/$slug"
+    | "/category/$slug"
+    | "/clubs/$slug"
+    | "/hi/$code"
+    | "/join/account"
+    | "/join/club"
+    | "/join/trainer"
+    | "/me/contacts"
+    | "/me/favorites"
+    | "/me/likes"
+    | "/me/messages"
+    | "/me/profile"
+    | "/me/reviews"
+    | "/me/settings"
+    | "/me/stats"
+    | "/trainer-admin/messages"
+    | "/trainers/$slug"
+    | "/trainers/revise"
+    | "/account"
+    | "/admin"
+    | "/blog"
+    | "/categories"
+    | "/clubs"
+    | "/me"
+    | "/trainer-admin"
+    | "/account/messages/$conversationId"
+    | "/admin/accounts/$id"
+    | "/admin/trainers/$slug"
+    | "/admin/trainers/active"
+    | "/admin/trainers/declined"
+    | "/admin/trainers/drafts"
+    | "/admin/trainers/unclear"
+    | "/api/sync/marks"
+    | "/api/sync/trainer"
+    | "/api/sync/welcomes"
+    | "/auth/google/callback"
+    | "/auth/yandex/callback"
+    | "/blog/$category/$slug"
+    | "/blog/author/$nick"
+    | "/blog/preview/$postId"
+    | "/categories/$parentSlug/$childSlug"
+    | "/category/$parentSlug/$childSlug"
+    | "/hi/$code/edit"
+    | "/hi/$code/view"
+    | "/me/blog/$postId"
+    | "/me/clubs/$slug"
+    | "/me/messages/$conversationId"
+    | "/messages/files/$id"
+    | "/og/categories/{$slug}.jpg"
+    | "/og/trainers/{$slug}.jpg"
+    | "/trainer-admin/messages/$conversationId"
+    | "/trainers/claim/$token"
+    | "/trainers/edit/$token"
+    | "/trainers/preview/$token"
+    | "/admin/accounts"
+    | "/admin/clubs"
+    | "/admin/trainers"
+    | "/blog/$category"
+    | "/blog/author"
+    | "/city/$slug"
+    | "/me/blog"
+    | "/me/clubs"
+    | "/blog/media/comment/$id"
+    | "/city/$slug/$sport/$child"
+    | "/city/$slug/$sport";
   id:
-    | '__root__'
-    | '/'
-    | '/403'
-    | '/404'
-    | '/about'
-    | '/account'
-    | '/admin'
-    | '/blog'
-    | '/contacts'
-    | '/favorites'
-    | '/mail'
-    | '/map'
-    | '/me'
-    | '/offer'
-    | '/open'
-    | '/privacy'
-    | '/robots.txt'
-    | '/search'
-    | '/sitemap.xml'
-    | '/trainer-admin'
-    | '/account/bookings'
-    | '/account/favorites'
-    | '/account/messages'
-    | '/account/reviews'
-    | '/account/settings'
-    | '/admin/accounts'
-    | '/admin/blog'
-    | '/admin/finance'
-    | '/admin/messages'
-    | '/admin/reviews'
-    | '/admin/settings'
-    | '/admin/site'
-    | '/admin/trainers'
-    | '/admin/welcomes'
-    | '/auth/confirm-email'
-    | '/auth/credentials'
-    | '/auth/forgot-password'
-    | '/auth/google'
-    | '/auth/login'
-    | '/auth/password'
-    | '/auth/reset-password'
-    | '/auth/set-password'
-    | '/auth/signup'
-    | '/auth/totp'
-    | '/auth/verify-email'
-    | '/auth/yandex'
-    | '/blog/$category'
-    | '/blog/author'
-    | '/categories/$slug'
-    | '/category/$slug'
-    | '/city/$slug'
-    | '/clubs/$slug'
-    | '/hi/$code'
-    | '/join/account'
-    | '/join/trainer'
-    | '/me/blog'
-    | '/me/contacts'
-    | '/me/favorites'
-    | '/me/likes'
-    | '/me/messages'
-    | '/me/profile'
-    | '/me/reviews'
-    | '/me/settings'
-    | '/me/stats'
-    | '/trainer-admin/messages'
-    | '/trainers/$slug'
-    | '/trainers/revise'
-    | '/account/'
-    | '/admin/'
-    | '/blog/'
-    | '/categories/'
-    | '/clubs/'
-    | '/me/'
-    | '/trainer-admin/'
-    | '/account/messages/$conversationId'
-    | '/admin/accounts/$id'
-    | '/admin/trainers/$slug'
-    | '/admin/trainers/active'
-    | '/admin/trainers/declined'
-    | '/admin/trainers/drafts'
-    | '/admin/trainers/unclear'
-    | '/api/sync/marks'
-    | '/api/sync/trainer'
-    | '/api/sync/welcomes'
-    | '/auth/google/callback'
-    | '/auth/yandex/callback'
-    | '/blog/$category/$slug'
-    | '/blog/author/$nick'
-    | '/blog/preview/$postId'
-    | '/categories/$parentSlug/$childSlug'
-    | '/category/$parentSlug/$childSlug'
-    | '/city/$slug/$sport'
-    | '/hi/$code/edit'
-    | '/hi/$code/view'
-    | '/me/blog/$postId'
-    | '/me/messages/$conversationId'
-    | '/messages/files/$id'
-    | '/og/categories/{$slug}.jpg'
-    | '/og/trainers/{$slug}.jpg'
-    | '/trainer-admin/messages/$conversationId'
-    | '/trainers/claim/$token'
-    | '/trainers/edit/$token'
-    | '/trainers/preview/$token'
-    | '/admin/accounts/'
-    | '/admin/trainers/'
-    | '/blog/$category/'
-    | '/blog/author/'
-    | '/city/$slug/'
-    | '/me/blog/'
-    | '/blog/media/comment/$id'
-    | '/city/$slug/$sport/$child'
-    | '/city/$slug/$sport/'
-  fileRoutesById: FileRoutesById
+    | "__root__"
+    | "/"
+    | "/403"
+    | "/404"
+    | "/about"
+    | "/account"
+    | "/admin"
+    | "/blog"
+    | "/contacts"
+    | "/favorites"
+    | "/mail"
+    | "/map"
+    | "/me"
+    | "/offer"
+    | "/open"
+    | "/privacy"
+    | "/robots.txt"
+    | "/search"
+    | "/sitemap.xml"
+    | "/trainer-admin"
+    | "/account/bookings"
+    | "/account/favorites"
+    | "/account/messages"
+    | "/account/reviews"
+    | "/account/settings"
+    | "/admin/accounts"
+    | "/admin/blog"
+    | "/admin/finance"
+    | "/admin/messages"
+    | "/admin/reviews"
+    | "/admin/settings"
+    | "/admin/site"
+    | "/admin/trainers"
+    | "/admin/welcomes"
+    | "/auth/confirm-email"
+    | "/auth/credentials"
+    | "/auth/forgot-password"
+    | "/auth/google"
+    | "/auth/login"
+    | "/auth/password"
+    | "/auth/reset-password"
+    | "/auth/set-password"
+    | "/auth/signup"
+    | "/auth/totp"
+    | "/auth/verify-email"
+    | "/auth/yandex"
+    | "/blog/$category"
+    | "/blog/author"
+    | "/categories/$slug"
+    | "/category/$slug"
+    | "/city/$slug"
+    | "/clubs/$slug"
+    | "/hi/$code"
+    | "/join/account"
+    | "/join/club"
+    | "/join/trainer"
+    | "/me/blog"
+    | "/me/contacts"
+    | "/me/favorites"
+    | "/me/likes"
+    | "/me/messages"
+    | "/me/profile"
+    | "/me/reviews"
+    | "/me/settings"
+    | "/me/stats"
+    | "/trainer-admin/messages"
+    | "/trainers/$slug"
+    | "/trainers/revise"
+    | "/account/"
+    | "/admin/"
+    | "/blog/"
+    | "/categories/"
+    | "/clubs/"
+    | "/me/"
+    | "/trainer-admin/"
+    | "/account/messages/$conversationId"
+    | "/admin/accounts/$id"
+    | "/admin/trainers/$slug"
+    | "/admin/trainers/active"
+    | "/admin/trainers/declined"
+    | "/admin/trainers/drafts"
+    | "/admin/trainers/unclear"
+    | "/api/sync/marks"
+    | "/api/sync/trainer"
+    | "/api/sync/welcomes"
+    | "/auth/google/callback"
+    | "/auth/yandex/callback"
+    | "/blog/$category/$slug"
+    | "/blog/author/$nick"
+    | "/blog/preview/$postId"
+    | "/categories/$parentSlug/$childSlug"
+    | "/category/$parentSlug/$childSlug"
+    | "/city/$slug/$sport"
+    | "/hi/$code/edit"
+    | "/hi/$code/view"
+    | "/me/blog/$postId"
+    | "/me/clubs/$slug"
+    | "/me/messages/$conversationId"
+    | "/messages/files/$id"
+    | "/og/categories/{$slug}.jpg"
+    | "/og/trainers/{$slug}.jpg"
+    | "/trainer-admin/messages/$conversationId"
+    | "/trainers/claim/$token"
+    | "/trainers/edit/$token"
+    | "/trainers/preview/$token"
+    | "/admin/accounts/"
+    | "/admin/clubs/"
+    | "/admin/trainers/"
+    | "/blog/$category/"
+    | "/blog/author/"
+    | "/city/$slug/"
+    | "/me/blog/"
+    | "/me/clubs/"
+    | "/blog/media/comment/$id"
+    | "/city/$slug/$sport/$child"
+    | "/city/$slug/$sport/";
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  R403Route: typeof R403Route
-  R404Route: typeof R404Route
-  AboutRoute: typeof AboutRoute
-  AccountRoute: typeof AccountRouteWithChildren
-  AdminRoute: typeof AdminRouteWithChildren
-  BlogRoute: typeof BlogRouteWithChildren
-  ContactsRoute: typeof ContactsRoute
-  FavoritesRoute: typeof FavoritesRoute
-  MailRoute: typeof MailRoute
-  MapRoute: typeof MapRoute
-  MeRoute: typeof MeRouteWithChildren
-  OfferRoute: typeof OfferRoute
-  OpenRoute: typeof OpenRoute
-  PrivacyRoute: typeof PrivacyRoute
-  RobotsDottxtRoute: typeof RobotsDottxtRoute
-  SearchRoute: typeof SearchRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  TrainerAdminRoute: typeof TrainerAdminRouteWithChildren
-  AuthConfirmEmailRoute: typeof AuthConfirmEmailRoute
-  AuthCredentialsRoute: typeof AuthCredentialsRoute
-  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
-  AuthGoogleRoute: typeof AuthGoogleRouteWithChildren
-  AuthLoginRoute: typeof AuthLoginRoute
-  AuthPasswordRoute: typeof AuthPasswordRoute
-  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
-  AuthSetPasswordRoute: typeof AuthSetPasswordRoute
-  AuthSignupRoute: typeof AuthSignupRoute
-  AuthTotpRoute: typeof AuthTotpRoute
-  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
-  AuthYandexRoute: typeof AuthYandexRouteWithChildren
-  CategoriesSlugRoute: typeof CategoriesSlugRoute
-  CategorySlugRoute: typeof CategorySlugRoute
-  CitySlugRoute: typeof CitySlugRouteWithChildren
-  ClubsSlugRoute: typeof ClubsSlugRoute
-  HiCodeRoute: typeof HiCodeRouteWithChildren
-  JoinAccountRoute: typeof JoinAccountRoute
-  JoinTrainerRoute: typeof JoinTrainerRoute
-  TrainersSlugRoute: typeof TrainersSlugRoute
-  TrainersReviseRoute: typeof TrainersReviseRoute
-  CategoriesIndexRoute: typeof CategoriesIndexRoute
-  ClubsIndexRoute: typeof ClubsIndexRoute
-  ApiSyncMarksRoute: typeof ApiSyncMarksRoute
-  ApiSyncTrainerRoute: typeof ApiSyncTrainerRoute
-  ApiSyncWelcomesRoute: typeof ApiSyncWelcomesRoute
-  CategoriesParentSlugChildSlugRoute: typeof CategoriesParentSlugChildSlugRoute
-  CategoryParentSlugChildSlugRoute: typeof CategoryParentSlugChildSlugRoute
-  MessagesFilesIdRoute: typeof MessagesFilesIdRoute
-  OgCategoriesChar123slugChar125DotjpgRoute: typeof OgCategoriesChar123slugChar125DotjpgRoute
-  OgTrainersChar123slugChar125DotjpgRoute: typeof OgTrainersChar123slugChar125DotjpgRoute
-  TrainersClaimTokenRoute: typeof TrainersClaimTokenRoute
-  TrainersEditTokenRoute: typeof TrainersEditTokenRoute
-  TrainersPreviewTokenRoute: typeof TrainersPreviewTokenRoute
+  IndexRoute: typeof IndexRoute;
+  R403Route: typeof R403Route;
+  R404Route: typeof R404Route;
+  AboutRoute: typeof AboutRoute;
+  AccountRoute: typeof AccountRouteWithChildren;
+  AdminRoute: typeof AdminRouteWithChildren;
+  BlogRoute: typeof BlogRouteWithChildren;
+  ContactsRoute: typeof ContactsRoute;
+  FavoritesRoute: typeof FavoritesRoute;
+  MailRoute: typeof MailRoute;
+  MapRoute: typeof MapRoute;
+  MeRoute: typeof MeRouteWithChildren;
+  OfferRoute: typeof OfferRoute;
+  OpenRoute: typeof OpenRoute;
+  PrivacyRoute: typeof PrivacyRoute;
+  RobotsDottxtRoute: typeof RobotsDottxtRoute;
+  SearchRoute: typeof SearchRoute;
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute;
+  TrainerAdminRoute: typeof TrainerAdminRouteWithChildren;
+  AuthConfirmEmailRoute: typeof AuthConfirmEmailRoute;
+  AuthCredentialsRoute: typeof AuthCredentialsRoute;
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute;
+  AuthGoogleRoute: typeof AuthGoogleRouteWithChildren;
+  AuthLoginRoute: typeof AuthLoginRoute;
+  AuthPasswordRoute: typeof AuthPasswordRoute;
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute;
+  AuthSetPasswordRoute: typeof AuthSetPasswordRoute;
+  AuthSignupRoute: typeof AuthSignupRoute;
+  AuthTotpRoute: typeof AuthTotpRoute;
+  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute;
+  AuthYandexRoute: typeof AuthYandexRouteWithChildren;
+  CategoriesSlugRoute: typeof CategoriesSlugRoute;
+  CategorySlugRoute: typeof CategorySlugRoute;
+  CitySlugRoute: typeof CitySlugRouteWithChildren;
+  ClubsSlugRoute: typeof ClubsSlugRoute;
+  HiCodeRoute: typeof HiCodeRouteWithChildren;
+  JoinAccountRoute: typeof JoinAccountRoute;
+  JoinClubRoute: typeof JoinClubRoute;
+  JoinTrainerRoute: typeof JoinTrainerRoute;
+  TrainersSlugRoute: typeof TrainersSlugRoute;
+  TrainersReviseRoute: typeof TrainersReviseRoute;
+  CategoriesIndexRoute: typeof CategoriesIndexRoute;
+  ClubsIndexRoute: typeof ClubsIndexRoute;
+  ApiSyncMarksRoute: typeof ApiSyncMarksRoute;
+  ApiSyncTrainerRoute: typeof ApiSyncTrainerRoute;
+  ApiSyncWelcomesRoute: typeof ApiSyncWelcomesRoute;
+  CategoriesParentSlugChildSlugRoute: typeof CategoriesParentSlugChildSlugRoute;
+  CategoryParentSlugChildSlugRoute: typeof CategoryParentSlugChildSlugRoute;
+  MessagesFilesIdRoute: typeof MessagesFilesIdRoute;
+  OgCategoriesChar123slugChar125DotjpgRoute: typeof OgCategoriesChar123slugChar125DotjpgRoute;
+  OgTrainersChar123slugChar125DotjpgRoute: typeof OgTrainersChar123slugChar125DotjpgRoute;
+  TrainersClaimTokenRoute: typeof TrainersClaimTokenRoute;
+  TrainersEditTokenRoute: typeof TrainersEditTokenRoute;
+  TrainersPreviewTokenRoute: typeof TrainersPreviewTokenRoute;
 }
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    '/trainer-admin': {
-      id: '/trainer-admin'
-      path: '/trainer-admin'
-      fullPath: '/trainer-admin'
-      preLoaderRoute: typeof TrainerAdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/robots.txt': {
-      id: '/robots.txt'
-      path: '/robots.txt'
-      fullPath: '/robots.txt'
-      preLoaderRoute: typeof RobotsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/open': {
-      id: '/open'
-      path: '/open'
-      fullPath: '/open'
-      preLoaderRoute: typeof OpenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/offer': {
-      id: '/offer'
-      path: '/offer'
-      fullPath: '/offer'
-      preLoaderRoute: typeof OfferRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/me': {
-      id: '/me'
-      path: '/me'
-      fullPath: '/me'
-      preLoaderRoute: typeof MeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/map': {
-      id: '/map'
-      path: '/map'
-      fullPath: '/map'
-      preLoaderRoute: typeof MapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mail': {
-      id: '/mail'
-      path: '/mail'
-      fullPath: '/mail'
-      preLoaderRoute: typeof MailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/favorites': {
-      id: '/favorites'
-      path: '/favorites'
-      fullPath: '/favorites'
-      preLoaderRoute: typeof FavoritesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contacts': {
-      id: '/contacts'
-      path: '/contacts'
-      fullPath: '/contacts'
-      preLoaderRoute: typeof ContactsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/blog': {
-      id: '/blog'
-      path: '/blog'
-      fullPath: '/blog'
-      preLoaderRoute: typeof BlogRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/account': {
-      id: '/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AccountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/404': {
-      id: '/404'
-      path: '/404'
-      fullPath: '/404'
-      preLoaderRoute: typeof R404RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/403': {
-      id: '/403'
-      path: '/403'
-      fullPath: '/403'
-      preLoaderRoute: typeof R403RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trainer-admin/': {
-      id: '/trainer-admin/'
-      path: '/'
-      fullPath: '/trainer-admin/'
-      preLoaderRoute: typeof TrainerAdminIndexRouteImport
-      parentRoute: typeof TrainerAdminRoute
-    }
-    '/me/': {
-      id: '/me/'
-      path: '/'
-      fullPath: '/me/'
-      preLoaderRoute: typeof MeIndexRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/clubs/': {
-      id: '/clubs/'
-      path: '/clubs'
-      fullPath: '/clubs/'
-      preLoaderRoute: typeof ClubsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/categories/': {
-      id: '/categories/'
-      path: '/categories'
-      fullPath: '/categories/'
-      preLoaderRoute: typeof CategoriesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/blog/': {
-      id: '/blog/'
-      path: '/'
-      fullPath: '/blog/'
-      preLoaderRoute: typeof BlogIndexRouteImport
-      parentRoute: typeof BlogRoute
-    }
-    '/admin/': {
-      id: '/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/account/': {
-      id: '/account/'
-      path: '/'
-      fullPath: '/account/'
-      preLoaderRoute: typeof AccountIndexRouteImport
-      parentRoute: typeof AccountRoute
-    }
-    '/trainers/revise': {
-      id: '/trainers/revise'
-      path: '/trainers/revise'
-      fullPath: '/trainers/revise'
-      preLoaderRoute: typeof TrainersReviseRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trainers/$slug': {
-      id: '/trainers/$slug'
-      path: '/trainers/$slug'
-      fullPath: '/trainers/$slug'
-      preLoaderRoute: typeof TrainersSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trainer-admin/messages': {
-      id: '/trainer-admin/messages'
-      path: '/messages'
-      fullPath: '/trainer-admin/messages'
-      preLoaderRoute: typeof TrainerAdminMessagesRouteImport
-      parentRoute: typeof TrainerAdminRoute
-    }
-    '/me/stats': {
-      id: '/me/stats'
-      path: '/stats'
-      fullPath: '/me/stats'
-      preLoaderRoute: typeof MeStatsRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/settings': {
-      id: '/me/settings'
-      path: '/settings'
-      fullPath: '/me/settings'
-      preLoaderRoute: typeof MeSettingsRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/reviews': {
-      id: '/me/reviews'
-      path: '/reviews'
-      fullPath: '/me/reviews'
-      preLoaderRoute: typeof MeReviewsRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/profile': {
-      id: '/me/profile'
-      path: '/profile'
-      fullPath: '/me/profile'
-      preLoaderRoute: typeof MeProfileRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/messages': {
-      id: '/me/messages'
-      path: '/messages'
-      fullPath: '/me/messages'
-      preLoaderRoute: typeof MeMessagesRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/likes': {
-      id: '/me/likes'
-      path: '/likes'
-      fullPath: '/me/likes'
-      preLoaderRoute: typeof MeLikesRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/favorites': {
-      id: '/me/favorites'
-      path: '/favorites'
-      fullPath: '/me/favorites'
-      preLoaderRoute: typeof MeFavoritesRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/contacts': {
-      id: '/me/contacts'
-      path: '/contacts'
-      fullPath: '/me/contacts'
-      preLoaderRoute: typeof MeContactsRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/me/blog': {
-      id: '/me/blog'
-      path: '/blog'
-      fullPath: '/me/blog'
-      preLoaderRoute: typeof MeBlogRouteImport
-      parentRoute: typeof MeRoute
-    }
-    '/join/trainer': {
-      id: '/join/trainer'
-      path: '/join/trainer'
-      fullPath: '/join/trainer'
-      preLoaderRoute: typeof JoinTrainerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/join/account': {
-      id: '/join/account'
-      path: '/join/account'
-      fullPath: '/join/account'
-      preLoaderRoute: typeof JoinAccountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hi/$code': {
-      id: '/hi/$code'
-      path: '/hi/$code'
-      fullPath: '/hi/$code'
-      preLoaderRoute: typeof HiCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/clubs/$slug': {
-      id: '/clubs/$slug'
-      path: '/clubs/$slug'
-      fullPath: '/clubs/$slug'
-      preLoaderRoute: typeof ClubsSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/city/$slug': {
-      id: '/city/$slug'
-      path: '/city/$slug'
-      fullPath: '/city/$slug'
-      preLoaderRoute: typeof CitySlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/category/$slug': {
-      id: '/category/$slug'
-      path: '/category/$slug'
-      fullPath: '/category/$slug'
-      preLoaderRoute: typeof CategorySlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/categories/$slug': {
-      id: '/categories/$slug'
-      path: '/categories/$slug'
-      fullPath: '/categories/$slug'
-      preLoaderRoute: typeof CategoriesSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/blog/author': {
-      id: '/blog/author'
-      path: '/author'
-      fullPath: '/blog/author'
-      preLoaderRoute: typeof BlogAuthorRouteImport
-      parentRoute: typeof BlogRoute
-    }
-    '/blog/$category': {
-      id: '/blog/$category'
-      path: '/$category'
-      fullPath: '/blog/$category'
-      preLoaderRoute: typeof BlogCategoryRouteImport
-      parentRoute: typeof BlogRoute
-    }
-    '/auth/yandex': {
-      id: '/auth/yandex'
-      path: '/auth/yandex'
-      fullPath: '/auth/yandex'
-      preLoaderRoute: typeof AuthYandexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/verify-email': {
-      id: '/auth/verify-email'
-      path: '/auth/verify-email'
-      fullPath: '/auth/verify-email'
-      preLoaderRoute: typeof AuthVerifyEmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/totp': {
-      id: '/auth/totp'
-      path: '/auth/totp'
-      fullPath: '/auth/totp'
-      preLoaderRoute: typeof AuthTotpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/signup': {
-      id: '/auth/signup'
-      path: '/auth/signup'
-      fullPath: '/auth/signup'
-      preLoaderRoute: typeof AuthSignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/set-password': {
-      id: '/auth/set-password'
-      path: '/auth/set-password'
-      fullPath: '/auth/set-password'
-      preLoaderRoute: typeof AuthSetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/reset-password': {
-      id: '/auth/reset-password'
-      path: '/auth/reset-password'
-      fullPath: '/auth/reset-password'
-      preLoaderRoute: typeof AuthResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/password': {
-      id: '/auth/password'
-      path: '/auth/password'
-      fullPath: '/auth/password'
-      preLoaderRoute: typeof AuthPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/login': {
-      id: '/auth/login'
-      path: '/auth/login'
-      fullPath: '/auth/login'
-      preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/google': {
-      id: '/auth/google'
-      path: '/auth/google'
-      fullPath: '/auth/google'
-      preLoaderRoute: typeof AuthGoogleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/forgot-password': {
-      id: '/auth/forgot-password'
-      path: '/auth/forgot-password'
-      fullPath: '/auth/forgot-password'
-      preLoaderRoute: typeof AuthForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/credentials': {
-      id: '/auth/credentials'
-      path: '/auth/credentials'
-      fullPath: '/auth/credentials'
-      preLoaderRoute: typeof AuthCredentialsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/confirm-email': {
-      id: '/auth/confirm-email'
-      path: '/auth/confirm-email'
-      fullPath: '/auth/confirm-email'
-      preLoaderRoute: typeof AuthConfirmEmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/welcomes': {
-      id: '/admin/welcomes'
-      path: '/welcomes'
-      fullPath: '/admin/welcomes'
-      preLoaderRoute: typeof AdminWelcomesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/trainers': {
-      id: '/admin/trainers'
-      path: '/trainers'
-      fullPath: '/admin/trainers'
-      preLoaderRoute: typeof AdminTrainersRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/site': {
-      id: '/admin/site'
-      path: '/site'
-      fullPath: '/admin/site'
-      preLoaderRoute: typeof AdminSiteRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/settings': {
-      id: '/admin/settings'
-      path: '/settings'
-      fullPath: '/admin/settings'
-      preLoaderRoute: typeof AdminSettingsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/reviews': {
-      id: '/admin/reviews'
-      path: '/reviews'
-      fullPath: '/admin/reviews'
-      preLoaderRoute: typeof AdminReviewsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/messages': {
-      id: '/admin/messages'
-      path: '/messages'
-      fullPath: '/admin/messages'
-      preLoaderRoute: typeof AdminMessagesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/finance': {
-      id: '/admin/finance'
-      path: '/finance'
-      fullPath: '/admin/finance'
-      preLoaderRoute: typeof AdminFinanceRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/blog': {
-      id: '/admin/blog'
-      path: '/blog'
-      fullPath: '/admin/blog'
-      preLoaderRoute: typeof AdminBlogRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/accounts': {
-      id: '/admin/accounts'
-      path: '/accounts'
-      fullPath: '/admin/accounts'
-      preLoaderRoute: typeof AdminAccountsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/account/settings': {
-      id: '/account/settings'
-      path: '/settings'
-      fullPath: '/account/settings'
-      preLoaderRoute: typeof AccountSettingsRouteImport
-      parentRoute: typeof AccountRoute
-    }
-    '/account/reviews': {
-      id: '/account/reviews'
-      path: '/reviews'
-      fullPath: '/account/reviews'
-      preLoaderRoute: typeof AccountReviewsRouteImport
-      parentRoute: typeof AccountRoute
-    }
-    '/account/messages': {
-      id: '/account/messages'
-      path: '/messages'
-      fullPath: '/account/messages'
-      preLoaderRoute: typeof AccountMessagesRouteImport
-      parentRoute: typeof AccountRoute
-    }
-    '/account/favorites': {
-      id: '/account/favorites'
-      path: '/favorites'
-      fullPath: '/account/favorites'
-      preLoaderRoute: typeof AccountFavoritesRouteImport
-      parentRoute: typeof AccountRoute
-    }
-    '/account/bookings': {
-      id: '/account/bookings'
-      path: '/bookings'
-      fullPath: '/account/bookings'
-      preLoaderRoute: typeof AccountBookingsRouteImport
-      parentRoute: typeof AccountRoute
-    }
-    '/me/blog/': {
-      id: '/me/blog/'
-      path: '/'
-      fullPath: '/me/blog/'
-      preLoaderRoute: typeof MeBlogIndexRouteImport
-      parentRoute: typeof MeBlogRoute
-    }
-    '/city/$slug/': {
-      id: '/city/$slug/'
-      path: '/'
-      fullPath: '/city/$slug/'
-      preLoaderRoute: typeof CitySlugIndexRouteImport
-      parentRoute: typeof CitySlugRoute
-    }
-    '/blog/author/': {
-      id: '/blog/author/'
-      path: '/'
-      fullPath: '/blog/author/'
-      preLoaderRoute: typeof BlogAuthorIndexRouteImport
-      parentRoute: typeof BlogAuthorRoute
-    }
-    '/blog/$category/': {
-      id: '/blog/$category/'
-      path: '/'
-      fullPath: '/blog/$category/'
-      preLoaderRoute: typeof BlogCategoryIndexRouteImport
-      parentRoute: typeof BlogCategoryRoute
-    }
-    '/admin/trainers/': {
-      id: '/admin/trainers/'
-      path: '/'
-      fullPath: '/admin/trainers/'
-      preLoaderRoute: typeof AdminTrainersIndexRouteImport
-      parentRoute: typeof AdminTrainersRoute
-    }
-    '/admin/accounts/': {
-      id: '/admin/accounts/'
-      path: '/'
-      fullPath: '/admin/accounts/'
-      preLoaderRoute: typeof AdminAccountsIndexRouteImport
-      parentRoute: typeof AdminAccountsRoute
-    }
-    '/trainers/preview/$token': {
-      id: '/trainers/preview/$token'
-      path: '/trainers/preview/$token'
-      fullPath: '/trainers/preview/$token'
-      preLoaderRoute: typeof TrainersPreviewTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trainers/edit/$token': {
-      id: '/trainers/edit/$token'
-      path: '/trainers/edit/$token'
-      fullPath: '/trainers/edit/$token'
-      preLoaderRoute: typeof TrainersEditTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trainers/claim/$token': {
-      id: '/trainers/claim/$token'
-      path: '/trainers/claim/$token'
-      fullPath: '/trainers/claim/$token'
-      preLoaderRoute: typeof TrainersClaimTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trainer-admin/messages/$conversationId': {
-      id: '/trainer-admin/messages/$conversationId'
-      path: '/$conversationId'
-      fullPath: '/trainer-admin/messages/$conversationId'
-      preLoaderRoute: typeof TrainerAdminMessagesConversationIdRouteImport
-      parentRoute: typeof TrainerAdminMessagesRoute
-    }
-    '/og/trainers/{$slug}.jpg': {
-      id: '/og/trainers/{$slug}.jpg'
-      path: '/og/trainers/{$slug}.jpg'
-      fullPath: '/og/trainers/{$slug}.jpg'
-      preLoaderRoute: typeof OgTrainersChar123slugChar125DotjpgRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/og/categories/{$slug}.jpg': {
-      id: '/og/categories/{$slug}.jpg'
-      path: '/og/categories/{$slug}.jpg'
-      fullPath: '/og/categories/{$slug}.jpg'
-      preLoaderRoute: typeof OgCategoriesChar123slugChar125DotjpgRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/messages/files/$id': {
-      id: '/messages/files/$id'
-      path: '/messages/files/$id'
-      fullPath: '/messages/files/$id'
-      preLoaderRoute: typeof MessagesFilesIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/me/messages/$conversationId': {
-      id: '/me/messages/$conversationId'
-      path: '/$conversationId'
-      fullPath: '/me/messages/$conversationId'
-      preLoaderRoute: typeof MeMessagesConversationIdRouteImport
-      parentRoute: typeof MeMessagesRoute
-    }
-    '/me/blog/$postId': {
-      id: '/me/blog/$postId'
-      path: '/$postId'
-      fullPath: '/me/blog/$postId'
-      preLoaderRoute: typeof MeBlogPostIdRouteImport
-      parentRoute: typeof MeBlogRoute
-    }
-    '/hi/$code/view': {
-      id: '/hi/$code/view'
-      path: '/view'
-      fullPath: '/hi/$code/view'
-      preLoaderRoute: typeof HiCodeViewRouteImport
-      parentRoute: typeof HiCodeRoute
-    }
-    '/hi/$code/edit': {
-      id: '/hi/$code/edit'
-      path: '/edit'
-      fullPath: '/hi/$code/edit'
-      preLoaderRoute: typeof HiCodeEditRouteImport
-      parentRoute: typeof HiCodeRoute
-    }
-    '/city/$slug/$sport': {
-      id: '/city/$slug/$sport'
-      path: '/$sport'
-      fullPath: '/city/$slug/$sport'
-      preLoaderRoute: typeof CitySlugSportRouteImport
-      parentRoute: typeof CitySlugRoute
-    }
-    '/category/$parentSlug/$childSlug': {
-      id: '/category/$parentSlug/$childSlug'
-      path: '/category/$parentSlug/$childSlug'
-      fullPath: '/category/$parentSlug/$childSlug'
-      preLoaderRoute: typeof CategoryParentSlugChildSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/categories/$parentSlug/$childSlug': {
-      id: '/categories/$parentSlug/$childSlug'
-      path: '/categories/$parentSlug/$childSlug'
-      fullPath: '/categories/$parentSlug/$childSlug'
-      preLoaderRoute: typeof CategoriesParentSlugChildSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/blog/preview/$postId': {
-      id: '/blog/preview/$postId'
-      path: '/preview/$postId'
-      fullPath: '/blog/preview/$postId'
-      preLoaderRoute: typeof BlogPreviewPostIdRouteImport
-      parentRoute: typeof BlogRoute
-    }
-    '/blog/author/$nick': {
-      id: '/blog/author/$nick'
-      path: '/$nick'
-      fullPath: '/blog/author/$nick'
-      preLoaderRoute: typeof BlogAuthorNickRouteImport
-      parentRoute: typeof BlogAuthorRoute
-    }
-    '/blog/$category/$slug': {
-      id: '/blog/$category/$slug'
-      path: '/$slug'
-      fullPath: '/blog/$category/$slug'
-      preLoaderRoute: typeof BlogCategorySlugRouteImport
-      parentRoute: typeof BlogCategoryRoute
-    }
-    '/auth/yandex/callback': {
-      id: '/auth/yandex/callback'
-      path: '/callback'
-      fullPath: '/auth/yandex/callback'
-      preLoaderRoute: typeof AuthYandexCallbackRouteImport
-      parentRoute: typeof AuthYandexRoute
-    }
-    '/auth/google/callback': {
-      id: '/auth/google/callback'
-      path: '/callback'
-      fullPath: '/auth/google/callback'
-      preLoaderRoute: typeof AuthGoogleCallbackRouteImport
-      parentRoute: typeof AuthGoogleRoute
-    }
-    '/api/sync/welcomes': {
-      id: '/api/sync/welcomes'
-      path: '/api/sync/welcomes'
-      fullPath: '/api/sync/welcomes'
-      preLoaderRoute: typeof ApiSyncWelcomesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/sync/trainer': {
-      id: '/api/sync/trainer'
-      path: '/api/sync/trainer'
-      fullPath: '/api/sync/trainer'
-      preLoaderRoute: typeof ApiSyncTrainerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/sync/marks': {
-      id: '/api/sync/marks'
-      path: '/api/sync/marks'
-      fullPath: '/api/sync/marks'
-      preLoaderRoute: typeof ApiSyncMarksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/trainers/unclear': {
-      id: '/admin/trainers/unclear'
-      path: '/unclear'
-      fullPath: '/admin/trainers/unclear'
-      preLoaderRoute: typeof AdminTrainersUnclearRouteImport
-      parentRoute: typeof AdminTrainersRoute
-    }
-    '/admin/trainers/drafts': {
-      id: '/admin/trainers/drafts'
-      path: '/drafts'
-      fullPath: '/admin/trainers/drafts'
-      preLoaderRoute: typeof AdminTrainersDraftsRouteImport
-      parentRoute: typeof AdminTrainersRoute
-    }
-    '/admin/trainers/declined': {
-      id: '/admin/trainers/declined'
-      path: '/declined'
-      fullPath: '/admin/trainers/declined'
-      preLoaderRoute: typeof AdminTrainersDeclinedRouteImport
-      parentRoute: typeof AdminTrainersRoute
-    }
-    '/admin/trainers/active': {
-      id: '/admin/trainers/active'
-      path: '/active'
-      fullPath: '/admin/trainers/active'
-      preLoaderRoute: typeof AdminTrainersActiveRouteImport
-      parentRoute: typeof AdminTrainersRoute
-    }
-    '/admin/trainers/$slug': {
-      id: '/admin/trainers/$slug'
-      path: '/$slug'
-      fullPath: '/admin/trainers/$slug'
-      preLoaderRoute: typeof AdminTrainersSlugRouteImport
-      parentRoute: typeof AdminTrainersRoute
-    }
-    '/admin/accounts/$id': {
-      id: '/admin/accounts/$id'
-      path: '/$id'
-      fullPath: '/admin/accounts/$id'
-      preLoaderRoute: typeof AdminAccountsIdRouteImport
-      parentRoute: typeof AdminAccountsRoute
-    }
-    '/account/messages/$conversationId': {
-      id: '/account/messages/$conversationId'
-      path: '/$conversationId'
-      fullPath: '/account/messages/$conversationId'
-      preLoaderRoute: typeof AccountMessagesConversationIdRouteImport
-      parentRoute: typeof AccountMessagesRoute
-    }
-    '/city/$slug/$sport/': {
-      id: '/city/$slug/$sport/'
-      path: '/'
-      fullPath: '/city/$slug/$sport/'
-      preLoaderRoute: typeof CitySlugSportIndexRouteImport
-      parentRoute: typeof CitySlugSportRoute
-    }
-    '/city/$slug/$sport/$child': {
-      id: '/city/$slug/$sport/$child'
-      path: '/$child'
-      fullPath: '/city/$slug/$sport/$child'
-      preLoaderRoute: typeof CitySlugSportChildRouteImport
-      parentRoute: typeof CitySlugSportRoute
-    }
-    '/blog/media/comment/$id': {
-      id: '/blog/media/comment/$id'
-      path: '/media/comment/$id'
-      fullPath: '/blog/media/comment/$id'
-      preLoaderRoute: typeof BlogMediaCommentIdRouteImport
-      parentRoute: typeof BlogRoute
-    }
+    "/trainer-admin": {
+      id: "/trainer-admin";
+      path: "/trainer-admin";
+      fullPath: "/trainer-admin";
+      preLoaderRoute: typeof TrainerAdminRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/sitemap.xml": {
+      id: "/sitemap.xml";
+      path: "/sitemap.xml";
+      fullPath: "/sitemap.xml";
+      preLoaderRoute: typeof SitemapDotxmlRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/search": {
+      id: "/search";
+      path: "/search";
+      fullPath: "/search";
+      preLoaderRoute: typeof SearchRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/robots.txt": {
+      id: "/robots.txt";
+      path: "/robots.txt";
+      fullPath: "/robots.txt";
+      preLoaderRoute: typeof RobotsDottxtRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/privacy": {
+      id: "/privacy";
+      path: "/privacy";
+      fullPath: "/privacy";
+      preLoaderRoute: typeof PrivacyRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/open": {
+      id: "/open";
+      path: "/open";
+      fullPath: "/open";
+      preLoaderRoute: typeof OpenRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/offer": {
+      id: "/offer";
+      path: "/offer";
+      fullPath: "/offer";
+      preLoaderRoute: typeof OfferRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/me": {
+      id: "/me";
+      path: "/me";
+      fullPath: "/me";
+      preLoaderRoute: typeof MeRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/map": {
+      id: "/map";
+      path: "/map";
+      fullPath: "/map";
+      preLoaderRoute: typeof MapRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/mail": {
+      id: "/mail";
+      path: "/mail";
+      fullPath: "/mail";
+      preLoaderRoute: typeof MailRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/favorites": {
+      id: "/favorites";
+      path: "/favorites";
+      fullPath: "/favorites";
+      preLoaderRoute: typeof FavoritesRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/contacts": {
+      id: "/contacts";
+      path: "/contacts";
+      fullPath: "/contacts";
+      preLoaderRoute: typeof ContactsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/blog": {
+      id: "/blog";
+      path: "/blog";
+      fullPath: "/blog";
+      preLoaderRoute: typeof BlogRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/admin": {
+      id: "/admin";
+      path: "/admin";
+      fullPath: "/admin";
+      preLoaderRoute: typeof AdminRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/account": {
+      id: "/account";
+      path: "/account";
+      fullPath: "/account";
+      preLoaderRoute: typeof AccountRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/about": {
+      id: "/about";
+      path: "/about";
+      fullPath: "/about";
+      preLoaderRoute: typeof AboutRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/404": {
+      id: "/404";
+      path: "/404";
+      fullPath: "/404";
+      preLoaderRoute: typeof R404RouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/403": {
+      id: "/403";
+      path: "/403";
+      fullPath: "/403";
+      preLoaderRoute: typeof R403RouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/": {
+      id: "/";
+      path: "/";
+      fullPath: "/";
+      preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/trainer-admin/": {
+      id: "/trainer-admin/";
+      path: "/";
+      fullPath: "/trainer-admin/";
+      preLoaderRoute: typeof TrainerAdminIndexRouteImport;
+      parentRoute: typeof TrainerAdminRoute;
+    };
+    "/me/": {
+      id: "/me/";
+      path: "/";
+      fullPath: "/me/";
+      preLoaderRoute: typeof MeIndexRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/clubs/": {
+      id: "/clubs/";
+      path: "/clubs";
+      fullPath: "/clubs/";
+      preLoaderRoute: typeof ClubsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/categories/": {
+      id: "/categories/";
+      path: "/categories";
+      fullPath: "/categories/";
+      preLoaderRoute: typeof CategoriesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/blog/": {
+      id: "/blog/";
+      path: "/";
+      fullPath: "/blog/";
+      preLoaderRoute: typeof BlogIndexRouteImport;
+      parentRoute: typeof BlogRoute;
+    };
+    "/admin/": {
+      id: "/admin/";
+      path: "/";
+      fullPath: "/admin/";
+      preLoaderRoute: typeof AdminIndexRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/account/": {
+      id: "/account/";
+      path: "/";
+      fullPath: "/account/";
+      preLoaderRoute: typeof AccountIndexRouteImport;
+      parentRoute: typeof AccountRoute;
+    };
+    "/trainers/revise": {
+      id: "/trainers/revise";
+      path: "/trainers/revise";
+      fullPath: "/trainers/revise";
+      preLoaderRoute: typeof TrainersReviseRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/trainers/$slug": {
+      id: "/trainers/$slug";
+      path: "/trainers/$slug";
+      fullPath: "/trainers/$slug";
+      preLoaderRoute: typeof TrainersSlugRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/trainer-admin/messages": {
+      id: "/trainer-admin/messages";
+      path: "/messages";
+      fullPath: "/trainer-admin/messages";
+      preLoaderRoute: typeof TrainerAdminMessagesRouteImport;
+      parentRoute: typeof TrainerAdminRoute;
+    };
+    "/me/stats": {
+      id: "/me/stats";
+      path: "/stats";
+      fullPath: "/me/stats";
+      preLoaderRoute: typeof MeStatsRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/settings": {
+      id: "/me/settings";
+      path: "/settings";
+      fullPath: "/me/settings";
+      preLoaderRoute: typeof MeSettingsRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/reviews": {
+      id: "/me/reviews";
+      path: "/reviews";
+      fullPath: "/me/reviews";
+      preLoaderRoute: typeof MeReviewsRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/profile": {
+      id: "/me/profile";
+      path: "/profile";
+      fullPath: "/me/profile";
+      preLoaderRoute: typeof MeProfileRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/messages": {
+      id: "/me/messages";
+      path: "/messages";
+      fullPath: "/me/messages";
+      preLoaderRoute: typeof MeMessagesRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/likes": {
+      id: "/me/likes";
+      path: "/likes";
+      fullPath: "/me/likes";
+      preLoaderRoute: typeof MeLikesRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/favorites": {
+      id: "/me/favorites";
+      path: "/favorites";
+      fullPath: "/me/favorites";
+      preLoaderRoute: typeof MeFavoritesRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/contacts": {
+      id: "/me/contacts";
+      path: "/contacts";
+      fullPath: "/me/contacts";
+      preLoaderRoute: typeof MeContactsRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/blog": {
+      id: "/me/blog";
+      path: "/blog";
+      fullPath: "/me/blog";
+      preLoaderRoute: typeof MeBlogRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/join/trainer": {
+      id: "/join/trainer";
+      path: "/join/trainer";
+      fullPath: "/join/trainer";
+      preLoaderRoute: typeof JoinTrainerRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/join/club": {
+      id: "/join/club";
+      path: "/join/club";
+      fullPath: "/join/club";
+      preLoaderRoute: typeof JoinClubRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/join/account": {
+      id: "/join/account";
+      path: "/join/account";
+      fullPath: "/join/account";
+      preLoaderRoute: typeof JoinAccountRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/hi/$code": {
+      id: "/hi/$code";
+      path: "/hi/$code";
+      fullPath: "/hi/$code";
+      preLoaderRoute: typeof HiCodeRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/clubs/$slug": {
+      id: "/clubs/$slug";
+      path: "/clubs/$slug";
+      fullPath: "/clubs/$slug";
+      preLoaderRoute: typeof ClubsSlugRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/city/$slug": {
+      id: "/city/$slug";
+      path: "/city/$slug";
+      fullPath: "/city/$slug";
+      preLoaderRoute: typeof CitySlugRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/category/$slug": {
+      id: "/category/$slug";
+      path: "/category/$slug";
+      fullPath: "/category/$slug";
+      preLoaderRoute: typeof CategorySlugRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/categories/$slug": {
+      id: "/categories/$slug";
+      path: "/categories/$slug";
+      fullPath: "/categories/$slug";
+      preLoaderRoute: typeof CategoriesSlugRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/blog/author": {
+      id: "/blog/author";
+      path: "/author";
+      fullPath: "/blog/author";
+      preLoaderRoute: typeof BlogAuthorRouteImport;
+      parentRoute: typeof BlogRoute;
+    };
+    "/blog/$category": {
+      id: "/blog/$category";
+      path: "/$category";
+      fullPath: "/blog/$category";
+      preLoaderRoute: typeof BlogCategoryRouteImport;
+      parentRoute: typeof BlogRoute;
+    };
+    "/auth/yandex": {
+      id: "/auth/yandex";
+      path: "/auth/yandex";
+      fullPath: "/auth/yandex";
+      preLoaderRoute: typeof AuthYandexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/verify-email": {
+      id: "/auth/verify-email";
+      path: "/auth/verify-email";
+      fullPath: "/auth/verify-email";
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/totp": {
+      id: "/auth/totp";
+      path: "/auth/totp";
+      fullPath: "/auth/totp";
+      preLoaderRoute: typeof AuthTotpRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/signup": {
+      id: "/auth/signup";
+      path: "/auth/signup";
+      fullPath: "/auth/signup";
+      preLoaderRoute: typeof AuthSignupRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/set-password": {
+      id: "/auth/set-password";
+      path: "/auth/set-password";
+      fullPath: "/auth/set-password";
+      preLoaderRoute: typeof AuthSetPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/reset-password": {
+      id: "/auth/reset-password";
+      path: "/auth/reset-password";
+      fullPath: "/auth/reset-password";
+      preLoaderRoute: typeof AuthResetPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/password": {
+      id: "/auth/password";
+      path: "/auth/password";
+      fullPath: "/auth/password";
+      preLoaderRoute: typeof AuthPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/login": {
+      id: "/auth/login";
+      path: "/auth/login";
+      fullPath: "/auth/login";
+      preLoaderRoute: typeof AuthLoginRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/google": {
+      id: "/auth/google";
+      path: "/auth/google";
+      fullPath: "/auth/google";
+      preLoaderRoute: typeof AuthGoogleRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/forgot-password": {
+      id: "/auth/forgot-password";
+      path: "/auth/forgot-password";
+      fullPath: "/auth/forgot-password";
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/credentials": {
+      id: "/auth/credentials";
+      path: "/auth/credentials";
+      fullPath: "/auth/credentials";
+      preLoaderRoute: typeof AuthCredentialsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth/confirm-email": {
+      id: "/auth/confirm-email";
+      path: "/auth/confirm-email";
+      fullPath: "/auth/confirm-email";
+      preLoaderRoute: typeof AuthConfirmEmailRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/admin/welcomes": {
+      id: "/admin/welcomes";
+      path: "/welcomes";
+      fullPath: "/admin/welcomes";
+      preLoaderRoute: typeof AdminWelcomesRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/trainers": {
+      id: "/admin/trainers";
+      path: "/trainers";
+      fullPath: "/admin/trainers";
+      preLoaderRoute: typeof AdminTrainersRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/site": {
+      id: "/admin/site";
+      path: "/site";
+      fullPath: "/admin/site";
+      preLoaderRoute: typeof AdminSiteRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/settings": {
+      id: "/admin/settings";
+      path: "/settings";
+      fullPath: "/admin/settings";
+      preLoaderRoute: typeof AdminSettingsRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/reviews": {
+      id: "/admin/reviews";
+      path: "/reviews";
+      fullPath: "/admin/reviews";
+      preLoaderRoute: typeof AdminReviewsRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/messages": {
+      id: "/admin/messages";
+      path: "/messages";
+      fullPath: "/admin/messages";
+      preLoaderRoute: typeof AdminMessagesRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/finance": {
+      id: "/admin/finance";
+      path: "/finance";
+      fullPath: "/admin/finance";
+      preLoaderRoute: typeof AdminFinanceRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/blog": {
+      id: "/admin/blog";
+      path: "/blog";
+      fullPath: "/admin/blog";
+      preLoaderRoute: typeof AdminBlogRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/accounts": {
+      id: "/admin/accounts";
+      path: "/accounts";
+      fullPath: "/admin/accounts";
+      preLoaderRoute: typeof AdminAccountsRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/account/settings": {
+      id: "/account/settings";
+      path: "/settings";
+      fullPath: "/account/settings";
+      preLoaderRoute: typeof AccountSettingsRouteImport;
+      parentRoute: typeof AccountRoute;
+    };
+    "/account/reviews": {
+      id: "/account/reviews";
+      path: "/reviews";
+      fullPath: "/account/reviews";
+      preLoaderRoute: typeof AccountReviewsRouteImport;
+      parentRoute: typeof AccountRoute;
+    };
+    "/account/messages": {
+      id: "/account/messages";
+      path: "/messages";
+      fullPath: "/account/messages";
+      preLoaderRoute: typeof AccountMessagesRouteImport;
+      parentRoute: typeof AccountRoute;
+    };
+    "/account/favorites": {
+      id: "/account/favorites";
+      path: "/favorites";
+      fullPath: "/account/favorites";
+      preLoaderRoute: typeof AccountFavoritesRouteImport;
+      parentRoute: typeof AccountRoute;
+    };
+    "/account/bookings": {
+      id: "/account/bookings";
+      path: "/bookings";
+      fullPath: "/account/bookings";
+      preLoaderRoute: typeof AccountBookingsRouteImport;
+      parentRoute: typeof AccountRoute;
+    };
+    "/me/clubs/": {
+      id: "/me/clubs/";
+      path: "/clubs";
+      fullPath: "/me/clubs/";
+      preLoaderRoute: typeof MeClubsIndexRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/blog/": {
+      id: "/me/blog/";
+      path: "/";
+      fullPath: "/me/blog/";
+      preLoaderRoute: typeof MeBlogIndexRouteImport;
+      parentRoute: typeof MeBlogRoute;
+    };
+    "/city/$slug/": {
+      id: "/city/$slug/";
+      path: "/";
+      fullPath: "/city/$slug/";
+      preLoaderRoute: typeof CitySlugIndexRouteImport;
+      parentRoute: typeof CitySlugRoute;
+    };
+    "/blog/author/": {
+      id: "/blog/author/";
+      path: "/";
+      fullPath: "/blog/author/";
+      preLoaderRoute: typeof BlogAuthorIndexRouteImport;
+      parentRoute: typeof BlogAuthorRoute;
+    };
+    "/blog/$category/": {
+      id: "/blog/$category/";
+      path: "/";
+      fullPath: "/blog/$category/";
+      preLoaderRoute: typeof BlogCategoryIndexRouteImport;
+      parentRoute: typeof BlogCategoryRoute;
+    };
+    "/admin/trainers/": {
+      id: "/admin/trainers/";
+      path: "/";
+      fullPath: "/admin/trainers/";
+      preLoaderRoute: typeof AdminTrainersIndexRouteImport;
+      parentRoute: typeof AdminTrainersRoute;
+    };
+    "/admin/clubs/": {
+      id: "/admin/clubs/";
+      path: "/clubs";
+      fullPath: "/admin/clubs/";
+      preLoaderRoute: typeof AdminClubsIndexRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    "/admin/accounts/": {
+      id: "/admin/accounts/";
+      path: "/";
+      fullPath: "/admin/accounts/";
+      preLoaderRoute: typeof AdminAccountsIndexRouteImport;
+      parentRoute: typeof AdminAccountsRoute;
+    };
+    "/trainers/preview/$token": {
+      id: "/trainers/preview/$token";
+      path: "/trainers/preview/$token";
+      fullPath: "/trainers/preview/$token";
+      preLoaderRoute: typeof TrainersPreviewTokenRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/trainers/edit/$token": {
+      id: "/trainers/edit/$token";
+      path: "/trainers/edit/$token";
+      fullPath: "/trainers/edit/$token";
+      preLoaderRoute: typeof TrainersEditTokenRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/trainers/claim/$token": {
+      id: "/trainers/claim/$token";
+      path: "/trainers/claim/$token";
+      fullPath: "/trainers/claim/$token";
+      preLoaderRoute: typeof TrainersClaimTokenRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/trainer-admin/messages/$conversationId": {
+      id: "/trainer-admin/messages/$conversationId";
+      path: "/$conversationId";
+      fullPath: "/trainer-admin/messages/$conversationId";
+      preLoaderRoute: typeof TrainerAdminMessagesConversationIdRouteImport;
+      parentRoute: typeof TrainerAdminMessagesRoute;
+    };
+    "/og/trainers/{$slug}.jpg": {
+      id: "/og/trainers/{$slug}.jpg";
+      path: "/og/trainers/{$slug}.jpg";
+      fullPath: "/og/trainers/{$slug}.jpg";
+      preLoaderRoute: typeof OgTrainersChar123slugChar125DotjpgRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/og/categories/{$slug}.jpg": {
+      id: "/og/categories/{$slug}.jpg";
+      path: "/og/categories/{$slug}.jpg";
+      fullPath: "/og/categories/{$slug}.jpg";
+      preLoaderRoute: typeof OgCategoriesChar123slugChar125DotjpgRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/messages/files/$id": {
+      id: "/messages/files/$id";
+      path: "/messages/files/$id";
+      fullPath: "/messages/files/$id";
+      preLoaderRoute: typeof MessagesFilesIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/me/messages/$conversationId": {
+      id: "/me/messages/$conversationId";
+      path: "/$conversationId";
+      fullPath: "/me/messages/$conversationId";
+      preLoaderRoute: typeof MeMessagesConversationIdRouteImport;
+      parentRoute: typeof MeMessagesRoute;
+    };
+    "/me/clubs/$slug": {
+      id: "/me/clubs/$slug";
+      path: "/clubs/$slug";
+      fullPath: "/me/clubs/$slug";
+      preLoaderRoute: typeof MeClubsSlugRouteImport;
+      parentRoute: typeof MeRoute;
+    };
+    "/me/blog/$postId": {
+      id: "/me/blog/$postId";
+      path: "/$postId";
+      fullPath: "/me/blog/$postId";
+      preLoaderRoute: typeof MeBlogPostIdRouteImport;
+      parentRoute: typeof MeBlogRoute;
+    };
+    "/hi/$code/view": {
+      id: "/hi/$code/view";
+      path: "/view";
+      fullPath: "/hi/$code/view";
+      preLoaderRoute: typeof HiCodeViewRouteImport;
+      parentRoute: typeof HiCodeRoute;
+    };
+    "/hi/$code/edit": {
+      id: "/hi/$code/edit";
+      path: "/edit";
+      fullPath: "/hi/$code/edit";
+      preLoaderRoute: typeof HiCodeEditRouteImport;
+      parentRoute: typeof HiCodeRoute;
+    };
+    "/city/$slug/$sport": {
+      id: "/city/$slug/$sport";
+      path: "/$sport";
+      fullPath: "/city/$slug/$sport";
+      preLoaderRoute: typeof CitySlugSportRouteImport;
+      parentRoute: typeof CitySlugRoute;
+    };
+    "/category/$parentSlug/$childSlug": {
+      id: "/category/$parentSlug/$childSlug";
+      path: "/category/$parentSlug/$childSlug";
+      fullPath: "/category/$parentSlug/$childSlug";
+      preLoaderRoute: typeof CategoryParentSlugChildSlugRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/categories/$parentSlug/$childSlug": {
+      id: "/categories/$parentSlug/$childSlug";
+      path: "/categories/$parentSlug/$childSlug";
+      fullPath: "/categories/$parentSlug/$childSlug";
+      preLoaderRoute: typeof CategoriesParentSlugChildSlugRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/blog/preview/$postId": {
+      id: "/blog/preview/$postId";
+      path: "/preview/$postId";
+      fullPath: "/blog/preview/$postId";
+      preLoaderRoute: typeof BlogPreviewPostIdRouteImport;
+      parentRoute: typeof BlogRoute;
+    };
+    "/blog/author/$nick": {
+      id: "/blog/author/$nick";
+      path: "/$nick";
+      fullPath: "/blog/author/$nick";
+      preLoaderRoute: typeof BlogAuthorNickRouteImport;
+      parentRoute: typeof BlogAuthorRoute;
+    };
+    "/blog/$category/$slug": {
+      id: "/blog/$category/$slug";
+      path: "/$slug";
+      fullPath: "/blog/$category/$slug";
+      preLoaderRoute: typeof BlogCategorySlugRouteImport;
+      parentRoute: typeof BlogCategoryRoute;
+    };
+    "/auth/yandex/callback": {
+      id: "/auth/yandex/callback";
+      path: "/callback";
+      fullPath: "/auth/yandex/callback";
+      preLoaderRoute: typeof AuthYandexCallbackRouteImport;
+      parentRoute: typeof AuthYandexRoute;
+    };
+    "/auth/google/callback": {
+      id: "/auth/google/callback";
+      path: "/callback";
+      fullPath: "/auth/google/callback";
+      preLoaderRoute: typeof AuthGoogleCallbackRouteImport;
+      parentRoute: typeof AuthGoogleRoute;
+    };
+    "/api/sync/welcomes": {
+      id: "/api/sync/welcomes";
+      path: "/api/sync/welcomes";
+      fullPath: "/api/sync/welcomes";
+      preLoaderRoute: typeof ApiSyncWelcomesRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/sync/trainer": {
+      id: "/api/sync/trainer";
+      path: "/api/sync/trainer";
+      fullPath: "/api/sync/trainer";
+      preLoaderRoute: typeof ApiSyncTrainerRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/sync/marks": {
+      id: "/api/sync/marks";
+      path: "/api/sync/marks";
+      fullPath: "/api/sync/marks";
+      preLoaderRoute: typeof ApiSyncMarksRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/admin/trainers/unclear": {
+      id: "/admin/trainers/unclear";
+      path: "/unclear";
+      fullPath: "/admin/trainers/unclear";
+      preLoaderRoute: typeof AdminTrainersUnclearRouteImport;
+      parentRoute: typeof AdminTrainersRoute;
+    };
+    "/admin/trainers/drafts": {
+      id: "/admin/trainers/drafts";
+      path: "/drafts";
+      fullPath: "/admin/trainers/drafts";
+      preLoaderRoute: typeof AdminTrainersDraftsRouteImport;
+      parentRoute: typeof AdminTrainersRoute;
+    };
+    "/admin/trainers/declined": {
+      id: "/admin/trainers/declined";
+      path: "/declined";
+      fullPath: "/admin/trainers/declined";
+      preLoaderRoute: typeof AdminTrainersDeclinedRouteImport;
+      parentRoute: typeof AdminTrainersRoute;
+    };
+    "/admin/trainers/active": {
+      id: "/admin/trainers/active";
+      path: "/active";
+      fullPath: "/admin/trainers/active";
+      preLoaderRoute: typeof AdminTrainersActiveRouteImport;
+      parentRoute: typeof AdminTrainersRoute;
+    };
+    "/admin/trainers/$slug": {
+      id: "/admin/trainers/$slug";
+      path: "/$slug";
+      fullPath: "/admin/trainers/$slug";
+      preLoaderRoute: typeof AdminTrainersSlugRouteImport;
+      parentRoute: typeof AdminTrainersRoute;
+    };
+    "/admin/accounts/$id": {
+      id: "/admin/accounts/$id";
+      path: "/$id";
+      fullPath: "/admin/accounts/$id";
+      preLoaderRoute: typeof AdminAccountsIdRouteImport;
+      parentRoute: typeof AdminAccountsRoute;
+    };
+    "/account/messages/$conversationId": {
+      id: "/account/messages/$conversationId";
+      path: "/$conversationId";
+      fullPath: "/account/messages/$conversationId";
+      preLoaderRoute: typeof AccountMessagesConversationIdRouteImport;
+      parentRoute: typeof AccountMessagesRoute;
+    };
+    "/city/$slug/$sport/": {
+      id: "/city/$slug/$sport/";
+      path: "/";
+      fullPath: "/city/$slug/$sport/";
+      preLoaderRoute: typeof CitySlugSportIndexRouteImport;
+      parentRoute: typeof CitySlugSportRoute;
+    };
+    "/city/$slug/$sport/$child": {
+      id: "/city/$slug/$sport/$child";
+      path: "/$child";
+      fullPath: "/city/$slug/$sport/$child";
+      preLoaderRoute: typeof CitySlugSportChildRouteImport;
+      parentRoute: typeof CitySlugSportRoute;
+    };
+    "/blog/media/comment/$id": {
+      id: "/blog/media/comment/$id";
+      path: "/media/comment/$id";
+      fullPath: "/blog/media/comment/$id";
+      preLoaderRoute: typeof BlogMediaCommentIdRouteImport;
+      parentRoute: typeof BlogRoute;
+    };
   }
 }
 
 interface AccountMessagesRouteChildren {
-  AccountMessagesConversationIdRoute: typeof AccountMessagesConversationIdRoute
+  AccountMessagesConversationIdRoute: typeof AccountMessagesConversationIdRoute;
 }
 
 const AccountMessagesRouteChildren: AccountMessagesRouteChildren = {
   AccountMessagesConversationIdRoute: AccountMessagesConversationIdRoute,
-}
+};
 
 const AccountMessagesRouteWithChildren = AccountMessagesRoute._addFileChildren(
   AccountMessagesRouteChildren,
-)
+);
 
 interface AccountRouteChildren {
-  AccountBookingsRoute: typeof AccountBookingsRoute
-  AccountFavoritesRoute: typeof AccountFavoritesRoute
-  AccountMessagesRoute: typeof AccountMessagesRouteWithChildren
-  AccountReviewsRoute: typeof AccountReviewsRoute
-  AccountSettingsRoute: typeof AccountSettingsRoute
-  AccountIndexRoute: typeof AccountIndexRoute
+  AccountBookingsRoute: typeof AccountBookingsRoute;
+  AccountFavoritesRoute: typeof AccountFavoritesRoute;
+  AccountMessagesRoute: typeof AccountMessagesRouteWithChildren;
+  AccountReviewsRoute: typeof AccountReviewsRoute;
+  AccountSettingsRoute: typeof AccountSettingsRoute;
+  AccountIndexRoute: typeof AccountIndexRoute;
 }
 
 const AccountRouteChildren: AccountRouteChildren = {
@@ -2208,32 +2285,32 @@ const AccountRouteChildren: AccountRouteChildren = {
   AccountReviewsRoute: AccountReviewsRoute,
   AccountSettingsRoute: AccountSettingsRoute,
   AccountIndexRoute: AccountIndexRoute,
-}
+};
 
 const AccountRouteWithChildren =
-  AccountRoute._addFileChildren(AccountRouteChildren)
+  AccountRoute._addFileChildren(AccountRouteChildren);
 
 interface AdminAccountsRouteChildren {
-  AdminAccountsIdRoute: typeof AdminAccountsIdRoute
-  AdminAccountsIndexRoute: typeof AdminAccountsIndexRoute
+  AdminAccountsIdRoute: typeof AdminAccountsIdRoute;
+  AdminAccountsIndexRoute: typeof AdminAccountsIndexRoute;
 }
 
 const AdminAccountsRouteChildren: AdminAccountsRouteChildren = {
   AdminAccountsIdRoute: AdminAccountsIdRoute,
   AdminAccountsIndexRoute: AdminAccountsIndexRoute,
-}
+};
 
 const AdminAccountsRouteWithChildren = AdminAccountsRoute._addFileChildren(
   AdminAccountsRouteChildren,
-)
+);
 
 interface AdminTrainersRouteChildren {
-  AdminTrainersSlugRoute: typeof AdminTrainersSlugRoute
-  AdminTrainersActiveRoute: typeof AdminTrainersActiveRoute
-  AdminTrainersDeclinedRoute: typeof AdminTrainersDeclinedRoute
-  AdminTrainersDraftsRoute: typeof AdminTrainersDraftsRoute
-  AdminTrainersUnclearRoute: typeof AdminTrainersUnclearRoute
-  AdminTrainersIndexRoute: typeof AdminTrainersIndexRoute
+  AdminTrainersSlugRoute: typeof AdminTrainersSlugRoute;
+  AdminTrainersActiveRoute: typeof AdminTrainersActiveRoute;
+  AdminTrainersDeclinedRoute: typeof AdminTrainersDeclinedRoute;
+  AdminTrainersDraftsRoute: typeof AdminTrainersDraftsRoute;
+  AdminTrainersUnclearRoute: typeof AdminTrainersUnclearRoute;
+  AdminTrainersIndexRoute: typeof AdminTrainersIndexRoute;
 }
 
 const AdminTrainersRouteChildren: AdminTrainersRouteChildren = {
@@ -2243,23 +2320,24 @@ const AdminTrainersRouteChildren: AdminTrainersRouteChildren = {
   AdminTrainersDraftsRoute: AdminTrainersDraftsRoute,
   AdminTrainersUnclearRoute: AdminTrainersUnclearRoute,
   AdminTrainersIndexRoute: AdminTrainersIndexRoute,
-}
+};
 
 const AdminTrainersRouteWithChildren = AdminTrainersRoute._addFileChildren(
   AdminTrainersRouteChildren,
-)
+);
 
 interface AdminRouteChildren {
-  AdminAccountsRoute: typeof AdminAccountsRouteWithChildren
-  AdminBlogRoute: typeof AdminBlogRoute
-  AdminFinanceRoute: typeof AdminFinanceRoute
-  AdminMessagesRoute: typeof AdminMessagesRoute
-  AdminReviewsRoute: typeof AdminReviewsRoute
-  AdminSettingsRoute: typeof AdminSettingsRoute
-  AdminSiteRoute: typeof AdminSiteRoute
-  AdminTrainersRoute: typeof AdminTrainersRouteWithChildren
-  AdminWelcomesRoute: typeof AdminWelcomesRoute
-  AdminIndexRoute: typeof AdminIndexRoute
+  AdminAccountsRoute: typeof AdminAccountsRouteWithChildren;
+  AdminBlogRoute: typeof AdminBlogRoute;
+  AdminFinanceRoute: typeof AdminFinanceRoute;
+  AdminMessagesRoute: typeof AdminMessagesRoute;
+  AdminReviewsRoute: typeof AdminReviewsRoute;
+  AdminSettingsRoute: typeof AdminSettingsRoute;
+  AdminSiteRoute: typeof AdminSiteRoute;
+  AdminTrainersRoute: typeof AdminTrainersRouteWithChildren;
+  AdminWelcomesRoute: typeof AdminWelcomesRoute;
+  AdminIndexRoute: typeof AdminIndexRoute;
+  AdminClubsIndexRoute: typeof AdminClubsIndexRoute;
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
@@ -2273,44 +2351,45 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminTrainersRoute: AdminTrainersRouteWithChildren,
   AdminWelcomesRoute: AdminWelcomesRoute,
   AdminIndexRoute: AdminIndexRoute,
-}
+  AdminClubsIndexRoute: AdminClubsIndexRoute,
+};
 
-const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren);
 
 interface BlogCategoryRouteChildren {
-  BlogCategorySlugRoute: typeof BlogCategorySlugRoute
-  BlogCategoryIndexRoute: typeof BlogCategoryIndexRoute
+  BlogCategorySlugRoute: typeof BlogCategorySlugRoute;
+  BlogCategoryIndexRoute: typeof BlogCategoryIndexRoute;
 }
 
 const BlogCategoryRouteChildren: BlogCategoryRouteChildren = {
   BlogCategorySlugRoute: BlogCategorySlugRoute,
   BlogCategoryIndexRoute: BlogCategoryIndexRoute,
-}
+};
 
 const BlogCategoryRouteWithChildren = BlogCategoryRoute._addFileChildren(
   BlogCategoryRouteChildren,
-)
+);
 
 interface BlogAuthorRouteChildren {
-  BlogAuthorNickRoute: typeof BlogAuthorNickRoute
-  BlogAuthorIndexRoute: typeof BlogAuthorIndexRoute
+  BlogAuthorNickRoute: typeof BlogAuthorNickRoute;
+  BlogAuthorIndexRoute: typeof BlogAuthorIndexRoute;
 }
 
 const BlogAuthorRouteChildren: BlogAuthorRouteChildren = {
   BlogAuthorNickRoute: BlogAuthorNickRoute,
   BlogAuthorIndexRoute: BlogAuthorIndexRoute,
-}
+};
 
 const BlogAuthorRouteWithChildren = BlogAuthorRoute._addFileChildren(
   BlogAuthorRouteChildren,
-)
+);
 
 interface BlogRouteChildren {
-  BlogCategoryRoute: typeof BlogCategoryRouteWithChildren
-  BlogAuthorRoute: typeof BlogAuthorRouteWithChildren
-  BlogIndexRoute: typeof BlogIndexRoute
-  BlogPreviewPostIdRoute: typeof BlogPreviewPostIdRoute
-  BlogMediaCommentIdRoute: typeof BlogMediaCommentIdRoute
+  BlogCategoryRoute: typeof BlogCategoryRouteWithChildren;
+  BlogAuthorRoute: typeof BlogAuthorRouteWithChildren;
+  BlogIndexRoute: typeof BlogIndexRoute;
+  BlogPreviewPostIdRoute: typeof BlogPreviewPostIdRoute;
+  BlogMediaCommentIdRoute: typeof BlogMediaCommentIdRoute;
 }
 
 const BlogRouteChildren: BlogRouteChildren = {
@@ -2319,46 +2398,48 @@ const BlogRouteChildren: BlogRouteChildren = {
   BlogIndexRoute: BlogIndexRoute,
   BlogPreviewPostIdRoute: BlogPreviewPostIdRoute,
   BlogMediaCommentIdRoute: BlogMediaCommentIdRoute,
-}
+};
 
-const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
+const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren);
 
 interface MeBlogRouteChildren {
-  MeBlogPostIdRoute: typeof MeBlogPostIdRoute
-  MeBlogIndexRoute: typeof MeBlogIndexRoute
+  MeBlogPostIdRoute: typeof MeBlogPostIdRoute;
+  MeBlogIndexRoute: typeof MeBlogIndexRoute;
 }
 
 const MeBlogRouteChildren: MeBlogRouteChildren = {
   MeBlogPostIdRoute: MeBlogPostIdRoute,
   MeBlogIndexRoute: MeBlogIndexRoute,
-}
+};
 
 const MeBlogRouteWithChildren =
-  MeBlogRoute._addFileChildren(MeBlogRouteChildren)
+  MeBlogRoute._addFileChildren(MeBlogRouteChildren);
 
 interface MeMessagesRouteChildren {
-  MeMessagesConversationIdRoute: typeof MeMessagesConversationIdRoute
+  MeMessagesConversationIdRoute: typeof MeMessagesConversationIdRoute;
 }
 
 const MeMessagesRouteChildren: MeMessagesRouteChildren = {
   MeMessagesConversationIdRoute: MeMessagesConversationIdRoute,
-}
+};
 
 const MeMessagesRouteWithChildren = MeMessagesRoute._addFileChildren(
   MeMessagesRouteChildren,
-)
+);
 
 interface MeRouteChildren {
-  MeBlogRoute: typeof MeBlogRouteWithChildren
-  MeContactsRoute: typeof MeContactsRoute
-  MeFavoritesRoute: typeof MeFavoritesRoute
-  MeLikesRoute: typeof MeLikesRoute
-  MeMessagesRoute: typeof MeMessagesRouteWithChildren
-  MeProfileRoute: typeof MeProfileRoute
-  MeReviewsRoute: typeof MeReviewsRoute
-  MeSettingsRoute: typeof MeSettingsRoute
-  MeStatsRoute: typeof MeStatsRoute
-  MeIndexRoute: typeof MeIndexRoute
+  MeBlogRoute: typeof MeBlogRouteWithChildren;
+  MeContactsRoute: typeof MeContactsRoute;
+  MeFavoritesRoute: typeof MeFavoritesRoute;
+  MeLikesRoute: typeof MeLikesRoute;
+  MeMessagesRoute: typeof MeMessagesRouteWithChildren;
+  MeProfileRoute: typeof MeProfileRoute;
+  MeReviewsRoute: typeof MeReviewsRoute;
+  MeSettingsRoute: typeof MeSettingsRoute;
+  MeStatsRoute: typeof MeStatsRoute;
+  MeIndexRoute: typeof MeIndexRoute;
+  MeClubsSlugRoute: typeof MeClubsSlugRoute;
+  MeClubsIndexRoute: typeof MeClubsIndexRoute;
 }
 
 const MeRouteChildren: MeRouteChildren = {
@@ -2372,100 +2453,102 @@ const MeRouteChildren: MeRouteChildren = {
   MeSettingsRoute: MeSettingsRoute,
   MeStatsRoute: MeStatsRoute,
   MeIndexRoute: MeIndexRoute,
-}
+  MeClubsSlugRoute: MeClubsSlugRoute,
+  MeClubsIndexRoute: MeClubsIndexRoute,
+};
 
-const MeRouteWithChildren = MeRoute._addFileChildren(MeRouteChildren)
+const MeRouteWithChildren = MeRoute._addFileChildren(MeRouteChildren);
 
 interface TrainerAdminMessagesRouteChildren {
-  TrainerAdminMessagesConversationIdRoute: typeof TrainerAdminMessagesConversationIdRoute
+  TrainerAdminMessagesConversationIdRoute: typeof TrainerAdminMessagesConversationIdRoute;
 }
 
 const TrainerAdminMessagesRouteChildren: TrainerAdminMessagesRouteChildren = {
   TrainerAdminMessagesConversationIdRoute:
     TrainerAdminMessagesConversationIdRoute,
-}
+};
 
 const TrainerAdminMessagesRouteWithChildren =
-  TrainerAdminMessagesRoute._addFileChildren(TrainerAdminMessagesRouteChildren)
+  TrainerAdminMessagesRoute._addFileChildren(TrainerAdminMessagesRouteChildren);
 
 interface TrainerAdminRouteChildren {
-  TrainerAdminMessagesRoute: typeof TrainerAdminMessagesRouteWithChildren
-  TrainerAdminIndexRoute: typeof TrainerAdminIndexRoute
+  TrainerAdminMessagesRoute: typeof TrainerAdminMessagesRouteWithChildren;
+  TrainerAdminIndexRoute: typeof TrainerAdminIndexRoute;
 }
 
 const TrainerAdminRouteChildren: TrainerAdminRouteChildren = {
   TrainerAdminMessagesRoute: TrainerAdminMessagesRouteWithChildren,
   TrainerAdminIndexRoute: TrainerAdminIndexRoute,
-}
+};
 
 const TrainerAdminRouteWithChildren = TrainerAdminRoute._addFileChildren(
   TrainerAdminRouteChildren,
-)
+);
 
 interface AuthGoogleRouteChildren {
-  AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
+  AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute;
 }
 
 const AuthGoogleRouteChildren: AuthGoogleRouteChildren = {
   AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,
-}
+};
 
 const AuthGoogleRouteWithChildren = AuthGoogleRoute._addFileChildren(
   AuthGoogleRouteChildren,
-)
+);
 
 interface AuthYandexRouteChildren {
-  AuthYandexCallbackRoute: typeof AuthYandexCallbackRoute
+  AuthYandexCallbackRoute: typeof AuthYandexCallbackRoute;
 }
 
 const AuthYandexRouteChildren: AuthYandexRouteChildren = {
   AuthYandexCallbackRoute: AuthYandexCallbackRoute,
-}
+};
 
 const AuthYandexRouteWithChildren = AuthYandexRoute._addFileChildren(
   AuthYandexRouteChildren,
-)
+);
 
 interface CitySlugSportRouteChildren {
-  CitySlugSportChildRoute: typeof CitySlugSportChildRoute
-  CitySlugSportIndexRoute: typeof CitySlugSportIndexRoute
+  CitySlugSportChildRoute: typeof CitySlugSportChildRoute;
+  CitySlugSportIndexRoute: typeof CitySlugSportIndexRoute;
 }
 
 const CitySlugSportRouteChildren: CitySlugSportRouteChildren = {
   CitySlugSportChildRoute: CitySlugSportChildRoute,
   CitySlugSportIndexRoute: CitySlugSportIndexRoute,
-}
+};
 
 const CitySlugSportRouteWithChildren = CitySlugSportRoute._addFileChildren(
   CitySlugSportRouteChildren,
-)
+);
 
 interface CitySlugRouteChildren {
-  CitySlugSportRoute: typeof CitySlugSportRouteWithChildren
-  CitySlugIndexRoute: typeof CitySlugIndexRoute
+  CitySlugSportRoute: typeof CitySlugSportRouteWithChildren;
+  CitySlugIndexRoute: typeof CitySlugIndexRoute;
 }
 
 const CitySlugRouteChildren: CitySlugRouteChildren = {
   CitySlugSportRoute: CitySlugSportRouteWithChildren,
   CitySlugIndexRoute: CitySlugIndexRoute,
-}
+};
 
 const CitySlugRouteWithChildren = CitySlugRoute._addFileChildren(
   CitySlugRouteChildren,
-)
+);
 
 interface HiCodeRouteChildren {
-  HiCodeEditRoute: typeof HiCodeEditRoute
-  HiCodeViewRoute: typeof HiCodeViewRoute
+  HiCodeEditRoute: typeof HiCodeEditRoute;
+  HiCodeViewRoute: typeof HiCodeViewRoute;
 }
 
 const HiCodeRouteChildren: HiCodeRouteChildren = {
   HiCodeEditRoute: HiCodeEditRoute,
   HiCodeViewRoute: HiCodeViewRoute,
-}
+};
 
 const HiCodeRouteWithChildren =
-  HiCodeRoute._addFileChildren(HiCodeRouteChildren)
+  HiCodeRoute._addFileChildren(HiCodeRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -2505,6 +2588,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClubsSlugRoute: ClubsSlugRoute,
   HiCodeRoute: HiCodeRouteWithChildren,
   JoinAccountRoute: JoinAccountRoute,
+  JoinClubRoute: JoinClubRoute,
   JoinTrainerRoute: JoinTrainerRoute,
   TrainersSlugRoute: TrainersSlugRoute,
   TrainersReviseRoute: TrainersReviseRoute,
@@ -2523,10 +2607,10 @@ const rootRouteChildren: RootRouteChildren = {
   TrainersClaimTokenRoute: TrainersClaimTokenRoute,
   TrainersEditTokenRoute: TrainersEditTokenRoute,
   TrainersPreviewTokenRoute: TrainersPreviewTokenRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();
 
 import type { getRouter } from './router.tsx'
 import type { startInstance } from './start.ts'

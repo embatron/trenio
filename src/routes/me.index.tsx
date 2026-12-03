@@ -1,4 +1,5 @@
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
+import { hasAnyRole } from "@/lib/auth/roles";
 
 import { useCabinetLive } from "@/components/cabinet-live";
 import { TrainerOverviewRating } from "@/components/trainer-cabinet-pulse";
@@ -8,10 +9,21 @@ import { POPULARITY_MAX } from "@/lib/catalog/trainer-popularity";
 const meRoute = getRouteApi("/me");
 
 export const Route = createFileRoute("/me/")({
+  beforeLoad: ({ context }) => {
+    if (
+      hasAnyRole(context.user?.roles ?? [], ["club"]) &&
+      !hasAnyRole(context.user?.roles ?? [], ["trainer"])
+    ) {
+      throw redirect({ to: "/me/clubs" });
+    }
+  },
   head: () => ({
     meta: [
       { title: "Панель и статистика · личный кабинет тренера · Я ищу тренера на trenio.by" },
-      { name: "description", content: `Панель и статистика: рейтинг вашего профиля от 0 до ${POPULARITY_MAX}, посещения, показы, лайкосы и переходы.` },
+      {
+        name: "description",
+        content: `Панель и статистика: рейтинг вашего профиля от 0 до ${POPULARITY_MAX}, посещения, показы, лайкосы и переходы.`,
+      },
       { name: "robots", content: "noindex,follow" },
     ],
   }),

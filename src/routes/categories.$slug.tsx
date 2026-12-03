@@ -15,9 +15,14 @@ import {
 import { categoryAbout } from "@/lib/catalog/category-copy";
 import { TRAINER_INVITE_LINE } from "@/lib/catalog/trainer-welcome";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
+import { CatalogSeekSwitch } from "@/components/catalog-seek-switch";
 import { CatalogTrainerCard } from "@/components/catalog-trainer-card";
+import { ClubCatalogCard } from "@/components/club-catalog-card";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
+import { readCatalogSeek, writeCatalogSeek, type CatalogSeek } from "@/lib/catalog/catalog-seek";
+import { listCatalogClubs } from "@/lib/clubs/functions";
+import type { ClubRecord } from "@/lib/clubs/model";
 import { matchesCatalogAudience, TRAINER_FORMAT_OPTIONS, trainersMatchingCategory, type PublishedTrainer } from "@/lib/catalog/published-trainers";
 import { compareByPopularity, compareByRating, compareByReviews, popularityChecklist, popularityScore, ratingFor, type TrainerRatingSnapshot } from "@/lib/catalog/trainer-popularity";
 import { compareTrainerPrice, listTrainerPricesFn, priceForCard, type TrainerPriceMap } from "@/lib/catalog/trainer-price";
@@ -104,13 +109,14 @@ export const Route = createFileRoute("/categories/$slug")({
     });
   },
   loader: async () => {
-    const [ratings, prices, place, trainers] = await Promise.all([
+    const [ratings, prices, place, trainers, clubs] = await Promise.all([
       listTrainerRatingSummariesFn(),
       listTrainerPricesFn(),
       resolveVisitorPlaceFn(),
       listCatalogTrainersFn(),
+      listCatalogClubs(),
     ]);
-    return { ratings, prices, place, trainers };
+    return { ratings, prices, place, trainers, clubs };
   },
   component: CategoryPage,
 });
@@ -898,9 +904,9 @@ function CityDirectionLink({
 
 function CategoryPage() {
   const { slug } = Route.useParams();
-  const { ratings, prices, place, trainers } = Route.useLoaderData();
+  const { ratings, prices, place, trainers, clubs } = Route.useLoaderData();
   const category = resolveParentCategory(slug);
-  return <CategoryCatalogPage key={slug} category={category} ratings={ratings} prices={prices} place={place} trainers={trainers} />;
+  return <CategoryCatalogPage key={slug} category={category} ratings={ratings} prices={prices} place={place} trainers={trainers} clubs={clubs} />;
 }
 
 type CityCatalog = { slug: string; name: string; locative: string };
@@ -915,7 +921,30 @@ type CategoryCatalogPageProps = {
   pageSport?: CatalogSport | null;
   sportSelection?: CatalogSport[];
   trainers?: PublishedTrainer[];
+  clubs?: ClubRecord[];
 };
+
+function clubMatchesLocation(club: ClubRecord, selectedCities: string[], cityQuery: string) {
+  const canonicalCity = resolveBelarusCity(cityQuery);
+  const q = (canonicalCity ?? cityQuery).trim().toLowerCase().replaceAll("ё", "е");
+  if (selectedCities.length === 0 && !q) return true;
+  const cityLower = club.city.toLowerCase().replaceAll("ё", "е");
+  const matchesQuick = selectedCities.some((city) => cityLower.includes(city.toLowerCase().replaceAll("ё", "е")));
+  const matchesQuery = Boolean(q) && cityLower.includes(q);
+  return matchesQuick || matchesQuery;
+}
+
+function clubMatchesSport(club: ClubRecord, sports: CatalogSport[], query: string) {
+  return trainerMatchesSportSelection(
+    {
+      sportSlugs: club.sports.map((sport) => sport.slug),
+      sportParents: club.sports.map((sport) => sport.parentSlug),
+      tags: club.sports.map((sport) => sport.label),
+    },
+    sports,
+    query,
+  );
+}
 
 export function CategoryCatalogPage({
   category,
@@ -927,6 +956,7 @@ export function CategoryCatalogPage({
   pageSport = null,
   sportSelection = [],
   trainers = [],
+  clubs = [],
 }: CategoryCatalogPageProps) {
   const navigate = useNavigate();
   const allTrainers = useMemo(
@@ -1043,6 +1073,11 @@ export function CategoryCatalogPage({
   const [formats, setFormats] = useState<Array<"individual" | "group">>([]);
   const [minExperience, setMinExperience] = useState<number | null>(null);
   const [sort, setSort] = useState<CatalogFilterMemory["sort"]>("popular");
+  const [seek, setSeek] = useState<CatalogSeek>("trainer");
+  const chooseSeek = (mode: CatalogSeek) => {
+    setSeek(mode);
+    writeCatalogSeek(mode);
+  };
   const filtersRef = useRef<CatalogFilterMemory>(emptyCatalogFilters);
   const rememberFilters = (patch: Partial<CatalogFilterMemory>) => {
     const next = { ...filtersRef.current, ...patch };
@@ -1056,6 +1091,7 @@ export function CategoryCatalogPage({
     setFormats(saved.formats);
     setMinExperience(saved.experience);
     setSort(saved.sort);
+    setSeek(readCatalogSeek());
   }, []);
   const priceBounds = useMemo(() => {
     if (!allTrainers.length) return { min: 0, max: 100 };
@@ -1156,6 +1192,25 @@ export function CategoryCatalogPage({
     else list = [...list].sort(compareByPopularity);
     return list;
   }, [allTrainers, selectedCities, cityQuery, audience, formats, priceMin, priceMax, minExperience, sort, selectedSports, sportQuery]);
+
+  const clubsInScope = useMemo(
+    () => clubs.filter((club) => clubMatchesLocation(club, selectedCities, cityQuery) && clubMatchesSport(club, selectedSports, sportQuery)),
+    [clubs, selectedCities, cityQuery, selectedSports, sportQuery],
+  );
+  const filteredClubs = useMemo(() => {
+    const priceNarrowed = priceMin > priceBounds.min || priceMax < priceBounds.max;
+    let list = clubsInScope.filter((club) => {
+      if (audience === "self" && !matchesCatalogAudience(club.audiences, "self")) return false;
+      if (audience === "child" && !matchesCatalogAudience(club.audiences, "child")) return false;
+      if (formats.length > 0 && club.formats.length > 0 && !club.formats.some((item) => formats.includes(item))) return false;
+      if (priceNarrowed && (club.priceFrom == null || club.priceFrom < priceMin || club.priceFrom > priceMax)) return false;
+      return true;
+    });
+    if (sort === "price-asc") list = [...list].sort((a, b) => compareTrainerPrice(a.priceFrom, b.priceFrom, "asc"));
+    else if (sort === "price-desc") list = [...list].sort((a, b) => compareTrainerPrice(a.priceFrom, b.priceFrom, "desc"));
+    else list = [...list].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    return list;
+  }, [audience, clubsInScope, formats, priceBounds.max, priceBounds.min, priceMax, priceMin, sort]);
 
   const cityPills = useMemo(
     () => leadCityNames(selectedCities, listCityCatalogPages().slice(0, 5).map((city) => city.name)),
@@ -1405,6 +1460,7 @@ export function CategoryCatalogPage({
             variant="header"
             sport={headerSport || (parentCategory ? category?.title : (topLevelCategory?.label ?? category?.title ?? ""))}
             location={selectedCities[0]}
+            mode={seek}
           />
         }
       />
@@ -1919,7 +1975,7 @@ export function CategoryCatalogPage({
                 <span>{priceBounds.max} BYN</span>
               </div>
             </div>
-            <div className="cat-filter">
+            {seek === "trainer" ? <div className="cat-filter">
               <h2 className="cat-filter__title">Опыт</h2>
               <div className="cat-filter__opts">
                 {experiencePills.map((option) => (
@@ -1938,7 +1994,7 @@ export function CategoryCatalogPage({
                   </button>
                 ))}
               </div>
-            </div>
+            </div> : null}
             <button className="cat-filter__reset" onClick={reset}>
               Сбросить
             </button>
@@ -1946,37 +2002,102 @@ export function CategoryCatalogPage({
           </div>
 
           <div>
+            <CatalogSeekSwitch mode={seek} onChange={chooseSeek} />
             <div className="cat-results__head">
               <div className="cat-results__count">
-                <b>{filtered.length}</b> {pluralRu(filtered.length, "тренер", "тренера", "тренеров")}{locationSummary ? ` · ${locationSummary}` : countryWide ? " · вся Беларусь" : ""}
-                {" "}
-                <Link
-                  className="cat-results__map"
-                  to="/map"
-                  search={{ sports: mapSports ?? mapDirection, city: mapCitySlug }}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  (смотреть на карте)
-                </Link>
+                {seek === "club" ? (
+                  <>
+                    <b>{filteredClubs.length}</b> {pluralRu(filteredClubs.length, "клуб", "клуба", "клубов")}
+                  </>
+                ) : (
+                  <>
+                    <b>{filtered.length}</b> {pluralRu(filtered.length, "тренер", "тренера", "тренеров")}
+                  </>
+                )}
+                {locationSummary ? ` · ${locationSummary}` : countryWide ? " · вся Беларусь" : ""}
+                {seek === "trainer" ? (
+                  <>
+                    {" "}
+                    <Link
+                      className="cat-results__map"
+                      to="/map"
+                      search={{ sports: mapSports ?? mapDirection, city: mapCitySlug }}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      (смотреть на карте)
+                    </Link>
+                  </>
+                ) : null}
               </div>
               <label className="cat-results__sort">
                 Сортировка:
-                <select value={sort} onChange={(e) => {
+                <select
+                  value={seek === "club" && sort !== "price-asc" && sort !== "price-desc" ? "popular" : sort}
+                  onChange={(e) => {
                   const next = e.target.value as CatalogFilterMemory["sort"];
                   setSort(next);
                   rememberFilters({ sort: next });
                 }}>
-                  <option value="popular">По рейтингу</option>
-                  <option value="rating">По оценке</option>
-                  <option value="reviews">По отзывам</option>
-                  <option value="price-asc">Сначала дешевле</option>
-                  <option value="price-desc">Сначала дороже</option>
+                  {seek === "club" ? (
+                    <>
+                      <option value="popular">По названию</option>
+                      <option value="price-asc">Сначала дешевле</option>
+                      <option value="price-desc">Сначала дороже</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="popular">По рейтингу</option>
+                      <option value="rating">По оценке</option>
+                      <option value="reviews">По отзывам</option>
+                      <option value="price-asc">Сначала дешевле</option>
+                      <option value="price-desc">Сначала дороже</option>
+                    </>
+                  )}
                 </select>
               </label>
             </div>
 
-            {filtered.length === 0 ? (
+            {seek === "club" ? (
+              filteredClubs.length === 0 ? (
+              <div className="cat-empty">
+                <div className="cat-empty__icon">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M16 16l5 5" />
+                    <path d="M8 11h6" />
+                  </svg>
+                </div>
+                <h3>
+                  {clubsInScope.length === 0
+                    ? `Клубов${findVoice ? catalogFindRest(findVoice) : ""}${cityCatalog ? ` в ${cityCatalog.locative}` : ""} пока нет`
+                    : "По вашим фильтрам ничего не нашлось"}
+                </h3>
+                <p>
+                  {clubsInScope.length === 0
+                    ? "Добавьте клуб, если его ещё нет в этом списке."
+                    : "Попробуйте сбросить часть фильтров или выбрать другое направление."}
+                </p>
+                <div className="cat-empty__actions">
+                  {clubsInScope.length === 0 ? (
+                    <Link to="/join/club" className="cat-empty__btn cat-empty__btn--primary">
+                      Добавить клуб
+                    </Link>
+                  ) : (
+                    <button type="button" className="cat-empty__btn cat-empty__btn--primary" onClick={reset}>
+                      Сбросить фильтры
+                    </button>
+                  )}
+                </div>
+              </div>
+              ) : (
+              <div className="cat-grid">
+                {filteredClubs.map((club) => (
+                  <ClubCatalogCard key={club.slug} club={club} />
+                ))}
+              </div>
+              )
+            ) : filtered.length === 0 ? (
               <div className="cat-empty">
                 <div className="cat-empty__icon">
                   <svg viewBox="0 0 24 24">
@@ -2048,7 +2169,7 @@ export function CategoryCatalogPage({
               </div>
             )}
 
-            <div className="cat-map-banner">
+            {seek === "trainer" ? <div className="cat-map-banner">
               <div>
                 <h3>Посмотреть на карте</h3>
                 <p>Откройте карту, чтобы выбрать тренера рядом с домом или работой.</p>
@@ -2059,7 +2180,7 @@ export function CategoryCatalogPage({
               >
                 Открыть карту
               </Link>
-            </div>
+            </div> : null}
           </div>
         </div>
 

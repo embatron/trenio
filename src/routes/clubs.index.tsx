@@ -1,210 +1,272 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+
+import { CatalogModeTabs } from "@/components/catalog-mode-tabs";
+import { ClubCatalogCard } from "@/components/club-catalog-card";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
-import { BELARUS_OBLAST_CENTERS } from "@/lib/catalog/city-taxonomy";
+import { BELARUS_CITIES } from "@/lib/catalog/city-taxonomy";
+import { matchesCatalogAudience } from "@/lib/catalog/published-trainers";
+import { listSecondLevelSports } from "@/lib/catalog/sport-taxonomy";
+import { listPublicClubsFn } from "@/lib/clubs/functions";
 import { pluralRu } from "@/lib/ru-plural";
-import { localClubCards } from "@/lib/catalog/local-clubs";
 import { CLUBS_CRUMB, clubsIndexHead } from "@/lib/seo/pages";
 
 export const Route = createFileRoute("/clubs/")({
-  head: () => clubsIndexHead(CLUBS_LIST),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    sport?: string;
+    location?: string;
+    audience?: "adult" | "child";
+    format?: "individual" | "group" | "all";
+  } => ({
+    sport: typeof search.sport === "string" ? search.sport : "",
+    location: typeof search.location === "string" ? search.location : "",
+    audience: search.audience === "child" ? ("child" as const) : ("adult" as const),
+    format: search.format === "individual" || search.format === "group" ? search.format : "all",
+  }),
+  loader: async () => ({ clubs: await listPublicClubsFn() }),
+  head: ({ loaderData }) => clubsIndexHead(loaderData?.clubs ?? []),
   component: ClubsListPage,
 });
 
-type ClubItem = {
-  slug: string;
-  name: string;
-  city: string;
-  area: string;
-  directions: string[];
-  rating: number;
-  reviews: number;
-  priceFrom: number;
-  badge?: string;
-  cover: string;
-  logo: string;
-  amenities: string[];
-};
-
-const CLUBS_LIST: ClubItem[] = localClubCards();
-
-const CITIES = ["Все города", ...BELARUS_OBLAST_CENTERS];
-const DIRECTIONS = ["Все направления", "Бокс", "Единоборства", "Фитнес", "Йога", "Плавание", "Теннис", "Бег"];
-
 const CSS = `
 .clubs-page { min-height: 100vh; background: var(--bg); }
-.clubs-hero { padding: var(--layout-section-y) var(--layout-gutter) 36px; max-width: var(--layout-max); margin: 0 auto; }
-.clubs-hero__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.clubs-hero, .clubs-grid-wrap, .clubs-cta { max-width: var(--layout-max); margin: 0 auto; padding-inline: var(--layout-gutter); }
+.clubs-hero { padding-block: var(--layout-section-y) 28px; }
+.clubs-hero__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
 .clubs-hero__crumbs a { color: var(--muted); text-decoration: none; }
-.clubs-hero__crumbs a:hover { color: var(--primary); }
-.clubs-hero h1 { margin: 0 0 14px; font-size: var(--fs-page); line-height: 1.15; letter-spacing: var(--tracking-heading); font-weight: var(--fw-heading); color: var(--dark); max-width: 880px; }
-.clubs-hero p { margin: 0 0 26px; font-size: 17px; line-height: 1.55; color: var(--text); max-width: 720px; }
-.clubs-hero__stats { display: flex; flex-wrap: wrap; gap: 28px 36px; padding: 22px 26px; background: #fff; border-radius: var(--card-radius); box-shadow: 0 6px 26px rgba(var(--dark-rgb), 0.06); border: 1px solid rgba(var(--dark-rgb), 0.04); }
-.clubs-hero__stat strong { display: block; font-size: 28px; font-weight: var(--fw-heading); letter-spacing: -0.03em; color: var(--dark); }
-.clubs-hero__stat span { font-size: 13px; color: var(--muted); font-weight: var(--fw-title); }
-
-.clubs-toolbar { position: sticky; top: 72px; z-index: 80; background: rgba(255,245,245,0.85); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(var(--dark-rgb), 0.06); padding-block: 14px; }
-.clubs-toolbar__inner { max-width: var(--layout-max); margin: 0 auto; padding-inline: var(--layout-gutter); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.chip-select { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(var(--dark-rgb), 0.12); background: #fff; font-size: 14px; font-weight: var(--fw-heading); color: var(--dark); cursor: pointer; }
-.chip-select select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 14px; }
-.chip-select svg { width: 14px; height: 14px; stroke: var(--muted); fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.clubs-hero h1 { max-width: 880px; margin: 0 0 14px; font-size: var(--fs-page); line-height: 1.15; letter-spacing: var(--tracking-heading); color: var(--dark); }
+.clubs-hero p { max-width: 720px; margin: 0 0 22px; color: var(--text); font-size: 17px; line-height: 1.55; }
+.clubs-hero__stats { display: flex; flex-wrap: wrap; gap: 18px 34px; padding: 20px 22px; border: 1px solid rgba(var(--dark-rgb), 0.05); border-radius: var(--card-radius); background: var(--white); }
+.clubs-hero__stat strong { display: block; color: var(--dark); font-size: 26px; font-weight: var(--fw-heading); }
+.clubs-hero__stat span { color: var(--muted); font-size: 13px; }
+.clubs-toolbar { border-block: 1px solid rgba(var(--dark-rgb), 0.06); background: rgba(var(--bg-rgb), 0.92); }
+.clubs-toolbar__inner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: var(--layout-max); margin: 0 auto; padding: 14px var(--layout-gutter); }
+.chip-select { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid rgba(var(--dark-rgb), 0.12); border-radius: 999px; background: var(--white); color: var(--dark); font-size: 13px; font-weight: var(--fw-title); }
+.chip-select select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.chip-select span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolbar-spacer { flex: 1; }
-.toolbar-count { font-size: 14px; color: var(--muted); font-weight: var(--fw-title); }
-
-.clubs-grid-wrap { max-width: var(--layout-max); margin: 0 auto; padding: var(--layout-section-y) var(--layout-gutter) clamp(40px, 6vw, 64px); }
-.clubs-grid { align-items: stretch; }
-.club-card {
-  background: #fff; border-radius: var(--card-radius); overflow: hidden; text-decoration: none; color: inherit;
-  border: 1px solid rgba(var(--dark-rgb), 0.05); box-shadow: 0 6px 24px rgba(var(--dark-rgb), 0.04);
-  display: flex; flex-direction: column; transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-.club-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(var(--dark-rgb), 0.10); }
-.club-card__cover { aspect-ratio: 16/10; position: relative; background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.12), rgba(var(--primary-rgb), 0.04)); display: grid; place-items: center; }
-.club-card__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.club-card__badge { position: absolute; top: 14px; left: 14px; padding: 6px 12px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: var(--fw-title); color: var(--primary); box-shadow: 0 4px 12px rgba(var(--dark-rgb), 0.08); }
-.club-card__logo { position: absolute; bottom: -22px; left: 18px; width: 56px; height: 56px; border-radius: var(--radius-tile); background: var(--dark); color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.02em; border: 3px solid #fff; box-shadow: 0 6px 18px rgba(var(--dark-rgb), 0.18); }
-.club-card__body { padding: 30px 20px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
-.club-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.club-card__name { margin: 0; font-size: 19px; font-weight: var(--fw-heading); letter-spacing: -0.025em; color: var(--dark); transition: color 0.16s ease; }
-.club-card:hover .club-card__name,
-.club-card:focus-visible .club-card__name { color: var(--primary); }
-.club-card__rating { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: var(--fw-title); color: var(--dark); }
-.club-card__rating .star { color: #f5a524; }
-.club-card__rating span { color: var(--muted); font-weight: var(--fw-ui); font-size: 13px; }
-.club-card__loc { font-size: 14px; color: var(--muted); font-weight: var(--fw-ui); display: inline-flex; align-items: center; gap: 6px; }
-.club-card__loc svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.club-card__dirs { display: flex; flex-wrap: wrap; gap: 6px; }
-.club-card__dirs span { font-size: 12px; font-weight: var(--fw-heading); padding: 5px 10px; border-radius: 999px; background: rgba(var(--primary-rgb), 0.08); color: var(--primary); }
-.club-card__foot { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(var(--dark-rgb), 0.06); display: flex; justify-content: space-between; align-items: center; }
-.club-card__price { font-size: 13px; color: var(--muted); font-weight: var(--fw-title); }
-.club-card__price strong { color: var(--dark); font-size: 16px; font-weight: var(--fw-heading); margin-left: 2px; }
-.club-card__cta { font-size: 13px; font-weight: var(--fw-title); color: var(--primary); display: inline-flex; align-items: center; gap: 4px; }
-
-.clubs-empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 16px; }
-
-.clubs-cta {
-  max-width: var(--layout-max); margin: 0 auto var(--layout-section-y); padding-inline: var(--layout-gutter);
-}
-.clubs-cta__inner {
-  background: linear-gradient(135deg, var(--dark) 0%, #1f1f2e 100%); color: #fff;
-  border-radius: var(--card-radius); padding: 44px 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
-}
-.clubs-cta__inner h3 { margin: 0 0 8px; font-size: 28px; font-weight: var(--fw-heading); letter-spacing: -0.03em; }
-.clubs-cta__inner p { margin: 0; color: rgba(255,255,255,0.7); font-size: 15px; max-width: 480px; }
-.clubs-cta__btn { display: inline-flex; align-items: center; min-height: 44px; background: var(--primary); color: #fff; padding: 12px 22px; border-radius: 999px; font-size: 15px; font-weight: var(--fw-title); text-decoration: none; }
-
-@media (max-width: 960px) {
-  .clubs-cta__inner { padding: 32px 24px; }
-}
+.toolbar-count { color: var(--muted); font-size: 14px; }
+.clubs-grid-wrap { padding-block: 28px var(--layout-section-y); }
+.clubs-empty { display: grid; gap: 12px; justify-items: start; padding: 28px; border: 1px solid rgba(var(--dark-rgb), 0.06); border-radius: var(--card-radius); background: var(--white); }
+.clubs-empty h2 { margin: 0; color: var(--dark); font-size: 22px; }
+.clubs-empty p { margin: 0; color: var(--muted); line-height: 1.55; }
+.clubs-empty__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.clubs-empty__actions a, .clubs-cta a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border-radius: 999px; background: var(--primary); color: var(--white); text-decoration: none; font-weight: var(--fw-title); }
+.clubs-empty__actions a:first-child { background: var(--dark); }
+.clubs-cta { padding-bottom: var(--layout-section-y); }
+.clubs-cta__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 28px; border-radius: var(--card-radius); background: var(--dark); color: var(--white); }
+.clubs-cta h2 { margin: 0 0 6px; font-size: 24px; }
+.clubs-cta p { max-width: 580px; margin: 0; color: rgba(255,255,255,0.72); line-height: 1.5; }
+@media (max-width: 640px) { .clubs-hero p { font-size: 15px; } .clubs-hero__stats { padding: 16px; } .chip-select span { max-width: 130px; } .clubs-cta__inner { padding: 22px 18px; } }
 `;
 
 function ClubsListPage() {
-  const [city, setCity] = useState("Все города");
-  const [direction, setDirection] = useState("Все направления");
-  const [sort, setSort] = useState("rating");
+  const { clubs } = Route.useLoaderData();
+  const initial = Route.useSearch();
+  const [city, setCity] = useState(initial.location || "Все города");
+  const [direction, setDirection] = useState(initial.sport || "Все направления");
+  const [audience, setAudience] = useState<"all" | "adult" | "child">(
+    initial.audience === "child" ? "child" : "all",
+  );
+  const [format, setFormat] = useState(initial.format || "all");
+  const [sort, setSort] = useState("name");
+  const directions = useMemo(() => listSecondLevelSports(), []);
 
   const list = useMemo(() => {
-    let arr = [...CLUBS_LIST];
-    if (city !== "Все города") arr = arr.filter((c) => c.city === city);
-    if (direction !== "Все направления") arr = arr.filter((c) => c.directions.some((d) => d.toLowerCase().includes(direction.toLowerCase())));
-    if (sort === "rating") arr.sort((a, b) => b.rating - a.rating);
-    if (sort === "reviews") arr.sort((a, b) => b.reviews - a.reviews);
-    if (sort === "price") arr.sort((a, b) => a.priceFrom - b.priceFrom);
-    return arr;
-  }, [city, direction, sort]);
+    const filtered = clubs.filter((club) => {
+      if (city !== "Все города" && club.city !== city) return false;
+      if (
+        direction !== "Все направления" &&
+        !club.sports.some((sport) => sport.slug === direction || sport.parentSlug === direction)
+      )
+        return false;
+      if (audience !== "all" && !matchesCatalogAudience(club.audiences, audience)) return false;
+      if (format !== "all" && club.formats.length > 0 && !club.formats.includes(format))
+        return false;
+      return true;
+    });
+    return filtered.sort((a, b) =>
+      sort === "price"
+        ? (a.priceFrom ?? Number.MAX_SAFE_INTEGER) - (b.priceFrom ?? Number.MAX_SAFE_INTEGER) ||
+          a.name.localeCompare(b.name, "ru")
+        : a.name.localeCompare(b.name, "ru"),
+    );
+  }, [audience, city, clubs, direction, format, sort]);
 
   return (
     <div className="clubs-page">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <SiteHeader />
-
       <section className="clubs-hero">
         <div className="clubs-hero__crumbs">
           <Link to="/">Главная</Link>
           <span aria-hidden="true">/</span>
-          <span className="is-current" aria-current="page">{CLUBS_CRUMB}</span>
+          <span className="is-current" aria-current="page">
+            {CLUBS_CRUMB}
+          </span>
         </div>
-        <h1>Спортивные клубы и залы Беларуси</h1>
+        <CatalogModeTabs
+          mode="club"
+          sport={
+            direction === "Все направления"
+              ? ""
+              : (directions.find((sport) => sport.slug === direction)?.label ?? direction)
+          }
+          location={city === "Все города" ? "" : city}
+          audience={audience === "child" ? "child" : "adult"}
+          format={format === "all" ? "individual" : format}
+        />
+        <h1>Спортивные клубы и секции Беларуси</h1>
         <p>
-          {CLUBS_LIST.length === 0
-            ? "Клубы, студии и залы. Адреса и направления появятся в карточке, когда она будет опубликована."
-            : "Клубы, студии и залы: адрес, направления, цены и тренеры."}
+          Выбирайте место по направлению, городу и формату: адрес, цены и способ записи — на
+          странице клуба.
         </p>
         <div className="clubs-hero__stats">
-          <div className="clubs-hero__stat"><strong>{CLUBS_LIST.length === 0 ? "—" : CLUBS_LIST.length}</strong><span>клубов и студий</span></div>
-          <div className="clubs-hero__stat"><strong>{CLUBS_LIST.length === 0 ? "—" : new Set(CLUBS_LIST.map((club) => club.city)).size}</strong><span>городов</span></div>
-          <div className="clubs-hero__stat"><strong>{CLUBS_LIST.length === 0 ? "—" : new Set(CLUBS_LIST.flatMap((club) => club.directions)).size}</strong><span>направлений</span></div>
-          <div className="clubs-hero__stat"><strong>{CLUBS_LIST.length === 0 ? "—" : (CLUBS_LIST.reduce((sum, club) => sum + club.rating, 0) / CLUBS_LIST.length).toFixed(1)}</strong><span>средний рейтинг</span></div>
+          <div className="clubs-hero__stat">
+            <strong>{clubs.length}</strong>
+            <span>{pluralRu(clubs.length, "клуб", "клуба", "клубов")}</span>
+          </div>
+          <div className="clubs-hero__stat">
+            <strong>{new Set(clubs.map((club) => club.city)).size}</strong>
+            <span>
+              {pluralRu(new Set(clubs.map((club) => club.city)).size, "город", "города", "городов")}
+            </span>
+          </div>
+          <div className="clubs-hero__stat">
+            <strong>
+              {new Set(clubs.flatMap((club) => club.sports.map((sport) => sport.slug))).size}
+            </strong>
+            <span>
+              {pluralRu(
+                new Set(clubs.flatMap((club) => club.sports.map((sport) => sport.slug))).size,
+                "направление",
+                "направления",
+                "направлений",
+              )}
+            </span>
+          </div>
         </div>
       </section>
 
       <div className="clubs-toolbar">
         <div className="clubs-toolbar__inner">
           <label className="chip-select">
-            {city}
-            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-            <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Город">
-              {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            <span>{city}</span>
+            <select
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
+              aria-label="Город"
+            >
+              <option>Все города</option>
+              {BELARUS_CITIES.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
             </select>
           </label>
           <label className="chip-select">
-            {direction}
-            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-            <select value={direction} onChange={(e) => setDirection(e.target.value)} aria-label="Направление">
-              {DIRECTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+            <span>
+              {direction === "Все направления"
+                ? direction
+                : (directions.find((sport) => sport.slug === direction)?.label ?? direction)}
+            </span>
+            <select
+              value={direction}
+              onChange={(event) => setDirection(event.target.value)}
+              aria-label="Направление"
+            >
+              <option value="Все направления">Все направления</option>
+              {directions.map((sport) => (
+                <option key={sport.slug} value={sport.slug}>
+                  {sport.label}
+                </option>
+              ))}
             </select>
           </label>
           <label className="chip-select">
-            {sort === "rating" ? "По рейтингу" : sort === "reviews" ? "По отзывам" : "По цене"}
-            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Сортировка">
-              <option value="rating">По рейтингу</option>
-              <option value="reviews">По отзывам</option>
-              <option value="price">По цене</option>
+            <span>
+              {audience === "all" ? "Для всех" : audience === "child" ? "Для ребёнка" : "Для себя"}
+            </span>
+            <select
+              value={audience}
+              onChange={(event) => setAudience(event.target.value as typeof audience)}
+              aria-label="Аудитория"
+            >
+              <option value="all">Для всех</option>
+              <option value="adult">Для себя</option>
+              <option value="child">Для ребёнка</option>
+            </select>
+          </label>
+          <label className="chip-select">
+            <span>
+              {format === "all"
+                ? "Любой формат"
+                : format === "group"
+                  ? "В группе"
+                  : "Индивидуально"}
+            </span>
+            <select
+              value={format}
+              onChange={(event) => setFormat(event.target.value as "individual" | "group" | "all")}
+              aria-label="Формат"
+            >
+              <option value="all">Любой формат</option>
+              <option value="individual">Индивидуально</option>
+              <option value="group">В группе</option>
+            </select>
+          </label>
+          <label className="chip-select">
+            <span>{sort === "price" ? "Сначала дешевле" : "По названию"}</span>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              aria-label="Сортировка"
+            >
+              <option value="name">По названию</option>
+              <option value="price">Сначала дешевле</option>
             </select>
           </label>
           <div className="toolbar-spacer" />
-          <div className="toolbar-count">Найдено: <strong>{list.length}</strong> {pluralRu(list.length, "клуб", "клуба", "клубов")}</div>
+          <div className="toolbar-count">
+            Найдено: <strong>{list.length}</strong>
+          </div>
         </div>
       </div>
 
       <section className="clubs-grid-wrap">
-        {list.length === 0 ? (
-          <div className="clubs-empty">
-            {CLUBS_LIST.length === 0
-              ? "Клубов пока нет. Каталог заполнится, когда появятся опубликованные залы."
-              : "По заданным фильтрам ничего не нашлось. Попробуйте другие настройки."}
-          </div>
-        ) : (
+        {list.length > 0 ? (
           <div className="clubs-grid">
             {list.map((club) => (
-              <Link key={club.slug} to="/clubs/$slug" params={{ slug: club.slug }} className="club-card">
-                <div className="club-card__cover">
-                  <img src={club.cover} alt={club.name} loading="lazy" />
-                  {club.badge && <span className="club-card__badge">{club.badge}</span>}
-                  <span className="club-card__logo">{club.logo}</span>
-                </div>
-                <div className="club-card__body">
-                  <div className="club-card__head">
-                    <h3 className="club-card__name">{club.name}</h3>
-                    <div className="club-card__rating">
-                      <span className="star">★</span>{club.rating.toFixed(1)}<span>({club.reviews})</span>
-                    </div>
-                  </div>
-                  <div className="club-card__loc">
-                    <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.4" /></svg>
-                    {club.city} · {club.area}
-                  </div>
-                  <div className="club-card__dirs">
-                    {club.directions.map((d) => <span key={d}>{d}</span>)}
-                  </div>
-                  <div className="club-card__foot">
-                    <div className="club-card__price">от <strong>{club.priceFrom} BYN</strong></div>
-                    <span className="club-card__cta">Подробнее →</span>
-                  </div>
-                </div>
-              </Link>
+              <ClubCatalogCard key={club.id} club={club} />
             ))}
+          </div>
+        ) : (
+          <div className="clubs-empty">
+            <h2>
+              {clubs.length === 0
+                ? "Здесь появятся клубы и секции"
+                : "По этим фильтрам никого не нашлось"}
+            </h2>
+            <p>
+              {clubs.length === 0
+                ? "Добавьте свой клуб или посмотрите тренеров по тому же направлению."
+                : "Сбросьте часть фильтров или переключитесь на поиск тренера."}
+            </p>
+            <div className="clubs-empty__actions">
+              <Link
+                to="/search"
+                search={{
+                  sport: initial.sport ?? "",
+                  location: initial.location ?? "",
+                  audience: initial.audience ?? "adult",
+                  format: initial.format === "group" ? "group" : "individual",
+                }}
+              >
+                Найти тренера
+              </Link>
+              <Link to="/join/club">Добавить клуб</Link>
+            </div>
           </div>
         )}
       </section>
@@ -212,13 +274,12 @@ function ClubsListPage() {
       <section className="clubs-cta">
         <div className="clubs-cta__inner">
           <div>
-            <h3>Ваш клуб ещё не на trenio.by?</h3>
-            <p>Разместите страницу клуба бесплатно — добавьте направления, цены, тренеров и принимайте заявки от клиентов.</p>
+            <h2>Ваш клуб ещё не на trenio.by?</h2>
+            <p>Добавьте страницу бесплатно: направления, адрес, цена и контакт для записи.</p>
           </div>
-          <Link to="/auth/signup" className="clubs-cta__btn">Добавить клуб</Link>
+          <Link to="/join/club">Добавить клуб</Link>
         </div>
       </section>
-
       <SiteFooter />
     </div>
   );

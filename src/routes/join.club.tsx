@@ -1,0 +1,257 @@
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+
+import { AuthStyles } from "@/components/auth-styles";
+import { BelarusPhoneInput } from "@/components/belarus-phone-input";
+import { CabinetNotice, CabinetStyles } from "@/components/cabinet";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { SportEntityInput } from "@/components/sport-entity-input";
+import { TrainerPlacesField } from "@/components/trainer-address-field";
+import { createClubDraftFn } from "@/lib/clubs/functions";
+import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
+import { useAuthServerFn, useAuthSubmit, AuthAlert } from "@/lib/auth/use-auth-form";
+import { NOINDEX_FOLLOW } from "@/lib/seo/head";
+import type { TrainerPlace } from "@/lib/geo/schemas";
+
+export const Route = createFileRoute("/join/club")({
+  beforeLoad: ({ context }) => {
+    if (!context.user) throw redirect({ to: "/auth/login", search: { redirect: "/join/club" } });
+  },
+  head: () => ({
+    meta: [
+      { title: "Добавить клуб — Я ищу тренера на trenio.by" },
+      {
+        name: "description",
+        content: "Страница клуба или секции: адрес, направления и контакт для записи.",
+      },
+      NOINDEX_FOLLOW,
+    ],
+  }),
+  component: JoinClubPage,
+});
+
+const CONTACT_OPTIONS = [
+  { value: "phone", label: "Телефон" },
+  { value: "telegram", label: "Telegram" },
+  { value: "instagram", label: "Instagram" },
+  { value: "website", label: "Сайт" },
+  { value: "email", label: "E-mail" },
+] as const;
+
+function JoinClubPage() {
+  const create = useAuthServerFn(createClubDraftFn);
+  const router = useRouter();
+  const { error, pending, run, setError, redirectTo } = useAuthSubmit();
+  const [name, setName] = useState("");
+  const [type, setType] = useState("club");
+  const [brandName, setBrandName] = useState("");
+  const [city, setCity] = useState("");
+  const [places, setPlaces] = useState<TrainerPlace[]>([]);
+  const [sportSlugs, setSportSlugs] = useState<string[]>([]);
+  const [contactKind, setContactKind] =
+    useState<(typeof CONTACT_OPTIONS)[number]["value"]>("phone");
+  const [contactValue, setContactValue] = useState(BY_PHONE_COUNTRY_PREFIX);
+  const [price, setPrice] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+
+  function changeKind(kind: typeof contactKind) {
+    setContactKind(kind);
+    setContactValue(kind === "phone" ? BY_PHONE_COUNTRY_PREFIX : "");
+  }
+
+  return (
+    <div className="auth-page join-account">
+      <AuthStyles />
+      <CabinetStyles />
+      <SiteHeader />
+      <main className="auth-main">
+        <div className="auth-card auth-card--wide">
+          <nav className="join-account__crumbs" aria-label="Хлебные крошки">
+            <Link to="/">Главная</Link>
+            <span aria-hidden="true">/</span>
+            <Link
+              to="/clubs"
+              search={{ sport: "", location: "", audience: "adult", format: "all" }}
+            >
+              Клубы
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="is-current" aria-current="page">
+              Добавить клуб
+            </span>
+          </nav>
+          <div className="auth-card__head">
+            <h1 className="auth-title">Добавить клуб или секцию</h1>
+            <p className="auth-sub">
+              Сначала только нужное для страницы. Описание, фото и остальные детали можно добавить
+              после создания.
+            </p>
+          </div>
+          <form
+            className="auth-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (name.trim().length < 2) return setError("Укажите название клуба.");
+              if (!city.trim()) return setError("Выберите город.");
+              const place = places[0];
+              if (!place?.address.trim()) return setError("Укажите адрес клуба.");
+              if (sportSlugs.length === 0) return setError("Выберите хотя бы одно направление.");
+              if (
+                contactValue.trim().length < 3 ||
+                (contactKind === "phone" && contactValue === BY_PHONE_COUNTRY_PREFIX)
+              )
+                return setError("Добавьте контакт для записи.");
+              setError(null);
+              void run(
+                () =>
+                  create({
+                    data: {
+                      name,
+                      type: type as
+                        "club" | "studio" | "section" | "gym" | "school" | "pool" | "shared_space",
+                      brandName,
+                      about: "",
+                      city,
+                      district: place.district,
+                      address: place.address,
+                      addressLat: place.lat,
+                      addressLng: place.lng,
+                      geocodeStatus: place.geocodeStatus,
+                      onlineOnly: false,
+                      sportSlugs,
+                      audiences: [],
+                      formats: [],
+                      amenities: [],
+                      hours: "",
+                      priceFrom: price.trim() ? Number(price) : null,
+                      priceLabel: "разовое занятие",
+                      contactKind,
+                      contactValue,
+                    },
+                  }),
+                async (result) => {
+                  if (result && "slug" in result) {
+                    setDone(result.slug);
+                    await router.invalidate();
+                    redirectTo(`/me/clubs/${result.slug}`);
+                  }
+                },
+              );
+            }}
+          >
+            <AuthAlert message={error} />
+            <div className="join-names">
+              <label className="auth-field">
+                <span className="auth-field__label">Название клуба</span>
+                <input
+                  required
+                  maxLength={160}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Например, «Сила»"
+                />
+              </label>
+              <label className="auth-field">
+                <span className="auth-field__label">Тип</span>
+                <select value={type} onChange={(event) => setType(event.target.value)}>
+                  <option value="club">Клуб</option>
+                  <option value="studio">Студия</option>
+                  <option value="section">Секция</option>
+                  <option value="gym">Зал</option>
+                  <option value="school">Школа</option>
+                  <option value="pool">Бассейн</option>
+                  <option value="shared_space">Общее пространство</option>
+                </select>
+              </label>
+            </div>
+            <label className="auth-field">
+              <span className="auth-field__label">
+                Бренд или сеть <small>необязательно</small>
+              </span>
+              <input
+                maxLength={160}
+                value={brandName}
+                onChange={(event) => setBrandName(event.target.value)}
+                placeholder="Если клуб входит в сеть"
+              />
+            </label>
+            <div className="cabinet-section">
+              <TrainerPlacesField
+                city={city}
+                places={places}
+                cityRequired
+                onChange={(next) => {
+                  if (next.city !== undefined) setCity(next.city);
+                  if (next.places !== undefined) setPlaces(next.places);
+                }}
+              />
+            </div>
+            <div className="cabinet-section">
+              <span className="auth-field__label">Направления</span>
+              <SportEntityInput value={sportSlugs} onChange={setSportSlugs} />
+            </div>
+            <div className="join-names">
+              <label className="auth-field">
+                <span className="auth-field__label">Способ записи</span>
+                <select
+                  value={contactKind}
+                  onChange={(event) => changeKind(event.target.value as typeof contactKind)}
+                >
+                  {CONTACT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="auth-field">
+                <span className="auth-field__label">Контакт</span>
+                {contactKind === "phone" ? (
+                  <BelarusPhoneInput value={contactValue} onValue={setContactValue} />
+                ) : (
+                  <input
+                    required
+                    value={contactValue}
+                    onChange={(event) => setContactValue(event.target.value)}
+                    placeholder={
+                      contactKind === "telegram"
+                        ? "@club или t.me/club"
+                        : contactKind === "email"
+                          ? "club@example.com"
+                          : "https://…"
+                    }
+                  />
+                )}
+              </label>
+            </div>
+            <label className="auth-field">
+              <span className="auth-field__label">
+                Цена от, BYN <small>необязательно</small>
+              </span>
+              <input
+                type="number"
+                min="1"
+                max="1000000"
+                inputMode="numeric"
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
+                placeholder="Например, 25"
+              />
+            </label>
+            <button type="submit" className="auth-submit" disabled={pending}>
+              {pending ? "Создаём…" : "Создать черновик клуба"}
+            </button>
+          </form>
+        </div>
+      </main>
+      {done ? (
+        <CabinetNotice
+          title="Черновик клуба создан"
+          message="Проверьте страницу, дополните её и выберите, когда опубликовать."
+          onClose={() => setDone(null)}
+        />
+      ) : null}
+      <SiteFooter />
+    </div>
+  );
+}

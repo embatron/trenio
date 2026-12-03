@@ -133,6 +133,7 @@ export type AdminSectionPath =
   | "/admin/trainers/active"
   | "/admin/trainers/unclear"
   | "/admin/trainers/declined"
+  | "/admin/clubs"
   | "/admin/welcomes"
   | "/admin/reviews"
   | "/admin/blog"
@@ -152,6 +153,7 @@ export type MeSectionPath =
   | "/me/likes"
   | "/me/favorites"
   | "/me/profile"
+  | "/me/clubs"
   | "/me/blog"
   | "/me/contacts"
   | "/me/settings";
