@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 
 import { BlogBody, BlogViewPing } from "@/components/blog/blog-body";
 import { BlogArticleCrumbs, BlogArticleTags } from "@/components/blog/blog-public";
+import { StoryRibbon } from "@/components/blog/story-ribbon";
 import { BlogLive, BlogStats, BlogTalk } from "@/components/blog/blog-talk";
 import { ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { UserAvatar } from "@/components/user-avatar";
 import { defaultBlogCover } from "@/lib/blog/featured";
 import { formatBlogDate } from "@/lib/blog/format";
 import { getBlogArticleFn } from "@/lib/blog/functions";
+import { listHomeBlogFn, type HomeBlogCard } from "@/lib/blog/home";
 import {
   blogPlainText,
   clipBlogText,
@@ -32,7 +34,8 @@ export const Route = createFileRoute("/blog/$category/$slug")({
       data: { category: params.category, slug: params.slug, review: deps.review },
     });
     if (!article) throw notFound();
-    return { article, review: deps.review === true };
+    const posts = await listHomeBlogFn({ data: { exceptId: article.id } });
+    return { article, review: deps.review === true, posts };
   },
   head: ({ loaderData }) => {
     const article = loaderData?.article;
@@ -106,7 +109,13 @@ function AuthorLink({
   return <span className={className}>{children}</span>;
 }
 
-export function BlogArticleScreen({ article }: { article: BlogArticle }) {
+export function BlogArticleScreen({
+  article,
+  posts,
+}: {
+  article: BlogArticle;
+  posts: HomeBlogCard[];
+}) {
   const name = authorName(article);
   const nick = article.authorFace.nick;
   const showNick = Boolean(nick) && nick.toLowerCase() !== name.replace(/^@/, "").toLowerCase();
@@ -196,12 +205,13 @@ export function BlogArticleScreen({ article }: { article: BlogArticle }) {
           <ProfileDirectButton slug={article.trainerSlug} locked={!article.authorTrusted} />
         ) : null}
         <BlogTalk article={article} />
+        <StoryRibbon posts={posts} exceptId={article.id} framed />
       </article>
     </BlogLive>
   );
 }
 
 function BlogArticlePage() {
-  const { article } = Route.useLoaderData();
-  return <BlogArticleScreen article={article} />;
+  const { article, posts } = Route.useLoaderData();
+  return <BlogArticleScreen article={article} posts={posts} />;
 }

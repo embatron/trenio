@@ -4,6 +4,7 @@ import { BlogCategoryCrumbs, BlogThemeRail } from "@/components/blog/blog-public
 import { BlogTileGrid } from "@/components/blog/blog-tiles";
 import { defaultBlogCover } from "@/lib/blog/featured";
 import { getBlogArticleFn, listBlogThemesFn, listCategoryBlogFn } from "@/lib/blog/functions";
+import { listHomeBlogFn } from "@/lib/blog/home";
 import { blogPlainText, blogSportLabel, clipBlogText } from "@/lib/blog/document";
 import { blogArticleHead, blogCategoryHead } from "@/lib/seo/pages";
 import { BlogArticleScreen } from "@/routes/blog.$category.$slug";
@@ -29,7 +30,8 @@ export const Route = createFileRoute("/blog/$category/")({
       data: { category: "", slug: params.category, review: deps.review },
     });
     if (!article) throw notFound();
-    return { kind: "article" as const, article, review: deps.review === true };
+    const posts = await listHomeBlogFn({ data: { exceptId: article.id } });
+    return { kind: "article" as const, article, review: deps.review === true, posts };
   },
   head: ({ params, loaderData }) => {
     if (loaderData?.kind === "article") {
@@ -66,7 +68,7 @@ export const Route = createFileRoute("/blog/$category/")({
 
 function BlogCategoryPage() {
   const data = Route.useLoaderData();
-  if (data.kind === "article") return <BlogArticleScreen article={data.article} />;
+  if (data.kind === "article") return <BlogArticleScreen article={data.article} posts={data.posts} />;
   return (
     <div className="blog-wrap">
       <BlogCategoryCrumbs label={data.label} />

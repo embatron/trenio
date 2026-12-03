@@ -912,14 +912,15 @@ export async function listPublicBlogTiles(tag = ""): Promise<BlogTile[]> {
   return tilesFrom(rows);
 }
 
-/** Newest published articles for the homepage ribbon. Local fixture ids stay on /blog. */
-export async function listHomeBlogTiles(): Promise<BlogTile[]> {
+/** Newest published articles for the homepage and article ribbons. Local fixture ids stay on /blog. */
+export async function listHomeBlogTiles(exceptId = ""): Promise<BlogTile[]> {
+  const skip = /^[0-9a-f-]{36}$/i.test(exceptId) ? ne(blogPosts.id, exceptId) : undefined;
   const rows = await getDb()
     .select(postSelect)
     .from(blogPosts)
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
-    .where(and(eq(blogPosts.status, "published"), sql`${blogPosts.id}::text not like 'c0ffee00-%'`))
+    .where(and(eq(blogPosts.status, "published"), sql`${blogPosts.id}::text not like 'c0ffee00-%'`, skip))
     .orderBy(sql`${blogPosts.publishedAt} desc nulls last`)
     .limit(10);
   return tilesFrom(rows);

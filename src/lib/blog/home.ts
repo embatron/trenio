@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 import { listHomeBlogTiles } from "@/lib/blog/service";
 
@@ -20,8 +21,15 @@ function homeBlogPortrait(trainerPhoto: string, accountAvatar: string) {
   return portrait ?? "";
 }
 
-export const listHomeBlogFn = createServerFn({ method: "GET" }).handler(async (): Promise<HomeBlogCard[]> => {
-  const tiles = await listHomeBlogTiles();
+export const listHomeBlogFn = createServerFn({ method: "GET" })
+  .validator(
+    z
+      .object({ exceptId: z.string().max(40).optional() })
+      .optional()
+      .transform((data) => ({ exceptId: data?.exceptId ?? "" })),
+  )
+  .handler(async ({ data }): Promise<HomeBlogCard[]> => {
+  const tiles = await listHomeBlogTiles(data.exceptId);
   return tiles.map((tile) => ({
     id: tile.id,
     title: tile.title,
