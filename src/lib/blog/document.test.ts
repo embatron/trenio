@@ -279,6 +279,33 @@ test("the stored document keeps our photos and drops foreign html", () => {
   assert.equal(isOwnBlogImage(`/blog/${POST}/abcdef012345.jpg`, POST), false);
 });
 
+test("a table stays rectangular and the first row is the header", () => {
+  const saved = sanitizeBlogDocument(
+    {
+      version: 1,
+      blocks: [
+        {
+          type: "table",
+          rows: [
+            [[{ text: "Модель" }], [{ text: "Доход" }], [{ text: "Неявка" }]],
+            [[{ text: "Сеть", href: "javascript:alert(1)" }], [{ text: "Платежи" }]],
+            [[{ text: "" }], [{ text: " " }]],
+          ],
+        },
+      ],
+    },
+    POST,
+  );
+  assert.equal(saved.blocks[0]?.type, "table");
+  const rows = saved.blocks[0] && saved.blocks[0].type === "table" ? saved.blocks[0].rows : [];
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1]?.length, 3);
+  assert.equal(rows[1]?.[0]?.[0]?.href, undefined);
+  assert.equal(rows[1]?.[2]?.length, 0);
+  const again = tiptapToBlogDocument(blogDocumentToTiptap(saved), POST);
+  assert.deepEqual(again, saved);
+});
+
 test("the editor json round-trips and a picture counts as a body", () => {
   const source = sanitizeBlogDocument(
     {

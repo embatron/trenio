@@ -1,3 +1,4 @@
+import { TableKit } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { StarterKit } from "@tiptap/starter-kit";
 import type { JSONContent } from "@tiptap/core";
@@ -156,6 +157,35 @@ function SectionField({
 }
 
 const IMAGE_NAME = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?|heic|heif|jfif|apng)$/i;
+const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/;
+
+function markdownTableCells(line: string) {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+/** A GitHub pipe table becomes an HTML table the editor can store. */
+function markdownTableHtml(plain: string) {
+  const lines = plain
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length < 2 || !lines.every((line) => line.includes("|")) || !TABLE_RULE.test(lines[1]))
+    return "";
+  const escape = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const row = (cells: string[], tag: "th" | "td") =>
+    `<tr>${cells.map((cell) => `<${tag}>${escape(cell)}</${tag}>`).join("")}</tr>`;
+  const head = markdownTableCells(lines[0]);
+  const body = lines.slice(2).map(markdownTableCells);
+  return `<table><thead>${row(head, "th")}</thead><tbody>${body.map((cells) => row(cells, "td")).join("")}</tbody></table>`;
+}
+
 
 async function imageDataUrl(file: File) {
   if (file.size > BLOG_IMAGE_BYTES) throw new Error("Фото больше 2 МБ.");
@@ -294,6 +324,9 @@ export function BlogEditor({
         }),
         blogEditorContext,
         blogBlockGuard,
+        TableKit.configure({
+          table: { resizable: false, renderWrapper: true },
+        }),
         BlogEditorImage.configure({ inline: false, allowBase64: false }),
         Placeholder.configure({ placeholder: "Текст статьи" }),
         Gallery,
@@ -321,6 +354,12 @@ export function BlogEditor({
               if (files.length > 0) pasteRef.current(files);
               else setError("Не получилось прочитать картинку из буфера.");
             });
+            return true;
+          }
+          const table = markdownTableHtml(plain);
+          const html = data?.getData("text/html") ?? "";
+          if (table && !/<table[\s>]/i.test(html) && editorRef.current) {
+            editorRef.current.chain().focus().insertContent(table).run();
             return true;
           }
           const embed = readBlogEmbed(plain);
@@ -775,6 +814,18 @@ export function BlogEditor({
           >
             <Stroke>
               <path d="M10 8H6v4a4 4 0 0 0 4 4M18 8h-4v4a4 4 0 0 0 4 4" />
+            </Stroke>
+          </EditorTool>
+          <EditorTool
+            label="Таблица"
+            on={editor?.isActive("table")}
+            onClick={() =>
+              editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+            }
+          >
+            <Stroke>
+              <rect x="3" y="4" width="18" height="16" rx="1.5" />
+              <path d="M3 9h18M3 14h18M9 4v16M15 4v16" />
             </Stroke>
           </EditorTool>
           <EditorTool

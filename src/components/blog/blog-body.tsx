@@ -82,6 +82,37 @@ export function BlogBody({
             </List>
           );
         }
+        if (block.type === "table") {
+          const [head, ...body] = block.rows;
+          return (
+            <div key={index} className="blog-table">
+              <table>
+                {head ? (
+                  <thead>
+                    <tr>
+                      {head.map((cell, cellIndex) => (
+                        <th key={cellIndex} scope="col">
+                          <SpanLine spans={cell} mentions={mentions} />
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                ) : null}
+                <tbody>
+                  {body.map((row, rowIndex) => (
+                    <tr key={rowIndex}>
+                      {row.map((cell, cellIndex) => (
+                        <td key={cellIndex}>
+                          <SpanLine spans={cell} mentions={mentions} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
         if (block.type === "image")
           return (
             <BlogFigures key={index} layout="tile" images={[{ src: block.src, alt: block.alt }]} />

@@ -13,6 +13,8 @@ export const BLOG_DEK_MAX = 400;
 export const BLOG_BODY_MAX = 20_000;
 export const BLOG_BLOCKS_MAX = 80;
 export const BLOG_GALLERY_MAX = 9;
+export const BLOG_TABLE_ROWS_MAX = 12;
+export const BLOG_TABLE_COLS_MAX = 6;
 export const BLOG_IMAGE_BYTES = 2 * 1024 * 1024;
 export const BLOG_SLUG_MAX = 60;
 export const BLOG_COMMENT_MAX = 2000;
@@ -76,6 +78,7 @@ export type BlogBlock =
   | { type: "heading"; level: 2 | 3; spans: BlogSpan[] }
   | { type: "quote"; spans: BlogSpan[] }
   | { type: "list"; ordered: boolean; items: BlogSpan[][] }
+  | { type: "table"; rows: BlogSpan[][][] }
   | { type: "image"; src: string; alt: string }
   | { type: "gallery"; layout: BlogGalleryLayout; images: BlogImage[] }
   | { type: "instagram"; url: string }
@@ -725,6 +728,30 @@ function spansHaveText(spans: BlogSpan[]) {
   return spans.some((span) => span.text.trim());
 }
 
+/** A pasted grid stays rectangular. The first row is the header. */
+function cleanTable(value: unknown, budget: { left: number }): BlogSpan[][][] | null {
+  if (!Array.isArray(value)) return null;
+  const limited = value.slice(0, BLOG_TABLE_ROWS_MAX).map((row) => {
+    if (!Array.isArray(row)) return [];
+    return row
+      .slice(0, BLOG_TABLE_COLS_MAX)
+      .map((cell) => (Array.isArray(cell) ? cleanSpans(cell, budget) : []));
+  });
+  const width = Math.min(
+    BLOG_TABLE_COLS_MAX,
+    limited.reduce((max, row) => Math.max(max, row.length), 0),
+  );
+  if (width === 0) return null;
+  const rows = limited
+    .map((row) => {
+      const next = row.slice(0, width);
+      while (next.length < width) next.push([]);
+      return next;
+    })
+    .filter((row) => row.some(spansHaveText));
+  return rows.length > 0 ? rows : null;
+}
+
 /** Drop anything the editor is not allowed to store. Image files must belong to this post. */
 export function sanitizeBlogDocument(input: unknown, postId: string): BlogDocument {
   const source = input && typeof input === "object" ? (input as { blocks?: unknown }).blocks : null;
@@ -755,6 +782,11 @@ export function sanitizeBlogDocument(input: unknown, postId: string): BlogDocume
         .filter(spansHaveText);
       if (items.length === 0) continue;
       blocks.push({ type: "list", ordered: record.ordered === true, items });
+      continue;
+    }
+    if (type === "table") {
+      const rows = cleanTable(record.rows, budget);
+      if (rows) blocks.push({ type: "table", rows });
       continue;
     }
     if (type === "image") {
@@ -800,6 +832,10 @@ export function blogPlainText(document: BlogDocument) {
       parts.push(block.spans.map((span) => span.text).join(""));
     } else if (block.type === "list") {
       for (const item of block.items) parts.push(item.map((span) => span.text).join(""));
+    } else if (block.type === "table") {
+      for (const row of block.rows) {
+        parts.push(row.map((cell) => cell.map((span) => span.text).join("")).join(" "));
+      }
     }
   }
   return parts
@@ -906,7 +942,7 @@ type TipTapNode = {
   content?: TipTapNode[];
 };
 
-function spansFromInline(nodes: TipTapNode[] | undefined, budget: { left: number }): BlogSpan[] {
+function rawSpansFromInline(nodes: TipTapNode[] | undefined): BlogSpan[] {
   const spans: BlogSpan[] = [];
   for (const node of nodes ?? []) {
     if (node.type === "hardBreak") {
@@ -929,11 +965,28 @@ function spansFromInline(nodes: TipTapNode[] | undefined, budget: { left: number
     }
     spans.push(span);
   }
-  return cleanSpans(spans, budget);
+  return spans;
+}
+
+function spansFromInline(nodes: TipTapNode[] | undefined, budget: { left: number }): BlogSpan[] {
+  return cleanSpans(rawSpansFromInline(nodes), budget);
 }
 
 function paragraphSpans(node: TipTapNode, budget: { left: number }) {
   return spansFromInline(node.content, budget);
+}
+
+function cellSpans(cell: TipTapNode, budget: { left: number }) {
+  const raw: BlogSpan[] = [];
+  for (const child of cell.content ?? []) {
+    if (child.type !== "paragraph") continue;
+    if (raw.length > 0) {
+      const prev = raw[raw.length - 1];
+      if (prev && !prev.text.endsWith("\n")) prev.text += "\n";
+    }
+    raw.push(...rawSpansFromInline(child.content));
+  }
+  return cleanSpans(raw, budget);
 }
 
 /** TipTap JSON from the cabinet editor becomes the stored document. */
@@ -960,6 +1013,11 @@ export function tiptapToBlogDocument(json: unknown, postId: string): BlogDocumen
         return paragraph ? paragraphSpans(paragraph, budget) : [];
       });
       blocks.push({ type: "list", ordered: node.type === "orderedList", items });
+    } else if (node.type === "table") {
+      const rows = (node.content ?? []).map((row) =>
+        (row.content ?? []).map((cell) => cellSpans(cell, budget)),
+      );
+      blocks.push({ type: "table", rows });
     } else if (node.type === "image") {
       blocks.push({
         type: "image",
@@ -1023,6 +1081,23 @@ export function blogDocumentToTiptap(document: BlogDocument) {
         content: block.items.map((item) => ({
           type: "listItem",
           content: [{ type: "paragraph", content: inlineFromSpans(item) }],
+        })),
+      };
+    }
+    if (block.type === "table") {
+      return {
+        type: "table",
+        content: block.rows.map((row, rowIndex) => ({
+          type: "tableRow",
+          content: row.map((cell) => ({
+            type: rowIndex === 0 ? "tableHeader" : "tableCell",
+            content: [
+              {
+                type: "paragraph",
+                content: cell.length > 0 ? inlineFromSpans(cell) : undefined,
+              },
+            ],
+          })),
         })),
       };
     }
