@@ -143,7 +143,6 @@ export function trainerSeoHead(trainer: TrainerSeoSource) {
     trainer.slug.trim().toLowerCase() !== trainer.name.trim().toLowerCase()
       ? trainer.slug.trim()
       : "";
-  const rating = Number(trainer.rating.value);
   const cityPage = cityCatalogBySlug(trainer.city.slug);
   const cityLabel = trainer.city.label.trim();
   const cityCrumb = cityLabel || `Тренеры в ${place}`;
@@ -250,17 +249,6 @@ export function trainerSeoHead(trainer: TrainerSeoSource) {
             : {}),
           ...(locations.length ? { workLocation: locations } : {}),
           ...(sameAs(trainer).length ? { sameAs: sameAs(trainer) } : {}),
-          ...(trainer.rating.reviewCount > 0 && rating > 0
-            ? {
-                aggregateRating: {
-                  "@type": "AggregateRating",
-                  ratingValue: rating.toFixed(1),
-                  reviewCount: trainer.rating.reviewCount,
-                  bestRating: 5,
-                  worstRating: 1,
-                },
-              }
-            : {}),
           ...(price != null
             ? {
                 makesOffer: {

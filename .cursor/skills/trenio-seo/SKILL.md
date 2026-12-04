@@ -24,7 +24,7 @@ Product copy and the URL rules stay in `docs/PRODUCT.md` §6 and `.cursor/rules/
 2. Build the document with the page-kind helper. It calls `seoHead` from `src/lib/seo/head.ts`. Canonical is absolute and has no query string.
 3. H1 stays the product sentence already on the page (`Найти тренера по …`, `Я ищу тренера`, `Привет!`). The title carries the same query, then ` | ` and `SITE_NAME` (`Я ищу тренера на trenio.by`) via `siteTitle`. Do not rewrite the H1 to stuff a keyword. A trainer title leads with the person's name, then the full stored headline, then the city (`Виктория Шкредова — инструктор ЛФК и тренер по осанке в Минске`). The first letter of the headline is lowercase unless that word is an abbreviation. The headline stays the whole profile line, not one sport cut out of it.
 4. Description is one or two sentences: the query, then city, price, and format. One extra alias from `pickSearchAlias`. Never a comma list of aliases.
-5. Call the helper for that page kind (`homePageHead`, `categoryRouteHead`, `catalogPageHead`, `trainerSeoHead`, `mapPageHead`, `infoPageHead`, `clubPageHead`, `clubsIndexHead`, `searchPageHead`). The helper attaches the graph. Do not write a JSON-LD object in the route. Breadcrumbs match the crumbs on the page. FAQ matches the questions on the page. No `AggregateRating` when `reviewCount` is 0. No telephone in the graph. A `noindex` page emits no graph.
+5. Call the helper for that page kind (`homePageHead`, `categoryRouteHead`, `catalogPageHead`, `trainerSeoHead`, `mapPageHead`, `infoPageHead`, `clubPageHead`, `clubsIndexHead`, `searchPageHead`). The helper attaches the graph. Do not write a JSON-LD object in the route. Breadcrumbs match the crumbs on the page. FAQ matches the questions on the page. No `AggregateRating`: Google rejects it on `Person`. No telephone in the graph. A `noindex` page emits no graph.
 6. New indexable URLs go into `listCatalogSitemapPaths` or the static list in `src/routes/sitemap[.]xml.ts`. A published trainer profile is added by `listPublishedTrainerSitemapEntries`, not by that static list. `noindex` URLs stay out of the sitemap.
 7. Run `npm test` so `src/lib/seo/head.test.ts` still passes.
 
@@ -51,6 +51,7 @@ Leave:
 
 ## Do not
 
+- `https://dev.trenio.by`. That host is the closed dev project. It stays `noindex`, has no sitemap, and is not submitted to Search Console or Webmaster. Canonical, Open Graph, and the sitemap stay on `https://trenio.by`.
 - A Belarusian (`be`) mirror. Commercial sports queries in Belarus are Russian. `html lang` is `ru`.
 - A URL for audience, format, goal, price, or "онлайн". Those are filters and `noindex`.
 - District or metro URLs until Wordstat (Belarus) shows that query as its own intent, separate from the city page.

@@ -462,7 +462,7 @@ test("each indexable page kind emits its schema types", () => {
     "https://t.me/antipenko",
     "https://www.threads.com/@antipenko.training",
   ]);
-  assert.equal(person?.aggregateRating?.reviewCount, 3);
+  assert.equal(person?.aggregateRating, undefined);
   const profile = trainer.scripts
     ?.map(
       (script) =>

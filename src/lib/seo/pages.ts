@@ -14,7 +14,7 @@ import { absoluteUrl, SITE_EMAIL, siteTitle } from "@/lib/seo/site";
 
 /**
  * `@type` values each live template emits. An empty list is noindex and has no JSON-LD.
- * Offer and AggregateRating are not listed: they appear only for an `N BYN` price or a published review.
+ * Offer is not listed: it appears only for an `N BYN` price. AggregateRating is never emitted.
  * FAQPage is omitted when that page has no visible questions.
  * A route calls the helper for its kind. It does not build a schema.org object.
  */
@@ -258,7 +258,7 @@ export function clubsIndexHead(clubs: Array<{ slug: string; name: string }>) {
 
 const BLOG_TITLE = siteTitle("Блог тренеров");
 export const BLOG_DESCRIPTION =
-  "Самый результативный спортивный блог Беларуси. От тренеров — для тренеров и пользователей. Пишите, учитесь, развивайтесь!";
+  "От тренеров — для тренеров и пользователей. Пишите, учитесь, развивайтесь!";
 
 export function blogIndexHead(
   posts: Array<{ title: string; path: string | null }>,
