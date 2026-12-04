@@ -11,7 +11,7 @@ import { GENERIC_OTP_ERROR, issueOtp, verifyOtp } from "@/auth/otp";
 import { consumeRateLimit, RATE_LIMITED_MESSAGE, RATE_LIMITS } from "@/auth/rate-limit";
 import { isSmsByEnabled } from "@/auth/sms";
 import { hashPassword, normalizeEmail, validatePasswordStrength } from "@/auth/password";
-import { findUserByEmail } from "@/auth/service";
+import { findUserByEmail, revokeAllUserSessions } from "@/auth/service";
 import { generateSecureToken, hashToken } from "@/auth/tokens";
 import { getDb } from "@/db";
 import { stampTrainerRevision } from "@/lib/catalog/trainer-revision";
@@ -32,6 +32,7 @@ import { readCertificates } from "@/lib/catalog/certificate-file";
 import { sanitizeReviewHtml, reviewPlainText } from "@/lib/catalog/review-html";
 import { publicTrainerCityLabel } from "@/lib/catalog/trainer-city";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
+import { openDoorCookie, sealDoorCookie } from "@/lib/catalog/door-cookie";
 import { trainerDoorClaimable, trainerMagicDoorOpen } from "@/lib/catalog/trainer-door-policy";
 import { isLinkPreviewVisit } from "@/lib/catalog/door-visit";
 import { ensureTrainerDoorSchema } from "@/lib/catalog/trainer-door-schema";
@@ -74,13 +75,8 @@ export function doorMailLifetimeLine() {
   return "Ссылка сразу открывает вашу страницу.";
 }
 
-function requestOrigin() {
-  const fallback = appOrigin();
-  try {
-    return new URL(getRequest().url).origin;
-  } catch {
-    return fallback;
-  }
+function doorMailOrigin() {
+  return appOrigin();
 }
 
 const doorCodeSchema = z.string().trim().toLowerCase().regex(/^[23456789abcdefghijkmnpqrstuvwxyz]{8}$/);
@@ -161,7 +157,7 @@ export const loadVisibleTrainerFn = createServerFn({ method: "GET" })
         .limit(1)
       : [];
     const staff = isStaff(context.user?.roles ?? []);
-    const preview = getCookie(PREVIEW_COOKIE) === data.slug;
+    const preview = openDoorCookie(getCookie(PREVIEW_COOKIE)) === data.slug;
     const owner = Boolean(context.user && row.ownerUserId === context.user.id);
     const trainer = profileToPublished(row, account ?? null);
     if (row.status === "published") return { trainer, access: "public" as const };
@@ -299,7 +295,7 @@ export const openTrainerPreviewFn = createServerFn({ method: "POST" })
       return null;
     }
     const published = row.status === "published";
-    if (!published) setCookie(PREVIEW_COOKIE, row.slug, cookieOptions());
+    if (!published) setCookie(PREVIEW_COOKIE, sealDoorCookie(row.slug), cookieOptions());
     void writeLog({
       level: "info",
       domain: "catalog",
@@ -330,7 +326,7 @@ export const openTrainerEditFn = createServerFn({ method: "POST" })
       return null;
     }
     const published = row.status === "published";
-    if (!published) setCookie(EDIT_COOKIE, row.id, cookieOptions());
+    if (!published) setCookie(EDIT_COOKIE, sealDoorCookie(row.id), cookieOptions());
     void writeLog({
       level: "info",
       domain: "catalog",
@@ -403,8 +399,8 @@ export const openTrainerDoorFn = createServerFn({ method: "POST" })
     await markDoorEntered(row);
     const published = row.status === "published";
     const claimable = trainerDoorClaimable(row);
-    if (claimable && data.kind === "view") setCookie(PREVIEW_COOKIE, row.slug, cookieOptions());
-    if (claimable && data.kind === "edit") setCookie(EDIT_COOKIE, row.id, cookieOptions());
+    if (claimable && data.kind === "view") setCookie(PREVIEW_COOKIE, sealDoorCookie(row.slug), cookieOptions());
+    if (claimable && data.kind === "edit") setCookie(EDIT_COOKIE, sealDoorCookie(row.id), cookieOptions());
     void writeLog({
       level: "info",
       domain: "catalog",
@@ -423,7 +419,7 @@ export const openTrainerDoorFn = createServerFn({ method: "POST" })
   });
 
 async function profileFromEditCookie() {
-  const id = getCookie(EDIT_COOKIE) ?? "";
+  const id = openDoorCookie(getCookie(EDIT_COOKIE)) ?? "";
   if (!id) return null;
   const [row] = await getDb().select().from(trainerProfiles).where(eq(trainerProfiles.id, id)).limit(1);
   return row ?? null;
@@ -434,7 +430,7 @@ async function openDoorProfile() {
   if (!row || !trainerDoorClaimable(row)) {
     throw new AuthError("Ссылка на подтверждение уже не действует.", "VALIDATION");
   }
-  if (!row.previewToken || getCookie(PREVIEW_COOKIE) !== row.slug) {
+  if (!row.previewToken || openDoorCookie(getCookie(PREVIEW_COOKIE)) !== row.slug) {
     throw new AuthError("Ссылка на подтверждение уже не действует.", "VALIDATION");
   }
   return row;
@@ -507,7 +503,7 @@ export const getMagicTrainerFn = createServerFn({ method: "GET" })
     const row = await profileFromEditCookie();
     if (!row) return null;
     const magicDoor = trainerMagicDoorOpen({
-      previewCookie: getCookie(PREVIEW_COOKIE),
+      previewCookie: openDoorCookie(getCookie(PREVIEW_COOKIE)),
       slug: row.slug,
       previewToken: row.previewToken,
       claimable: trainerDoorClaimable(row),
@@ -548,7 +544,12 @@ export const getMagicTrainerFn = createServerFn({ method: "GET" })
   });
 
 async function saveFromCookie(data: z.infer<typeof cardSchema>, publish: boolean) {
-  const row = await profileFromEditCookie();
+  let row: TrainerProfile | null = null;
+  try {
+    row = await openDoorProfile();
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error;
+  }
   if (!row) {
     void writeLog({
       level: "warn",
@@ -592,13 +593,20 @@ async function saveFromCookie(data: z.infer<typeof cardSchema>, publish: boolean
     experienceYears: data.experienceYears,
     formats: [...new Set(data.formats)],
     audiences: effectiveAudiences(data.audiences),
-    status: publish ? "published" as const : data.status,
+    status: publish ? "published" as const : row.status,
     updatedAt: new Date(),
   };
-  await getDb().transaction(async (tx) => {
+  const written = await getDb().transaction(async (tx) => {
     await stampTrainerRevision(tx, "door", row.ownerUserId);
-    await tx.update(trainerProfiles).set(values).where(eq(trainerProfiles.id, row.id));
+    return tx
+      .update(trainerProfiles)
+      .set(values)
+      .where(and(eq(trainerProfiles.id, row.id), isNull(trainerProfiles.ownerUserId)))
+      .returning({ id: trainerProfiles.id });
   });
+  if (written.length === 0) {
+    throw new AuthError("Ссылка на редактирование уже не действует.", "VALIDATION");
+  }
   const { sendWelcomeOnPublish } = await import("@/lib/messages/welcome");
   await sendWelcomeOnPublish({
     previous: row.status,
@@ -667,8 +675,8 @@ export const enterTrainerDoorFn = createServerFn({ method: "GET" })
     const published = row.status === "published";
     const claimable = trainerDoorClaimable(row);
     if (claimable) {
-      setCookie(PREVIEW_COOKIE, row.slug, cookieOptions());
-      setCookie(EDIT_COOKIE, row.id, cookieOptions());
+      setCookie(PREVIEW_COOKIE, sealDoorCookie(row.slug), cookieOptions());
+      setCookie(EDIT_COOKIE, sealDoorCookie(row.id), cookieOptions());
     }
     void writeLog({
       level: "info",
@@ -723,7 +731,7 @@ export const requestDoorEmailFn = createServerFn({ method: "POST" })
       }
       throw new AuthError("Письмо не отправилось. Попробуйте ещё раз.", "VALIDATION");
     }
-    const origin = requestOrigin();
+    const origin = doorMailOrigin();
     const link = `${origin}/hi/${row.previewToken}?mail=${encodeURIComponent(linkToken)}`;
     try {
       const letter = renderLetter({
@@ -1247,6 +1255,38 @@ export const openTrainerMailFn = createServerFn({ method: "POST" })
       noteDoorMailFault("closed", row.slug, email);
       throw new AuthError("Ссылка уже не действует.", "VALIDATION");
     }
+    if (user) {
+      const roles = await getDb()
+        .select({ role: userRoles.role })
+        .from(userRoles)
+        .where(eq(userRoles.userId, user.id));
+      if (isStaff(roles.map((item) => item.role))) {
+        noteDoorMailFault("closed", row.slug, email);
+        throw new AuthError("Ссылка уже не действует.", "VALIDATION");
+      }
+      const [other] = await getDb()
+        .select({ id: trainerProfiles.id })
+        .from(trainerProfiles)
+        .where(and(eq(trainerProfiles.ownerUserId, user.id), ne(trainerProfiles.id, row.id)))
+        .limit(1);
+      if (other) {
+        noteDoorMailFault("owned", row.slug, email);
+        throw new AuthError("Ссылка уже не действует.", "VALIDATION");
+      }
+      if (user.status === "pending_verification") {
+        await getDb().update(users).set({
+          passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
+          passwordSetAt: null,
+          emailVerifiedAt: now,
+          status: "active",
+          needsPassword: true,
+          lastSignupIntent: "trainer_claim",
+          updatedAt: now,
+        }).where(eq(users.id, user.id));
+        await revokeAllUserSessions(user.id);
+        user = { ...user, status: "active", needsPassword: true, emailVerifiedAt: now };
+      }
+    }
     if (!user) {
       const passwordHash = await hashPassword(randomBytes(32).toString("base64url"));
       try {
@@ -1267,6 +1307,22 @@ export const openTrainerMailFn = createServerFn({ method: "POST" })
       } catch (error) {
         user = await findUserByEmail(email);
         if (!user) throw error;
+        if (user.status === "deleted" || user.status === "suspended") {
+          throw new AuthError("Ссылка уже не действует.", "VALIDATION");
+        }
+        const roles = await getDb()
+          .select({ role: userRoles.role })
+          .from(userRoles)
+          .where(eq(userRoles.userId, user.id));
+        if (isStaff(roles.map((item) => item.role))) {
+          throw new AuthError("Ссылка уже не действует.", "VALIDATION");
+        }
+        const [other] = await getDb()
+          .select({ id: trainerProfiles.id })
+          .from(trainerProfiles)
+          .where(and(eq(trainerProfiles.ownerUserId, user.id), ne(trainerProfiles.id, row.id)))
+          .limit(1);
+        if (other) throw new AuthError("Ссылка уже не действует.", "VALIDATION");
       }
       if (!user) throw new AuthError("Ссылка уже не действует.", "VALIDATION");
       await getDb().insert(userRoles).values({ userId: user.id, role: "trainer" }).onConflictDoNothing();
@@ -1366,7 +1422,7 @@ export const setDoorPasswordFn = createServerFn({ method: "POST" })
           "Дальше работаем вместе: профиль, люди, которые вас ищут, и всё, что захочется поправить. Если появится вопрос, просто напишите нам.",
           "Спасибо!",
         ],
-        action: { href: `${requestOrigin()}/trainers/${owned.slug}`, label: "Открыть профиль" },
+        action: { href: `${doorMailOrigin()}/trainers/${owned.slug}`, label: "Открыть профиль" },
       });
       await sendMail({
         to: [context.user.email],

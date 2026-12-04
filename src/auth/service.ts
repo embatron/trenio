@@ -652,38 +652,41 @@ export async function verifyEmailToken(rawToken: string) {
   const tokenHash = hashToken(rawToken);
   const now = new Date();
 
-  const [tokenRow] = await db
-    .select()
-    .from(emailVerificationTokens)
-    .where(
-      and(
-        eq(emailVerificationTokens.tokenHash, tokenHash),
-        gt(emailVerificationTokens.expiresAt, now),
-        isNull(emailVerificationTokens.usedAt),
-      ),
-    )
-    .limit(1);
+  const claimed = await db.transaction(async (tx) => {
+    const [tokenRow] = await tx
+      .update(emailVerificationTokens)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(emailVerificationTokens.tokenHash, tokenHash),
+          gt(emailVerificationTokens.expiresAt, now),
+          isNull(emailVerificationTokens.usedAt),
+          isNull(emailVerificationTokens.pendingEmail),
+        ),
+      )
+      .returning();
+    if (!tokenRow) throw new AuthError("Ссылка недействительна или устарела.", "INVALID_TOKEN");
+    const [activated] = await tx
+      .update(users)
+      .set({
+        emailVerifiedAt: now,
+        status: "active",
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(users.id, tokenRow.userId),
+          ne(users.status, "suspended"),
+          ne(users.status, "deleted"),
+        ),
+      )
+      .returning({ id: users.id });
+    if (!activated) throw new AuthError("Ссылка недействительна или устарела.", "INVALID_TOKEN");
+    return tokenRow.userId;
+  });
 
-  if (!tokenRow || tokenRow.pendingEmail) {
-    throw new AuthError("Ссылка недействительна или устарела.", "INVALID_TOKEN");
-  }
-
-  await db
-    .update(emailVerificationTokens)
-    .set({ usedAt: now })
-    .where(eq(emailVerificationTokens.id, tokenRow.id));
-
-  await db
-    .update(users)
-    .set({
-      emailVerifiedAt: now,
-      status: "active",
-      updatedAt: now,
-    })
-    .where(eq(users.id, tokenRow.userId));
-
-  await grantTrainerVerification(tokenRow.userId, "letter");
-  return tokenRow.userId;
+  await grantTrainerVerification(claimed, "letter");
+  return claimed;
 }
 
 export async function setPasswordFromEmailLink(
@@ -697,50 +700,45 @@ export async function setPasswordFromEmailLink(
   const db = getDb();
   const tokenHash = hashToken(rawToken);
   const now = new Date();
-  const [tokenRow] = await db
-    .select()
-    .from(emailVerificationTokens)
-    .where(
-      and(
-        eq(emailVerificationTokens.tokenHash, tokenHash),
-        gt(emailVerificationTokens.expiresAt, now),
-        isNull(emailVerificationTokens.usedAt),
-      ),
-    )
-    .limit(1);
-
-  if (!tokenRow || tokenRow.pendingEmail) {
-    throw new AuthError("Ссылка недействительна или устарела.", "INVALID_TOKEN");
-  }
-
-  const [owner] = await db
-    .select({ status: users.status })
-    .from(users)
-    .where(eq(users.id, tokenRow.userId))
-    .limit(1);
-  if (!owner || owner.status === "deleted" || owner.status === "suspended") {
-    throw new AuthError("Ссылка недействительна или устарела.", "INVALID_TOKEN");
-  }
-
   const passwordHash = await hashPassword(newPassword);
-  await db
-    .update(emailVerificationTokens)
-    .set({ usedAt: now })
-    .where(eq(emailVerificationTokens.id, tokenRow.id));
-  await db
-    .update(users)
-    .set({
-      passwordHash,
-      passwordSetAt: now,
-      emailVerifiedAt: now,
-      status: "active",
-      updatedAt: now,
-    })
-    .where(eq(users.id, tokenRow.userId));
+  const claimed = await db.transaction(async (tx) => {
+    const [tokenRow] = await tx
+      .update(emailVerificationTokens)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(emailVerificationTokens.tokenHash, tokenHash),
+          gt(emailVerificationTokens.expiresAt, now),
+          isNull(emailVerificationTokens.usedAt),
+          isNull(emailVerificationTokens.pendingEmail),
+        ),
+      )
+      .returning();
+    if (!tokenRow) throw new AuthError("Ссылка недействительна или устарела.", "INVALID_TOKEN");
+    const [owner] = await tx
+      .select({ status: users.status })
+      .from(users)
+      .where(eq(users.id, tokenRow.userId))
+      .limit(1);
+    if (!owner || owner.status === "deleted" || owner.status === "suspended") {
+      throw new AuthError("Ссылка недействительна или устарела.", "INVALID_TOKEN");
+    }
+    await tx
+      .update(users)
+      .set({
+        passwordHash,
+        passwordSetAt: now,
+        emailVerifiedAt: now,
+        status: "active",
+        updatedAt: now,
+      })
+      .where(eq(users.id, tokenRow.userId));
+    return tokenRow.userId;
+  });
 
-  await grantTrainerVerification(tokenRow.userId, "password-letter");
-  await revokeAllUserSessions(tokenRow.userId);
-  return createSession(tokenRow.userId, meta);
+  await grantTrainerVerification(claimed, "password-letter");
+  await revokeAllUserSessions(claimed);
+  return createSession(claimed, meta);
 }
 
 export async function requestPasswordReset(email: string) {
@@ -800,32 +798,36 @@ export async function resetPassword(rawToken: string, newPassword: string) {
   const tokenHash = hashToken(rawToken);
   const now = new Date();
 
-  const [tokenRow] = await db
-    .select()
-    .from(passwordResetTokens)
-    .where(
-      and(
-        eq(passwordResetTokens.tokenHash, tokenHash),
-        gt(passwordResetTokens.expiresAt, now),
-        isNull(passwordResetTokens.usedAt),
-      ),
-    )
-    .limit(1);
-
-  if (!tokenRow) {
-    throw new AuthError("Ссылка недействительна или устарела.", "EXPIRED_TOKEN");
-  }
-
   const passwordHash = await hashPassword(newPassword);
+  const claimed = await db.transaction(async (tx) => {
+    const [tokenRow] = await tx
+      .update(passwordResetTokens)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(passwordResetTokens.tokenHash, tokenHash),
+          gt(passwordResetTokens.expiresAt, now),
+          isNull(passwordResetTokens.usedAt),
+        ),
+      )
+      .returning();
+    if (!tokenRow) throw new AuthError("Ссылка недействительна или устарела.", "EXPIRED_TOKEN");
+    const [owner] = await tx
+      .select({ status: users.status })
+      .from(users)
+      .where(eq(users.id, tokenRow.userId))
+      .limit(1);
+    if (!owner || owner.status === "deleted" || owner.status === "suspended") {
+      throw new AuthError("Ссылка недействительна или устарела.", "EXPIRED_TOKEN");
+    }
+    await tx
+      .update(users)
+      .set({ passwordHash, passwordSetAt: now, needsPassword: false, updatedAt: now })
+      .where(eq(users.id, tokenRow.userId));
+    return tokenRow.userId;
+  });
 
-  await db
-    .update(passwordResetTokens)
-    .set({ usedAt: now })
-    .where(eq(passwordResetTokens.id, tokenRow.id));
-
-  await db.update(users).set({ passwordHash, passwordSetAt: now, needsPassword: false, updatedAt: now }).where(eq(users.id, tokenRow.userId));
-
-  await revokeAllUserSessions(tokenRow.userId);
+  await revokeAllUserSessions(claimed);
 
   return { ok: true as const };
 }

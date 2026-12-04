@@ -178,7 +178,10 @@ export function mergedStatus(
   const existingOpen = OPEN.has(existing);
   const incomingOpen = OPEN.has(incoming);
   if (existingOpen && !incomingOpen) return existing;
-  if (incomingOpen && !existingOpen) return incoming;
+  if (incomingOpen && !existingOpen) {
+    if (newer(existingAt, incomingAt) === "left") return existing;
+    return incoming;
+  }
   const which = newer(existingAt, incomingAt);
   if (which === "left") return existing;
   if (which === "right") return incoming;

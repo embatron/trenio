@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
-import { and, asc, count, desc, eq, exists, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 
 import { consumeRateLimit } from "@/auth/rate-limit";
 import type { SessionUser } from "@/auth/service";
@@ -440,6 +440,12 @@ const postSelect = {
   accountAvatar: users.avatarPath,
 };
 
+/** List rows keep the working-copy status and title. The article text stays in the editor. */
+const submissionForList = sql<BlogWorkingCopy | null>`case
+  when ${blogPosts.submission} is null then null
+  else (${blogPosts.submission} - 'body') || jsonb_build_object('body', jsonb_build_object('version', 1, 'blocks', '[]'::jsonb))
+end`;
+
 async function tilesFrom(rows: JoinedPost[]) {
   const counts = await countsFor(rows.map((row) => row.id));
   const authors = new Map((await loadAuthors()).map((author) => [author.userId, author]));
@@ -529,7 +535,7 @@ export async function listOwnBlogPosts(
 ): Promise<{ tiles: BlogTile[]; authorNick: string }> {
   assertTrainer(user);
   const rows = await getDb()
-    .select({ ...postSelect, submission: blogPosts.submission })
+    .select({ ...postSelect, submission: submissionForList })
     .from(blogPosts)
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
@@ -753,10 +759,18 @@ export async function saveOwnBlogPost(
       body: document,
       tags,
     };
-    await getDb()
+    const held = await getDb()
       .update(blogPosts)
       .set({ submission: next, updatedAt: new Date() })
-      .where(eq(blogPosts.id, row.id));
+      .where(and(
+        eq(blogPosts.id, row.id),
+        eq(blogPosts.status, "published"),
+        working
+          ? sql`${blogPosts.submission}->>'state' = ${working.state}`
+          : isNull(blogPosts.submission),
+      ))
+      .returning({ id: blogPosts.id });
+    if (held.length === 0) throw new AuthError("Статья уже на модерации.", "FORBIDDEN");
     return {
       status: "published" as const,
       held: true,
@@ -794,7 +808,7 @@ export async function saveOwnBlogPost(
   if (status !== "draft" && slug && nextCategory !== row.categorySlug) {
     slug = await freeSlug(nextCategory, slug, row.id);
   }
-  await getDb()
+  const written = await getDb()
     .update(blogPosts)
     .set({
       title,
@@ -810,7 +824,9 @@ export async function saveOwnBlogPost(
       submission: null,
       updatedAt: new Date(),
     })
-    .where(eq(blogPosts.id, row.id));
+    .where(and(eq(blogPosts.id, row.id), eq(blogPosts.status, row.status)))
+    .returning({ id: blogPosts.id });
+  if (written.length === 0) throw new AuthError("Статья уже на модерации.", "FORBIDDEN");
   await replacePostTags(row.id, tags);
   if (status === "published" || status === "hidden") {
     await captureBlogRevision(row.id, user.id, "author");
@@ -1976,7 +1992,7 @@ export type BlogSubmission = BlogTile & {
 
 export async function listBlogSubmissions(): Promise<BlogSubmission[]> {
   const rows = await getDb()
-    .select({ ...postSelect, submission: blogPosts.submission })
+    .select({ ...postSelect, submission: submissionForList })
     .from(blogPosts)
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))

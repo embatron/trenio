@@ -94,8 +94,22 @@ export function ensureAuthSchema(): Promise<void> {
   return ready;
 }
 
+const PASSWORD_SET_BACKFILL = STATEMENTS.find((statement) => statement.startsWith("UPDATE users SET password_set_at"));
+
 async function apply() {
   const db = getDb();
+  const found = await db.execute(sql`
+    SELECT 1 AS ok
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'users'
+      AND column_name = 'trainer_signup_draft'
+  `);
+  const buckets = await db.execute(sql`SELECT to_regclass('public.auth_rate_buckets') AS rel`);
+  if (found.length > 0 && buckets[0]?.rel && PASSWORD_SET_BACKFILL) {
+    await db.execute(sql.raw(PASSWORD_SET_BACKFILL));
+    return;
+  }
   for (const statement of STATEMENTS) {
     await db.execute(sql.raw(statement));
   }

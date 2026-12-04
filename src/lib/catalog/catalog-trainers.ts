@@ -3,7 +3,6 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { getDb } from "@/db";
 import { trainerProfileViews, trainerProfiles, users } from "@/db/schema";
-import { formatBelarusPhone } from "@/lib/auth/phone";
 import { cityCatalogByName, cityCatalogBySlug } from "@/lib/catalog/city-pages";
 import { cabinetInstagram } from "@/lib/catalog/trainer-contact-cross";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
@@ -94,12 +93,6 @@ export function catalogTrainerFromSources(
   const primary = row.primarySport ? sportOf(row.primarySport) : null;
   const primarySport = primary ?? sports[0] ?? { slug: "", parentSlug: "", label: "" };
   const label = cityLabel(row);
-  const phone = account.phoneVerifiedAt
-    ? formatBelarusPhone(row.phone || account.phone || "") || row.phone || ""
-    : "";
-  const email = row.ownerUserId
-    ? account.emailVerifiedAt ? account.email ?? "" : ""
-    : row.emailVerifiedAt ? row.email : "";
   return {
     slug: row.slug,
     name: joinTrainerName(row.firstName, row.lastName) || row.fullName || row.slug,
@@ -112,10 +105,10 @@ export function catalogTrainerFromSources(
     bio: row.bio,
     audiences: effectiveAudiences(row.audiences ?? []),
     formats: row.formats ?? [],
-    phone,
+    phone: "",
     instagram: cabinetInstagram(row),
-    telegram: row.telegramVerifiedAt ? row.telegram : "",
-    email,
+    telegram: "",
+    email: "",
     experience: row.experienceYears,
     priceFrom: row.priceFrom ?? 0,
     district: row.district,

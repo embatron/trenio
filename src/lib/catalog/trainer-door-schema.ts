@@ -41,6 +41,23 @@ async function apply() {
     await copyFirstVisit(db);
     return;
   }
+  const pending = await db.execute(sql`
+    SELECT 1 AS ok
+    FROM trainer_profiles p
+    WHERE (p.door_entered_at IS NULL OR p.door_seen_at IS NULL)
+      AND EXISTS (
+        SELECT 1
+        FROM app_logs l
+        WHERE l.target = p.slug
+          AND l.outcome = 'success'
+          AND l.action IN ('catalog.trainer_preview', 'catalog.trainer_edit')
+      )
+    LIMIT 1
+  `);
+  if (pending.length === 0) {
+    await copyFirstVisit(db);
+    return;
+  }
   await backfillHumanVisits(db);
   await backfillLatestVisits(db);
 }
@@ -113,9 +130,10 @@ async function backfillHumanVisits(db: ReturnType<typeof getDb>) {
     if (!have || at.getTime() < have.getTime()) earliest.set(row.target, at);
   }
   for (const [slug, at] of earliest) {
+    const iso = at.toISOString();
     await db.execute(sql`
       UPDATE trainer_profiles
-      SET door_entered_at = ${at}
+      SET door_entered_at = ${iso}::timestamptz
       WHERE slug = ${slug}
         AND door_entered_at IS NULL
     `);

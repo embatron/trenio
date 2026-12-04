@@ -70,7 +70,7 @@ test("a catalog city keeps its page slug when the stored slug is not that page",
   assert.equal(trainer.city.label, "Марьина Горка");
 });
 
-test("verified phone, telegram, and login email stay on the catalog card", () => {
+test("verified contacts still fill the rank and stay off the public card", () => {
   const trainer = catalogTrainerFromSources(
     source({ telegramVerifiedAt: new Date("2026-11-03T00:00:00Z"), emailVerifiedAt: new Date("2026-11-03T00:00:00Z") }),
     {
@@ -80,9 +80,10 @@ test("verified phone, telegram, and login email stay on the catalog card", () =>
       phoneVerifiedAt: new Date("2026-11-03T00:00:00Z"),
     },
   );
-  assert.match(trainer.phone, /29/);
-  assert.equal(trainer.email, "owner@example.com");
-  assert.equal(trainer.telegram, "@coach");
+  assert.equal(trainer.phone, "");
+  assert.equal(trainer.email, "");
+  assert.equal(trainer.telegram, "");
+  assert.equal(trainer.contactsFilled, 4);
   assert.equal(trainer.trusted, false);
 });
 

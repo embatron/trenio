@@ -595,7 +595,7 @@ describe("auth cases", { concurrency: false }, () => {
       .from(authRateBuckets)
       .where(eq(authRateBuckets.bucketKey, `login:id:${address}`))
       .limit(1);
-    assert.equal(after?.hitCount, 10);
+    assert.equal(after?.hitCount, 11);
   });
 
   test("forgot-password is limited per mailbox, not only per IP", async () => {

@@ -103,6 +103,14 @@ test("a catalog status replaces draft, and two catalog statuses follow the newer
   );
   assert.equal(hidden.pushStatus, true);
   assert.equal(mergedStatus("draft", "published", head().updatedAt, head().updatedAt, "existing"), "published");
+  assert.equal(
+    mergedStatus("draft", "published", "2026-11-06T00:00:00.000Z", "2026-11-01T00:00:00.000Z", "existing"),
+    "draft",
+  );
+  assert.equal(
+    mergedStatus("draft", "published", "2026-11-01T00:00:00.000Z", "2026-11-06T00:00:00.000Z", "existing"),
+    "published",
+  );
   assert.equal(mergedStatus("published", "draft", head().updatedAt, head().updatedAt, "incoming"), "published");
   assert.equal(mergedStatus("declined", "draft", head().updatedAt, head().updatedAt, "incoming"), "declined");
 });

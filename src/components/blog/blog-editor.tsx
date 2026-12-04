@@ -560,6 +560,7 @@ export function BlogEditor({
       if (intent !== "save") await router.invalidate();
       return savedPost;
     } catch (cause) {
+      if (serial !== saveSerial.current) return null;
       setError(readError(cause));
       return null;
     } finally {

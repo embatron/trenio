@@ -41,11 +41,11 @@ import {
 } from "@/auth/middleware";
 import {
   assertPasswordLoginAllowed,
+  releasePasswordLoginAttempt,
   confirmPasswordResetByPhone,
   confirmSmsLogin,
   consumeForgotEmailLimit,
   loginWithTelegramWebApp,
-  notePasswordLoginFailure,
   loginWithTelegramWidget,
   requestPasswordResetByPhone,
   requestSmsLogin,
@@ -235,18 +235,27 @@ export const loginFn = createServerFn({ method: "POST" })
   .validator(loginSchema)
   .handler(async ({ data }) => {
     try {
-      if (data.honeypot?.trim()) {
-        throw new AuthError("Неверный логин или пароль.", "INVALID_CREDENTIALS");
-      }
       const meta = getRequestMeta();
       await assertPasswordLoginAllowed(data.email, meta.clientKey);
-      const session = await loginUser({
-        email: data.email,
-        password: data.password,
-        remember: data.remember,
-        ipAddress: meta.ipAddress,
-        userAgent: meta.userAgent,
-      });
+      let session: Awaited<ReturnType<typeof loginUser>>;
+      try {
+        if (data.honeypot?.trim()) {
+          throw new AuthError("Неверный логин или пароль.", "INVALID_CREDENTIALS");
+        }
+        session = await loginUser({
+          email: data.email,
+          password: data.password,
+          remember: data.remember,
+          ipAddress: meta.ipAddress,
+          userAgent: meta.userAgent,
+        });
+      } catch (error) {
+        if (!(isAuthError(error) && error.code === "INVALID_CREDENTIALS")) {
+          await releasePasswordLoginAttempt(data.email, meta.clientKey);
+        }
+        throw error;
+      }
+      await releasePasswordLoginAttempt(data.email, meta.clientKey);
       if ("restore" in session) {
         void writeLog({
           level: "info",
@@ -261,9 +270,6 @@ export const loginFn = createServerFn({ method: "POST" })
       }
       return finishLogin(session, data.remember, "auth.login");
     } catch (error) {
-      if (isAuthError(error) && error.code === "INVALID_CREDENTIALS" && !data.honeypot?.trim()) {
-        await notePasswordLoginFailure(data.email, getRequestMeta().clientKey);
-      }
       rethrowAuth(error, "auth.login", data.email, null, data.honeypot?.trim() ? "denied" : undefined);
     }
   });
@@ -980,17 +986,23 @@ export const restoreAccountFn = createServerFn({ method: "POST" })
   .validator(loginSchema)
   .handler(async ({ data }) => {
     try {
-      if (data.honeypot?.trim()) {
-        throw new AuthError("Неверный логин или пароль.", "INVALID_CREDENTIALS");
-      }
       const meta = getRequestMeta();
       await assertPasswordLoginAllowed(data.email, meta.clientKey);
-      const session = await restoreOwnAccount(data.email, data.password, meta);
+      let session: Awaited<ReturnType<typeof restoreOwnAccount>>;
+      try {
+        if (data.honeypot?.trim()) {
+          throw new AuthError("Неверный логин или пароль.", "INVALID_CREDENTIALS");
+        }
+        session = await restoreOwnAccount(data.email, data.password, meta);
+      } catch (error) {
+        if (!(isAuthError(error) && error.code === "INVALID_CREDENTIALS")) {
+          await releasePasswordLoginAttempt(data.email, meta.clientKey);
+        }
+        throw error;
+      }
+      await releasePasswordLoginAttempt(data.email, meta.clientKey);
       return finishLogin(session, data.remember, "account.restore", "Пользователь восстановил аккаунт.");
     } catch (error) {
-      if (isAuthError(error) && error.code === "INVALID_CREDENTIALS" && !data.honeypot?.trim()) {
-        await notePasswordLoginFailure(data.email, getRequestMeta().clientKey);
-      }
       rethrowAuth(error, "account.restore", data.email, null);
     }
   });

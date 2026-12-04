@@ -41,6 +41,23 @@ export async function applySyncedTrainer(body: { draft?: DraftFile; files?: Inco
   const files = Array.isArray(body.files) ? body.files : [];
   if (files.length > 40) return { ok: false as const, reason: "files" as const };
 
+  const [kept] = await getDb()
+    .select({ status: trainerProfiles.status })
+    .from(trainerProfiles)
+    .where(eq(trainerProfiles.instagramHandle, handle))
+    .limit(1);
+  if (kept && kept.status !== "draft") {
+    void writeLog({
+      level: "info",
+      domain: "admin",
+      action: "admin.sync_trainer",
+      outcome: "skipped",
+      message: "Карточка уже не черновик, импорт её не переписал.",
+      target: handle,
+    });
+    return { ok: true as const, handle, created: false };
+  }
+
   let total = 0;
   const written: Array<{ name: string; bytes: Buffer }> = [];
   for (const file of files) {

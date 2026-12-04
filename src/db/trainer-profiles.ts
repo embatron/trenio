@@ -189,6 +189,18 @@ export async function upsertImportedTrainer(draft: ImportedTrainerDraft) {
     throw new Error(`This person already has slug ${duplicate}. Update that card. Do not create a second one.`);
   }
 
+  if (existing && existing.status !== "draft") {
+    void writeLog({
+      level: "info",
+      domain: "catalog",
+      action: "trainer.sync",
+      outcome: "skipped",
+      message: "Карточка уже не черновик, импорт её не переписал.",
+      target: slug,
+    });
+    return { id: existing.id, claimPath: existing.claimPath, created: false as const };
+  }
+
   if (existing?.ownerUserId) {
     const [owner] = await db
       .select({ status: users.status })
