@@ -9,12 +9,12 @@ const CSS = `
 }
 .seek-switch__picks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.42em; }
 .seek-switch__pick {
-  border: 0; margin: 0; padding: 0 2px; min-height: 44px; background: transparent;
+  border: 0; margin: 0; padding: 0.08em 0.62em; min-height: 44px; border-radius: 999px; background: transparent;
   font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.5; cursor: pointer;
-  text-decoration-line: underline; text-decoration-color: transparent; text-decoration-thickness: 0.07em; text-underline-offset: 0.14em;
+  text-decoration: none;
 }
-.seek-switch__pick.is-active { color: var(--primary); text-decoration-color: currentColor; opacity: 1; }
-.seek-switch__pick:hover { color: var(--primary); opacity: 1; }
+.seek-switch__pick.is-active { background: var(--primary); color: #fff; opacity: 1; }
+.seek-switch__pick:hover:not(.is-active) { color: var(--primary); opacity: 1; }
 .seek-switch__pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 6px; }
 @media (max-width: 767px) {
   .seek-switch--line { font-size: 18px; }

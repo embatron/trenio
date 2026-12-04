@@ -770,6 +770,8 @@ a.cat-pill { text-decoration: none; }
 .cat-filter__reset:hover { border-color: var(--primary); color: var(--primary); }
 
 .cat-results__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--layout-gap); margin-bottom: var(--layout-gap); }
+.cat-results__follow { margin-top: 28px; }
+.cat-results__follow-title { margin: 0 0 16px; font-size: 18px; line-height: 1.2; font-weight: var(--fw-heading); color: var(--dark); }
 .cat-results__count { font-size: 15px; color: var(--muted); font-weight: var(--fw-ui); }
 .cat-results__count b { color: var(--dark); font-weight: var(--fw-title); }
 .cat-results__map { display: inline-flex; align-items: center; min-height: 44px; margin-left: 6px; color: var(--primary); font-weight: var(--fw-heading); text-decoration: none; }
@@ -1193,10 +1195,15 @@ export function CategoryCatalogPage({
     return list;
   }, [allTrainers, selectedCities, cityQuery, audience, formats, priceMin, priceMax, minExperience, sort, selectedSports, sportQuery]);
 
-  const clubsInScope = useMemo(
-    () => clubs.filter((club) => clubMatchesLocation(club, selectedCities, cityQuery) && clubMatchesSport(club, selectedSports, sportQuery)),
-    [clubs, selectedCities, cityQuery, selectedSports, sportQuery],
-  );
+  const clubsInScope = useMemo(() => {
+    const pageSlug = category?.slug ?? "";
+    const onThisPage = pageSlug
+      ? clubs.filter((club) => club.sports.some((sport) => sport.slug === pageSlug || sport.parentSlug === pageSlug))
+      : clubs;
+    return onThisPage.filter(
+      (club) => clubMatchesLocation(club, selectedCities, cityQuery) && clubMatchesSport(club, selectedSports, sportQuery),
+    );
+  }, [category?.slug, clubs, selectedCities, cityQuery, selectedSports, sportQuery]);
   const filteredClubs = useMemo(() => {
     const priceNarrowed = priceMin > priceBounds.min || priceMax < priceBounds.max;
     let list = clubsInScope.filter((club) => {
@@ -2058,46 +2065,59 @@ export function CategoryCatalogPage({
               </label>
             </div>
 
-            {seek === "club" ? (
-              filteredClubs.length === 0 ? (
-              <div className="cat-empty">
-                <div className="cat-empty__icon">
-                  <svg viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="M16 16l5 5" />
-                    <path d="M8 11h6" />
-                  </svg>
-                </div>
-                <h3>
-                  {clubsInScope.length === 0
-                    ? `Клубов${findVoice ? catalogFindRest(findVoice) : ""}${cityCatalog ? ` в ${cityCatalog.locative}` : ""} пока нет`
-                    : "По вашим фильтрам ничего не нашлось"}
-                </h3>
-                <p>
-                  {clubsInScope.length === 0
-                    ? "Добавьте клуб, если его ещё нет в этом списке."
-                    : "Попробуйте сбросить часть фильтров или выбрать другое направление."}
-                </p>
-                <div className="cat-empty__actions">
-                  {clubsInScope.length === 0 ? (
-                    <Link to="/join/club" className="cat-empty__btn cat-empty__btn--primary">
-                      Добавить клуб
-                    </Link>
-                  ) : (
-                    <button type="button" className="cat-empty__btn cat-empty__btn--primary" onClick={reset}>
-                      Сбросить фильтры
-                    </button>
-                  )}
-                </div>
-              </div>
-              ) : (
-              <div className="cat-grid">
-                {filteredClubs.map((club) => (
-                  <ClubCatalogCard key={club.slug} club={club} />
-                ))}
-              </div>
-              )
-            ) : filtered.length === 0 ? (
+            {(seek === "club" ? ["club", "trainer"] : ["trainer", "club"]).map((block) => {
+              const primary = block === seek;
+              if (block === "club") {
+                if (!primary && filteredClubs.length === 0) return null;
+                return (
+                  <section key="club" className={primary ? undefined : "cat-results__follow"}>
+                    {primary ? null : <h2 className="cat-results__follow-title">Клубы, секции, школы</h2>}
+                    {filteredClubs.length === 0 ? (
+                      <div className="cat-empty">
+                        <div className="cat-empty__icon">
+                          <svg viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="M16 16l5 5" />
+                            <path d="M8 11h6" />
+                          </svg>
+                        </div>
+                        <h3>
+                          {clubsInScope.length === 0
+                            ? `Клубов${findVoice ? catalogFindRest(findVoice) : ""}${cityCatalog ? ` в ${cityCatalog.locative}` : ""} пока нет`
+                            : "По вашим фильтрам ничего не нашлось"}
+                        </h3>
+                        <p>
+                          {clubsInScope.length === 0
+                            ? "Добавьте клуб, если его ещё нет в этом списке."
+                            : "Попробуйте сбросить часть фильтров или выбрать другое направление."}
+                        </p>
+                        <div className="cat-empty__actions">
+                          {clubsInScope.length === 0 ? (
+                            <Link to="/join/club" className="cat-empty__btn cat-empty__btn--primary">
+                              Добавить клуб
+                            </Link>
+                          ) : (
+                            <button type="button" className="cat-empty__btn cat-empty__btn--primary" onClick={reset}>
+                              Сбросить фильтры
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="cat-grid">
+                        {filteredClubs.map((club) => (
+                          <ClubCatalogCard key={club.slug} club={club} />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              }
+              if (!primary && filtered.length === 0) return null;
+              return (
+                <section key="trainer" className={primary ? undefined : "cat-results__follow"}>
+                  {primary ? null : <h2 className="cat-results__follow-title">Тренеры</h2>}
+                  {filtered.length === 0 ? (
               <div className="cat-empty">
                 <div className="cat-empty__icon">
                   <svg viewBox="0 0 24 24">
@@ -2168,19 +2188,20 @@ export function CategoryCatalogPage({
                 ))}
               </div>
             )}
-
-            {seek === "trainer" ? <div className="cat-map-banner">
-              <div>
-                <h3>Посмотреть на карте</h3>
-                <p>Откройте карту, чтобы выбрать тренера рядом с домом или работой.</p>
-              </div>
-              <Link
-                to="/map"
-                search={{ sports: mapDirection, city: mapCitySlug }}
-              >
-                Открыть карту
-              </Link>
-            </div> : null}
+                  {primary || filtered.length > 0 ? (
+                    <div className="cat-map-banner">
+                      <div>
+                        <h3>Посмотреть на карте</h3>
+                        <p>Откройте карту, чтобы выбрать тренера рядом с домом или работой.</p>
+                      </div>
+                      <Link to="/map" search={{ sports: mapDirection, city: mapCitySlug }}>
+                        Открыть карту
+                      </Link>
+                    </div>
+                  ) : null}
+                </section>
+              );
+            })}
           </div>
         </div>
 
