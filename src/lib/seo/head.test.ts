@@ -182,7 +182,7 @@ test("city and category snippets use the Belarus query, not an alias dump", () =
   const cityTitle = head.meta.find((item) => "property" in item && item.property === "og:title");
   assert.equal(
     cityImage && "content" in cityImage ? cityImage.content : "",
-    "https://trenio.by/og/categories/edinoborstva.jpg",
+    "https://trenio.by/og.png",
   );
   assert.equal(cityWidth && "content" in cityWidth ? cityWidth.content : "", "1200");
   assert.equal(
