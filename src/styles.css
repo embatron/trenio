@@ -381,37 +381,33 @@ html.is-staff-layout {
 }
 .trainer-card__photo { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
 @keyframes trenio-flow {
-  0% { transform: translateX(-70%); }
-  100% { transform: translateX(70%); }
+  0% { background-position: 0% 40%; }
+  100% { background-position: 100% 60%; }
 }
 @keyframes trenio-skeleton-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-.trenio-shimmer {
-  position: relative;
-  overflow: hidden;
-  background-color: #f3d9d9;
+.trenio-shimmer,
+.photo-frame::before {
+  background-color: #f8e6e4;
+  background-image: linear-gradient(
+    128deg,
+    #f6cfcb 0%,
+    #fff7f5 26%,
+    #f28b84 54%,
+    #fff1ee 76%,
+    #f4c8c4 100%
+  );
+  background-size: 180% 180%;
+  animation: trenio-flow 3.4s ease-in-out infinite alternate;
 }
-.trenio-shimmer::after,
 .photo-frame::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.55) 42%,
-    #fff 48%,
-    rgba(240, 75, 80, 0.82) 51%,
-    #fff 54%,
-    rgba(255, 255, 255, 0.45) 62%,
-    transparent 74%
-  );
-  transform: translateX(-70%);
-  animation: trenio-flow 1.35s ease-in-out infinite;
 }
 .trenio-shimmer__label {
   position: absolute;
@@ -441,9 +437,9 @@ html.is-staff-layout {
 .trainer-card--skeleton:nth-child(5) { animation-delay: 0.24s; }
 .trainer-card--skeleton:nth-child(6) { animation-delay: 0.3s; }
 .skeleton-line { display: block; height: 12px; width: 72%; border-radius: 999px; }
-.skeleton-line.trenio-shimmer::after { animation-delay: 0.18s; }
-.skeleton-line--short.trenio-shimmer::after { animation-delay: 0.36s; }
-.skeleton-line--price.trenio-shimmer::after { animation-delay: 0.54s; }
+.skeleton-line.trenio-shimmer { animation-delay: 0.4s; }
+.skeleton-line--short.trenio-shimmer { animation-delay: 0.8s; }
+.skeleton-line--price.trenio-shimmer { animation-delay: 1.2s; }
 .skeleton-line--short { width: 48%; }
 .skeleton-line--price { width: 36%; height: 14px; }
 .skeleton-stack { display: grid; gap: 10px; }
@@ -463,7 +459,7 @@ html.is-staff-layout {
   .trainer-edit-skeleton__photo { max-height: 220px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trenio-shimmer::after,
+  .trenio-shimmer,
   .photo-frame::before,
   .trainer-card--skeleton { animation: none; }
   .photo-frame > img,
