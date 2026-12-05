@@ -490,7 +490,29 @@ export function ConversationThread({
   return (
     <div className="direct-thread" ref={threadRoot}>
       {!thread && loading ? (
-        <div className="direct-skeletons" aria-hidden="true"><span className="trenio-shimmer" /><span className="trenio-shimmer" /><span className="trenio-shimmer" /></div>
+        <>
+          <header className="direct-thread__head" aria-hidden="true">
+            <div className="direct-thread__identity">
+              <span className="presence-face"><span className="user-avatar trenio-shimmer" style={{ width: 44, height: 44 }} /></span>
+              <div className="direct-thread__who">
+                <span className="skeleton-line trenio-shimmer" />
+                <span className="skeleton-line skeleton-line--short trenio-shimmer" />
+              </div>
+            </div>
+          </header>
+          <div className="direct-log">
+            <div className="direct-row"><div className="direct-bubble"><span className="skeleton-line trenio-shimmer" /></div></div>
+            <div className="direct-row is-mine"><div className="direct-bubble"><span className="skeleton-line skeleton-line--short trenio-shimmer" /></div></div>
+            <div className="direct-row"><div className="direct-bubble"><span className="skeleton-line trenio-shimmer" /></div></div>
+          </div>
+          <div className="direct-composer" aria-hidden="true">
+            <div className="direct-composer__row">
+              <span className="direct-composer__attach" />
+              <div className="direct-composer__pill" />
+              <span className="direct-composer__send" />
+            </div>
+          </div>
+        </>
       ) : error ? (
         <p className="direct-empty">{error}</p>
       ) : !thread ? null : (

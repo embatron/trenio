@@ -591,7 +591,7 @@ export const DIRECT_CSS = `
 .presence { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border: 2px solid var(--white); border-radius: 50%; background: var(--muted); }
 .presence--online { background: #1f9d55; }
 .presence--away { background: #e3941a; }
-.direct-list a, .direct-list button.direct-list__row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 8px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: background-color 0.15s ease; }
+.direct-list a, .direct-list button.direct-list__row, .direct-list .direct-list__row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 8px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: background-color 0.15s ease; }
 .direct-list a:hover, .direct-list button.direct-list__row:hover { background: rgba(var(--dark-rgb), 0.04); }
 .direct-list a:hover .trainer-name__line, .direct-list button.direct-list__row:hover .trainer-name__line { color: var(--primary); }
 .direct-list a.is-active, .direct-list button.direct-list__row.is-active { background: rgba(var(--primary-rgb), 0.08); }
@@ -626,7 +626,7 @@ export const DIRECT_CSS = `
 .direct-thread__identity { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 .direct-person__face { display: flex; flex: 0 0 auto; border-radius: 50%; }
 .direct-thread__head strong, .direct-thread__head a { color: var(--dark); font-weight: var(--fw-title); text-decoration: none; }
-.direct-thread__head span:not(.trainer-name):not(.trainer-name__line):not(.user-avatar):not(.direct-back__label):not(.cabinet-id__open) { display: block; color: var(--muted); font-size: 13px; }
+.direct-thread__head span:not(.trainer-name):not(.trainer-name__line):not(.user-avatar):not(.direct-back__label):not(.cabinet-id__open):not(.photo-frame) { display: block; color: var(--muted); font-size: 13px; }
 .direct-thread__who a.cabinet-id__line { min-height: 0; gap: 0; }
 .direct-thread__who a.direct-thread__trainer,
 .direct-thread__who a.direct-thread__trainer strong { color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); }
@@ -755,10 +755,6 @@ export const DIRECT_CSS = `
 .direct-lightbox img { display: block; max-width: min(92vw, 960px); max-height: calc(100dvh - 140px); object-fit: contain; transition: transform 0.2s ease; }
 .direct-lightbox img.is-sideways { max-width: calc(100dvh - 140px); max-height: min(92vw, 960px); }
 .direct-empty { padding: 16px; }
-.direct-skeletons { display: grid; gap: 10px; padding: 16px; }
-.direct-skeletons span { display: block; height: 52px; border-radius: 12px; }
-.direct-skeletons span:nth-child(2) { animation-delay: 0.5s; }
-.direct-skeletons span:nth-child(3) { animation-delay: 1s; }
 .direct-report-form { display: grid; gap: 12px; }
 .direct-report-form label { display: grid; gap: 6px; color: var(--dark); font-size: 14px; font-weight: var(--fw-ui); }
 .direct-report-form select, .direct-report-form textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: var(--white); color: var(--dark); }

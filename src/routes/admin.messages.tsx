@@ -466,11 +466,32 @@ function ReportQueue({
   }
 
   const messages: ThreadMessage[] = (thread.data?.messages ?? []).slice().reverse();
-  if (pending) {
+  if (pending && reports.length === 0) {
     return (
-      <div className="skeleton-stack" role="status">
+      <div className="cabinet-table-wrap" role="status">
         <span className="trenio-shimmer__label">Загрузка жалоб</span>
-        {Array.from({ length: 5 }, (_, index) => <div key={index} className="skeleton-row trenio-shimmer" />)}
+        <table className="cabinet-table">
+          <thead>
+            <tr>
+              <th>Кто пожаловался</th>
+              <th>Тренер</th>
+              <th>Переписка</th>
+              <th>Причина</th>
+              <th>Комментарий</th>
+              <th>Статус</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 5 }, (_, row) => (
+              <tr key={row} aria-hidden="true">
+                {Array.from({ length: 7 }, (_, cell) => (
+                  <td key={cell}><span className="skeleton-line trenio-shimmer" /></td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     );
   }

@@ -68,9 +68,20 @@ export function ConversationList({
         </label>
       ) : null}
       {loading ? (
-        <div className="direct-skeletons" aria-hidden="true">
-          <span className="trenio-shimmer" /><span className="trenio-shimmer" /><span className="trenio-shimmer" />
-        </div>
+        <ul aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => (
+            <li key={index}>
+              <div className="direct-list__row">
+                <span className="presence-face"><span className="user-avatar trenio-shimmer" style={{ width: 44, height: 44 }} /></span>
+                <span className="direct-list__text">
+                  <strong><span className="skeleton-line trenio-shimmer" /></strong>
+                  <em><span className="skeleton-line skeleton-line--short trenio-shimmer" /></em>
+                </span>
+                <span className="direct-list__meta"><span className="skeleton-line skeleton-line--short trenio-shimmer" /></span>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : error ? (
         <p className="direct-empty">{error}</p>
       ) : items.length === 0 ? (

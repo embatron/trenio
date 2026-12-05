@@ -11,12 +11,13 @@ export function ShimmerPhoto({ className, alt = "", src, onLoad, onError, ...res
     setReady(Boolean(node && node.complete && node.naturalWidth > 0));
   }, [src]);
 
+  const pending = ready ? className : [className, "is-photo-pending"].filter(Boolean).join(" ");
   return (
-    <span className={ready ? "photo-frame is-ready" : "photo-frame"}>
+    <span className="photo-frame">
       <img
         {...rest}
         ref={ref}
-        className={className}
+        className={pending || undefined}
         alt={alt}
         src={src}
         onLoad={(event) => {
