@@ -556,18 +556,19 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
   const span = PERIOD_SPAN[mode];
   const likes = views.likes[mode].current;
   const visits = views.visits[mode].current;
-  const saves = views.favorites[mode].current;
+  const shown = views.impressions[mode].current;
   const messages = views.contacts.message[mode].current;
   const step = trainerNextStep(trainer);
   const staff = scope === "staff";
   const tiles: OverviewTile[] = [
     {
-      title: "Лайкосы",
-      value: likes,
-      detail: `${pluralRu(likes, "лайкос", "лайкоса", "лайкосов")} за ${span}`,
-      icon: "likes",
+      title: "Показы",
+      value: shown,
+      detail: `${pluralRu(shown, "показ", "показа", "показов")} профиля за ${span}`,
+      icon: "stats",
       tone: "coral",
-      to: "/me/likes",
+      to: "/me",
+      hash: "cabinet-stats",
     },
     {
       title: "Посещения",
@@ -579,12 +580,12 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
       hash: "cabinet-stats",
     },
     {
-      title: "Сохранения",
-      value: saves,
-      detail: `${pluralRu(saves, "сохранение", "сохранения", "сохранений")} карточки за ${span}`,
-      icon: "favorites",
+      title: "Лайкосы",
+      value: likes,
+      detail: `${pluralRu(likes, "лайкос", "лайкоса", "лайкосов")} за ${span}`,
+      icon: "likes",
       tone: "gold",
-      to: "/me/favorites",
+      to: "/me/likes",
     },
     {
       title: "Отзывы",
@@ -720,7 +721,7 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
             },
             {
               q: "За какой период показаны цифры в цветных плитках?",
-              a: "Лайкосы, посещения, сохранения и переходы в сообщения берутся за тот же срок, что и текст ниже: сутки, текущая неделя с понедельника или текущий месяц. Переключатель стоит над плитками. Сначала открыта неделя. Отзывы показывают текущее число опубликованных отзывов, а карточка — сколько основных пунктов профиля заполнено.",
+              a: "Показы, посещения, лайкосы и переходы в сообщения берутся за тот же срок, что и текст ниже: сутки, текущая неделя с понедельника или текущий месяц. Показ — карточка в списке, посещение — открытие страницы. Переключатель стоит над плитками. Сначала открыта неделя. Отзывы показывают текущее число опубликованных отзывов, а карточка — сколько основных пунктов профиля заполнено.",
             },
             {
               q: "Как часто обновляются показатели?",
