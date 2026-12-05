@@ -789,7 +789,7 @@ export function TrainerOwnStats({
         <div id="cabinet-stats" className="cabinet-stats cabinet-stats--pulse">
           <div className="cabinet-stat cabinet-stat--chart">
             <div className="cabinet-chart__head">
-              <h2 id="cabinet-chart-title">Показы и открытия</h2>
+              <h2 id="cabinet-chart-title">Показы и открытия за 2 недели</h2>
               <button
                 type="button"
                 aria-expanded={chartOpen}
@@ -804,7 +804,7 @@ export function TrainerOwnStats({
                 {chartReady ? (
                   <PulseChartBoundary>
                     <Suspense fallback={<ChartShimmer />}>
-                      <TrainerPulseChart points={pulseChartSpan(Array.isArray(views.series) ? views.series : [], mode)} />
+                      <TrainerPulseChart points={pulseChartSpan(Array.isArray(views.series) ? views.series : [])} />
                     </Suspense>
                   </PulseChartBoundary>
                 ) : (
