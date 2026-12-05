@@ -29,7 +29,7 @@ Public documents go through `seoHead` in `src/lib/seo/head.ts`. A route does not
 | City + sport | yes, when a published trainer matches. Empty stays `noindex` and out of the sitemap | `catalogPageHead` | `BreadcrumbList`, `CollectionPage` when indexed |
 | Trainer | yes | `trainerSeoHead` | `BreadcrumbList`, `ProfilePage`, `Person` |
 | Map | yes, without a query | `mapPageHead(false)` | `BreadcrumbList`, `WebPage` |
-| About | yes | `infoPageHead("about")` | `BreadcrumbList`, `AboutPage` |
+| About | yes | `infoPageHead("about")` | `AboutPage` |
 | Contacts | yes | `infoPageHead("contacts")` | `BreadcrumbList`, `ContactPage`, `Organization` |
 | Offer, privacy | yes | `infoPageHead("offer")`, `infoPageHead("privacy")` | `BreadcrumbList`, `WebPage` |
 | Join | yes | `infoPageHead("join")` | `BreadcrumbList`, `WebPage` |

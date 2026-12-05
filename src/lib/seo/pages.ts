@@ -27,7 +27,7 @@ export const SEO_PAGE_TYPES = {
   citySport: ["BreadcrumbList", "CollectionPage"],
   trainer: ["BreadcrumbList", "ProfilePage", "Person"],
   map: ["BreadcrumbList", "WebPage"],
-  about: ["BreadcrumbList", "AboutPage"],
+  about: ["AboutPage"],
   contacts: ["BreadcrumbList", "ContactPage", "Organization"],
   offer: ["BreadcrumbList", "WebPage"],
   privacy: ["BreadcrumbList", "WebPage"],
@@ -174,10 +174,14 @@ export function infoPageHead(kind: InfoPageKind) {
     description: page.description,
     path: page.path,
     jsonLd: [
-      breadcrumbList([
-        { name: "Главная", path: "/" },
-        { name: page.crumb, path: page.path },
-      ]),
+      ...(kind === "about"
+        ? []
+        : [
+            breadcrumbList([
+              { name: "Главная", path: "/" },
+              { name: page.crumb, path: page.path },
+            ]),
+          ]),
       node,
     ],
   });
