@@ -294,6 +294,7 @@ IP берётся из `CF-Connecting-IP` или `X-Real-IP`. Если в зап
 - Scoped auth styles: `AuthStyles` component
 - shadcn/ui для форм и dialogs — `src/components/ui/`
 - Breakpoint mobile: **768px** (`useIsMobile` in `src/hooks/use-mobile.tsx`)
+- Ожидание не меняет сетку. Один градиент (`#f8e6e4` … `#f28b84`) стоит на пустой ячейке или на ещё не пришедшем фото. Правило агента — `.cursor/rules/shimmer.mdc`
 
 ### 5.2 Данные (текущее состояние)
 
@@ -570,6 +571,7 @@ npm run format
 | --------------------------- | --------------------------------------------------------------------- |
 | `.cursor/rules/layout-grid.mdc` | Главное правило вёрстки: одна сетка. Каталог — `--layout-max`, кабинет `/admin` — `--layout-staff-max` (`alwaysApply`) |
 | `.cursor/rules/icons.mdc` | Линейные иконки, один глиф на смысл, спорт через `SportIcon` |
+| `.cursor/rules/shimmer.mdc` | Ожидание держит ту же сетку. Один градиент на пустых ячейках и на фото, кэш блока 1 мин / 5 мин (`alwaysApply`) |
 | `.cursor/rules/process-language.mdc` | Rules, skills, commands, hooks и `AGENTS.md` — английский; UI и `docs/` — русский |
 | `.cursor/rules/visitor-place.mdc` | Город посетителя только через локальную GeoLite2; в поиске — этот город или «Минск»; виды спорта из таксономии |
 | `.cursor/rules/breadcrumbs.mdc` | Последний пункт хлебных крошек — `var(--primary)`; класс `is-current` и `aria-current="page"` |

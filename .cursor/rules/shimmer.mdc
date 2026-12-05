@@ -1,0 +1,92 @@
+---
+description: Loading keeps the same grid. One brand wash for photos and empty cells.
+alwaysApply: true
+---
+
+# Skeleton and shimmer
+
+A wait paints the same grid the loaded block uses. The wash fills empty cells. It does not replace the page, the list, or the photo's layout class.
+
+The wash lives once in `src/styles.css`. Photos go through `ShimmerPhoto` in `src/components/shimmer-photo.tsx`. Block freshness lives in `src/lib/block-cache.ts`.
+
+## The wash
+
+One full-surface gradient. Not a stripe that travels across the box.
+
+- Base `#f8e6e4`. Stops `#f6cfcb` 0%, `#fff7f5` 26%, `#f28b84` 54%, `#fff1ee` 76%, `#f4c8c4` 100%. Angle `128deg`.
+- `background-size: 180% 180%`. Animation `trenio-flow`, `3.4s` ease-in-out, infinite alternate.
+- `prefers-reduced-motion: reduce` sets `animation: none` on `.trenio-shimmer`, `img.is-photo-pending`, and `.trainer-card--skeleton`. The wash stays.
+
+| Class | What it is |
+| --- | --- |
+| `.trenio-shimmer` | The wash on a placeholder: media, line, avatar, map, chart, table cell. |
+| `img.is-photo-pending` | The same wash on the image while it decodes. The caller's class stays on the `img`. |
+| `.photo-frame` | `display: contents`. The wrapper takes no slot. Do not set width, height, display, or position on it. |
+| `.trenio-shimmer__label` | Clipped Russian status text. Sighted users do not see it. |
+| `.skeleton-line` | Text pill, 12px tall, 72% wide, radius 999px. |
+| `.skeleton-line--short` | Same pill at 48% wide. |
+| `.skeleton-line--price` | Same pill at 36% wide and 14px tall. |
+| `.skeleton-stack` | A 10px grid for a few lines. Not a replacement list. |
+| `.skeleton-row` | A 52px bar. Do not use it in place of a real row. |
+
+Line washes start at different delays (0.4s, 0.8s, 1.2s) so neighbors do not pulse together. `@keyframes trenio-skeleton-in` only fades a catalog card in. It is not the wash.
+
+## Photos
+
+`ShimmerPhoto` renders `<span class="photo-frame"><img class="… is-photo-pending?" /></span>`.
+
+- `useLayoutEffect` marks the image ready before paint when `complete && naturalWidth > 0`. A cached photo does not flash.
+- `onLoad` and `onError` clear `is-photo-pending`. An error does not keep the wash.
+- Do not fade the image with opacity. Opacity hides the wash too.
+- The blog cover class stays on the `img`. The prose rule is `.blog-prose .blog-cover` (a descendant). A child selector misses it.
+- A parent that styles every `span` must exclude `.photo-frame`. The dialog head does: `.direct-thread__head span:not(…):not(.photo-frame)`.
+
+## Same grid while loading
+
+Fill the existing cells. Do not swap in a second skeleton layout.
+
+| Wait | Same structure |
+| --- | --- |
+| Catalog or favorites card | `TrainerCardSkeleton`: `.trainer-card.trainer-card--skeleton`, `.trainer-card__media.trenio-shimmer`, three `.skeleton-line` in `.trainer-card__body`. Favorites stay in `.favorites-grid`. `aria-hidden="true"`. |
+| Notice bell | `.notice-skeleton` inside the real list: `__mark` 36px circle, `__copy` with two lines. `role="status"` plus `.trenio-shimmer__label`. |
+| Dialog list | `ul > li > .direct-list__row`: 44px `.user-avatar.trenio-shimmer`, two lines, meta line. |
+| Dialog thread | `.direct-thread__head`, `.direct-log` with `.direct-row` / `.direct-row.is-mine` / `.direct-bubble`, and `.direct-composer`. |
+| Report queue | The same `cabinet-table` and columns, wash in the cells. |
+| Admin trainer dialog | `.trainer-edit-skeleton`, `__photo`, `__lines`. |
+| Catalog map | `.catalog-map__skeleton` inside the map box. |
+| Address map | `.trainer-address__skeleton` at the map's height. A failed map is the sentence, without the wash. |
+| Cabinet chart | `.cabinet-chart__scroll.trenio-shimmer`. |
+
+Empty states and button labels stay words: «Загрузка…», «Отправка…», «Оповещений нет». Do not turn those into a wash.
+
+## Cache
+
+`BLOCK_STALE_MS` is 60 seconds. `BLOCK_GC_MS` is 5 minutes. Both are the QueryClient `staleTime` / `gcTime` and the router `defaultStaleTime` / `defaultPreloadStaleTime`.
+
+A block that already has data stays on screen. Show a skeleton only when there is no cached data (`isPending && !data`). Do not set a global `placeholderData` or `keepPreviousData`: switching a conversation would show the previous thread. Do not add a route `pendingComponent` that replaces the page.
+
+## Frontend task
+
+On any screen that can be empty for a moment:
+
+1. Name the loaded element (card, row, table, map, chart, photo) and reuse it.
+2. Put `.trenio-shimmer` on the empty cell, or `ShimmerPhoto` on the photo.
+3. Keep a clipped `.trenio-shimmer__label` on a `role="status"` region, or `aria-hidden` when the skeleton is decorative.
+4. Leave a cached block in place. The skeleton is the first load only.
+5. Check the waiting box and the loaded box share width, columns, and row height. A wrapper that becomes the layout box is a bug.
+
+```tsx
+/* wrong: a new grid, and a wrapper that takes the photo's slot */
+<div className="skeleton-row" />
+<span className="photo-frame" style={{ display: "block", width: "100%" }}><img /></span>
+
+/* right: the real card, wash in the media and the lines */
+<div className="trainer-card trainer-card--skeleton" aria-hidden="true">
+  <div className="trainer-card__media trenio-shimmer" />
+  <div className="trainer-card__body">
+    <span className="skeleton-line trenio-shimmer" />
+  </div>
+</div>
+```
+
+`src/components/ui/` keeps the shadcn `Skeleton`. Do not restyle it into this wash.

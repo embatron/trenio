@@ -44,6 +44,7 @@
 18. **Trainer blog** — a trainer writes a block document; staff publish it. Drafts are not public. Embeds stay canonical URLs, and history starts at publication. See `.cursor/rules/blog.mdc`.
 19. **Header notices** — the header bell lists a new message, blog activity, and a review or card change. Each row uses the mark of that subject, and the list scrolls and loads the next page. The header has no favorites bookmark. See `.cursor/rules/notices.mdc`.
 20. **Unlisted trainer** — `embatron` is the one trainer exception. The blog works like every other trainer. The message button on that account says «Написать». See `.cursor/rules/unlisted-trainer.mdc`.
+21. **Shimmer** — a wait keeps the same grid. One brand wash fills empty cells and pending photos. Do not swap in a second skeleton layout. See `.cursor/rules/shimmer.mdc`.
 
 ## Stack quick reference
 
