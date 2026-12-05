@@ -1804,6 +1804,7 @@ button.blog-meta__item:focus-visible { color: var(--dark); }
 }
 .blog-prose > .blog-crumbs,
 .blog-prose > .blog-cover,
+.blog-prose > .photo-frame,
 .blog-prose > .blog-title,
 .blog-prose > .blog-byline,
 .blog-prose > .blog-tag-list,
