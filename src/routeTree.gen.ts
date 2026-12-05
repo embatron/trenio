@@ -19,6 +19,7 @@ import { Route as OfferRouteImport } from './routes/offer'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MailRouteImport } from './routes/mail'
+import { Route as InstaRouteImport } from './routes/insta'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as BlogRouteImport } from './routes/blog'
@@ -48,6 +49,7 @@ import { Route as MeFavoritesRouteImport } from './routes/me.favorites'
 import { Route as MeContactsRouteImport } from './routes/me.contacts'
 import { Route as MeBlogRouteImport } from './routes/me.blog'
 import { Route as JoinTrainerRouteImport } from './routes/join.trainer'
+import { Route as JoinClubRouteImport } from './routes/join.club'
 import { Route as JoinAccountRouteImport } from './routes/join.account'
 import { Route as HiCodeRouteImport } from './routes/hi.$code'
 import { Route as ClubsSlugRouteImport } from './routes/clubs.$slug'
@@ -169,6 +171,11 @@ const MapRoute = MapRouteImport.update({
 const MailRoute = MailRouteImport.update({
   id: '/mail',
   path: '/mail',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstaRoute = InstaRouteImport.update({
+  id: '/insta',
+  path: '/insta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritesRoute = FavoritesRouteImport.update({
@@ -314,6 +321,11 @@ const MeBlogRoute = MeBlogRouteImport.update({
 const JoinTrainerRoute = JoinTrainerRouteImport.update({
   id: '/join/trainer',
   path: '/join/trainer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinClubRoute = JoinClubRouteImport.update({
+  id: '/join/club',
+  path: '/join/club',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinAccountRoute = JoinAccountRouteImport.update({
@@ -694,6 +706,7 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRouteWithChildren
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
+  '/insta': typeof InstaRoute
   '/mail': typeof MailRoute
   '/map': typeof MapRoute
   '/me': typeof MeRouteWithChildren
@@ -738,6 +751,7 @@ export interface FileRoutesByFullPath {
   '/clubs/$slug': typeof ClubsSlugRoute
   '/hi/$code': typeof HiCodeRouteWithChildren
   '/join/account': typeof JoinAccountRoute
+  '/join/club': typeof JoinClubRoute
   '/join/trainer': typeof JoinTrainerRoute
   '/me/blog': typeof MeBlogRouteWithChildren
   '/me/contacts': typeof MeContactsRoute
@@ -804,6 +818,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
+  '/insta': typeof InstaRoute
   '/mail': typeof MailRoute
   '/map': typeof MapRoute
   '/offer': typeof OfferRoute
@@ -841,6 +856,7 @@ export interface FileRoutesByTo {
   '/clubs/$slug': typeof ClubsSlugRoute
   '/hi/$code': typeof HiCodeRouteWithChildren
   '/join/account': typeof JoinAccountRoute
+  '/join/club': typeof JoinClubRoute
   '/join/trainer': typeof JoinTrainerRoute
   '/me/contacts': typeof MeContactsRoute
   '/me/favorites': typeof MeFavoritesRoute
@@ -909,6 +925,7 @@ export interface FileRoutesById {
   '/blog': typeof BlogRouteWithChildren
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
+  '/insta': typeof InstaRoute
   '/mail': typeof MailRoute
   '/map': typeof MapRoute
   '/me': typeof MeRouteWithChildren
@@ -953,6 +970,7 @@ export interface FileRoutesById {
   '/clubs/$slug': typeof ClubsSlugRoute
   '/hi/$code': typeof HiCodeRouteWithChildren
   '/join/account': typeof JoinAccountRoute
+  '/join/club': typeof JoinClubRoute
   '/join/trainer': typeof JoinTrainerRoute
   '/me/blog': typeof MeBlogRouteWithChildren
   '/me/contacts': typeof MeContactsRoute
@@ -1024,6 +1042,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contacts'
     | '/favorites'
+    | '/insta'
     | '/mail'
     | '/map'
     | '/me'
@@ -1068,6 +1087,7 @@ export interface FileRouteTypes {
     | '/clubs/$slug'
     | '/hi/$code'
     | '/join/account'
+    | '/join/club'
     | '/join/trainer'
     | '/me/blog'
     | '/me/contacts'
@@ -1134,6 +1154,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contacts'
     | '/favorites'
+    | '/insta'
     | '/mail'
     | '/map'
     | '/offer'
@@ -1171,6 +1192,7 @@ export interface FileRouteTypes {
     | '/clubs/$slug'
     | '/hi/$code'
     | '/join/account'
+    | '/join/club'
     | '/join/trainer'
     | '/me/contacts'
     | '/me/favorites'
@@ -1238,6 +1260,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contacts'
     | '/favorites'
+    | '/insta'
     | '/mail'
     | '/map'
     | '/me'
@@ -1282,6 +1305,7 @@ export interface FileRouteTypes {
     | '/clubs/$slug'
     | '/hi/$code'
     | '/join/account'
+    | '/join/club'
     | '/join/trainer'
     | '/me/blog'
     | '/me/contacts'
@@ -1352,6 +1376,7 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRouteWithChildren
   ContactsRoute: typeof ContactsRoute
   FavoritesRoute: typeof FavoritesRoute
+  InstaRoute: typeof InstaRoute
   MailRoute: typeof MailRoute
   MapRoute: typeof MapRoute
   MeRoute: typeof MeRouteWithChildren
@@ -1380,6 +1405,7 @@ export interface RootRouteChildren {
   ClubsSlugRoute: typeof ClubsSlugRoute
   HiCodeRoute: typeof HiCodeRouteWithChildren
   JoinAccountRoute: typeof JoinAccountRoute
+  JoinClubRoute: typeof JoinClubRoute
   JoinTrainerRoute: typeof JoinTrainerRoute
   TrainersSlugRoute: typeof TrainersSlugRoute
   TrainersReviseRoute: typeof TrainersReviseRoute
@@ -1468,6 +1494,13 @@ declare module '@tanstack/react-router' {
       path: '/mail'
       fullPath: '/mail'
       preLoaderRoute: typeof MailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insta': {
+      id: '/insta'
+      path: '/insta'
+      fullPath: '/insta'
+      preLoaderRoute: typeof InstaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favorites': {
@@ -1671,6 +1704,13 @@ declare module '@tanstack/react-router' {
       path: '/join/trainer'
       fullPath: '/join/trainer'
       preLoaderRoute: typeof JoinTrainerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join/club': {
+      id: '/join/club'
+      path: '/join/club'
+      fullPath: '/join/club'
+      preLoaderRoute: typeof JoinClubRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/account': {
@@ -2477,6 +2517,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRouteWithChildren,
   ContactsRoute: ContactsRoute,
   FavoritesRoute: FavoritesRoute,
+  InstaRoute: InstaRoute,
   MailRoute: MailRoute,
   MapRoute: MapRoute,
   MeRoute: MeRouteWithChildren,
@@ -2505,6 +2546,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClubsSlugRoute: ClubsSlugRoute,
   HiCodeRoute: HiCodeRouteWithChildren,
   JoinAccountRoute: JoinAccountRoute,
+  JoinClubRoute: JoinClubRoute,
   JoinTrainerRoute: JoinTrainerRoute,
   TrainersSlugRoute: TrainersSlugRoute,
   TrainersReviseRoute: TrainersReviseRoute,
