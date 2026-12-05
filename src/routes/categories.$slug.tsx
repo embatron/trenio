@@ -1003,7 +1003,7 @@ export function CategoryCatalogPage({
     : null;
   const crowdSport = pageSport ?? categorySport;
   const findVoice = crowdSport ? catalogFindVoice(crowdSport) : null;
-  const stagePhoto = import.meta.env.DEV && !cityCatalog && !parentCategory
+  const stagePhoto = !cityCatalog && !parentCategory
     ? LOCAL_STAGE_PHOTO[category?.slug ?? ""] ?? ""
     : "";
   const heroLead = category
