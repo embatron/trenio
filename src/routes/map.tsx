@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { CatalogEmpty } from "@/components/catalog-empty";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { CatalogTrainerCard } from "@/components/catalog-trainer-card";
+import { TrainerCardSkeleton } from "@/components/shimmer-photo";
 import { MapPeopleWindow } from "@/components/map-people-window";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { SportIcon } from "@/components/sport-icon";
@@ -1008,7 +1009,7 @@ export function CatalogMapScreen({
                 </div>
                 {!areaReady ? (
                   <div className="map-people" aria-hidden="true">
-                    {Array.from({ length: 6 }, (_, index) => <div key={index} className="map-skeleton" />)}
+                    {Array.from({ length: 6 }, (_, index) => <TrainerCardSkeleton key={index} />)}
                   </div>
                 ) : rows.length === 0 && unlocatedTotal === 0 ? (
                   loadError ? (
@@ -1065,7 +1066,12 @@ export function CatalogMapScreen({
                       </>
                     ) : null}
                     {nextCursor != null || unlocatedNext != null ? <div ref={sentinelRef} className="map-sentinel" /> : null}
-                    {loadingMore ? <p className="map-loading">Подгружаем ещё</p> : null}
+                    {loadingMore ? (
+                      <div className="map-people" aria-hidden="true">
+                        <TrainerCardSkeleton />
+                        <TrainerCardSkeleton />
+                      </div>
+                    ) : null}
                   </>
                 )}
               </div>
@@ -1156,8 +1162,6 @@ const PAGE_CSS = `
 .map-people-frame { position: relative; }
 .map-people-frame > .map-people { position: absolute; top: 0; left: 0; right: 0; }
 .map-person { min-width: 0; contain: layout; }
-.map-skeleton { height: 248px; border-radius: var(--card-radius); background: linear-gradient(90deg, var(--light-bg) 25%, #fff 50%, var(--light-bg) 75%); background-size: 200% 100%; animation: map-shimmer 1.1s ease infinite; }
-@keyframes map-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .map-sentinel { height: 1px; }
 .map-loading { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
 .map-people .trainer-card { transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease; }

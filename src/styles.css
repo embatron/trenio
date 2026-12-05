@@ -380,6 +380,72 @@ html.is-staff-layout {
   background: linear-gradient(160deg, var(--neutral-bg) 0%, var(--line) 100%);
 }
 .trainer-card__photo { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+@keyframes trenio-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.trenio-shimmer {
+  background-color: var(--neutral-bg);
+  background-image: linear-gradient(90deg, var(--neutral-bg) 25%, #fff 50%, var(--neutral-bg) 75%);
+  background-size: 200% 100%;
+  animation: trenio-shimmer 1.1s ease infinite;
+}
+.trenio-shimmer__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.photo-frame { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.photo-frame:has(> .blog-cover),
+.photo-frame:has(> .blog-tile__cover) { height: auto; }
+.photo-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: var(--neutral-bg);
+  background-image: linear-gradient(90deg, var(--neutral-bg) 25%, #fff 50%, var(--neutral-bg) 75%);
+  background-size: 200% 100%;
+  animation: trenio-shimmer 1.1s ease infinite;
+}
+.photo-frame.is-ready::before { content: none; animation: none; }
+.photo-frame > img { position: relative; z-index: 0; opacity: 0; }
+.photo-frame.is-ready > img { opacity: 1; transition: opacity 0.18s ease; }
+.cabinet-photo.is-placeholder .photo-frame::before { content: none; }
+.trainer-card--skeleton { cursor: default; }
+.trainer-card--skeleton .trainer-card__media {
+  background-color: var(--neutral-bg);
+  background-image: linear-gradient(90deg, var(--neutral-bg) 25%, #fff 50%, var(--neutral-bg) 75%);
+  background-size: 200% 100%;
+  animation: trenio-shimmer 1.1s ease infinite;
+}
+.skeleton-line { display: block; height: 12px; width: 72%; border-radius: 999px; }
+.skeleton-line--short { width: 48%; }
+.skeleton-line--price { width: 36%; height: 14px; }
+.skeleton-stack { display: grid; gap: 10px; }
+.skeleton-row { height: 52px; border-radius: var(--radius-control); }
+.trainer-edit-skeleton {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  padding: 56px 18px 18px;
+}
+.trainer-edit-skeleton__photo { aspect-ratio: 4 / 5; border-radius: var(--card-radius); }
+.trainer-edit-skeleton__lines { display: grid; align-content: start; gap: 12px; padding-top: 8px; }
+@media (max-width: 640px) {
+  .trainer-edit-skeleton { grid-template-columns: 1fr; }
+  .trainer-edit-skeleton__photo { max-height: 220px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trenio-shimmer,
+  .photo-frame::before,
+  .trainer-card--skeleton .trainer-card__media { animation: none; }
+}
 .trainer-card__badge {
   position: absolute; top: 12px; left: 12px; padding: 5px 10px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.94); color: var(--primary-dark); font-size: 11px;

@@ -85,7 +85,9 @@ export function TrainerCatalogMap({
           onUnavailable={() => setFailed(true)}
         />
       ) : (
-        <div className="catalog-map__skeleton" role="status">Загрузка карты</div>
+        <div className="catalog-map__skeleton trenio-shimmer" role="status">
+          <span className="trenio-shimmer__label">Загрузка карты</span>
+        </div>
       )}
       {!failed && showEmpty ? <div className="catalog-map__empty">{empty}</div> : null}
       {!failed && loading && features.length > 0 ? <p className="catalog-map__status">Обновляем метки</p> : null}
@@ -133,8 +135,9 @@ const MAP_SHELL_CSS = `
   padding: 24px;
   text-align: center;
   color: var(--muted);
-  background: var(--neutral-bg);
 }
+.catalog-map__fallback,
+.catalog-map__empty { background: var(--neutral-bg); }
 .catalog-map__empty { pointer-events: none; background: rgba(255, 255, 255, 0.82); }
 .catalog-map__empty .cat-empty__btn { pointer-events: auto; }
 .catalog-map__fallback { overflow: auto; align-content: start; justify-items: stretch; text-align: left; }

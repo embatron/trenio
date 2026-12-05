@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FavoriteButton } from "@/components/favorite-button";
+import { ShimmerPhoto } from "@/components/shimmer-photo";
 import { ReviewStars } from "@/components/review-stars";
 import { TrainerContactIcons } from "@/components/messages/trainer-contact-icons";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
@@ -244,7 +245,7 @@ function ClubPage() {
                 <div className="gallery-track" style={{ transform: `translateX(-${photoIdx * 100}%)` }}>
                   {photos.map((src, i) => (
                     <div key={i} className="gallery-slide">
-                      <img src={src} alt={`${c.name} — фото ${i + 1}`} width={1200} height={514} draggable={false} loading={i === 0 ? "eager" : "lazy"} />
+                      <ShimmerPhoto src={src} alt={`${c.name} — фото ${i + 1}`} width={1200} height={514} draggable={false} loading={i === 0 ? "eager" : "lazy"} />
                     </div>
                   ))}
                 </div>
@@ -301,7 +302,7 @@ function ClubPage() {
             <div className="gallery-thumbs" role="tablist" aria-label="Выбор фото">
               {photos.map((src, i) => (
                 <button key={i} type="button" className={`gallery-thumb${i === photoIdx ? " is-active" : ""}`} aria-label={`Фото ${i + 1}`} aria-selected={i === photoIdx} onClick={() => setPhotoIdx(i)}>
-                  <img src={src} alt="" loading="lazy" />
+                  <ShimmerPhoto src={src} alt="" loading="lazy" />
                 </button>
               ))}
             </div>
@@ -390,7 +391,7 @@ function ClubPage() {
                           <article key={t.slug || t.name} className="club-trainer-card">
                             {t.slug ? <Link className="club-trainer-card__hit" to="/trainers/$slug" params={{ slug: t.slug }} search={{ src: "catalog" }} aria-label={t.name} /> : null}
                             <div className="club-trainer-card__photo-wrap">
-                              <img className="club-trainer-card__photo" src={t.photo || placeholder(t.name, 420, 315)} alt={t.name} loading="lazy" />
+                              <ShimmerPhoto className="club-trainer-card__photo" src={t.photo || placeholder(t.name, 420, 315)} alt={t.name} loading="lazy" />
                             </div>
                             <div className="club-trainer-card__body">
                               <h3 className="club-trainer-card__name">{t.name}</h3>

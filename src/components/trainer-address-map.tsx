@@ -90,8 +90,8 @@ export function TrainerAddressMap({ places }: { places: TrainerProfilePlace[] })
         <>
           <div className="trainer-address__canvas" ref={canvasRef}>
             {failed || !MapView || !mapPoint ? (
-              <div className="trainer-address__skeleton" role="status">
-                {failed ? "Карта откроется, когда появится сеть." : "Загрузка карты"}
+              <div className={failed ? "trainer-address__skeleton" : "trainer-address__skeleton trenio-shimmer"} role="status">
+                {failed ? "Карта откроется, когда появится сеть." : <span className="trenio-shimmer__label">Загрузка карты</span>}
               </div>
             ) : (
               <MapView

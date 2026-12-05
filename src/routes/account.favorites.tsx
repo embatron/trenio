@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
 import { FavoriteCards } from "@/components/favorite-cards";
 import { useFavorites } from "@/components/favorites-store";
+import { FavoriteCardSkeletons } from "@/components/shimmer-photo";
 
 const accountRoute = getRouteApi("/account");
 
@@ -23,7 +24,7 @@ function AccountFavoritesPage() {
     return (
       <article className="cabinet-card">
         <h2>Избранное</h2>
-        <p className="cabinet-empty">Загрузка…</p>
+        <FavoriteCardSkeletons />
       </article>
     );
   }

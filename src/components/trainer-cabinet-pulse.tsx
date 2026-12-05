@@ -750,6 +750,14 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
   );
 }
 
+function ChartShimmer() {
+  return (
+    <div className="cabinet-chart__scroll trenio-shimmer" role="status">
+      <span className="trenio-shimmer__label">График загружается</span>
+    </div>
+  );
+}
+
 export function TrainerOwnStats({
   trainer,
   views,
@@ -824,12 +832,12 @@ export function TrainerOwnStats({
               <div id="cabinet-chart">
                 {chartReady ? (
                   <PulseChartBoundary>
-                    <Suspense fallback={<p className="cabinet-story__note">График загружается.</p>}>
+                    <Suspense fallback={<ChartShimmer />}>
                       <TrainerPulseChart points={pulseChartSpan(Array.isArray(views.series) ? views.series : [], mode)} />
                     </Suspense>
                   </PulseChartBoundary>
                 ) : (
-                  <div className="cabinet-chart__scroll" />
+                  <ChartShimmer />
                 )}
               </div>
             ) : null}

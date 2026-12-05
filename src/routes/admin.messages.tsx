@@ -466,7 +466,14 @@ function ReportQueue({
   }
 
   const messages: ThreadMessage[] = (thread.data?.messages ?? []).slice().reverse();
-  if (pending) return <p className="cabinet-empty">Загрузка…</p>;
+  if (pending) {
+    return (
+      <div className="skeleton-stack" role="status">
+        <span className="trenio-shimmer__label">Загрузка жалоб</span>
+        {Array.from({ length: 5 }, (_, index) => <div key={index} className="skeleton-row trenio-shimmer" />)}
+      </div>
+    );
+  }
   if (error) return <p className="cabinet-empty">{authErrorMessage(error)}</p>;
   if (reports.length === 0) return <p className="cabinet-empty">Жалоб пока нет.</p>;
 

@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { BlogBody, BlogViewPing } from "@/components/blog/blog-body";
+import { ShimmerPhoto } from "@/components/shimmer-photo";
 import { BlogArticleCrumbs, BlogArticleTags } from "@/components/blog/blog-public";
 import { StoryRibbon } from "@/components/blog/story-ribbon";
 import { BlogLive, BlogStats, BlogTalk } from "@/components/blog/blog-talk";
@@ -142,7 +143,7 @@ export function BlogArticleScreen({
         {article.reviewing ? (
           <p className="blog-hidden">Это изменения. На сайте пока прежняя статья.</p>
         ) : null}
-        <img
+        <ShimmerPhoto
           className="blog-cover"
           src={article.coverPath || defaultBlogCover(article.id)}
           alt=""

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { ShimmerPhoto } from "@/components/shimmer-photo";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { BELARUS_OBLAST_CENTERS } from "@/lib/catalog/city-taxonomy";
 import { pluralRu } from "@/lib/ru-plural";
@@ -180,7 +181,7 @@ function ClubsListPage() {
             {list.map((club) => (
               <Link key={club.slug} to="/clubs/$slug" params={{ slug: club.slug }} className="club-card">
                 <div className="club-card__cover">
-                  <img src={club.cover} alt={club.name} loading="lazy" />
+                  <ShimmerPhoto src={club.cover} alt={club.name} loading="lazy" />
                   {club.badge && <span className="club-card__badge">{club.badge}</span>}
                   <span className="club-card__logo">{club.logo}</span>
                 </div>

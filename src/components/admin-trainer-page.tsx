@@ -173,7 +173,18 @@ export function TrainerEditDialog({ slug, onClose }: { slug: string; onClose: ()
         </button>
         {error ? <p className="cabinet-empty">{error}</p> : null}
         {detail ? <AdminTrainerPage key={detail.trainer.slug} detail={detail} onDismiss={onClose} /> : null}
-        {!detail && !error ? <p className="cabinet-empty">Загрузка…</p> : null}
+        {!detail && !error ? (
+          <div className="trainer-edit-skeleton" role="status">
+            <span className="trenio-shimmer__label">Загрузка карточки</span>
+            <div className="trainer-edit-skeleton__photo trenio-shimmer" />
+            <div className="trainer-edit-skeleton__lines">
+              <span className="skeleton-line trenio-shimmer" />
+              <span className="skeleton-line skeleton-line--short trenio-shimmer" />
+              <span className="skeleton-line trenio-shimmer" />
+              <span className="skeleton-line skeleton-line--price trenio-shimmer" />
+            </div>
+          </div>
+        ) : null}
         {error ? (
           <div className="cabinet-form__actions">
             <ListAction onDismiss={onClose} />

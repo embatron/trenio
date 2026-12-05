@@ -1380,7 +1380,7 @@ html.is-credentials-locked .cabinet-modal--lock { pointer-events: auto; }
 .cabinet-photo.is-ghost { position: fixed; left: 0; top: 0; z-index: 30; margin: 0; pointer-events: none; transform-origin: 0 0; box-shadow: 0 14px 32px rgba(var(--dark-rgb), 0.18); }
 html.is-photo-drag, html.is-photo-drag * { cursor: grabbing !important; }
 .cabinet-photo img { width: 100%; height: 100%; object-fit: cover; }
-.cabinet-photo > span { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: var(--white); color: var(--dark); font-size: 11px; font-weight: var(--fw-title); }
+.cabinet-photo > span:not(.photo-frame) { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: var(--white); color: var(--dark); font-size: 11px; font-weight: var(--fw-title); }
 .cabinet-form .cabinet-photo__remove.cabinet-icon-btn {
   position: absolute; top: 0; right: 0; z-index: 2;
   width: 32px; height: 32px; min-height: 32px;
