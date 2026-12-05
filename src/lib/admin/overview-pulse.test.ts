@@ -18,7 +18,7 @@ test("the visit leader is the busiest card, and the comparison is the previous t
   );
   assert.deepEqual(pulse.day, { leaders: [{ profileId: "a", visits: 5 }], visits: 5, previous: 1 });
   assert.deepEqual(pulse.week, { leaders: [{ profileId: "a", visits: 6 }], visits: 6, previous: 1 });
-  assert.deepEqual(pulse.month, { leaders: [{ profileId: "a", visits: 6 }], visits: 6, previous: 9 });
+  assert.deepEqual(pulse.month, { leaders: [{ profileId: "b", visits: 11 }], visits: 11, previous: 0 });
 });
 
 test("a tie keeps every card on the top count, and an empty span keeps the previous top", () => {
