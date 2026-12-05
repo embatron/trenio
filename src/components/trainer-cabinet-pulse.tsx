@@ -574,7 +574,7 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
       title: "Посещения",
       value: visits,
       detail: `${pluralRu(visits, "открытие", "открытия", "открытий")} страницы за ${span}`,
-      icon: "stats",
+      icon: "eye",
       tone: "aqua",
       to: "/me",
       hash: "cabinet-stats",
