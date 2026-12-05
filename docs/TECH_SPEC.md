@@ -471,7 +471,7 @@ Breakpoint для collapse sidebar/grid: **`960px`**. Новые страниц�
 | `TELEGRAM_LOGIN_BOT_USERNAME` | Username бота без `@`          |
 | `VITE_TELEGRAM_LOGIN_BOT_USERNAME` | Тот же username для виджета на клиенте |
 | `TELEGRAM_LOGIN_WEBHOOK_SECRET` | Секрет заголовка `X-Telegram-Bot-Api-Secret-Token` для меню бота |
-| `TELEGRAM_DIGEST_CHAT_ID` | Чат, куда бот в 10:00 по Минску пишет число публикаций за сутки. Пусто — отправка пропускается |
+| `TELEGRAM_DIGEST_CHAT_ID` | Чат, куда бот в 10:00 по Минску пишет сводку за сутки: публикации, чаты, отзывы, переходы, заявки и строку `selfmade тренеры`. Пусто — отправка пропускается |
 | `VAPID_PUBLIC_KEY` | Публичный ключ Web Push. Его видит браузер |
 | `VAPID_PRIVATE_KEY` | Секретный ключ той же пары. Только на сервере |
 | `VAPID_SUBJECT` | Контакт для push-службы, `mailto:trenioby@gmail.com` |

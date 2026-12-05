@@ -11,7 +11,16 @@ test("a positive admin count keeps the plus and zero stays plain", () => {
 test("the admin note opens with the Minsk date", () => {
   const when = new Date("2026-11-18T07:00:00.000Z");
   assert.equal(
-    adminDigestText({ published: 4, publishedTotal: 84, chats: 1, reviews: 0, contactClicks: 2, applications: 2 }, when),
+    adminDigestText({
+      published: 4,
+      publishedTotal: 84,
+      chats: 1,
+      reviews: 0,
+      contactClicks: 2,
+      applications: 2,
+      selfMade: 1,
+      selfMadeTotal: 5,
+    }, when),
     [
       "Админские статы за 18.11.26",
       "",
@@ -20,6 +29,7 @@ test("the admin note opens with the Minsk date", () => {
       "Отзывов написано: 0",
       "Переходов по контактам: +2",
       "Новых заявок от тренеров: +2",
+      "selfmade тренеры: +1 (всего 5)",
     ].join("\n"),
   );
 });
