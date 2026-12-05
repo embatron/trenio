@@ -756,8 +756,9 @@ export const DIRECT_CSS = `
 .direct-lightbox img.is-sideways { max-width: calc(100dvh - 140px); max-height: min(92vw, 960px); }
 .direct-empty { padding: 16px; }
 .direct-skeletons { display: grid; gap: 10px; padding: 16px; }
-.direct-skeletons span { display: block; height: 52px; border-radius: 12px; background: linear-gradient(90deg, var(--neutral-bg), var(--line), var(--neutral-bg)); background-size: 200% 100%; animation: direct-pulse 1.2s ease infinite; }
-@keyframes direct-pulse { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.direct-skeletons span { display: block; height: 52px; border-radius: 12px; }
+.direct-skeletons span:nth-child(2)::after { animation-delay: 0.2s; }
+.direct-skeletons span:nth-child(3)::after { animation-delay: 0.4s; }
 .direct-report-form { display: grid; gap: 12px; }
 .direct-report-form label { display: grid; gap: 6px; color: var(--dark); font-size: 14px; font-weight: var(--fw-ui); }
 .direct-report-form select, .direct-report-form textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: var(--white); color: var(--dark); }

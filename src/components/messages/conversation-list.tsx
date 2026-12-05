@@ -69,7 +69,7 @@ export function ConversationList({
       ) : null}
       {loading ? (
         <div className="direct-skeletons" aria-hidden="true">
-          <span /><span /><span />
+          <span className="trenio-shimmer" /><span className="trenio-shimmer" /><span className="trenio-shimmer" />
         </div>
       ) : error ? (
         <p className="direct-empty">{error}</p>

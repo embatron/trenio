@@ -490,7 +490,7 @@ export function ConversationThread({
   return (
     <div className="direct-thread" ref={threadRoot}>
       {!thread && loading ? (
-        <div className="direct-skeletons" aria-hidden="true"><span /><span /><span /></div>
+        <div className="direct-skeletons" aria-hidden="true"><span className="trenio-shimmer" /><span className="trenio-shimmer" /><span className="trenio-shimmer" /></div>
       ) : error ? (
         <p className="direct-empty">{error}</p>
       ) : !thread ? null : (

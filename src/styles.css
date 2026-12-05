@@ -380,12 +380,38 @@ html.is-staff-layout {
   background: linear-gradient(160deg, var(--neutral-bg) 0%, var(--line) 100%);
 }
 .trainer-card__photo { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
-@keyframes trenio-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes trenio-flow {
+  0% { transform: translateX(-70%); }
+  100% { transform: translateX(70%); }
+}
+@keyframes trenio-skeleton-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
 .trenio-shimmer {
-  background-color: var(--neutral-bg);
-  background-image: linear-gradient(90deg, var(--neutral-bg) 25%, #fff 50%, var(--neutral-bg) 75%);
-  background-size: 200% 100%;
-  animation: trenio-shimmer 1.1s ease infinite;
+  position: relative;
+  overflow: hidden;
+  background-color: #f3d9d9;
+}
+.trenio-shimmer::after,
+.photo-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.55) 42%,
+    #fff 48%,
+    rgba(240, 75, 80, 0.82) 51%,
+    #fff 54%,
+    rgba(255, 255, 255, 0.45) 62%,
+    transparent 74%
+  );
+  transform: translateX(-70%);
+  animation: trenio-flow 1.35s ease-in-out infinite;
 }
 .trenio-shimmer__label {
   position: absolute;
@@ -400,29 +426,24 @@ html.is-staff-layout {
 .photo-frame { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
 .photo-frame:has(> .blog-cover),
 .photo-frame:has(> .blog-tile__cover) { height: auto; }
-.photo-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background-color: var(--neutral-bg);
-  background-image: linear-gradient(90deg, var(--neutral-bg) 25%, #fff 50%, var(--neutral-bg) 75%);
-  background-size: 200% 100%;
-  animation: trenio-shimmer 1.1s ease infinite;
-}
-.photo-frame.is-ready::before { content: none; animation: none; }
-.photo-frame > img { position: relative; z-index: 0; opacity: 0; }
-.photo-frame.is-ready > img { opacity: 1; transition: opacity 0.18s ease; }
+.photo-frame::before { opacity: 1; transition: opacity 0.55s ease; }
+.photo-frame.is-ready::before { opacity: 0; animation-play-state: paused; }
+.photo-frame > img { position: relative; z-index: 0; opacity: 0; transition: opacity 0.55s ease; }
+.photo-frame.is-ready > img { opacity: 1; }
 .cabinet-photo.is-placeholder .photo-frame::before { content: none; }
-.trainer-card--skeleton { cursor: default; }
-.trainer-card--skeleton .trainer-card__media {
-  background-color: var(--neutral-bg);
-  background-image: linear-gradient(90deg, var(--neutral-bg) 25%, #fff 50%, var(--neutral-bg) 75%);
-  background-size: 200% 100%;
-  animation: trenio-shimmer 1.1s ease infinite;
+.trainer-card--skeleton {
+  cursor: default;
+  animation: trenio-skeleton-in 0.45s ease both;
 }
+.trainer-card--skeleton:nth-child(2) { animation-delay: 0.06s; }
+.trainer-card--skeleton:nth-child(3) { animation-delay: 0.12s; }
+.trainer-card--skeleton:nth-child(4) { animation-delay: 0.18s; }
+.trainer-card--skeleton:nth-child(5) { animation-delay: 0.24s; }
+.trainer-card--skeleton:nth-child(6) { animation-delay: 0.3s; }
 .skeleton-line { display: block; height: 12px; width: 72%; border-radius: 999px; }
+.skeleton-line.trenio-shimmer::after { animation-delay: 0.18s; }
+.skeleton-line--short.trenio-shimmer::after { animation-delay: 0.36s; }
+.skeleton-line--price.trenio-shimmer::after { animation-delay: 0.54s; }
 .skeleton-line--short { width: 48%; }
 .skeleton-line--price { width: 36%; height: 14px; }
 .skeleton-stack { display: grid; gap: 10px; }
@@ -442,9 +463,11 @@ html.is-staff-layout {
   .trainer-edit-skeleton__photo { max-height: 220px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trenio-shimmer,
+  .trenio-shimmer::after,
   .photo-frame::before,
-  .trainer-card--skeleton .trainer-card__media { animation: none; }
+  .trainer-card--skeleton { animation: none; }
+  .photo-frame > img,
+  .photo-frame::before { transition: none; }
 }
 .trainer-card__badge {
   position: absolute; top: 12px; left: 12px; padding: 5px 10px; border-radius: 999px;
