@@ -38,13 +38,19 @@ const SCENES = [
     label: "вы стали заметными",
     tiles: [
       {
+        src: "/about/blocks/seen-1.webp",
+        alt: "Тренер и ученица разговаривают в пустом зале",
         text: "В спорте легко показать зал. Гораздо сложнее показать человека, который помогает двигаться вперёд.",
         wide: true,
       },
       {
+        src: "/about/blocks/seen-2.webp",
+        alt: "Тренер объясняет детям упражнение",
         text: "Хороший тренер часто остаётся заметным только внутри своего зала и круга знакомых.",
       },
       {
+        src: "/about/blocks/seen-3.webp",
+        alt: "Тренер показывает трассу на скалодроме",
         text: "Каталог собирает имя, опыт и условия вокруг человека, а не строкой в списке услуг.",
       },
     ],
@@ -54,13 +60,19 @@ const SCENES = [
     label: "вы стали социальными",
     tiles: [
       {
+        src: "/about/blocks/social-1.webp",
+        alt: "Тренер и подросток смотрят телефон на трибуне",
         text: "Открытый профиль нужен, чтобы подготовить черновик. Вести блог для заметности не обязательно.",
         wide: true,
       },
       {
+        src: "/about/blocks/social-2.webp",
+        alt: "Разговор после тренировки в кафе клуба",
         text: "Лента борется за внимание. Каталог отвечает на запрос: город, направление, формат и цена.",
       },
       {
+        src: "/about/blocks/social-3.webp",
+        alt: "Три женщины собираются в раздевалке",
         text: "Умение вести соцсети полезно, но оно не должно быть условием, чтобы специалиста нашли.",
       },
     ],
@@ -70,13 +82,19 @@ const SCENES = [
     label: "вы стали любимыми",
     tiles: [
       {
+        src: "/about/blocks/loved-1.webp",
+        alt: "Семья у стойки, за стеклом виден зал",
         text: "Отзывы и опыт складываются вокруг имени, а не только вокруг зала, где тренер работает сейчас.",
         wide: true,
       },
       {
+        src: "/about/blocks/loved-2.webp",
+        alt: "Разговор дома на ковре, рядом ребёнок",
         text: "Клуб показывает место. Профиль раскрывает человека: подход, направления и условия занятий.",
       },
       {
+        src: "/about/blocks/loved-3.webp",
+        alt: "Трое идут по аллее и разговаривают",
         text: "Карточка не доказывает квалификацию и не заменяет разговор перед первым занятием.",
       },
     ],
@@ -86,13 +104,19 @@ const SCENES = [
     label: "вы стали зарабатывающими",
     tiles: [
       {
+        src: "/about/blocks/paid-1.webp",
+        alt: "Двое идут по снегу и разговаривают",
         text: "Общение и оплата идут напрямую. Процент с тренировки мы не берём.",
         wide: true,
       },
       {
+        src: "/about/blocks/paid-2.webp",
+        alt: "Двое идут под дождём и разговаривают",
         text: "Задача каталога — помочь найти специалиста и выйти на контакт. Дальше стороны договариваются сами.",
       },
       {
+        src: "/about/blocks/paid-3.webp",
+        alt: "Трое обсуждают план на планшете",
         text: "Помогать людям находить друг друга не значит вставать между ними навсегда.",
       },
     ],
@@ -113,6 +137,7 @@ function MosaicLayer({
           key={tile.text}
           className={`about-tile${"wide" in tile && tile.wide ? " about-tile--wide" : ""}`}
         >
+          <img src={tile.src} alt={tile.alt} />
           <p className="about-tile__text">{tile.text}</p>
         </div>
       ))}
@@ -576,36 +601,40 @@ const CSS = `
   pointer-events: none;
 }
 .about-tile {
-  display: flex;
-  align-items: center;
+  position: relative;
   min-width: 0;
   min-height: 0;
-  padding: clamp(20px, 3vw, 36px);
   overflow: hidden;
   color: #fff;
   background: #111827;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
-.about-tile--wide {
-  grid-column: 1 / -1;
-  background: linear-gradient(135deg, var(--dark) 0%, #1f2937 60%, #2a1416 100%);
-  box-shadow: none;
+.about-tile--wide { grid-column: 1 / -1; }
+.about-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  display: block;
 }
-.about-tile:last-child { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 .about-tile__text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   margin: 0;
+  padding: 42px 18px 14px;
+  background: linear-gradient(transparent, rgba(17, 24, 39, 0.78));
   font-family: var(--blog-serif);
-  font-size: clamp(18px, 1.7vw, 22px);
-  line-height: 1.45;
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.35;
   font-weight: 500;
   color: #fff;
 }
 .about-tile--wide .about-tile__text {
-  max-width: 18em;
-  font-size: clamp(26px, 2.6vw, 36px);
-  line-height: 1.15;
-  font-weight: var(--fw-heading);
-  letter-spacing: -0.035em;
+  max-width: 22em;
+  padding: 56px 22px 18px;
+  font-size: clamp(20px, 1.8vw, 26px);
+  line-height: 1.25;
 }
 .about-chapter {
   margin-top: clamp(28px, 5vw, 64px);
@@ -688,8 +717,8 @@ const CSS = `
   .about-mosaic { height: auto; }
   .about-mosaic__layer { position: relative; height: auto; grid-template-rows: auto auto; }
   .about-mosaic__layer.is-leaving { position: absolute; inset: 0; height: 100%; }
-  .about-tile { min-height: 112px; }
-  .about-tile--wide { min-height: 132px; }
+  .about-tile { min-height: 168px; }
+  .about-tile--wide { min-height: 210px; }
 }
 @media (max-width: 767px) {
   .about-split, .about-split--flip { grid-template-columns: 1fr; }
@@ -701,9 +730,8 @@ const CSS = `
   }
   .about-scroll { bottom: calc(16px + 76px + env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))); }
   .about-welcome { padding-bottom: calc(76px + env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))); }
-  .about-tile { padding: 16px; }
-  .about-tile__text { font-size: 15px; line-height: 1.35; }
-  .about-tile--wide .about-tile__text { font-size: 20px; line-height: 1.2; }
+  .about-tile__text { font-size: 15px; line-height: 1.35; padding: 36px 14px 12px; }
+  .about-tile--wide .about-tile__text { font-size: 18px; line-height: 1.25; }
   .about-page .install-banner { position: relative; z-index: 40; }
   .about-hero__media .about-hero__poster,
   .about-hero__media video { display: none; }
