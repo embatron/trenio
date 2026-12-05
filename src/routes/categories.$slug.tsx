@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { CategoryLink } from "@/lib/catalog/category-routes";
 import {
   categorySlugRoute,
@@ -608,10 +608,40 @@ function generateTrainers(
   return trainersMatchingCategory(trainers, category.slug).map((trainer) => toCategoryCard(trainer, ratings, prices));
 }
 
+const LOCAL_STAGE_PHOTO: Record<string, string> = {
+  raketki: "/images/categories/stage/raketki.png",
+  edinoborstva: "/images/categories/stage/edinoborstva.png",
+  fitnes: "/images/categories/stage/fitnes.png",
+  plavanie: "/images/categories/stage/plavanie.png",
+  komandnye: "/images/categories/stage/komandnye.png",
+  beg: "/images/categories/stage/beg.png",
+  tancy: "/images/categories/stage/tancy.png",
+  gimnastika: "/images/categories/stage/gimnastika.png",
+  yoga: "/images/categories/stage/yoga.png",
+  zima: "/images/categories/stage/zima.png",
+  velo: "/images/categories/stage/velo.png",
+  reabilitaciya: "/images/categories/stage/reabilitaciya.png",
+  outdoor: "/images/categories/stage/outdoor.png",
+  klub: "/images/categories/stage/klub.png",
+  intellekt: "/images/categories/stage/intellekt.png",
+};
+
 const PAGE_CSS = `
 
 .cat-page { background: var(--white); }
 .cat-hero { padding-top: 12px; background: var(--white); }
+.cat-hero.is-photo-stage {
+  min-height: 440px;
+  margin-top: calc(var(--header-h, 96px) * -1);
+  padding-top: calc(var(--header-h, 96px) + 28px);
+  padding-bottom: 40px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--light-bg) 84%, transparent), color-mix(in srgb, var(--light-bg) 84%, transparent)),
+    var(--stage-photo) 115% top / cover no-repeat;
+}
+.cat-hero.is-photo-stage .layout-container { grid-template-columns: minmax(0, 1fr) minmax(240px, 36%); }
+.cat-hero.is-photo-stage .cat-hero__copy { max-width: 40rem; }
+.cat-hero.is-photo-stage .cat-hero__photo { display: none; }
 .cat-hero .layout-container { display: grid; gap: calc(var(--layout-gap) * 0.8); align-items: center; }
 .cat-hero .layout-container:has(.cat-hero__photo) { grid-template-columns: minmax(0, 1fr) 256px; }
 .cat-hero__copy { display: grid; gap: calc(var(--layout-gap) * 0.8); min-width: 0; }
@@ -859,6 +889,16 @@ a.cat-pill { text-decoration: none; }
 @media (max-width: 767px) {
   .cat-child-nav__inner { gap: 6px; }
   .cat-child-nav__tile { min-height: 32px; padding: 3px 10px; font-size: 13px; line-height: 1.2; }
+  .cat-hero.is-photo-stage {
+    min-height: 360px;
+    margin-top: calc(var(--header-h, 72px) * -1);
+    padding-top: calc(var(--header-h, 72px) + 16px);
+    padding-bottom: 28px;
+    background:
+      linear-gradient(color-mix(in srgb, var(--light-bg) 84%, transparent), color-mix(in srgb, var(--light-bg) 84%, transparent)),
+      var(--stage-photo) 78% top / cover no-repeat;
+  }
+  .cat-hero.is-photo-stage .layout-container { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .cat-hero .layout-container:has(.cat-hero__photo) { grid-template-columns: 1fr; }
@@ -963,6 +1003,9 @@ export function CategoryCatalogPage({
     : null;
   const crowdSport = pageSport ?? categorySport;
   const findVoice = crowdSport ? catalogFindVoice(crowdSport) : null;
+  const stagePhoto = import.meta.env.DEV && !cityCatalog && !parentCategory
+    ? LOCAL_STAGE_PHOTO[category?.slug ?? ""] ?? ""
+    : "";
   const heroLead = category
     ? categoryHeroLead(
         keyword,
@@ -1410,7 +1453,10 @@ export function CategoryCatalogPage({
       />
 
       <main>
-        <section className="cat-hero">
+        <section
+          className={stagePhoto ? "cat-hero is-photo-stage" : "cat-hero"}
+          style={stagePhoto ? { "--stage-photo": `url("${stagePhoto}")` } as CSSProperties : undefined}
+        >
           <div className="layout-container">
             <div className="cat-hero__copy">
               <div className="cat-hero__head">
@@ -1562,7 +1608,7 @@ export function CategoryCatalogPage({
                 </nav>
               ) : null}
             </div>
-            {heroImage ? (
+            {heroImage && !stagePhoto ? (
               <img
                 className="cat-hero__photo"
                 src={heroImage}
