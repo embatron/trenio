@@ -47,6 +47,22 @@ body.is-search-docked .site-header,
   box-shadow: 0 1px 0 rgba(var(--dark-rgb), 0.06);
   border-bottom-color: rgba(var(--primary-rgb), 0.12);
 }
+.site-header .logo { position: relative; }
+.site-header .logo__img--color,
+.site-header .logo__img--on-dark { transition: opacity 0.28s ease; }
+.site-header .logo__img--on-dark {
+  position: absolute; left: 0; top: 0; display: block; opacity: 0;
+}
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .logo__img--color { opacity: 0; }
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .logo__img--on-dark { opacity: 1; }
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .icon-btn,
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .account-face,
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .account-face__nick {
+  color: #fff;
+}
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .favorite-count:not(.has-items) .favorite-count__n {
+  color: rgba(255, 255, 255, 0.72);
+}
 .site-header.is-menu-open,
 body.is-search-docked .site-header.is-menu-open {
   background: var(--white);
@@ -129,7 +145,7 @@ body.is-search-docked .site-header__search {
   width: 44px; height: 44px; border-radius: 999px; border: 0;
   background: transparent; display: inline-grid; place-items: center;
   color: var(--dark); cursor: pointer;
-  transition: color 0.18s ease, transform 0.18s ease;
+  transition: color 0.28s ease, transform 0.18s ease;
   text-decoration: none;
 }
 .icon-btn:hover, .icon-btn[aria-current="page"] { background: transparent; color: var(--primary); transform: none; }
@@ -208,6 +224,7 @@ body.is-search-docked .site-header__search {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-width: 44px; min-height: 44px; max-width: 210px;
   padding-right: 2px; border-radius: 999px; color: var(--dark); text-decoration: none;
+  transition: color 0.28s ease;
 }
 .account-face__nick {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -1545,7 +1562,7 @@ function MapLink() {
   );
 }
 
-export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
+export function SiteHeader({ middleSlot, tone }: { middleSlot?: ReactNode; tone?: "dark" }) {
   const { user } = useRouteContext({ from: "__root__" });
   const messaging = useMessaging();
   const noticed = personalNotice(user?.roles, messaging.total);
@@ -1602,7 +1619,7 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
         aria-hidden={!menuOpen}
       />
       <header
-        className={`site-header${menuOpen ? " is-menu-open" : ""}`}
+        className={`site-header${tone === "dark" ? " is-on-dark" : ""}${menuOpen ? " is-menu-open" : ""}`}
         id="site-header"
         ref={headerRef}
       >
