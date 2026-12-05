@@ -165,7 +165,13 @@ body.is-search-docked .site-header__search {
   min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--primary);
   font: inherit; font-size: 13px; cursor: pointer;
 }
-.notice-panel__empty, .notice-panel__more { margin: 0; padding: 8px 8px 16px; color: var(--muted); font-size: 14px; }
+.notice-panel__empty { margin: 0; padding: 8px 8px 16px; color: var(--muted); font-size: 14px; }
+.notice-skeleton {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; align-items: center;
+  min-height: 56px; padding: 8px;
+}
+.notice-skeleton__mark { width: 36px; height: 36px; border-radius: 999px; }
+.notice-skeleton__copy { display: grid; gap: 8px; }
 .notice-list { list-style: none; margin: 0; padding: 0; }
 .notice-row {
   display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px;
