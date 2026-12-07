@@ -40,7 +40,8 @@ import { logCaught, writeLog } from "@/lib/log/logger";
 import { readMessageNotice, recordMessageNotice } from "@/lib/notices/service";
 import { notifyStaffAboutReport, scheduleMessageNotification } from "@/lib/messages/notify";
 import { publishReaction, publishThread } from "@/lib/messages/live-hub";
-import { presenceFor } from "@/lib/messages/presence";
+import { presenceDetailFor, presenceFor } from "@/lib/messages/presence";
+import { trainerSeenMark } from "@/lib/messages/seen";
 import { messageReceipt } from "@/lib/messages/receipts";
 import type { Presence } from "@/lib/messages/schemas";
 import { messageEditable, messagePersonMatches, messageSearchPattern, pickPairThread, preferClickedProfile } from "@/lib/messages/pair";
@@ -1641,6 +1642,9 @@ export async function listMessages(
   const otherId = actor.id === loaded.conversation.userId
     ? loaded.profile.ownerUserId ?? loaded.conversation.hostUserId
     : loaded.conversation.userId;
+  const trainerId = loaded.profile.ownerUserId
+    ?? (loaded.conversation.hostUserId ? loaded.conversation.userId : null);
+  const seenIds = [...new Set([otherId, staff && trainerId ? trainerId : ""].filter((id) => id.length > 0))];
   if (isParticipant(actor.id, loaded.access) && !input.cursor && page[0]) {
     try {
       const moved = await advanceDeliveredCursor(actor.id, loaded.conversation.id, asNumber(page[0].id));
@@ -1654,7 +1658,7 @@ export async function listMessages(
     viewerReadUpTo(actor.id, loaded.conversation.id),
     attachmentDtos(messageIds),
     quotesById(replyIds, loaded.conversation.id),
-    presenceFor(otherId ? [otherId] : []),
+    presenceDetailFor(seenIds),
     reactionMarks(messageIds, actor.id),
     peerReactionMarks(messageIds, actor.id),
   ]);
@@ -1678,8 +1682,11 @@ export async function listMessages(
       trainerAvatarPath: loaded.profile.avatarPath,
       trainerSlug: loaded.profile.slug,
       trainerHref,
-      presence: otherId ? states.get(otherId) ?? "offline" : "offline",
+      presence: otherId ? states.get(otherId)?.presence ?? "offline" : "offline",
     }),
+    trainerSeen: staff && trainerId
+      ? trainerSeenMark(states.get(trainerId) ?? { presence: "offline", lastSeenAt: null })
+      : null,
     canWrite,
     blocked: loaded.access.blocked,
     canClose: allows(actor, loaded.access, "close"),

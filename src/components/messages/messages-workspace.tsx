@@ -632,7 +632,11 @@ export const DIRECT_CSS = `
 .direct-thread__identity { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 .direct-person__face { display: flex; flex: 0 0 auto; border-radius: 50%; }
 .direct-thread__head strong, .direct-thread__head a { color: var(--dark); font-weight: var(--fw-title); text-decoration: none; }
-.direct-thread__head span:not(.trainer-name):not(.trainer-name__line):not(.user-avatar):not(.direct-back__label):not(.cabinet-id__open):not(.photo-frame):not(.presence-face):not(.skeleton-line) { display: block; color: var(--muted); font-size: 13px; }
+.direct-thread__head span:not(.trainer-name):not(.trainer-name__line):not(.user-avatar):not(.direct-back__label):not(.cabinet-id__open):not(.photo-frame):not(.presence-face):not(.skeleton-line):not(.direct-seen__state):not(.direct-seen__at) { display: block; color: var(--muted); font-size: 13px; }
+.direct-thread__seen { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.2; font-weight: var(--fw-ui); }
+.direct-seen__state, .direct-seen__at { display: inline; font-size: inherit; font-weight: inherit; }
+.direct-seen__state.is-online { color: #1f9d55; }
+.direct-seen__state.is-away { color: #e3941a; }
 .direct-thread__who a.cabinet-id__line { min-height: 0; gap: 0; }
 .direct-thread__who a.direct-thread__trainer,
 .direct-thread__who a.direct-thread__trainer strong { color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); }

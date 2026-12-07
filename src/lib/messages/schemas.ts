@@ -196,10 +196,18 @@ export type MessageDto = {
   attachments: MessageAttachmentDto[];
 };
 
+/** Staff-only. The trainer of this thread, not the client. */
+export type TrainerSeen = {
+  state: "онлайн" | "отошёл" | null;
+  at: string;
+};
+
 export type ThreadResult = {
   conversationId: string;
   status: "open" | "closed";
   counterpart: CounterpartDto;
+  /** Last visit of the trainer. Null for everyone except admin and superadmin. */
+  trainerSeen: TrainerSeen | null;
   trainerName: string;
   trainerSlug: string;
   /** Published card of the profile this thread is about. */
