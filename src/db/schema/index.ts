@@ -14,6 +14,7 @@ export * from "./messages";
 export * from "./push-subscriptions";
 export * from "./user-devices";
 export * from "./trainer-welcomes";
+export * from "./club-welcomes";
 export * from "./geo-cache";
 export * from "./app-logs";
 export * from "./trainer-journal";

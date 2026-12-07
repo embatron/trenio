@@ -26,7 +26,7 @@ Do not put `@type` or `jsonLd` in a route file. A new indexable info page uses `
 | City, city + sport | `catalogPageHead` | `BreadcrumbList`, `CollectionPage` |
 | Trainer | `trainerSeoHead` | `BreadcrumbList`, `ProfilePage`, `Person` |
 | Map, no query | `mapPageHead(false)` | `BreadcrumbList`, `WebPage` |
-| About | `infoPageHead("about")` | `BreadcrumbList`, `AboutPage` |
+| About | `infoPageHead("about")` | `AboutPage` |
 | Contacts | `infoPageHead("contacts")` | `BreadcrumbList`, `ContactPage`, `Organization` |
 | Offer, privacy, join | `infoPageHead` | `BreadcrumbList`, `WebPage` |
 | Club, when a record exists | `clubPageHead` | `BreadcrumbList`, `SportsActivityLocation`, `PostalAddress` |

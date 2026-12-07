@@ -5,6 +5,10 @@ export type AdminDayStats = {
   reviews: number;
   contactClicks: number;
   applications: number;
+  /** Self-made cards created in the last 24 hours. */
+  selfMade: number;
+  /** Self-made cards in total. */
+  selfMadeTotal: number;
 };
 
 /** Zero stays `0`. A positive count keeps the plus from the admin note. */
@@ -34,5 +38,6 @@ export function adminDigestText(stats: AdminDayStats, when = new Date()): string
     `Отзывов написано: ${adminStatValue(stats.reviews)}`,
     `Переходов по контактам: ${adminStatValue(stats.contactClicks)}`,
     `Новых заявок от тренеров: ${adminStatValue(stats.applications)}`,
+    `selfmade тренеры: ${adminStatValue(stats.selfMade)} (всего ${Math.max(0, Math.floor(stats.selfMadeTotal))})`,
   ].join("\n");
 }

@@ -1,7 +1,7 @@
 import { CATALOG_ORIGIN } from "@/lib/catalog/catalog-sports";
 import { absoluteUrl } from "@/lib/seo/site";
 
-const INFO_PATHS = ["/about", "/contacts", "/offer", "/privacy", "/join/trainer"];
+const INFO_PATHS = ["/about", "/contacts", "/offer", "/privacy", "/join/trainer", "/join/club"];
 
 /** Instagram handle or a short name slug. One path segment, at most 30 characters. */
 const TRAINER_SLUG = /^[A-Za-z0-9._-]{1,30}$/;
