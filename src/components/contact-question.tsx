@@ -79,7 +79,7 @@ export function ContactQuestion({ page }: { page: "about" | "contacts" }) {
               required
             />
           </label>
-          <label className="about-ask__field is-major">
+          <label className="about-ask__field">
             <span className="about-ask__label">
               Ваш email
               <abbr className="about-ask__required" title="обязательное поле">*</abbr>
@@ -233,10 +233,8 @@ const CSS = `
   font-weight: var(--fw-title);
   color: #fff;
 }
-.about-ask__field.is-major .about-ask__label { font-size: 18px; }
 .about-ask__required {
   color: #ffe08a;
-  font-size: 18px;
   font-weight: var(--fw-title);
   text-decoration: none;
 }
@@ -252,7 +250,6 @@ const CSS = `
   font-size: 16px;
   line-height: 1.4;
 }
-.about-ask__field.is-major .about-ask__control { min-height: 64px; font-size: 18px; }
 textarea.about-ask__control { min-height: 140px; resize: vertical; }
 .about-ask__control:focus-visible {
   outline: 3px solid #fff;
