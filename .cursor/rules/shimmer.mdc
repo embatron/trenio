@@ -39,7 +39,8 @@ Line washes start at different delays (0.4s, 0.8s, 1.2s) so neighbors do not pul
 - `onLoad` and `onError` clear `is-photo-pending`. An error does not keep the wash.
 - Do not fade the image with opacity. Opacity hides the wash too.
 - The blog cover class stays on the `img`. The prose rule is `.blog-prose .blog-cover` (a descendant). A child selector misses it.
-- A parent that styles every `span` must exclude `.photo-frame`. The dialog head does: `.direct-thread__head span:not(…):not(.photo-frame)`.
+- A parent that styles every `span` must exclude `.photo-frame`, `.presence-face`, and `.skeleton-line`. The dialog head does.
+- Dialog skeleton lines use a fixed width (`rem`), never a percentage. A percentage inside a row or a bubble resolves against the whole column and pushes the page grid.
 
 ## Same grid while loading
 
