@@ -51,7 +51,8 @@ body.is-search-docked .site-header,
 .site-header .logo__img--color,
 .site-header .logo__img--on-dark { transition: opacity 0.28s ease; }
 .site-header .logo__img--on-dark {
-  position: absolute; left: 0; top: 0; display: block; opacity: 0;
+  position: absolute; left: 0; top: 50%; display: block; opacity: 0;
+  transform: translateY(-50%);
 }
 .site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .logo__img--color { opacity: 0; }
 .site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .logo__img--on-dark { opacity: 1; }

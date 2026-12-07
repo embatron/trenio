@@ -574,10 +574,16 @@ const CSS = `
   text-align: center;
   color: var(--dark);
   font-family: var(--blog-serif);
-  font-size: clamp(34px, 4.8vw, 64px);
+  font-size: clamp(22px, 6.2vw, 30px);
   font-weight: var(--fw-body);
-  line-height: 1.18;
+  line-height: 1.28;
   letter-spacing: -0.02em;
+}
+@media (min-width: 768px) {
+  .about-manifest p {
+    font-size: clamp(34px, 4.8vw, 64px);
+    line-height: 1.18;
+  }
 }
 .about-page main { flex: 1; }
 .about-hero {
