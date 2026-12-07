@@ -72,7 +72,7 @@
 | `trainer.blog.create` / `trainer.blog.save` / `trainer.blog.publish` / `trainer.blog.unpublish` / `trainer.blog.delete` / `trainer.blog.image` / `trainer.blog.moderate` / `trainer.blog.hide` | A trainer article was created, saved, sent to moderation, returned to draft, deleted, or given a photo. Staff publish, reject, or hide it. The row stores the post id and the status. The article text stays out. List, read, and tag lookups log failures only |
 | `form.blog.vote` / `form.blog.comment.vote` | An account marked an article useful, or marked a comment up or down. A guest is refused. The row stores the post or comment id and the direction. The comment text stays out |
 | `system.image` | TinyPNG failed while storing an upload. The original sharp file is kept. The API key is not stored |
-| `ajax.http` / `ajax.network` | Browser fetch failure |
+| `ajax.http` / `ajax.network` | Browser fetch failure. `ajax.http` is a response of 500 or higher. `ajax.network` is a fetch that threw while the page stayed open. An abort, or a failure after the page starts leaving, is not a row |
 | `client.error` / `client.rejection` / `client.boundary` | Browser exception |
 
 ## Where to look
