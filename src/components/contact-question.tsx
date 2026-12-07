@@ -82,7 +82,7 @@ export function ContactQuestion({ page }: { page: "about" | "contacts" }) {
           <label className="about-ask__field is-major">
             <span className="about-ask__label">
               Ваш email
-              <small>самое важное</small>
+              <abbr className="about-ask__required" title="обязательное поле">*</abbr>
             </span>
             <input
               className="about-ask__control"
@@ -234,7 +234,12 @@ const CSS = `
   color: #fff;
 }
 .about-ask__field.is-major .about-ask__label { font-size: 18px; }
-.about-ask__field small { color: #ffe08a; font-size: 12px; font-weight: var(--fw-title); }
+.about-ask__required {
+  color: #ffe08a;
+  font-size: 18px;
+  font-weight: var(--fw-title);
+  text-decoration: none;
+}
 .about-ask__control {
   width: 100%;
   min-height: 48px;
