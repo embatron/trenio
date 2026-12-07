@@ -558,12 +558,7 @@ export function ConversationThread({
                 ) : null}
                 {thread.trainerSeen ? (
                   <p className="direct-thread__seen">
-                    {thread.trainerSeen.state ? (
-                      <span className={`direct-seen__state${thread.trainerSeen.state === "онлайн" ? " is-online" : " is-away"}`}>
-                        {thread.trainerSeen.state}
-                      </span>
-                    ) : null}
-                    {thread.trainerSeen.at ? <span className="direct-seen__at">{thread.trainerSeen.at}</span> : null}
+                    <span className={`direct-seen__state is-${thread.trainerSeen.tone}`}>{thread.trainerSeen.text}</span>
                   </p>
                 ) : null}
                 {typing ? <p className="direct-thread__typing" aria-live="polite">печатает…</p> : null}

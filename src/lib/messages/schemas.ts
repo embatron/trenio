@@ -198,15 +198,15 @@ export type MessageDto = {
 
 /** Staff-only. The trainer of this thread, not the client. */
 export type TrainerSeen = {
-  state: "онлайн" | "отошёл" | null;
-  at: string;
+  tone: "online" | "away" | "past";
+  text: string;
 };
 
 export type ThreadResult = {
   conversationId: string;
   status: "open" | "closed";
   counterpart: CounterpartDto;
-  /** Last visit of the trainer. Null for everyone except admin and superadmin. */
+  /** Trainer of this thread: online, away, or the last visit. Null except for admin and superadmin. */
   trainerSeen: TrainerSeen | null;
   trainerName: string;
   trainerSlug: string;
