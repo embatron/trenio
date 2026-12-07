@@ -8,6 +8,8 @@ export type OutboundMail = {
   subject: string;
   text: string;
   html?: string;
+  /** A single mailbox. Newlines are dropped so the header cannot be rewritten. */
+  replyTo?: string;
 };
 
 /** Service From. The footer mailbox is `SITE_EMAIL` and is not this address. */
@@ -45,6 +47,13 @@ export function mailTransportReady() {
 function encodeSubject(subject: string): string {
   if (/^[\x20-\x7E]*$/.test(subject)) return subject;
   return `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
+}
+
+function headerSafeAddress(value: string | undefined) {
+  const text = value?.trim() ?? "";
+  if (!text || /[\r\n]/.test(text)) return "";
+  if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(text)) return "";
+  return text;
 }
 
 function envelopeFrom(fromHeader: string): string {
@@ -121,9 +130,11 @@ function logMail(outcome: "success" | "failure" | "skipped", message: string, to
 
 async function sendViaSendmail(message: OutboundMail, to: string[]): Promise<void> {
   const from = mailFromAddress();
+  const replyTo = headerSafeAddress(message.replyTo);
   const raw = [
     `From: ${from}`,
     `To: ${to.join(", ")}`,
+    ...(replyTo ? [`Reply-To: ${replyTo}`] : []),
     `Subject: ${encodeSubject(message.subject)}`,
     ...mailBody(message),
   ].join("\r\n");
@@ -134,6 +145,7 @@ async function sendViaSendmail(message: OutboundMail, to: string[]): Promise<voi
 }
 
 async function sendViaResend(message: OutboundMail, to: string[], from: string, apiKey: string): Promise<void> {
+  const replyTo = headerSafeAddress(message.replyTo);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -146,6 +158,7 @@ async function sendViaResend(message: OutboundMail, to: string[], from: string, 
       subject: message.subject,
       text: message.text,
       ...(message.html ? { html: message.html } : {}),
+      ...(replyTo ? { reply_to: replyTo } : {}),
     }),
   });
   if (!response.ok) {

@@ -1,0 +1,15 @@
+---
+description: Contact forms end on the thank-you page
+alwaysApply: true
+---
+
+# Contact thank-you page
+
+A contact form is a public form that sends a visitor's question to `SITE_EMAIL`. After the letter is accepted, the visitor goes to [`/about/thanks`](/about/thanks).
+
+One page. Do not add a second thank-you URL, and do not leave the person on an inline «отправлено» as the confirmation.
+
+- The about-page question and the note from an unconfirmed profile both end on `/about/thanks`.
+- The page is `noindex` and stays out of the sitemap. Its copy is the short confirmation already on that route.
+- The letter still goes only to `SITE_EMAIL`. See `.cursor/rules/site-mail.mdc`.
+- Join applications (`/join/trainer`, `/join/club`), sign-in, and password mail are not contact forms. They keep their own confirmation.

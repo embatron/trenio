@@ -188,7 +188,8 @@ AGENTS.md             # Entry point для агентов
 | `/me/contacts`          | `me.contacts.tsx`          | Старый адрес: открывает пункт «Контакты» на «Моя страница» |
 | `/me/settings`          | `me.settings.tsx`          | Имя обязательно, фамилия необязательна, телефон, пароль и сеансы. Подтверждение Telegram остаётся в контактах. Тот же блок «Письма», что в настройках клиента |
 | `/trainer-admin`        | `trainer-admin.tsx`        | Старый адрес кабинета: перенаправляет на `/me`, `?tab=settings` на `/me/settings`, `?tab=card` на `/me/profile`, `?tab=reviews` на `/me/reviews` |
-| `/about`                | `about.tsx`                | О сервисе: видео на весь экран, блок тезисов, затем «Кто мы», «Что мы делаем», «Как это работает» |
+| `/about`                | `about.index.tsx`          | О сервисе: видео, тезисы, «Чем полезен Trenio» и форма вопроса |
+| `/about/thanks`         | `about.thanks.tsx`         | Страница после отправки вопроса. В поиске не индексируется |
 | `/join/club`            | `join.club.tsx`            | Заявка клуба: название и хотя бы один контакт. Строка в `club_welcomes`, отдельно от заявок тренеров |
 | `/contacts`             | `contacts.tsx`             | Контакты: trenioby@gmail.com, Telegram, Instagram и Threads   |
 | `/privacy`              | `privacy.tsx`              | Политика конфиденциальности                                   |
