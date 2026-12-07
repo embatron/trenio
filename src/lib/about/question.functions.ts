@@ -14,7 +14,7 @@ import { SITE_EMAIL } from "@/lib/seo/site";
 
 const MESSAGE_MAX = 2000;
 
-/** A question from the about page. The letter goes to the public mailbox. */
+/** A question from /about or /contacts. The letter goes to the public mailbox. */
 export const sendAboutQuestionFn = createServerFn({ method: "POST" })
   .middleware([optionalAuthMiddleware])
   .validator(
@@ -23,12 +23,15 @@ export const sendAboutQuestionFn = createServerFn({ method: "POST" })
       email: z.string().trim().email().max(120),
       message: z.string().trim().min(1).max(4000),
       company: z.string().trim().max(120).optional(),
+      page: z.enum(["about", "contacts"]).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
     const user = context.user;
     const ip = clientIpFromHeaders(getRequest().headers.get("x-real-ip"));
     const email = data.email.trim();
+    const place = data.page === "contacts" ? "«Контакты»" : "«О проекте»";
+    const path = data.page === "contacts" ? "/contacts" : "/about";
     if (data.company) {
       void writeLog({
         level: "warn",
@@ -38,7 +41,7 @@ export const sendAboutQuestionFn = createServerFn({ method: "POST" })
         message: "Пустое поле формы было заполнено.",
         actorUserId: user?.id,
         subject: email,
-        context: { reason: "honeypot" },
+        context: { reason: "honeypot", page: data.page === "contacts" ? "contacts" : "about" },
       });
       return { ok: true as const };
     }
@@ -65,8 +68,8 @@ export const sendAboutQuestionFn = createServerFn({ method: "POST" })
     }
 
     const letter = renderLetter({
-      title: "Вопрос со страницы «О проекте»",
-      lead: "Посетитель написал с trenio.by/about",
+      title: `Вопрос со страницы ${place}`,
+      lead: `Посетитель написал с trenio.by${path}`,
       service: true,
       lines: [`Имя: ${name}`, `Почта: ${email}`],
       quote: message,
@@ -75,7 +78,7 @@ export const sendAboutQuestionFn = createServerFn({ method: "POST" })
       const sent = await sendMail({
         to: [SITE_EMAIL],
         replyTo: email,
-        subject: "Вопрос со страницы «О проекте»",
+        subject: `Вопрос со страницы ${place}`,
         text: letter.text,
         html: letter.html,
       });
@@ -85,10 +88,10 @@ export const sendAboutQuestionFn = createServerFn({ method: "POST" })
           domain: "form",
           action: "form.about",
           outcome: "failure",
-          message: "Вопрос со страницы «О проекте» не отправился.",
+          message: `Вопрос со страницы ${place} не отправился.`,
           actorUserId: user?.id,
           subject: email,
-          context: { chars },
+          context: { chars, page: data.page === "contacts" ? "contacts" : "about" },
         });
         const failure = new AuthError("Не удалось отправить сообщение. Попробуйте ещё раз.", "VALIDATION");
         markLogged(failure);
@@ -109,10 +112,10 @@ export const sendAboutQuestionFn = createServerFn({ method: "POST" })
       domain: "form",
       action: "form.about",
       outcome: "success",
-      message: "Вопрос со страницы «О проекте» отправлен.",
+      message: `Вопрос со страницы ${place} отправлен.`,
       actorUserId: user?.id,
       subject: email,
-      context: { chars },
+      context: { chars, page: data.page === "contacts" ? "contacts" : "about" },
     });
     return { ok: true as const };
   });
