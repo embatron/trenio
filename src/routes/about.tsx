@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef } from "react";
 
+import { HomeRibbon } from "@/components/blog/story-ribbon";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { infoPageHead } from "@/lib/seo/pages";
 
@@ -33,7 +34,7 @@ const RELATED = [
 const SCENES = [
   {
     id: "seen",
-    label: "вы стали заметными",
+    phrase: "Стали заметнее",
     lines: [
       "В спорте легко показать зал. Гораздо сложнее показать человека, который помогает двигаться вперёд.",
       "Хороший тренер часто остаётся заметным только внутри своего зала и круга знакомых.",
@@ -42,7 +43,7 @@ const SCENES = [
   },
   {
     id: "social",
-    label: "вы стали социальными",
+    phrase: "Стали социальнее",
     lines: [
       "Открытый профиль нужен, чтобы подготовить черновик. Вести блог для заметности не обязательно.",
       "Лента борется за внимание. Каталог отвечает на запрос: город, направление, формат и цена.",
@@ -51,7 +52,7 @@ const SCENES = [
   },
   {
     id: "loved",
-    label: "вы стали любимыми",
+    phrase: "Стали профессиональнее",
     lines: [
       "Отзывы и опыт складываются вокруг имени, а не только вокруг зала, где тренер работает сейчас.",
       "Клуб показывает место. Профиль раскрывает человека: подход, направления и условия занятий.",
@@ -60,7 +61,7 @@ const SCENES = [
   },
   {
     id: "paid",
-    label: "вы стали зарабатывающими",
+    phrase: "Стали богаче",
     lines: [
       "Общение и оплата идут напрямую. Процент с тренировки мы не берём.",
       "Задача каталога — помочь найти специалиста и выйти на контакт. Дальше стороны договариваются сами.",
@@ -69,88 +70,36 @@ const SCENES = [
   },
 ] as const;
 
-function MosaicSheet({
-  scene,
-  leaving,
-  fade,
-}: {
-  scene: (typeof SCENES)[number];
-  leaving?: boolean;
-  fade?: boolean;
-}) {
-  return (
-    <div className={`about-mosaic__sheet${leaving ? " is-leaving" : ""}${fade ? " is-faded" : ""}`}>
-      {scene.lines.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-    </div>
-  );
-}
-
 function WelcomeSwitch() {
-  const [index, setIndex] = useState(0);
-  const [leaving, setLeaving] = useState<number | null>(null);
-  const [fadeOut, setFadeOut] = useState(false);
-  const scene = SCENES[index];
-
-  useEffect(() => {
-    if (leaving === null) return;
-    const frame = window.requestAnimationFrame(() => setFadeOut(true));
-    const timer = window.setTimeout(() => {
-      setLeaving(null);
-      setFadeOut(false);
-    }, 900);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-    };
-  }, [leaving]);
-
-  const choose = (next: number) => {
-    if (next === index) return;
-    setFadeOut(false);
-    setLeaving(index);
-    setIndex(next);
-  };
-
-  const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault();
-    const step = event.key === "ArrowDown" ? 1 : -1;
-    const next = (index + step + SCENES.length) % SCENES.length;
-    choose(next);
-    document.getElementById(`about-opt-${SCENES[next].id}`)?.focus();
-  };
-
   return (
     <section className="about-welcome" id="about-welcome" aria-labelledby="about-welcome-title">
-      <div className="layout-container about-switch">
-        <div className="about-switch__copy">
-          <h2 id="about-welcome-title">Мы здесь для того, чтобы</h2>
-          <span className="about-switch__rule" aria-hidden="true" />
-          <div className="about-switch__list" role="tablist" aria-label="Зачем мы здесь" onKeyDown={move}>
-            {SCENES.map((item, itemIndex) => (
-              <button
-                key={item.id}
-                id={`about-opt-${item.id}`}
-                className={`about-switch__opt${itemIndex === index ? " is-on" : ""}`}
-                type="button"
-                role="tab"
-                aria-selected={itemIndex === index}
-                aria-controls="about-mosaic"
-                tabIndex={itemIndex === index ? 0 : -1}
-                onClick={() => choose(itemIndex)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="about-mosaic" id="about-mosaic" role="tabpanel" aria-labelledby={`about-opt-${scene.id}`}>
-          <MosaicSheet scene={scene} />
-          {leaving !== null ? <MosaicSheet scene={SCENES[leaving]} leaving fade={fadeOut} /> : null}
-        </div>
+      <div className="layout-container">
+        <h2 id="about-welcome-title" className="about-welcome__title">
+          Мы здесь для того, чтобы <span>ВЫ</span>
+        </h2>
       </div>
+      <HomeRibbon label="Мы здесь для того, чтобы" count={SCENES.length}>
+        {(copy) =>
+          SCENES.map((scene) => (
+            <li
+              key={`${copy}-${scene.id}`}
+              className="review-slide"
+              data-review-copy={copy}
+              aria-hidden={copy === "real" ? undefined : true}
+            >
+              <article className={`review-card about-slide about-slide--${scene.id}`}>
+                <span className="about-slide__logo" aria-hidden="true" />
+                <h3 className="about-slide__title">{scene.phrase}</h3>
+                <div className="about-slide__body">
+                  {scene.lines.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
+              </article>
+            </li>
+          ))
+        }
+      </HomeRibbon>
     </section>
   );
 }
@@ -451,112 +400,161 @@ const CSS = `
   background: var(--white);
   scroll-margin-top: var(--header-h, 96px);
 }
-.about-switch {
-  display: grid;
-  grid-template-columns: minmax(168px, 220px) minmax(0, 1fr);
-  gap: var(--layout-gap);
-  align-items: center;
-}
-.about-switch__copy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  padding-block: 8px;
-}
-.about-switch__copy h2 {
-  margin: 0;
-  max-width: 9em;
-  font-size: clamp(20px, 1.6vw, 24px);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
+.about-welcome__title {
+  margin: 0 0 4px;
+  text-align: center;
+  font-size: var(--fs-section);
+  letter-spacing: var(--tracking-heading);
   font-weight: var(--fw-heading);
   color: var(--dark);
 }
-.about-switch__rule {
-  display: block;
-  width: 36px;
-  height: 3px;
-  margin: 12px 0 10px;
-  background: var(--primary);
-}
-.about-switch__list { display: grid; }
-.about-switch__opt {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 4px 0;
-  border: 0;
+.about-welcome__title span { color: var(--primary); }
+.about-welcome .reviews-bleed {
+  margin-top: 0;
   background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.25;
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.3s ease, padding-left 0.3s ease;
 }
-.about-switch__opt:hover { color: var(--dark); }
-.about-switch__opt.is-on,
-.about-switch__opt.is-on:hover {
-  color: var(--primary);
-  padding-left: 14px;
-  box-shadow: inset 3px 0 0 var(--primary);
-}
-.about-switch__opt:focus-visible { outline: 3px solid rgba(var(--primary-rgb), 0.45); outline-offset: 3px; }
-.about-mosaic {
-  position: relative;
-  container-type: inline-size;
-  min-width: 0;
-  min-height: clamp(440px, 58vh, 620px);
-  border-radius: var(--card-radius);
+.about-welcome .about-slide {
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 18px;
+  min-height: clamp(440px, 56vh, 600px);
+  padding: 36px 32px 32px;
   overflow: hidden;
+  text-align: left;
   color: #fff;
-  background:
-    radial-gradient(circle at calc(100% - 12px) 22px, #ffd166 0 36px, transparent 38px),
-    linear-gradient(145deg, #ff6a4a 0%, #f04b50 46%, #9b1d3a 100%);
+  border: 0;
+  box-shadow: none;
+  background: linear-gradient(145deg, #ff6a4a 0%, #f04b50 46%, #9b1d3a 100%);
 }
-.about-mosaic::before {
+.about-welcome .about-slide::before,
+.about-welcome .about-slide::after {
   content: "";
   position: absolute;
-  inset: auto -8% -30% 40%;
-  height: 70%;
-  border: 18px solid rgba(255, 255, 255, 0.16);
+  z-index: 1;
+  border: 0;
   border-radius: 50%;
   pointer-events: none;
 }
-.about-mosaic__sheet {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.45em;
-  box-sizing: border-box;
-  min-height: 100%;
-  padding: clamp(28px, 4cqw, 44px);
-  background: transparent;
-  color: #fff;
-  opacity: 1;
-  transition: opacity 0.9s ease;
-}
-.about-mosaic__sheet.is-leaving {
+.about-welcome .about-slide > .about-slide__logo {
   position: absolute;
-  inset: 0;
-  z-index: 2;
+  z-index: 0;
+  display: block;
+  width: 78%;
+  aspect-ratio: 1;
+  background: url("/brand/trenio-symbol-white.svg") center / contain no-repeat;
+  opacity: 0.18;
   pointer-events: none;
 }
-.about-mosaic__sheet.is-leaving.is-faded { opacity: 0; }
-.about-mosaic__sheet p {
-  position: relative;
-  z-index: 1;
+.about-welcome .about-slide--seen > .about-slide__logo {
+  right: -18%;
+  bottom: -22%;
+  transform: rotate(-12deg);
+}
+.about-welcome .about-slide--social > .about-slide__logo {
+  width: 64%;
+  right: -8%;
+  top: -16%;
+  opacity: 0.16;
+  transform: rotate(10deg);
+}
+.about-welcome .about-slide--loved > .about-slide__logo {
+  width: 88%;
+  left: -24%;
+  bottom: -20%;
+  opacity: 0.2;
+  transform: rotate(8deg);
+}
+.about-welcome .about-slide--paid > .about-slide__logo {
+  width: 72%;
+  right: -16%;
+  bottom: -8%;
+  opacity: 0.22;
+  transform: rotate(-18deg);
+}
+.about-welcome .about-slide--seen::before {
+  width: 72px;
+  height: 72px;
+  top: 16px;
+  right: 14px;
+  background: #ffd166;
+}
+.about-welcome .about-slide--seen::after { content: none; }
+.about-welcome .about-slide--social::before {
+  width: 16px;
+  height: 16px;
+  top: 22px;
+  right: 28px;
+  background: #ffd166;
+  box-shadow:
+    12px 34px 0 8px rgba(255, 209, 102, 0.95),
+    -4px 76px 0 2px rgba(255, 255, 255, 0.55);
+}
+.about-welcome .about-slide--social::after { content: none; }
+.about-welcome .about-slide--loved::before {
+  width: 240px;
+  height: 240px;
+  right: -90px;
+  bottom: -110px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.about-welcome .about-slide--loved::after {
+  width: 44px;
+  height: 44px;
+  top: 20px;
+  right: 20px;
+  background: #ffd166;
+}
+.about-welcome .about-slide--paid::before {
+  width: 14px;
+  height: 14px;
+  top: 24px;
+  right: 30px;
+  background: #ffd166;
+  box-shadow:
+    -28px 6px 0 3px rgba(255, 255, 255, 0.5),
+    -6px 36px 0 7px #ffe08a,
+    -42px 38px 0 -1px rgba(255, 255, 255, 0.38),
+    10px 30px 0 -2px rgba(255, 209, 102, 0.85);
+}
+.about-welcome .about-slide--paid::after {
+  width: 180px;
+  height: 180px;
+  left: -70px;
+  bottom: -80px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.about-welcome .about-slide > * { position: relative; z-index: 1; }
+.about-slide__title {
   margin: 0;
-  max-width: none;
+  max-width: 11em;
   font-family: var(--blog-serif);
-  font-size: clamp(26px, 4.5cqw, 44px);
-  line-height: 1.28;
+  font-size: calc(clamp(36px, 4.2vw, 52px) - 1px);
   font-weight: var(--fw-body);
-  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-align: left;
+  text-wrap: balance;
+  color: #fff;
+}
+.about-slide__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 34em;
+  text-align: left;
+}
+.about-slide__body p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  font-weight: var(--fw-body);
+  color: rgba(255, 255, 255, 0.9);
+}
+.about-welcome .about-slide:hover {
+  transform: none;
+  border: 0;
+  box-shadow: none;
 }
 .about-chapter {
   margin-top: clamp(28px, 5vw, 64px);
@@ -631,15 +629,9 @@ const CSS = `
   transition: color 0.3s ease;
 }
 .about-related a:hover { color: var(--primary); }
-@media (max-width: 960px) {
-  .about-switch { grid-template-columns: 1fr; align-items: stretch; }
-  .about-switch__copy { padding-bottom: 4px; }
-  .about-switch__copy h2 { max-width: 12em; }
-  .about-mosaic { min-height: clamp(380px, 78vw, 520px); }
-  .about-mosaic__sheet:not(.is-leaving) { position: relative; min-height: 0; }
-}
 @media (max-width: 720px) {
-  .about-mosaic::before { inset: auto -46% -48% 18%; height: 70%; border-width: 14px; }
+  .about-welcome .about-slide { min-height: clamp(420px, 118vw, 520px); padding: 28px 22px 24px; }
+  .about-slide__body p { font-size: 16px; }
 }
 @media (max-width: 767px) {
   .about-split, .about-split--flip { grid-template-columns: 1fr; }
@@ -676,7 +668,6 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .about-hero__media video { display: none; }
   .about-scroll { animation: none; }
-  .about-mosaic__sheet { transition: none; }
   .about-btn:hover,
   .about-split:hover .about-frame img { transform: none; }
 }
