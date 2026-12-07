@@ -606,6 +606,12 @@ export const DIRECT_CSS = `
 .direct-thread__head .trainer-name__line { display: inline; width: auto; max-width: 100%; overflow: visible; text-overflow: clip; white-space: normal; }
 .direct-list__text em { color: var(--muted); font-style: normal; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .direct-list__meta { display: grid; justify-items: end; gap: 4px; color: var(--muted); font-size: 12px; }
+.direct .skeleton-line { width: 8.5rem; max-width: 100%; }
+.direct .skeleton-line--short { width: 4.75rem; }
+.direct-list__meta .skeleton-line { width: 2.5rem; }
+.direct-bubble .skeleton-line { width: 11rem; }
+.direct-bubble .skeleton-line--short { width: 6rem; }
+.direct-composer[aria-hidden="true"] .direct-composer__pill { min-height: 44px; }
 .direct-list__when { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; }
 .direct-receipt { display: inline-flex; }
 .direct-receipt svg { width: 18px; height: 14px; display: block; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
@@ -626,7 +632,7 @@ export const DIRECT_CSS = `
 .direct-thread__identity { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 .direct-person__face { display: flex; flex: 0 0 auto; border-radius: 50%; }
 .direct-thread__head strong, .direct-thread__head a { color: var(--dark); font-weight: var(--fw-title); text-decoration: none; }
-.direct-thread__head span:not(.trainer-name):not(.trainer-name__line):not(.user-avatar):not(.direct-back__label):not(.cabinet-id__open):not(.photo-frame) { display: block; color: var(--muted); font-size: 13px; }
+.direct-thread__head span:not(.trainer-name):not(.trainer-name__line):not(.user-avatar):not(.direct-back__label):not(.cabinet-id__open):not(.photo-frame):not(.presence-face):not(.skeleton-line) { display: block; color: var(--muted); font-size: 13px; }
 .direct-thread__who a.cabinet-id__line { min-height: 0; gap: 0; }
 .direct-thread__who a.direct-thread__trainer,
 .direct-thread__who a.direct-thread__trainer strong { color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); }
