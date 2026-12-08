@@ -113,6 +113,7 @@ function headFrom(handle: string, row: typeof trainerProfiles.$inferSelect): Tra
     inviteSentAt: iso(row.inviteSentAt),
     doorEnteredAt: iso(row.doorEnteredAt),
     revision: trainerRevision(card),
+    owned: Boolean(row.verified || row.ownerUserId),
   };
 }
 
@@ -292,13 +293,29 @@ export async function applyTrainerPatch(patch: TrainerPatch, files: IncomingFile
   }
 
   const current = headFrom(handle, existing);
-  const nextStatus = mergedStatus(existing.status, patch.status, current.updatedAt, patch.updatedAt, tie);
+  const confirmed = Boolean(existing.verified || existing.ownerUserId);
+  const nextStatus = confirmed
+    ? existing.status
+    : mergedStatus(existing.status, patch.status, current.updatedAt, patch.updatedAt, tie);
   const outreach = nextStamp(existing.outreachSentAt, patch.outreachSentAt);
   const invite = nextStamp(existing.inviteSentAt, patch.inviteSentAt);
   const door = acceptSyncedDoor() ? nextStamp(existing.doorEnteredAt, patch.doorEnteredAt) : null;
-  const writeCard = Boolean(patch.card)
-    && trainerRevision(patch.card as TrainerCardBody) !== current.revision
+  const cardDiffers = Boolean(patch.card)
+    && trainerRevision(patch.card as TrainerCardBody) !== current.revision;
+  const writeCard = cardDiffers
+    && !confirmed
     && incomingCardWins(current.updatedAt, patch.updatedAt, tie);
+  if (confirmed && (cardDiffers || patch.status !== existing.status)) {
+    void writeLog({
+      level: "info",
+      domain: "admin",
+      action: "admin.sync_trainers",
+      outcome: "success",
+      message: "Подтверждённая карточка оставлена владельцу.",
+      target: handle,
+      context: { kept: true },
+    });
+  }
 
   if (writeCard) {
     const stored = storeFiles(handle, files);

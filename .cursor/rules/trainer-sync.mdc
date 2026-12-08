@@ -13,6 +13,18 @@ alwaysApply: true
 
 Use `isLocalOnlyTrainer` and `isLocalOnlyRow` from `src/lib/sync/policy.ts` before a list, a push, a pull, or a mark update. The sync API refuses the same card, so a second client cannot write it either. An application whose Instagram is that fixture is skipped. Other applications are pulled from the site and are not pushed back.
 
+## A confirmed card belongs to that person
+
+Once the live card is verified or has an owner, sync does not write its text, photos, contacts, or catalog status. The laptop copies that card down. A newer laptop copy does not win. The server refuses the write even when an older client still sends it.
+
+```ts
+// wrong: the import on the laptop is newer, so it replaces the trainer's page
+if (incomingCardWins(live.updatedAt, laptop.updatedAt, "incoming")) writeCard();
+
+// right: confirmation ends the copy
+if (live.owned) pullCard();
+```
+
 ## Do
 
 ```ts

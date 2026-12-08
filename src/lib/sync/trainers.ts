@@ -11,6 +11,8 @@ export type TrainerSyncHead = {
   inviteSentAt: string | null;
   doorEnteredAt: string | null;
   revision: string;
+  /** The owner has confirmed the account. That card is theirs alone. */
+  owned?: boolean;
 };
 
 /** Fields that describe the card. Status, marks, and the short link stay out of the hash. */
@@ -214,6 +216,24 @@ export function syncMove(local: TrainerSyncHead | null, remote: TrainerSyncHead 
   if (!local && remote) return { ...none, pullCard: true };
   const left = local as TrainerSyncHead;
   const right = remote as TrainerSyncHead;
+  const marks = {
+    pushMarks: stampMissing(left.outreachSentAt, right.outreachSentAt)
+      || stampMissing(left.inviteSentAt, right.inviteSentAt),
+    pullMarks: stampMissing(right.outreachSentAt, left.outreachSentAt)
+      || stampMissing(right.inviteSentAt, left.inviteSentAt)
+      || stampMissing(right.doorEnteredAt, left.doorEnteredAt),
+  };
+  // A confirmed account stays with that person. The other side may copy it.
+  // It does not send its own text or status over the confirmed card.
+  if (right.owned) {
+    return {
+      pushCard: false,
+      pullCard: left.revision !== right.revision,
+      pushStatus: false,
+      pullStatus: left.status !== right.status,
+      ...marks,
+    };
+  }
   const status = mergedStatus(left.status, right.status, left.updatedAt, right.updatedAt, "incoming");
   const card = left.revision !== right.revision && incomingCardWins(left.updatedAt, right.updatedAt, "incoming");
   const localCard = left.revision !== right.revision && !card;

@@ -38,6 +38,7 @@ Instagram outreach runs on the laptop, so the laptop database and the live site 
 
 - A trainer who exists on only one side is copied to the other, including photos. `test-trener` is the exception and stays on the laptop.
 - Card text moves when the text hash differs. The newer `updated_at` wins. The same clock keeps the live card.
+- A verified card, or a card that already has an owner, stays with that person. Sync does not write its text, photos, contacts, or status. The laptop copies that card. The server refuses the write even if the client still sends one.
 - A draft never overwrites a published, hidden, or archived card. Two catalog statuses follow the newer card.
 - Message and link marks move on their own, so a mark does not overwrite the card. A visit moves only from the live site to an empty laptop mark.
 - An application matches on its channel, contacts, and the second it was submitted. A missing one is inserted with the site’s time. A site decision of done or rejected is copied. A laptop decision stays while the site row is still new. `link_sent_at` fills an empty laptop value and does not clear one the laptop already has. `welcomes.status` of `undeployed` means the live site does not have this list yet; the card sync still stands.

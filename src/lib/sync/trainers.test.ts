@@ -92,6 +92,25 @@ test("message marks fill the empty side and do not move the card", () => {
   assert.equal(localVisit.pullMarks, false);
 });
 
+test("a confirmed live card stays with the owner", () => {
+  const local = head({
+    updatedAt: "2026-12-08T00:00:00.000Z",
+    revision: "laptop",
+    status: "draft",
+  });
+  const remote = head({
+    owned: true,
+    updatedAt: "2026-12-05T00:00:00.000Z",
+    revision: "owner",
+    status: "published",
+  });
+  const move = syncMove(local, remote);
+  assert.equal(move.pushCard, false);
+  assert.equal(move.pushStatus, false);
+  assert.equal(move.pullCard, true);
+  assert.equal(move.pullStatus, true);
+});
+
 test("a catalog status replaces draft, and two catalog statuses follow the newer card", () => {
   const published = syncMove(head(), head({ status: "published" }));
   assert.equal(published.pullStatus, true);
