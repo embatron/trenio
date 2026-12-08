@@ -1,5 +1,7 @@
 import postgres from "postgres";
 
+import { TRAINER_REVISION_KEEP } from "../src/lib/catalog/trainer-revision";
+
 const STATEMENTS = [
   "ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS threads varchar(300) NOT NULL DEFAULT ''",
   "ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS hide_threads boolean NOT NULL DEFAULT false",
@@ -88,16 +90,17 @@ AS $fn$
     'hideTelegram', CASE WHEN card.hide_telegram THEN 'да' ELSE 'нет' END,
     'hideThreads', CASE WHEN card.hide_threads THEN 'да' ELSE 'нет' END,
     'hideEmail', CASE WHEN card.hide_email THEN 'да' ELSE 'нет' END,
+    'avatar', split_part(coalesce(card.avatar_path, ''), '?', 1),
     'photos', coalesce((
-      SELECT string_agg(regexp_replace(item, '^.*/', ''), E'\\n' ORDER BY ord)
+      SELECT string_agg(split_part(item, '?', 1), E'\\n' ORDER BY ord)
       FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(card.photos) = 'array' THEN card.photos ELSE '[]'::jsonb END)
         WITH ORDINALITY AS listed(item, ord)
     ), ''),
     'certificates', coalesce((
       SELECT string_agg(
         CASE
-          WHEN jsonb_typeof(item) = 'string' THEN regexp_replace(item #>> '{}', '^.*/', '')
-          ELSE coalesce(nullif(item->>'caption', ''), regexp_replace(coalesce(item->>'path', ''), '^.*/', ''))
+          WHEN jsonb_typeof(item) = 'string' THEN split_part(item #>> '{}', '?', 1)
+          ELSE concat_ws(' | ', nullif(split_part(coalesce(item->>'path', ''), '?', 1), ''), nullif(item->>'caption', ''))
         END,
         E'\\n' ORDER BY ord
       )
@@ -171,7 +174,7 @@ BEGIN
       SELECT id FROM trainer_revisions
       WHERE profile_id = NEW.id
       ORDER BY id DESC
-      LIMIT 12
+      LIMIT ${TRAINER_REVISION_KEEP}
     );
 
   note := CASE src
@@ -231,7 +234,7 @@ async function main() {
     for (const statement of STATEMENTS) {
       await sql.unsafe(statement);
     }
-    console.info("trainer revisions keep 12 snapshots per card.");
+    console.info(`trainer revisions keep ${TRAINER_REVISION_KEEP} snapshots per card.`);
   } finally {
     await sql.end({ timeout: 5 });
   }

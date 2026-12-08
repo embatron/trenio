@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { mergedStatus, syncMove, trainerRevision, type TrainerCardBody, type TrainerSyncHead } from "./trainers";
+import { mergedStatus, syncChangeSummary, syncMove, trainerRevision, type TrainerCardBody, type TrainerSyncHead } from "./trainers";
 
 const body = {
   slug: "anna",
@@ -90,6 +90,25 @@ test("message marks fill the empty side and do not move the card", () => {
   const localVisit = syncMove(head({ doorEnteredAt: sent }), head());
   assert.equal(localVisit.pushMarks, false);
   assert.equal(localVisit.pullMarks, false);
+});
+
+test("a sync summary names the changed fields and keeps the text out", () => {
+  const next = {
+    ...body,
+    headline: "Осанка",
+    bio: "Другой текст карточки",
+    photos: ["/trainers/admin/anna/photos/1.jpg", "/trainers/admin/anna/photos/2.jpg"],
+    phone: "+375291112233",
+  };
+  const summary = syncChangeSummary(body, next);
+  assert.deepEqual(summary.fields, ["headline", "bio", "photos", "phone"]);
+  assert.deepEqual(summary.headline, { before: 0, after: next.headline.length });
+  assert.deepEqual(summary.bio, { before: body.bio.length, after: next.bio.length });
+  assert.deepEqual(summary.photos, { before: 0, after: 2 });
+  const stored = JSON.stringify(summary);
+  assert.equal(stored.includes("Другой"), false);
+  assert.equal(stored.includes("+375"), false);
+  assert.equal(stored.includes("/trainers/"), false);
 });
 
 test("a confirmed live card stays with the owner", () => {

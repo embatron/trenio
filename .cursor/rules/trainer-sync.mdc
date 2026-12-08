@@ -15,7 +15,7 @@ Use `isLocalOnlyTrainer` and `isLocalOnlyRow` from `src/lib/sync/policy.ts` befo
 
 ## A confirmed card belongs to that person
 
-Once the live card is verified or has an owner, sync does not write its text, photos, contacts, or catalog status. The laptop copies that card down. A newer laptop copy does not win. The server refuses the write even when an older client still sends it.
+Once the live card is verified or has an owner, sync does not write its text, photos, contacts, or catalog status. The laptop copies that card down. A newer laptop copy does not win. The server refuses the write even when an older client still sends it. The journal row names the changed field keys, the headline and bio lengths, and the photo and certificate counts. It does not store the text, a phone, or an email.
 
 ```ts
 // wrong: the import on the laptop is newer, so it replaces the trainer's page

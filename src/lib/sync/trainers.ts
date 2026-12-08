@@ -201,6 +201,67 @@ function stampMissing(local: string | null, remote: string | null) {
   return Boolean(local) && !remote;
 }
 
+const SYNC_LOG_FIELDS = [
+  "slug",
+  "claimStatus",
+  "firstName",
+  "lastName",
+  "headline",
+  "bio",
+  "sourceBio",
+  "about",
+  "pinnedPosts",
+  "sports",
+  "city",
+  "district",
+  "priceFrom",
+  "experienceYears",
+  "formats",
+  "audiences",
+  "languages",
+  "gender",
+  "avatarPath",
+  "photos",
+  "certificates",
+  "phone",
+  "email",
+  "telegram",
+  "website",
+  "instagramUrl",
+] as const satisfies readonly (keyof TrainerCardBody)[];
+
+function sameValue(left: unknown, right: unknown) {
+  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
+}
+
+/**
+ * What a sync would change. Field keys, text lengths, and list counts only.
+ * The card text, a phone, and an email stay out of the journal.
+ */
+export function syncChangeSummary(current: TrainerCardBody, incoming: TrainerCardBody) {
+  const fields = SYNC_LOG_FIELDS.filter((key) => !sameValue(current[key], incoming[key]));
+  const summary: Record<string, unknown> = { fields };
+  if (fields.includes("headline")) {
+    summary.headline = { before: current.headline.length, after: incoming.headline.length };
+  }
+  if (fields.includes("bio")) {
+    summary.bio = { before: current.bio.length, after: incoming.bio.length };
+  }
+  if (fields.includes("sourceBio")) {
+    summary.sourceBio = { before: current.sourceBio.length, after: incoming.sourceBio.length };
+  }
+  if (fields.includes("about")) {
+    summary.about = { before: current.about.length, after: incoming.about.length };
+  }
+  if (fields.includes("photos") || fields.includes("avatarPath")) {
+    summary.photos = { before: current.photos.length, after: incoming.photos.length };
+  }
+  if (fields.includes("certificates")) {
+    summary.certificates = { before: current.certificates.length, after: incoming.certificates.length };
+  }
+  return summary;
+}
+
 /** What this laptop should copy. A missing card moves whole. Text moves only when the hash differs. */
 export function syncMove(local: TrainerSyncHead | null, remote: TrainerSyncHead | null): SyncMove {
   const none: SyncMove = {

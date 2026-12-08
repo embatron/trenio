@@ -50,7 +50,7 @@
 | `admin.trainer_outreach` | The first Instagram outreach was marked sent. The row stores the slug, not the message |
 | `admin.sync_marks` | The laptop synced message, link, and visit marks. The row stores the count, not the short link |
 | `admin.sync_trainer` | The laptop synced one imported draft and its photos. The row stores the handle |
-| `admin.sync_trainers` | The laptop synced trainer cards, catalog status, and message marks. The row stores counts or one handle, not the card text or the short link |
+| `admin.sync_trainers` | The laptop synced trainer cards, catalog status, and message marks. A row stores the handle, the changed field keys, headline and bio lengths, and photo and certificate counts. A confirmed card that was left with its owner stores the same summary with `kept`. The card text, a phone, an email, and the short link stay out |
 | `admin.sync_welcomes` | The laptop copied trainer applications from the live site. The row stores how many were added or updated, not the phone, Telegram, or Instagram |
 | `admin.trainer_invite` | Staff copied the trainer's short link. The row stores the slug, not the link. A draft or an unowned profile that staff published without verification stays allowed. An owned, hidden, archived, or declined profile is `denied` |
 | `admin.trainer_invite_sent` | The copied short link was marked sent. The row stores the slug, not the link |
@@ -68,7 +68,7 @@
 | `catalog.share` | The messenger card could not be drawn. A missing trainer photo or category picture is a 404 and is not stored |
 | `catalog.claim` | Welcome-link side effect failed |
 | `system.ready` / `system.unhandled` / `system.ssr` / `system.purge` / `system.probe` | Process and unhandled errors |
-| `trainer.revision` | A trainer card's watched text or fields changed. The message names the source. Context stores field keys, not the bio, a phone, or a token. The snapshot is `trainer_revisions`, capped at 12 per card |
+| `trainer.revision` | A trainer card's watched text or fields changed. The message names the source. Context stores field keys, not the bio, a phone, or a token. The snapshot is `trainer_revisions`, capped at 100 per card. The portrait, photos, and certificates keep their paths |
 | `trainer.blog.create` / `trainer.blog.save` / `trainer.blog.publish` / `trainer.blog.unpublish` / `trainer.blog.delete` / `trainer.blog.image` / `trainer.blog.moderate` / `trainer.blog.hide` | A trainer article was created, saved, sent to moderation, returned to draft, deleted, or given a photo. Staff publish, reject, or hide it. The row stores the post id and the status. The article text stays out. List, read, and tag lookups log failures only |
 | `form.blog.vote` / `form.blog.comment.vote` | An account marked an article useful, or marked a comment up or down. A guest is refused. The row stores the post or comment id and the direction. The comment text stays out |
 | `system.image` | TinyPNG failed while storing an upload. The original sharp file is kept. The API key is not stored |

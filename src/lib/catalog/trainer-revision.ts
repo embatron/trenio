@@ -6,7 +6,7 @@ import { trainerRevisions, users } from "@/db/schema";
 import { reviewPlainText } from "@/lib/catalog/review-html";
 
 /** How many post-images one card keeps. Older rows are deleted in the same write. */
-export const TRAINER_REVISION_KEEP = 12;
+export const TRAINER_REVISION_KEEP = 100;
 
 export const TRAINER_REVISION_SOURCES = ["admin", "cabinet", "sync", "import", "door", "write"] as const;
 export type TrainerRevisionSource = (typeof TRAINER_REVISION_SOURCES)[number];
@@ -45,6 +45,7 @@ export const TRAINER_REVISION_FIELDS = [
   ["hideTelegram", "Скрыть Telegram"],
   ["hideThreads", "Скрыть Threads"],
   ["hideEmail", "Скрыть почту"],
+  ["avatar", "Портрет"],
   ["photos", "Фото"],
   ["certificates", "Документы"],
 ] as const;

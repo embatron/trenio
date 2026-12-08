@@ -1,17 +1,17 @@
 ---
-description: Trainer card revisions. Twelve snapshots per card, staff diff on the trainer page.
+description: Trainer card revisions. One hundred snapshots per card, staff diff on the trainer page.
 alwaysApply: true
 ---
 
 # Trainer card revisions
 
-Every insert or update of `trainer_profiles` keeps a post-image of the card text and the card fields. The row is the state after the write. A card keeps the newest 12. Older rows are deleted in that same write.
+Every insert or update of `trainer_profiles` keeps a post-image of the card text and the card fields. The row is the state after the write. A card keeps the newest 100. Older rows are deleted in that same write.
 
 This is not the operational journal. `app_logs` still gets one short `trainer.revision` row. The snapshot and the diff live in `trainer_revisions`.
 
 ## What is stored
 
-The snapshot is the visible card: name, headline, bio, source text, about, pinned captions, sports, city, addresses, price, experience, contacts, hide flags, photos, and certificates. Status and verification are included.
+The snapshot is the visible card: name, headline, bio, source text, about, pinned captions, sports, city, addresses, price, experience, contacts, hide flags, the portrait path, photo paths, and certificate paths. Status and verification are included. A photo or a certificate keeps its path, not only the file name.
 
 Do not store `claim_token`, `preview_token`, `edit_token`, or `claim_path`. Do not put the bio, a phone, or a token in the `app_logs` row. That row names the source and the field keys.
 
