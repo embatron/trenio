@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
@@ -278,6 +278,11 @@ function DoorMailSent({
       >
         {pending ? "Отправка…" : "Выслать еще раз"}
       </button>
+      {!expired && onOther ? (
+        <button type="button" className="door-mail-modal__other" onClick={onOther}>
+          Другой адрес
+        </button>
+      ) : null}
       {expired && !again && onOther ? (
         <button type="button" className="door-mail-modal__other" onClick={onOther}>
           Другой способ
@@ -302,9 +307,14 @@ export function TrainerDoorMailDialog({
 }) {
   const router = useRouter();
   const [sent, setSent] = useState(sentTo);
+  const [replacing, setReplacing] = useState(false);
+  const picked = useRef<string | null>(null);
   useEffect(() => {
-    if (sentTo) setSent(sentTo);
-  }, [sentTo]);
+    if (replacing) return;
+    if (picked.current && sentTo && sentTo !== picked.current) return;
+    setSent(sentTo);
+    if (sentTo && sentTo === picked.current) picked.current = null;
+  }, [sentTo, replacing]);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -326,14 +336,21 @@ export function TrainerDoorMailDialog({
         className="door-mail-modal__card"
         role="dialog"
         aria-modal="true"
-        aria-labelledby={sent ? "door-mail-sent" : "door-mail-title"}
+        aria-labelledby={sent && !replacing ? "door-mail-sent" : "door-mail-title"}
         onClick={(event) => event.stopPropagation()}
       >
         <button type="button" className="door-mail-modal__x" aria-label="Закрыть" onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
-        {sent ? (
-          <DoorMailSent email={sent} expired={expired} onOther={() => setSent(null)} />
+        {sent && !replacing ? (
+          <DoorMailSent
+            email={sent}
+            expired={expired}
+            onOther={() => {
+              setReplacing(true);
+              setSent(null);
+            }}
+          />
         ) : (
           <>
             <h2 id="door-mail-title">{published ? "Подтвердите профиль" : "Остался один шаг"}</h2>
@@ -345,6 +362,8 @@ export function TrainerDoorMailDialog({
             <TrainerDoorMail
               autoFocus
               onSent={(email) => {
+                picked.current = email;
+                setReplacing(false);
                 setSent(email);
                 onRemember?.(email);
                 void router.invalidate();
