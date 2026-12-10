@@ -24,4 +24,5 @@ export const TRAINER_LEGACY_SLUGS: Record<string, string> = {
   shumilova: "shum_ann",
   newborn_swimming_kobrin: "hanna_lukyanionak",
   "ivan-krutko": "ivan_krutsko",
+  polya_tixon: "polinabobr.pro",
 };
