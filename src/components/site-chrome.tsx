@@ -488,7 +488,9 @@ body.is-search-docked .site-header__search {
 .site-footer { background: var(--dark); color: #f2f2f2; padding: var(--layout-section-y) 0 28px; }
 .site-footer__inner { max-width: var(--layout-max); margin: 0 auto; padding-inline: var(--layout-gutter); }
 .site-footer__grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); padding-bottom: 40px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.site-footer__brand .logo { display: inline-flex; margin-bottom: 14px; min-height: 0; }
+.site-footer__brand .logo { display: inline-flex; margin-bottom: 0; min-height: 0; }
+.site-footer__logo { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.site-footer__mark { display: block; width: 36px; height: 36px; flex: none; }
 .site-footer__brand .logo__img { height: 30px; }
 .site-footer__tagline { margin: 0; max-width: 280px; color: rgba(255, 255, 255, 0.58); font-size: 14px; line-height: 1.55; font-weight: 500; }
 .site-footer__col h4 { margin: 0 0 16px; font-size: 13px; font-weight: var(--fw-title); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; }
@@ -637,6 +639,7 @@ body.is-search-docked .site-header__search {
   .search-block--header .search-field { padding-inline: 7px; }
   .logo__img, .site-header .logo__img { height: 22px; }
   .site-footer__brand .logo__img { height: 26px; }
+  .site-footer__mark { width: 32px; height: 32px; }
   .mega-grid, .mega-grid--cities { grid-template-columns: 1fr; }
   .mega-footer__row { align-items: flex-start; }
   .mega-footer__links { display: grid; width: 100%; gap: 0; }
@@ -651,6 +654,7 @@ body.is-search-docked .site-header__search {
 @media (max-width: 359px) {
   .logo__img, .site-header .logo__img { height: 15px; }
   .site-footer__brand .logo__img { height: 26px; }
+  .site-footer__mark { width: 32px; height: 32px; }
 }
 `;
 
@@ -1668,7 +1672,10 @@ export function SiteFooter() {
         <div className="site-footer__inner">
           <div className="site-footer__grid">
             <div className="site-footer__brand">
-              <Logo />
+              <div className="site-footer__logo">
+                <img className="site-footer__mark" src="/brand/trenio-mark-circle.svg" alt="" width={36} height={36} />
+                <Logo />
+              </div>
               <p className="site-footer__tagline">
                 Поиск тренеров, клубов и спортивных занятий в Беларуси — индивидуально и в группе.
               </p>

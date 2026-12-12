@@ -720,7 +720,9 @@ img.is-photo-pending {
 
 .section-title--logo { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35em 0.4em; line-height: 1.2; }
 .section-title__brand { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; }
+.section-title__mark { display: block; width: 1.22em; height: 1.22em; flex: none; }
 .section-title__logo { display: block; height: 1em; width: auto; flex: none; transform: translateY(0.06em); }
+.section-title__mark + .section-title__logo { transform: none; }
 
 .faq-grid { display: grid; gap: 12px; }
 .faq-grid--narrow { max-width: 880px; }

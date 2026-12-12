@@ -1156,6 +1156,7 @@ function Index() {
                     Блог{" "}
                     <span className="section-title__brand">
                       на
+                      <img className="section-title__mark" src="/brand/trenio-mark-circle.svg" alt="" width={40} height={40} />
                       <img className="section-title__logo" src="/brand/trenio-by-light.svg" width={594} height={139} alt="trenio.by" />
                     </span>
                   </h2>

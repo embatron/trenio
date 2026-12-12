@@ -938,7 +938,7 @@ export async function listHomeBlogTiles(exceptId = ""): Promise<BlogTile[]> {
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(and(eq(blogPosts.status, "published"), sql`${blogPosts.id}::text not like 'c0ffee00-%'`, skip))
     .orderBy(sql`${blogPosts.publishedAt} desc nulls last`)
-    .limit(10);
+    .limit(5);
   return tilesFrom(rows);
 }
 
