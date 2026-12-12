@@ -130,12 +130,6 @@ function sportsFromSearchText(value: string): { sports: CatalogSport[]; unmatche
   return { sports, unmatched: false };
 }
 
-function childCatalogSport(parentSlug: string, childSlug: string): CatalogSport | null {
-  const direct = catalogSportById(childSlug);
-  if (direct?.level === 2 && direct.parentSlug === parentSlug) return direct;
-  return catalogSportById(`${parentSlug}/${childSlug}`);
-}
-
 const EXPERIENCE_OPTIONS = [
   { years: 1, label: "от 1 года" },
   { years: 3, label: "от 3 лет" },
@@ -908,34 +902,6 @@ export function CatalogMapScreen({
                       );
                     })}
                   </div>
-                  {listPublishedSportCategories().flatMap((category) => {
-                    const opened = selectedSports.some((sport) => (
-                      sport.level === 1 ? sport.slug === category.slug : sport.parentSlug === category.slug
-                    ));
-                    return opened && category.children.length > 0 ? [category] : [];
-                  }).map((category, _index, openBranches) => (
-                    <div key={category.slug} className="map-filter__branch">
-                      {openBranches.length > 1 ? <h3>{category.label}</h3> : null}
-                      <div className="map-filter__children">
-                        {category.children.map((child) => {
-                          const sport = childCatalogSport(category.slug, child.slug);
-                          if (!sport) return null;
-                          const active = selectedSports.some((item) => item.id === sport.id);
-                          return (
-                            <button
-                              key={sport.id}
-                              type="button"
-                              className={`map-more__pill${active ? " is-active" : ""}`}
-                              aria-pressed={active}
-                              onClick={() => toggleSport(sport)}
-                            >
-                              {child.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
                 </div>
                 <div className="map-more__group">
                   <h2>Ищу тренера</h2>
@@ -1193,9 +1159,7 @@ const PAGE_CSS = `
 .map-more__count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 12px; font-weight: var(--fw-title); line-height: 22px; text-align: center; }
 .map-more__panel { position: relative; z-index: 5; display: grid; gap: 16px; margin-top: 8px; padding: 16px; max-height: min(70vh, 720px); overflow: auto; border: 1px solid rgba(var(--primary-rgb), 0.22); border-radius: 16px; background: var(--white); box-shadow: 0 16px 36px rgba(var(--primary-rgb), 0.16); }
 .map-filter__search input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); }
-.map-filter__directions, .map-filter__children, .map-more__opts { display: flex; flex-wrap: wrap; gap: calc(6px * 0.9); }
-.map-filter__branch { display: grid; gap: 8px; }
-.map-filter__branch h3 { margin: 0; font-size: 13px; font-weight: var(--fw-title); color: var(--muted); }
+.map-filter__directions, .map-more__opts { display: flex; flex-wrap: wrap; gap: calc(6px * 0.9); }
 .map-filter__suggest { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .map-filter__suggest button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 0; border-radius: var(--radius-control); background: var(--light-bg); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-title); text-align: left; cursor: pointer; }
 .map-filter__suggest small { color: var(--muted); font-size: 11px; font-weight: var(--fw-ui); }
