@@ -10,7 +10,7 @@ type TrainerListTab = (typeof LISTS)[number];
 const TABS: Array<{ id: TrainerListTab; label: string }> = [
   { id: "all", label: "Весь список" },
   { id: "unvisited", label: "Драфты" },
-  { id: "published", label: "Активные" },
+  { id: "published", label: "Подтвердили акк" },
   { id: "unclear", label: "Непонятные" },
   { id: "declined", label: "Отказались" },
 ];
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/admin/trainers/")({
   head: () => ({
     meta: [
       { title: "Тренеры · кабинет администратора · Я ищу тренера на trenio.by" },
-      { name: "description", content: "Карточки тренеров: весь список, драфты, активные, непонятные и отказались." },
+      { name: "description", content: "Карточки тренеров: весь список, драфты, подтвердили акк, непонятные и отказались." },
       { name: "robots", content: "noindex,follow" },
     ],
   }),

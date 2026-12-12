@@ -60,7 +60,7 @@ export const trainerProfiles = pgTable(
     verified: boolean("verified").notNull().default(false),
     /** Set when the owner agrees to publish while the account is still unconfirmed. Staff publish from this. */
     publishRequestedAt: timestamp("publish_requested_at", { withTimezone: true }),
-    /** Staff published an unclear card. It stays on that list with a published page. */
+    /** Leftover mark from when a staff publish stayed on «Непонятные». Publishing clears it. */
     unclearHold: boolean("unclear_hold").notNull().default(false),
     /** Status to put back when a deleted owner restores the account. */
     heldStatus: varchar("held_status", { length: 16 }),
