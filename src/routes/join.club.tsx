@@ -40,20 +40,18 @@ const CSS = `
 .welcome-field { display: grid; gap: 8px; margin: 0 0 12px; }
 .welcome-label { display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: var(--fw-ui); color: var(--dark); }
 .welcome-field small { color: var(--primary-dark); font-size: 12px; font-weight: var(--fw-title); }
-.welcome-field.is-main .welcome-label { font-size: 18px; }
 .welcome-input {
-  display: flex; align-items: center; gap: 12px; min-height: 52px;
+  display: flex; align-items: center; gap: 12px; min-height: 52px; height: 52px;
   padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white);
 }
-.welcome-field.is-main .welcome-input { min-height: 64px; border-color: rgba(var(--primary-rgb), 0.45); }
 .welcome-input:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.16); }
 .welcome-input svg { width: 22px; height: 22px; flex: 0 0 auto; display: block; }
 .welcome-line { width: 22px; height: 22px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
 .welcome-input input {
   flex: 1 1 auto; width: 100%; min-width: 0; height: 24px; margin: 0; padding: 0;
   border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; line-height: 24px;
+  box-sizing: border-box;
 }
-.welcome-field.is-main .welcome-input input { font-size: 18px; }
 .welcome-input input::placeholder { color: var(--muted); opacity: 1; }
 .welcome-error { margin: 0 0 12px; color: var(--primary-dark); font-size: 14px; }
 .welcome-submit {
@@ -148,7 +146,7 @@ function ClubWelcomePage() {
                   <>
                     <h2>Заявка клуба</h2>
                     <p className="welcome-lead">Название обязательно. Instagram, Telegram и телефон — как удобно связаться.</p>
-                    <Field label="Название" hint="самое важное" main>
+                    <Field label="Название" hint="самое важное">
                       <input
                         type="text"
                         name="name"
@@ -226,16 +224,14 @@ function ClubWelcomePage() {
 function Field({
   label,
   hint,
-  main = false,
   children,
 }: {
   label: string;
   hint?: string;
-  main?: boolean;
   children: ReactNode;
 }) {
   return (
-    <label className={`welcome-field${main ? " is-main" : ""}`}>
+    <label className="welcome-field">
       <span className="welcome-label">
         {label}
         {hint ? <small>{hint}</small> : null}
