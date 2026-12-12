@@ -781,6 +781,10 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-stat__note { display: block; margin-top: 2px; }
 .cabinet-stat__leaders { list-style: none; margin: 2px 0 0; padding: 0; }
 .cabinet-stat__leaders li { margin: 0; }
+.cabinet-stat__leaders--routes { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+.cabinet-stat__route { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0; }
+.cabinet-stat__route .cabinet-stat__who { min-width: 0; }
+.cabinet-stat .cabinet-stat__arrow { flex: 0 0 auto; color: var(--muted); font-size: 15px; line-height: 1; }
 .cabinet-stat .cabinet-stat__who { display: flex; align-items: center; gap: 2px; width: fit-content; max-width: 100%; min-height: 44px; margin-top: 0; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
 .cabinet-stat a.cabinet-stat__who:hover,
 .cabinet-stat a.cabinet-stat__who:hover .cabinet-id__open { color: var(--primary); }
@@ -843,6 +847,12 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .admin-pulse__body { display: grid; gap: 22px; padding: 16px 18px 18px; }
 .admin-pulse__block { display: grid; gap: 8px; min-width: 0; }
 .admin-pulse__block h3 { margin: 0; font-size: 14px; font-weight: var(--fw-title); color: var(--dark); }
+.admin-pulse__fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 0; padding: 0; list-style: none; cursor: pointer; color: var(--dark); }
+.admin-pulse__fold > summary::-webkit-details-marker { display: none; }
+.admin-pulse__fold > summary::marker { content: ""; }
+.admin-pulse__fold > summary h3 { flex: 1; min-width: 0; }
+.admin-pulse__fold > summary svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.admin-pulse__fold[open] > summary svg { transform: rotate(180deg); }
 .admin-pulse__block p, .admin-pulse__empty { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .admin-pulse__shares { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .admin-pulse__shares li { display: grid; grid-template-columns: minmax(108px, 180px) minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 13px; color: var(--dark); }

@@ -32,13 +32,13 @@ export function AdminCatalogPulse({ pulse }: { pulse: CatalogPulse }) {
     <section className="cabinet-card admin-pulse" aria-label="Сводка каталога">
       <h2>Сводка каталога</h2>
       <div className="admin-pulse__body">
-        <PulseBlock title="Города опубликованных">
+        <FoldBlock title="Города опубликованных">
           {pulse.cities.length ? <ShareList rows={pulse.cities} /> : <p className="admin-pulse__empty">Когда карточка выйдет в каталог, здесь появится её город.</p>}
-        </PulseBlock>
+        </FoldBlock>
 
-        <PulseBlock title="Разделы">
+        <FoldBlock title="Разделы">
           {pulse.sections.length ? <ShareList rows={pulse.sections} /> : <p className="admin-pulse__empty">Когда карточка выйдет в каталог, здесь появится её раздел.</p>}
-        </PulseBlock>
+        </FoldBlock>
 
         <PulseBlock title="Календарь">
           <div className="admin-pulse__rail" ref={rail}>
@@ -69,6 +69,20 @@ export function AdminCatalogPulse({ pulse }: { pulse: CatalogPulse }) {
         </PulseBlock>
       </div>
     </section>
+  );
+}
+
+function FoldBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="admin-pulse__block admin-pulse__fold">
+      <summary>
+        <h3>{title}</h3>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </summary>
+      {children}
+    </details>
   );
 }
 

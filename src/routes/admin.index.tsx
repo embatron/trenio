@@ -6,6 +6,7 @@ import { useCabinetTick } from "@/components/cabinet-live";
 import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
 import { AdminCatalogPulse } from "@/components/admin-catalog-pulse";
 import { getAdminOverviewFn } from "@/lib/admin/overview";
+import type { MessageParty } from "@/lib/admin/overview-pulse";
 import type { TrainerViewPeriod } from "@/lib/catalog/trainer-periods";
 import { pluralRu } from "@/lib/ru-plural";
 
@@ -148,6 +149,17 @@ function AdminOverviewPage() {
             label={LABELS.messages[messageMode]}
             period={messagePeriod}
             mode={messageMode}
+            extra={messagePeriod.items.length ? (
+              <ul className="cabinet-stat__leaders cabinet-stat__leaders--routes" aria-label="Кто кому написал">
+                {messagePeriod.items.map((item) => (
+                  <li key={item.id} className="cabinet-stat__route">
+                    <PartyLink person={item.from} />
+                    <span className="cabinet-stat__arrow">→</span>
+                    <PartyLink person={item.to} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           />
         </div>
         <div className="cabinet-stat">
@@ -184,10 +196,12 @@ function AdminOverviewPage() {
           <strong>{data.reviewsTotal}</strong>
           <span>{pluralRu(data.reviewsTotal, "отзыв", "отзыва", "отзывов")}</span>
         </div>
-        <div className="cabinet-stat">
-          <strong>{data.reviewsPending}</strong>
-          <span>{pluralRu(data.reviewsPending, "отзыв на модерации", "отзыва на модерации", "отзывов на модерации")}</span>
-        </div>
+        {data.reviewsPending > 0 ? (
+          <div className="cabinet-stat">
+            <strong>{data.reviewsPending}</strong>
+            <span>{pluralRu(data.reviewsPending, "отзыв на модерации", "отзыва на модерации", "отзывов на модерации")}</span>
+          </div>
+        ) : null}
         <div className="cabinet-stat">
           <strong>{data.accountsTotal}</strong>
           <span>{pluralRu(data.accountsTotal, "аккаунт", "аккаунта", "аккаунтов")}</span>
@@ -203,17 +217,20 @@ function CountFigure({
   label,
   period,
   mode,
+  extra,
 }: {
   value: number;
   label: string;
   period: TrainerViewPeriod;
   mode: PulseMode;
+  extra?: ReactNode;
 }) {
   const delta = periodDelta(period, PERIOD_COPY[mode].same, PERIOD_COPY[mode].against);
   return (
     <div className="cabinet-stat__figure">
       <strong>{value}</strong>
       <span>{label}</span>
+      {extra}
       <span className={`cabinet-stat__delta ${delta.className}`}>{delta.text}</span>
     </div>
   );
@@ -256,6 +273,32 @@ function OnlineGroup({
       )}
     </div>
   );
+}
+
+function PartyLink({ person }: { person: MessageParty }) {
+  if (person.kind === "public" && person.slug) {
+    return (
+      <a className="cabinet-stat__who" href={`/trainers/${person.slug}?src=catalog`} target="_blank" rel="noopener noreferrer">
+        {person.name}
+        <OpenMark />
+      </a>
+    );
+  }
+  if (person.kind === "trainer" && person.slug) {
+    return (
+      <Link to="/admin/trainers/$slug" params={{ slug: person.slug }} className="cabinet-stat__who">
+        {person.name}
+      </Link>
+    );
+  }
+  if (person.id) {
+    return (
+      <Link to="/admin/accounts/$id" params={{ id: person.id }} className="cabinet-stat__who">
+        {person.name}
+      </Link>
+    );
+  }
+  return <span className="cabinet-stat__who">{person.name}</span>;
 }
 
 function LeaderName({ trainer }: { trainer: { slug: string; name: string; published: boolean } }) {

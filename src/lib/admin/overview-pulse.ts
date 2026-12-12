@@ -3,6 +3,7 @@ import {
   countCreatedBetween,
   minskDayStart,
   periodSpans,
+  type TrainerViewPeriod,
   type TrainerViewStats,
 } from "@/lib/catalog/trainer-periods";
 
@@ -82,6 +83,135 @@ export function countPulse(times: number[], today: string): TrainerViewStats {
     day: countedPeriod(pick, spans.day.current, spans.day.previous),
     week: countedPeriod(pick, spans.week.current, spans.week.previous),
     month: countedPeriod(pick, spans.month.current, spans.month.previous),
+  };
+}
+
+export type MessageParty = {
+  id: string;
+  name: string;
+  kind: "public" | "trainer" | "account";
+  slug: string;
+};
+
+export type DirectedMessage = {
+  id: number;
+  at: number;
+  from: MessageParty;
+  to: MessageParty;
+};
+
+export type MessageFace = {
+  id: string;
+  name: string;
+};
+
+export type MessageCard = {
+  ownerUserId: string | null;
+  slug: string;
+  name: string;
+  published: boolean;
+};
+
+export type MessageEnd = {
+  id: number;
+  at: number;
+  senderId: string;
+  clientId: string;
+  card: MessageCard;
+};
+
+export type DirectedPeriod = TrainerViewPeriod & {
+  /** Messages in the current span, newest first. One row per message id. */
+  items: DirectedMessage[];
+};
+
+function betterCard(current: MessageCard | undefined, next: MessageCard) {
+  if (!current) return next;
+  if (next.published !== current.published) return next.published ? next : current;
+  const byName = next.name.localeCompare(current.name, "ru");
+  if (byName !== 0) return byName < 0 ? next : current;
+  return next.slug < current.slug ? next : current;
+}
+
+function bestOwned(cards: MessageCard[] | undefined, exceptSlug: string) {
+  let best: MessageCard | undefined;
+  for (const card of cards ?? []) {
+    if (!card.slug || card.slug === exceptSlug) continue;
+    best = betterCard(best, card);
+  }
+  return best;
+}
+
+function cardParty(card: MessageCard): MessageParty {
+  return {
+    id: card.ownerUserId ?? "",
+    name: card.name || card.slug || "Тренер",
+    kind: card.published ? "public" : "trainer",
+    slug: card.slug,
+  };
+}
+
+function accountParty(
+  userId: string,
+  accounts: Map<string, MessageFace>,
+  owned: Map<string, MessageCard[]>,
+  exceptSlug: string,
+): MessageParty {
+  const card = bestOwned(owned.get(userId), exceptSlug);
+  if (card) return cardParty(card);
+  return {
+    id: userId,
+    name: accounts.get(userId)?.name || "Пользователь",
+    kind: "account",
+    slug: "",
+  };
+}
+
+/** Sender and addressee of each message. A trainer is named by the card, a plain user by the account. */
+export function messageEnds(
+  rows: MessageEnd[],
+  accounts: Map<string, MessageFace>,
+  owned: Map<string, MessageCard[]>,
+): DirectedMessage[] {
+  return rows.map((row) => {
+    const trainer = cardParty(row.card);
+    const client = accountParty(row.clientId, accounts, owned, row.card.slug);
+    if (row.card.ownerUserId && row.senderId === row.card.ownerUserId && row.senderId !== row.clientId) {
+      return { id: row.id, at: row.at, from: trainer, to: client };
+    }
+    if (row.senderId === row.clientId) {
+      return { id: row.id, at: row.at, from: client, to: trainer };
+    }
+    return {
+      id: row.id,
+      at: row.at,
+      from: accountParty(row.senderId, accounts, owned, row.card.slug),
+      to: trainer,
+    };
+  });
+}
+
+/** How many different message ids fell in each span, and who wrote each one in the current span. */
+export function messageDirectionPulse(rows: DirectedMessage[], today: string) {
+  const spans = periodSpans(today);
+  const unique = new Map<number, DirectedMessage>();
+  for (const row of rows) {
+    if (!unique.has(row.id)) unique.set(row.id, row);
+  }
+  const list = [...unique.values()];
+  const pick = (span: Span) => {
+    const from = minskDayStart(span.start);
+    const to = minskDayStart(addDays(span.end, 1));
+    return list.filter((row) => row.at >= from && row.at < to);
+  };
+  const period = (current: Span, previous: Span): DirectedPeriod => {
+    const items = pick(current).sort((a, b) => b.at - a.at || b.id - a.id);
+    return { current: items.length, previous: pick(previous).length, items };
+  };
+  return {
+    day: period(spans.day.current, spans.day.previous),
+    week: period(spans.week.current, spans.week.previous),
+    month: period(spans.month.current, spans.month.previous),
   };
 }
 
