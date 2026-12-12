@@ -726,6 +726,8 @@ a.cabinet-id__line:hover .trainer-name__line { color: var(--primary); }
   .profile-card-enter { animation: none; }
 }
 .cabinet-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--layout-gap); }
+.cabinet-stats--totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cabinet-stats--totals:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #cabinet-stats { scroll-margin-top: calc(var(--cabinet-sticky-top, 96px) + 16px); }
 .cabinet-card > .cabinet-online { padding: 16px 18px; }
 .cabinet-stat, .cabinet-card { border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--white); }
@@ -851,8 +853,9 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .admin-pulse__fold > summary::-webkit-details-marker { display: none; }
 .admin-pulse__fold > summary::marker { content: ""; }
 .admin-pulse__fold > summary h3 { flex: 1; min-width: 0; }
-.admin-pulse__fold > summary svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.admin-pulse__fold[open] > summary svg { transform: rotate(180deg); }
+.admin-pulse__chevron { width: 22px; height: 22px; flex: 0 0 auto; color: var(--muted); }
+.admin-pulse__chevron path { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.admin-pulse__fold[open] > summary .admin-pulse__chevron { transform: rotate(180deg); }
 .admin-pulse__block p, .admin-pulse__empty { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .admin-pulse__shares { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .admin-pulse__shares li { display: grid; grid-template-columns: minmax(108px, 180px) minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 13px; color: var(--dark); }
@@ -1559,6 +1562,11 @@ a.cabinet-icon-btn { text-decoration: none; }
 }
 @media (max-width: 640px) {
   .cabinet-stats { grid-template-columns: 1fr; }
+  .cabinet-stats--totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cabinet-stats--totals:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cabinet-stats--totals .cabinet-stat { padding: 12px 8px; }
+  .cabinet-stats--totals .cabinet-stat strong { font-size: 22px; }
+  .cabinet-stats--totals .cabinet-stat span { font-size: 12px; line-height: 1.25; }
   .cabinet-channels { grid-template-columns: 1fr 1fr; }
   .cabinet-sources button {
     grid-template-columns: minmax(0, 1fr) auto auto;

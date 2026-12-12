@@ -187,7 +187,7 @@ function AdminOverviewPage() {
           />
         </div>
       </div>
-      <div className="cabinet-stats">
+      <div className="cabinet-stats cabinet-stats--totals">
         <div className="cabinet-stat">
           <strong>{data.trainersTotal}</strong>
           <span>{pluralRu(data.trainersTotal, "тренер", "тренера", "тренеров")}</span>
