@@ -3639,6 +3639,9 @@ a.blog-comment__author:hover { color: var(--primary); }
   font-weight: var(--fw-heading);
   letter-spacing: -0.035em;
 }
+.content-section .story-card .review-card__text {
+  font-size: clamp(31px, 4vw, 47px);
+}
 .story-card .review-card__name { color: #fff; }
 .story-card .review-card__role { color: rgba(255, 255, 255, 0.72); }
 .story-card .review-card__more { color: #fff; }
