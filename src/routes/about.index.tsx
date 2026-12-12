@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CS
 
 import { ContactQuestion } from "@/components/contact-question";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { SportIcon } from "@/components/sport-icon";
+import type { SportIconKey } from "@/lib/catalog/sport-taxonomy";
 import { infoPageHead } from "@/lib/seo/pages";
 
 export const Route = createFileRoute("/about/")({
@@ -113,30 +115,25 @@ function GoalsDecor() {
       <img className="about-goals__mark about-goals__mark--word-b" src="/brand/trenio-wordmark-white.svg" alt="" width={96} height={28} style={manifestSpeed(-0.28)} />
       <img className="about-goals__mark about-goals__mark--badge" src="/brand/trenio-mark-circle-white.svg" alt="" width={52} height={52} style={manifestSpeed(0.32)} />
       <img className="about-goals__mark about-goals__mark--badge-b" src="/brand/trenio-mark-circle-white.svg" alt="" width={36} height={36} style={manifestSpeed(-0.36)} />
-      <span className="about-goals__icon about-goals__icon--search" style={manifestSpeed(-0.4)}>
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-      </span>
-      <span className="about-goals__icon about-goals__icon--search-b" style={manifestSpeed(0.24)}>
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-      </span>
-      <span className="about-goals__icon about-goals__icon--pin" style={manifestSpeed(0.46)}>
-        <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.4" /></svg>
-      </span>
-      <span className="about-goals__icon about-goals__icon--pin-b" style={manifestSpeed(-0.18)}>
-        <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.4" /></svg>
-      </span>
-      <span className="about-goals__icon about-goals__icon--person" style={manifestSpeed(0.26)}>
-        <svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg>
-      </span>
-      <span className="about-goals__icon about-goals__icon--person-b" style={manifestSpeed(-0.34)}>
-        <svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg>
-      </span>
-      <span className="about-goals__icon about-goals__icon--eye" style={manifestSpeed(-0.16)}>
-        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-      </span>
-      <span className="about-goals__icon about-goals__icon--eye-b" style={manifestSpeed(0.38)}>
-        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-      </span>
+      <SceneFloats
+        scene="about-goals"
+        top={[
+          { site: "search" },
+          { sport: "gymFitness" },
+          { site: "pin" },
+          { sport: "racketSports" },
+          { site: "person" },
+          { sport: "winterSports" },
+        ]}
+        bottom={[
+          { sport: "wellness" },
+          { site: "eye" },
+          { sport: "athleticPrep" },
+          { sport: "outdoor" },
+          { sport: "rehab" },
+          { sport: "gymnastics" },
+        ]}
+      />
     </div>
   );
 }
@@ -447,18 +444,25 @@ function ValueDecor() {
       <img className="about-value__mark about-value__mark--word-b" src="/brand/trenio-wordmark-ink.svg" alt="" width={88} height={26} style={manifestSpeed(-0.28)} />
       <img className="about-value__mark about-value__mark--badge" src="/brand/trenio-mark-circle.svg" alt="" width={48} height={48} style={manifestSpeed(0.32)} />
       <img className="about-value__mark about-value__mark--badge-b" src="/brand/trenio-mark-circle.svg" alt="" width={34} height={34} style={manifestSpeed(-0.36)} />
-      <span className="about-value__icon about-value__icon--search" style={manifestSpeed(-0.4)}>
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-      </span>
-      <span className="about-value__icon about-value__icon--pin" style={manifestSpeed(0.46)}>
-        <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.4" /></svg>
-      </span>
-      <span className="about-value__icon about-value__icon--person" style={manifestSpeed(0.26)}>
-        <svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg>
-      </span>
-      <span className="about-value__icon about-value__icon--eye" style={manifestSpeed(-0.16)}>
-        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-      </span>
+      <SceneFloats
+        scene="about-value"
+        top={[
+          { site: "search" },
+          { sport: "clubSports" },
+          { site: "pin" },
+          { sport: "gymFitness" },
+          { site: "person" },
+          { sport: "mindSports" },
+        ]}
+        bottom={[
+          { sport: "yogaStretch" },
+          { site: "eye" },
+          { sport: "swimming" },
+          { sport: "cycling" },
+          { sport: "dance" },
+          { sport: "running" },
+        ]}
+      />
     </div>
   );
 }
@@ -555,6 +559,73 @@ function manifestSpeed(value: number): CSSProperties {
   return { "--speed": String(value) } as CSSProperties;
 }
 
+const FLOAT_X = ["4%", "20%", "36%", "52%", "68%", "84%"] as const;
+const FLOAT_SPEED_TOP = [0.2, -0.14, 0.24, -0.12, 0.18, -0.2] as const;
+const FLOAT_SPEED_BOTTOM = [-0.18, 0.16, -0.22, 0.14, -0.12, 0.2] as const;
+const FLOAT_SIZE = [32, 24, 36, 22, 30, 26] as const;
+
+type FloatItem = {
+  sport?: SportIconKey;
+  site?: "search" | "pin" | "person" | "eye";
+};
+
+function SiteGlyph({ name }: { name: NonNullable<FloatItem["site"]> }) {
+  if (name === "search") {
+    return (
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M16 16l4 4" />
+      </svg>
+    );
+  }
+  if (name === "pin") {
+    return (
+      <svg viewBox="0 0 24 24">
+        <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
+        <circle cx="12" cy="9" r="2.4" />
+      </svg>
+    );
+  }
+  if (name === "person") {
+    return (
+      <svg viewBox="0 0 24 24">
+        <path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+    </svg>
+  );
+}
+
+function SceneFloats({ scene, top, bottom }: { scene: string; top: FloatItem[]; bottom: FloatItem[] }) {
+  const rows = [
+    { edge: "top" as const, items: top, speeds: FLOAT_SPEED_TOP },
+    { edge: "bottom" as const, items: bottom, speeds: FLOAT_SPEED_BOTTOM },
+  ];
+  return rows.flatMap((row) =>
+    row.items.map((item, index) => (
+      <span
+        key={`${row.edge}-${index}`}
+        className={`${scene}__icon`}
+        style={
+          {
+            ...manifestSpeed(row.speeds[index] ?? 0.16),
+            "--float-size": `${FLOAT_SIZE[index]}px`,
+            left: FLOAT_X[index],
+            top: row.edge === "top" ? "16px" : "auto",
+            bottom: row.edge === "bottom" ? "16px" : "auto",
+          } as CSSProperties
+        }
+      >
+        {item.sport ? <SportIcon iconKey={item.sport} /> : <SiteGlyph name={item.site ?? "search"} />}
+      </span>
+    )),
+  );
+}
+
 function ManifestScene() {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -608,30 +679,25 @@ function ManifestScene() {
       <img className="about-manifest__mark about-manifest__mark--badge" src="/brand/trenio-mark-circle-white.svg" alt="" width={72} height={72} style={manifestSpeed(0.32)} />
       <img className="about-manifest__mark about-manifest__mark--badge-b" src="/brand/trenio-mark-circle-white.svg" alt="" width={48} height={48} style={manifestSpeed(-0.36)} />
       <img className="about-manifest__mark about-manifest__mark--badge-c" src="/brand/trenio-mark-circle.svg" alt="" width={44} height={44} style={manifestSpeed(0.2)} />
-      <span className="about-manifest__icon about-manifest__icon--search" style={manifestSpeed(-0.4)}>
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-      </span>
-      <span className="about-manifest__icon about-manifest__icon--search-b" style={manifestSpeed(0.24)}>
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-      </span>
-      <span className="about-manifest__icon about-manifest__icon--pin" style={manifestSpeed(0.46)}>
-        <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.4" /></svg>
-      </span>
-      <span className="about-manifest__icon about-manifest__icon--pin-b" style={manifestSpeed(-0.18)}>
-        <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.4" /></svg>
-      </span>
-      <span className="about-manifest__icon about-manifest__icon--person" style={manifestSpeed(0.26)}>
-        <svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg>
-      </span>
-      <span className="about-manifest__icon about-manifest__icon--person-b" style={manifestSpeed(-0.34)}>
-        <svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg>
-      </span>
-      <span className="about-manifest__icon about-manifest__icon--eye" style={manifestSpeed(-0.16)}>
-        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-      </span>
-      <span className="about-manifest__icon about-manifest__icon--eye-b" style={manifestSpeed(0.38)}>
-        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-      </span>
+      <SceneFloats
+        scene="about-manifest"
+        top={[
+          { site: "search" },
+          { sport: "gymFitness" },
+          { site: "pin" },
+          { sport: "running" },
+          { site: "person" },
+          { sport: "martialArts" },
+        ]}
+        bottom={[
+          { sport: "swimming" },
+          { site: "eye" },
+          { sport: "cycling" },
+          { sport: "yogaStretch" },
+          { sport: "teamSports" },
+          { sport: "dance" },
+        ]}
+      />
     </div>
   );
 }
@@ -777,15 +843,15 @@ const CSS = `
   opacity: 0.2;
 }
 .about-manifest__mark { height: auto; }
-.about-manifest__mark--symbol { top: 4%; left: 2%; width: clamp(40px, 5vw, 72px); }
-.about-manifest__mark--symbol-b { left: 5%; bottom: 16%; width: clamp(32px, 4vw, 52px); }
-.about-manifest__mark--symbol-c { right: 16%; top: 20%; width: clamp(28px, 3.4vw, 44px); }
-.about-manifest__mark--word { top: 5%; right: 3%; width: clamp(72px, 10vw, 128px); }
-.about-manifest__mark--word-b { left: 7%; bottom: 5%; width: clamp(64px, 8vw, 104px); }
-.about-manifest__mark--badge { right: 2%; bottom: 4%; width: clamp(36px, 4.4vw, 60px); }
-.about-manifest__mark--badge-b { left: 30%; top: 5%; width: clamp(28px, 3.2vw, 44px); }
-.about-manifest__mark--badge-c { right: 11%; bottom: 20%; width: clamp(26px, 3vw, 40px); }
-.about-manifest__icon { color: #fff; }
+.about-manifest__mark--symbol { top: 38%; left: 12px; width: clamp(36px, 4vw, 56px); }
+.about-manifest__mark--symbol-b { right: 12px; top: 42%; width: clamp(28px, 3.4vw, 44px); }
+.about-manifest__mark--symbol-c { left: 12px; top: 62%; width: clamp(24px, 3vw, 40px); }
+.about-manifest__mark--word { top: 22%; right: 18px; width: clamp(64px, 8vw, 108px); }
+.about-manifest__mark--word-b { left: 18px; bottom: 22%; width: clamp(56px, 7vw, 92px); }
+.about-manifest__mark--badge { right: 14px; top: 58%; width: clamp(28px, 3.4vw, 48px); }
+.about-manifest__mark--badge-b { left: 16px; top: 22%; width: clamp(24px, 2.8vw, 40px); }
+.about-manifest__mark--badge-c { right: 16px; bottom: 24%; width: clamp(22px, 2.6vw, 36px); }
+.about-manifest__icon { color: #fff; width: var(--float-size, 28px); height: auto; aspect-ratio: 1; }
 .about-manifest__icon svg {
   display: block;
   width: 100%;
@@ -796,14 +862,6 @@ const CSS = `
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.about-manifest__icon--search { left: 6%; bottom: 8%; width: clamp(26px, 3.2vw, 40px); }
-.about-manifest__icon--search-b { right: 7%; top: 30%; width: clamp(22px, 2.8vw, 34px); }
-.about-manifest__icon--pin { left: 46%; top: 4%; width: clamp(22px, 2.8vw, 36px); }
-.about-manifest__icon--pin-b { left: 14%; top: 18%; width: clamp(20px, 2.4vw, 32px); }
-.about-manifest__icon--person { left: 18%; top: 7%; width: clamp(22px, 2.8vw, 36px); }
-.about-manifest__icon--person-b { right: 22%; bottom: 7%; width: clamp(20px, 2.4vw, 32px); }
-.about-manifest__icon--eye { right: 28%; bottom: 12%; width: clamp(22px, 2.6vw, 34px); }
-.about-manifest__icon--eye-b { left: 38%; bottom: 5%; width: clamp(20px, 2.2vw, 28px); }
 .about-manifest .layout-container { position: relative; z-index: 1; }
 .about-manifest p {
   margin: 0;
@@ -945,13 +1003,13 @@ const CSS = `
   transform: translateY(calc(var(--goals-shift, 0) * var(--speed, 0) * 1px));
 }
 .about-goals__mark { height: auto; }
-.about-goals__mark--symbol { top: 6%; left: 46%; width: clamp(40px, 5vw, 68px); }
-.about-goals__mark--symbol-b { right: 3%; top: 22%; width: clamp(32px, 4vw, 48px); }
-.about-goals__mark--word { top: 6%; right: 3%; width: clamp(72px, 10vw, 124px); }
-.about-goals__mark--word-b { left: 34%; bottom: 4%; width: clamp(64px, 8vw, 100px); }
-.about-goals__mark--badge { left: 52%; bottom: 4%; width: clamp(32px, 4vw, 52px); }
-.about-goals__mark--badge-b { right: 18%; top: 7%; width: clamp(26px, 3vw, 40px); }
-.about-goals__icon { color: #fff; }
+.about-goals__mark--symbol { left: 10px; top: 14px; width: 28px; }
+.about-goals__mark--symbol-b { right: 10px; top: 14px; width: 26px; }
+.about-goals__mark--word,
+.about-goals__mark--word-b { display: none; }
+.about-goals__mark--badge { left: 10px; bottom: 14px; width: 26px; }
+.about-goals__mark--badge-b { right: 10px; bottom: 14px; width: 24px; }
+.about-goals__icon { color: #fff; width: var(--float-size, 28px); height: auto; aspect-ratio: 1; }
 .about-goals__icon svg {
   display: block;
   width: 100%;
@@ -962,26 +1020,8 @@ const CSS = `
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.about-goals__icon--search { left: 3%; top: 20%; width: clamp(26px, 3.2vw, 40px); }
-.about-goals__icon--search-b { right: 3%; top: 20%; width: clamp(22px, 2.8vw, 34px); }
-.about-goals__icon--pin { right: 14%; top: 5%; width: clamp(22px, 2.8vw, 36px); }
-.about-goals__icon--pin-b { left: 62%; top: 7%; width: clamp(20px, 2.4vw, 32px); }
-.about-goals__icon--person { left: 34%; top: 6%; width: clamp(22px, 2.8vw, 36px); }
-.about-goals__icon--person-b { left: 22%; bottom: 4%; width: clamp(20px, 2.4vw, 32px); }
-.about-goals__icon--eye { right: 28%; bottom: 5%; width: clamp(22px, 2.6vw, 34px); }
-.about-goals__icon--eye-b { left: 8%; bottom: 4%; width: clamp(20px, 2.2vw, 28px); }
 @media (max-width: 760px) {
-  .about-goals__mark--word,
-  .about-goals__mark--symbol,
-  .about-goals__mark--symbol-b,
-  .about-goals__mark--badge-b,
-  .about-goals__icon--pin,
-  .about-goals__icon--pin-b,
-  .about-goals__icon--person,
-  .about-goals__icon--search,
-  .about-goals__icon--search-b {
-    display: none;
-  }
+  .about-goals__mark { display: none; }
 }
 .about-goals .layout-container { position: relative; z-index: 1; }
 .about-goals__title {
@@ -1150,13 +1190,13 @@ const CSS = `
   transform: translateY(calc(var(--value-shift, 0) * var(--speed, 0) * 1px));
 }
 .about-value__mark { height: auto; }
-.about-value__mark--symbol { top: 6%; left: 3%; width: clamp(36px, 4.4vw, 60px); }
-.about-value__mark--symbol-b { right: 4%; bottom: 8%; width: clamp(28px, 3.4vw, 44px); }
-.about-value__mark--word { top: 7%; right: 4%; width: clamp(72px, 9vw, 120px); }
-.about-value__mark--word-b { left: 5%; bottom: 6%; width: clamp(64px, 7vw, 96px); }
-.about-value__mark--badge { right: 18%; top: 8%; width: clamp(28px, 3.4vw, 46px); }
-.about-value__mark--badge-b { left: 22%; bottom: 5%; width: clamp(24px, 2.8vw, 36px); }
-.about-value__icon { color: var(--dark); }
+.about-value__mark--symbol { left: 10px; top: 14px; width: 26px; }
+.about-value__mark--symbol-b { right: 10px; top: 14px; width: 24px; }
+.about-value__mark--word,
+.about-value__mark--word-b { display: none; }
+.about-value__mark--badge { left: 10px; bottom: 14px; width: 24px; }
+.about-value__mark--badge-b { right: 10px; bottom: 14px; width: 22px; }
+.about-value__icon { color: var(--dark); width: var(--float-size, 28px); height: auto; aspect-ratio: 1; }
 .about-value__icon svg {
   display: block;
   width: 100%;
@@ -1167,10 +1207,15 @@ const CSS = `
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.about-value__icon--search { left: 4%; top: 42%; width: clamp(22px, 2.6vw, 34px); }
-.about-value__icon--pin { right: 5%; top: 36%; width: clamp(20px, 2.4vw, 30px); }
-.about-value__icon--person { right: 2%; top: 48%; width: clamp(20px, 2.4vw, 30px); }
-.about-value__icon--eye { right: 12%; bottom: 7%; width: clamp(18px, 2.2vw, 28px); }
+@media (max-width: 760px) {
+  .about-manifest__icon,
+  .about-goals__icon,
+  .about-value__icon { width: 22px; }
+  .about-goals__icon,
+  .about-value__icon { transform: none; }
+  .about-manifest__mark,
+  .about-value__mark { display: none; }
+}
 .about-value .layout-container { position: relative; z-index: 1; }
 .about-value__head {
   display: flex;
