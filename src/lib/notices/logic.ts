@@ -26,7 +26,7 @@ export function noticeFamily(kind: NoticeKind): NoticeFamily {
 
 export function noticeFamilyLabel(family: NoticeFamily) {
   if (family === "message") return "Сообщение";
-  if (family === "blog") return "Блог";
+  if (family === "blog") return "Статьи";
   return "Остальное";
 }
 

@@ -7,7 +7,7 @@ import type { AnyColumn } from "drizzle-orm";
  * trainer lists and statistics still leave it out. The page itself has
  * the message and the contacts, and no reviews, likes, bookmark, share,
  * or training place. The blog is the same as every other trainer: the
- * cabinet, a published article, the author page, and «Мой блог» on the
+ * cabinet, a published article, the author page, and «Мои статьи» on the
  * profile. Mention suggestions still skip the card. The message button
  * on this page says «Написать». Every other trainer keeps «Написать тренеру».
  */

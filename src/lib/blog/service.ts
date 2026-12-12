@@ -475,7 +475,7 @@ async function ownedProfile(userId: string) {
 
 function assertTrainer(user: SessionUser) {
   if (!hasAnyRole(user.roles, ["trainer"])) {
-    throw new AuthError("Блог доступен тренеру.", "FORBIDDEN");
+    throw new AuthError("Статьи доступны тренеру.", "FORBIDDEN");
   }
 }
 

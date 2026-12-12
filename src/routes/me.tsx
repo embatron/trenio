@@ -46,7 +46,7 @@ const SECTIONS: Array<{
     sections: ME_PAGE_SECTIONS,
     sectionsMobile: false,
   },
-  { id: "blog", label: "Мой блог", icon: "blog", to: "/me/blog" },
+  { id: "blog", label: "Мои статьи", icon: "blog", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", to: "/me/messages" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", to: "/me/reviews" },
   { id: "likes", label: "Мои лайкосы", icon: "likes", to: "/me/likes" },

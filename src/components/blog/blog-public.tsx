@@ -259,11 +259,11 @@ export function TrainerBlogTile({ nick, posts }: { nick: string; posts: TrainerP
   const visible = posts.slice(0, shown);
   const rest = posts.length - visible.length;
   return (
-    <section className="profile-block profile-blog" aria-label="Мой блог">
+    <section className="profile-block profile-blog" aria-label="Мои статьи">
       <h2 className="profile-heading">
-        Мой блог{" "}
+        Мои статьи{" "}
         (<Link className="profile-blog__all" to="/blog/author/$nick" params={{ nick }}>
-          Перейти в блог автора
+          Перейти к статьям
         </Link>)
       </h2>
       <div className="profile-blog__posts">

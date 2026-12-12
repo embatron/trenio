@@ -62,7 +62,7 @@ export const Route = createFileRoute("/admin/blog")({
   loader: () => listBlogSubmissionsFn(),
   head: () => ({
     meta: [
-      { title: "Блог · кабинет администратора · Я ищу тренера на trenio.by" },
+      { title: "Статьи · кабинет администратора · Я ищу тренера на trenio.by" },
       { name: "description", content: "Модерация статей тренеров." },
       { name: "robots", content: "noindex,follow" },
     ],
@@ -196,7 +196,7 @@ function AdminBlogPage() {
 
   return (
     <article className="cabinet-card">
-      <h2>Блог</h2>
+      <h2>Статьи</h2>
       <div className="cabinet-tabs" role="tablist" aria-label="Списки статей">
         {TABS.map((tab) => (
           <button

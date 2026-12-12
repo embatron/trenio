@@ -160,8 +160,8 @@ export function BlogArticleScreen({
               className="blog-edit"
               to="/me/blog/$postId"
               params={{ postId: article.id }}
-              aria-label="Редактировать свой пост"
-              title="Редактировать свой пост"
+              aria-label="Редактировать свою статью"
+              title="Редактировать свою статью"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />
