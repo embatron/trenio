@@ -7,7 +7,7 @@ export const areaSchema = z.object({
   east: z.number().finite().min(-540).max(540),
   zoom: z.number().finite().min(0).max(20),
   sports: z.array(z.string().trim().min(1).max(40)).max(24).optional(),
-  city: z.string().trim().max(120).optional(),
+  city: z.string().trim().max(800).optional(),
   audience: z.enum(["self", "child"]).nullable().optional(),
   formats: z.array(z.enum(["individual", "group"])).max(2).optional(),
   minExperience: z.number().int().min(0).max(80).nullable().optional(),

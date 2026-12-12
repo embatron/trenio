@@ -7,7 +7,7 @@ import { trainerProfiles, trainerReviews, users } from "@/db/schema";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { CHILD_FILTER_AUDIENCES, type TrainerAudience, type TrainerFormat } from "@/lib/catalog/published-trainers";
 import { trainerNameParts } from "@/lib/catalog/trainer-name";
-import { mapFrameCities } from "@/lib/catalog/map-city";
+import { mapFrameCities, rankRepresentedCities } from "@/lib/catalog/map-city";
 import { isSpecificAddress, placesFromProfile, SPECIFIC_ADDRESS_SQL } from "@/lib/geo/schemas";
 import { MAP_CLUSTER_CAP, MAP_PAGE_SIZE, MAP_PIN_CAP, MAP_TOOLTIP_CAP, mapClusterStep } from "@/lib/catalog/map-limits";
 import { listedTrainer, UNLISTED_TRAINER_SLUG } from "@/lib/catalog/unlisted-trainer";
@@ -116,6 +116,16 @@ function isFormat(value: unknown): value is TrainerFormat {
 
 function foldCity(value: string) {
   return value.trim().toLowerCase().replaceAll("ё", "е");
+}
+
+function foldedCities(value: string): string[] {
+  const names: string[] = [];
+  for (const part of value.split(",")) {
+    const city = foldCity(part);
+    if (!city || names.includes(city)) continue;
+    names.push(city);
+  }
+  return names;
 }
 
 function num(value: unknown) {
@@ -229,9 +239,9 @@ function boundsWhere(bounds: AreaBounds | null): SQL {
 }
 
 function placesSql(filters: AreaFilters, bounds: AreaBounds | null, applyPrice: boolean): SQL {
-  const city = foldCity(filters.city);
-  const citySql = city
-    ? sql`lower(replace(city, 'ё', 'е')) = ${city}`
+  const cities = foldedCities(filters.city);
+  const citySql = cities.length > 0
+    ? sql`lower(replace(city, 'ё', 'е')) IN (${inList(cities)})`
     : sql`true`;
   return sql`
     WITH mapped AS (
@@ -431,7 +441,7 @@ async function loadTrainers(slugs: string[], bounds: AreaBounds | null, cityName
     .from(trainerProfiles)
     .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
     .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), inArray(trainerProfiles.slug, slugs)));
-  const city = foldCity(cityName);
+  const cities = new Set(foldedCities(cityName));
   const bySlug = new Map<string, MapTrainer>();
   for (const row of rows) {
     if (!bounds) {
@@ -443,7 +453,7 @@ async function loadTrainers(slugs: string[], bounds: AreaBounds | null, cityName
     if (!trainer) continue;
     const places = trainer.places.filter((place) => {
       if (!inFrame(place.lat, place.lng, bounds)) return false;
-      if (city && foldCity(place.city) !== city) return false;
+      if (cities.size > 0 && !cities.has(foldCity(place.city))) return false;
       return true;
     });
     if (places.length === 0) continue;
@@ -746,4 +756,35 @@ export async function loadMapArea(input: MapAreaInput): Promise<MapArea> {
     unlocated: loose?.trainers ?? [],
     unlocatedNextCursor: loose?.next ?? null,
   };
+}
+
+/** Catalog cities with the most published trainers. The map filter shows this row and does not reorder it. */
+export async function loadRepresentedMapCities(): Promise<string[]> {
+  const rows = await queryRows(sql`
+    SELECT city, count(DISTINCT slug)::int AS total
+    FROM (
+      SELECT slug, btrim(city) AS city
+      FROM trainer_profiles
+      WHERE status = 'published'
+        AND slug <> ${UNLISTED_TRAINER_SLUG}
+        AND length(btrim(coalesce(city, ''))) > 0
+      UNION ALL
+      SELECT tp.slug, btrim(place->>'city') AS city
+      FROM trainer_profiles tp
+      CROSS JOIN LATERAL jsonb_array_elements(
+        CASE
+          WHEN jsonb_typeof(tp.training_places) = 'array' THEN tp.training_places
+          ELSE '[]'::jsonb
+        END
+      ) AS place
+      WHERE tp.status = 'published'
+        AND tp.slug <> ${UNLISTED_TRAINER_SLUG}
+        AND length(btrim(coalesce(place->>'city', ''))) > 0
+    ) listed
+    GROUP BY city
+  `);
+  return rankRepresentedCities(rows.flatMap((row) => {
+    const city = typeof row.city === "string" ? row.city : "";
+    return city ? [{ city, total: num(row.total) }] : [];
+  }));
 }

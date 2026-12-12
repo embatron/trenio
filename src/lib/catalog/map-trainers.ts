@@ -11,6 +11,19 @@ export type {
   MapTrainerPlace,
 } from "@/lib/catalog/map-area";
 
+/** The ten cities with the most published trainers, in that order. */
+export const listMapCityHintsFn = createServerFn({ method: "GET" })
+  .handler(async () => {
+    try {
+      const { loadRepresentedMapCities } = await import("@/lib/catalog/map-area");
+      return await loadRepresentedMapCities();
+    } catch (error) {
+      logCaught("map", "map.cities", error);
+      const { BELARUS_QUICK_CITIES } = await import("@/lib/catalog/city-taxonomy");
+      return [...BELARUS_QUICK_CITIES];
+    }
+  });
+
 /** One frame of the public map: clusters or pins, plus one page of the nearest trainers. */
 export const listMapAreaFn = createServerFn({ method: "GET" })
   .validator(areaSchema)
