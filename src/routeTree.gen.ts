@@ -19,7 +19,6 @@ import { Route as OfferRouteImport } from './routes/offer'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MailRouteImport } from './routes/mail'
-import { Route as InstaRouteImport } from './routes/insta'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as BlogRouteImport } from './routes/blog'
@@ -173,11 +172,6 @@ const MapRoute = MapRouteImport.update({
 const MailRoute = MailRouteImport.update({
   id: '/mail',
   path: '/mail',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstaRoute = InstaRouteImport.update({
-  id: '/insta',
-  path: '/insta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritesRoute = FavoritesRouteImport.update({
@@ -718,7 +712,6 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRouteWithChildren
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
-  '/insta': typeof InstaRoute
   '/mail': typeof MailRoute
   '/map': typeof MapRoute
   '/me': typeof MeRouteWithChildren
@@ -831,7 +824,6 @@ export interface FileRoutesByTo {
   '/404': typeof R404Route
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
-  '/insta': typeof InstaRoute
   '/mail': typeof MailRoute
   '/map': typeof MapRoute
   '/offer': typeof OfferRoute
@@ -940,7 +932,6 @@ export interface FileRoutesById {
   '/blog': typeof BlogRouteWithChildren
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
-  '/insta': typeof InstaRoute
   '/mail': typeof MailRoute
   '/map': typeof MapRoute
   '/me': typeof MeRouteWithChildren
@@ -1059,7 +1050,6 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contacts'
     | '/favorites'
-    | '/insta'
     | '/mail'
     | '/map'
     | '/me'
@@ -1172,7 +1162,6 @@ export interface FileRouteTypes {
     | '/404'
     | '/contacts'
     | '/favorites'
-    | '/insta'
     | '/mail'
     | '/map'
     | '/offer'
@@ -1280,7 +1269,6 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contacts'
     | '/favorites'
-    | '/insta'
     | '/mail'
     | '/map'
     | '/me'
@@ -1398,7 +1386,6 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRouteWithChildren
   ContactsRoute: typeof ContactsRoute
   FavoritesRoute: typeof FavoritesRoute
-  InstaRoute: typeof InstaRoute
   MailRoute: typeof MailRoute
   MapRoute: typeof MapRoute
   MeRoute: typeof MeRouteWithChildren
@@ -1516,13 +1503,6 @@ declare module '@tanstack/react-router' {
       path: '/mail'
       fullPath: '/mail'
       preLoaderRoute: typeof MailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/insta': {
-      id: '/insta'
-      path: '/insta'
-      fullPath: '/insta'
-      preLoaderRoute: typeof InstaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favorites': {
@@ -2565,7 +2545,6 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRouteWithChildren,
   ContactsRoute: ContactsRoute,
   FavoritesRoute: FavoritesRoute,
-  InstaRoute: InstaRoute,
   MailRoute: MailRoute,
   MapRoute: MapRoute,
   MeRoute: MeRouteWithChildren,
