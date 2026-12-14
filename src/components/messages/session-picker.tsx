@@ -17,10 +17,16 @@ const PICKER_CSS = `
 .session-picker-dialog {
   display: flex; flex-direction: column; overflow: hidden; min-width: 0;
   width: calc(100vw - 2 * var(--layout-gutter)); max-width: 440px;
-  max-height: min(92dvh, 920px); padding: 16px; box-sizing: border-box;
+  max-height: min(92dvh, 920px); padding: 0; box-sizing: border-box;
+}
+.session-picker-dialog > button { z-index: 5; }
+.session-picker__scroll {
+  flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 12px; padding: 16px;
 }
 .session-picker-dialog .session-picker__head { padding: 0 36px 0 0; text-align: left; }
-.session-picker { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.session-picker { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .session-picker__lead { min-width: 0; }
 .session-picker__rail {
   --day-gutter: 24px;
@@ -131,15 +137,14 @@ const PICKER_CSS = `
 }
 .session-picker__times {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
-  overflow-y: auto; min-height: 0; max-height: min(42dvh, 320px); overscroll-behavior: contain;
 }
 .session-picker__time { border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; background: var(--white); color: var(--dark); }
 .session-picker__time.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
 .session-picker__time:disabled { opacity: 0.35; cursor: default; }
-.session-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
-.session-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 12px; border-radius: 999px; background: #fff1ee; color: var(--primary-dark); max-width: 100%; }
-.session-chip span { font-size: 14px; }
-.session-chip button { min-width: 44px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; }
+.session-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.session-chip { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: none; padding: 0 0 0 10px; border-radius: 999px; background: #fff1ee; color: var(--primary-dark); }
+.session-chip span { min-width: 0; font-size: 13px; line-height: 1.2; }
+.session-chip button { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; }
 .session-picker__send { width: 100%; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font-weight: var(--fw-title); }
 .session-picker__send:disabled { opacity: 0.5; cursor: default; }
 .session-picker__note, .session-picker__error { margin: 0; font-size: 14px; }
@@ -393,6 +398,7 @@ export function SessionPicker({
         }}
       >
         <style>{PICKER_CSS}</style>
+        <div className="session-picker__scroll">
         {confirmOpen ? (
           <>
             <DialogHeader className="session-picker__head">
@@ -558,6 +564,7 @@ export function SessionPicker({
         </div>
           </>
         )}
+        </div>
       </DialogContent>
     </Dialog>
   );
