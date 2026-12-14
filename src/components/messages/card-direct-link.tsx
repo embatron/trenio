@@ -100,11 +100,25 @@ export function CardDirectLink({
   );
 }
 
-/** Primary profile CTA directly below the trainer photos. */
-export function ProfileDirectButton({ slug, locked = false }: { slug: string; locked?: boolean }) {
+/** Primary profile CTA directly below the trainer photos. `compact` is the same control in the contact row. */
+export function ProfileDirectButton({
+  slug,
+  locked = false,
+  compact = false,
+}: {
+  slug: string;
+  locked?: boolean;
+  compact?: boolean;
+}) {
   const label = profileDirectLabel(slug);
   return (
-    <DirectMessageLink slug={slug} className="profile-message-cta" label={label} locked={locked} ask>
+    <DirectMessageLink
+      slug={slug}
+      className={compact ? "contact-mini contact-mini--write" : "profile-message-cta"}
+      label={label}
+      locked={locked}
+      ask
+    >
       <DirectMark />
       <span>{label}</span>
     </DirectMessageLink>

@@ -55,6 +55,7 @@ import {
 } from "@/lib/catalog/trainer-reviews";
 import { CabinetNotice } from "@/components/cabinet";
 import { AccountLikeButton } from "@/components/account-like-button";
+import { ProfileBookButton } from "@/components/messages/book-session";
 import { CardDirectLink, ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareProfileButton } from "@/components/share-profile";
@@ -529,6 +530,25 @@ body:has(.tg-tabbar.is-telegram) .door-publish { bottom: calc(env(safe-area-inse
   width: 21px; height: 21px; flex: 0 0 auto; fill: none; stroke: currentColor;
   stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
 }
+.profile-book-cta {
+  width: calc(100% - 24px); min-height: 52px; margin: 0 12px 12px; padding: 0 18px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  border-radius: 999px; border: 1px solid var(--primary); background: var(--white); color: var(--primary-dark);
+  font-size: 15px; font-weight: var(--fw-title); cursor: pointer;
+}
+.profile-book-cta:hover, .profile-book-cta:focus-visible { background: #fff1ee; }
+.profile-book-cta.is-quiet,
+.profile-book-cta.is-quiet:hover,
+.profile-book-cta.is-quiet:focus-visible {
+  background: #e6e8ee; color: var(--muted); cursor: pointer; transform: none;
+  border: 0; appearance: none; font: inherit; font-size: 15px; font-weight: var(--fw-title);
+}
+.profile-book-cta svg {
+  width: 21px; height: 21px; flex: 0 0 auto; fill: none; stroke: currentColor;
+  stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
+}
+.profile-book-note { margin: 0 12px 12px; font-size: 13px; color: var(--muted); }
+.profile-book-note a { color: var(--primary-dark); }
 
 .contact-panel { padding: 4px 18px 18px; background: var(--light-bg); }
 .contact-prices { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 14px; margin: 0 0 14px; }
@@ -629,8 +649,35 @@ a.taxonomy-tag { text-decoration: none; cursor: pointer; transition: background-
 a.taxonomy-tag--brand:hover,
 a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: var(--white); text-decoration: none; }
 .profile-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; font-weight: 500; }
-.profile-reach .trainer-contacts { display: flex; flex-wrap: nowrap; align-items: center; margin-left: 0; gap: 8px; max-width: 100%; min-width: 0; }
-.profile-reach .trainer-contacts__link { width: 44px; height: 44px; border-radius: 0; background: transparent; opacity: 1; }
+.profile-reach .trainer-contacts {
+  display: flex; flex-wrap: nowrap; align-items: center; margin-left: 0; gap: 8px;
+  max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none;
+}
+.profile-reach .trainer-contacts::-webkit-scrollbar { display: none; }
+.profile-reach .contact-mini {
+  flex: 0 0 auto; min-height: 36px; margin: 0; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 999px; font-size: 13px; font-weight: var(--fw-title); line-height: 1.2;
+  text-decoration: none; white-space: nowrap; cursor: pointer; appearance: none; font-family: inherit;
+}
+.profile-reach .contact-mini svg {
+  width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor;
+  stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
+}
+.profile-reach .contact-mini--write { border: 0; background: var(--primary); color: #fff; }
+.profile-reach .contact-mini--write:hover,
+.profile-reach .contact-mini--write:focus-visible { background: var(--primary-dark); color: #fff; }
+.profile-reach .contact-mini--book {
+  border: 1px solid var(--primary); background: var(--white); color: var(--primary-dark);
+}
+.profile-reach .contact-mini--book:hover,
+.profile-reach .contact-mini--book:focus-visible { background: #fff1ee; color: var(--primary-dark); }
+.profile-reach .contact-mini.is-quiet,
+.profile-reach .contact-mini.is-quiet:hover,
+.profile-reach .contact-mini.is-quiet:focus-visible {
+  background: #e6e8ee; color: var(--muted); border: 0; transform: none; cursor: pointer;
+}
+.profile-reach .trainer-contacts__link { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 0; background: transparent; opacity: 1; }
 .profile-reach button.trainer-contacts__link.is-quiet,
 .profile-reach button.trainer-contacts__link.is-quiet:hover,
 .profile-reach button.trainer-contacts__link.is-quiet:focus-visible {
@@ -1568,6 +1615,7 @@ function TrainerPage() {
                   ) : null}
                 </div>
                 <ProfileDirectButton slug={t.slug} locked={!t.trusted} />
+                <ProfileBookButton slug={t.slug} locked={!t.trusted} />
               </div>
             </aside>
 

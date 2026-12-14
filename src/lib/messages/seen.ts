@@ -1,4 +1,4 @@
-import { PRESENCE_AWAY_MS, PRESENCE_ONLINE_MS, type PresenceDetail } from "@/lib/messages/presence";
+import type { PresenceDetail } from "@/lib/messages/presence";
 
 export type TrainerSeen = {
   /** Green while a report is under a minute old. Yellow for the next ten minutes. Muted after that. */
@@ -28,12 +28,11 @@ export function formatSeenAt(value: Date): string {
   return `${day}.${month}.${year} ${hour}:${minute}`;
 }
 
-/** Staff line for the trainer. A focused tab is not required. Nothing when there is no visit. */
-export function trainerSeenMark(input: PresenceDetail, now = Date.now()): TrainerSeen | null {
+/** Staff line for the person in the dialog. «онлайн» is a visible tab. Nothing when there is no visit. */
+export function trainerSeenMark(input: PresenceDetail, _now = Date.now()): TrainerSeen | null {
+  if (input.presence === "online") return { tone: "online", text: "онлайн" };
+  if (input.presence === "away") return { tone: "away", text: "отошёл" };
   if (input.lastSeenAt == null) return null;
-  const age = now - input.lastSeenAt;
-  if (age <= PRESENCE_ONLINE_MS) return { tone: "online", text: "онлайн" };
-  if (age <= PRESENCE_AWAY_MS) return { tone: "away", text: "отошёл" };
   const at = formatSeenAt(new Date(input.lastSeenAt));
   if (!at) return null;
   return { tone: "past", text: `Был(а) в сети ${at}` };

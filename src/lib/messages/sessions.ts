@@ -1,0 +1,457 @@
+/** Training-slot offers inside a direct thread. Pure rules, no database. */
+
+export const SESSION_MAX_SLOTS = 12;
+export const SESSION_HORIZON_DAYS = 30;
+export const SESSION_STEP_MIN = 30;
+/** 07:00 Europe/Minsk. */
+export const SESSION_DAY_START_MIN = 7 * 60;
+/** 21:30 Europe/Minsk. */
+export const SESSION_DAY_END_MIN = 21 * 60 + 30;
+
+const MINSK = "Europe/Minsk";
+const WEEKDAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+const MONTHS = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
+];
+const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const MONTHS_NAME = [
+  "Январь",
+  "Февраль",
+  "Март",
+  "Апрель",
+  "Май",
+  "Июнь",
+  "Июль",
+  "Август",
+  "Сентябрь",
+  "Октябрь",
+  "Ноябрь",
+  "Декабрь",
+];
+
+export function sessionMonth(month: number): { short: string; name: string } {
+  return { short: MONTHS_SHORT[month - 1] ?? "", name: MONTHS_NAME[month - 1] ?? "" };
+}
+
+export type SessionSide = "client" | "trainer";
+export type SessionStatus = "open" | "confirmed" | "declined";
+
+/** One time on the card. A struck line can keep the replacement nested under it. */
+export type OfferLine = {
+  start: string;
+  struck: boolean;
+  /** The side that may confirm or decline this live time. */
+  for: SessionSide | null;
+  nest: boolean;
+};
+
+export type SessionState = {
+  status: SessionStatus;
+  awaiting: SessionSide | null;
+  slots: string[];
+  chosen: string | null;
+  lines: OfferLine[];
+};
+
+export type SessionLine = {
+  start: string;
+  label: string;
+  struck: boolean;
+  yours: boolean;
+  nest: boolean;
+};
+
+export type SessionCardDto = {
+  id: string;
+  status: SessionStatus;
+  awaiting: SessionSide | null;
+  slots: { start: string; label: string }[];
+  chosen: string | null;
+  chosenLabel: string | null;
+  /** This viewer still has a time to answer. */
+  yours: boolean;
+  waitLabel: string;
+  /** The sentence above the times in the dialog. */
+  headline: string;
+  lines: SessionLine[];
+};
+
+type Ok<T> = { ok: true; value: T };
+type Fail = { ok: false; message: string };
+
+export type MinskParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+};
+
+export function minskParts(value: Date): MinskParts | null {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: MINSK,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(value);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  const year = Number(pick("year"));
+  const month = Number(pick("month"));
+  const day = Number(pick("day"));
+  const hour = Number(pick("hour"));
+  const minute = Number(pick("minute"));
+  if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) return null;
+  return { year, month, day, hour, minute };
+}
+
+/** A Minsk wall-clock time as UTC. Belarus stays at UTC+3. */
+export function minskInstant(year: number, month: number, day: number, hour: number, minute: number): Date {
+  return new Date(Date.UTC(year, month - 1, day, hour - 3, minute, 0, 0));
+}
+
+function dayKey(parts: MinskParts) {
+  return Date.UTC(parts.year, parts.month - 1, parts.day);
+}
+
+export function formatSlotLabel(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const parts = minskParts(at);
+  if (!parts) return "";
+  const month = MONTHS[parts.month - 1] ?? "";
+  const weekday = WEEKDAYS[minskInstant(parts.year, parts.month, parts.day, 12, 0).getUTCDay()] ?? "";
+  const hour = String(parts.hour).padStart(2, "0");
+  const minute = String(parts.minute).padStart(2, "0");
+  return `${parts.day} ${month}, ${weekday}, ${hour}:${minute}`;
+}
+
+export function sessionParagraph(intro: string, slots: readonly string[]): string {
+  const text = `${intro}: ${slots.map((slot) => formatSlotLabel(slot)).filter(Boolean).join("; ")}`;
+  const safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<p>${safe}</p>`;
+}
+
+/** Milliseconds until 09:00 Europe/Minsk on the next calendar day. */
+export function nextDayNoticeDelayMs(now = Date.now()): number {
+  const parts = minskParts(new Date(now));
+  if (!parts) return 24 * 60 * 60_000;
+  const target = Date.UTC(parts.year, parts.month - 1, parts.day + 1, 6, 0, 0, 0);
+  return Math.max(60_000, target - now);
+}
+
+export function normalizeSlots(raw: readonly string[], now = Date.now()): Ok<string[]> | Fail {
+  if (raw.length < 1) return { ok: false, message: "Выберите хотя бы одно время." };
+  if (raw.length > SESSION_MAX_SLOTS) return { ok: false, message: `Можно выбрать не больше ${SESSION_MAX_SLOTS} вариантов.` };
+  const today = minskParts(new Date(now));
+  if (!today) return { ok: false, message: "Не удалось прочитать дату." };
+  const todayKey = dayKey(today);
+  const lastKey = todayKey + (SESSION_HORIZON_DAYS - 1) * 86_400_000;
+  const seen = new Set<string>();
+  const slots: string[] = [];
+  for (const item of raw) {
+    const at = new Date(item);
+    if (Number.isNaN(at.getTime())) return { ok: false, message: "Некорректное время." };
+    const parts = minskParts(at);
+    if (!parts) return { ok: false, message: "Некорректное время." };
+    const rebuilt = minskInstant(parts.year, parts.month, parts.day, parts.hour, parts.minute);
+    if (rebuilt.getTime() !== at.getTime()) return { ok: false, message: "Выберите время с шагом 30 минут." };
+    if (parts.minute % SESSION_STEP_MIN !== 0) return { ok: false, message: "Выберите время с шагом 30 минут." };
+    const minuteOfDay = parts.hour * 60 + parts.minute;
+    if (minuteOfDay < SESSION_DAY_START_MIN || minuteOfDay > SESSION_DAY_END_MIN) {
+      return { ok: false, message: "Время тренировки — с 07:00 до 21:30." };
+    }
+    const key = dayKey(parts);
+    if (key < todayKey || key > lastKey) return { ok: false, message: "Можно выбрать день из ближайших 30 дней." };
+    if (at.getTime() < now - 60_000) return { ok: false, message: "Это время уже прошло." };
+    const iso = at.toISOString();
+    if (seen.has(iso)) continue;
+    seen.add(iso);
+    slots.push(iso);
+  }
+  if (slots.length === 0) return { ok: false, message: "Выберите хотя бы одно время." };
+  slots.sort();
+  return { ok: true, value: slots };
+}
+
+function liveStarts(lines: readonly OfferLine[]): string[] {
+  return lines.filter((line) => !line.struck).map((line) => line.start);
+}
+
+function awaitingOf(lines: readonly OfferLine[]): SessionSide | null {
+  const sides = new Set(lines.filter((line) => !line.struck && line.for).map((line) => line.for));
+  if (sides.size !== 1) return null;
+  return [...sides][0] ?? null;
+}
+
+function pack(lines: OfferLine[], status: SessionStatus, chosen: string | null, fallback: string[]): SessionState {
+  const live = liveStarts(lines);
+  return {
+    status,
+    awaiting: status === "open" ? awaitingOf(lines) : null,
+    slots: live.length > 0 ? live : fallback,
+    chosen,
+    lines,
+  };
+}
+
+export function linesFromSlots(slots: readonly string[], awaiting: SessionSide | null): OfferLine[] {
+  return slots.map((start) => ({ start, struck: false, for: awaiting, nest: false }));
+}
+
+/** Stored lines win when their live times are still the slot list. A direct slot edit rebuilds them. */
+export function readOfferLines(value: unknown, slots: readonly string[], awaiting: SessionSide | null): OfferLine[] {
+  if (!Array.isArray(value) || value.length === 0) return linesFromSlots(slots, awaiting);
+  const lines: OfferLine[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const start = "start" in item && typeof item.start === "string" ? item.start : "";
+    if (!start) continue;
+    const side = "for" in item && (item.for === "client" || item.for === "trainer") ? item.for : null;
+    lines.push({
+      start,
+      struck: "struck" in item && item.struck === true,
+      for: side,
+      nest: "nest" in item && item.nest === true,
+    });
+  }
+  if (lines.length === 0) return linesFromSlots(slots, awaiting);
+  const live = liveStarts(lines);
+  const aligned = live.length === slots.length && live.every((start, index) => start === slots[index]);
+  return aligned ? lines : linesFromSlots(slots, awaiting);
+}
+
+export function openSession(by: SessionSide, slots: readonly string[]): SessionState {
+  const awaiting = by === "client" ? "trainer" : "client";
+  return {
+    status: "open",
+    awaiting,
+    slots: [...slots],
+    chosen: null,
+    lines: linesFromSlots(slots, awaiting),
+  };
+}
+
+export function answerSession(
+  state: SessionState,
+  actor: SessionSide,
+  action: "confirm" | "decline" | "counter",
+  slot: string | null,
+  nextSlots: readonly string[] | null,
+  now = Date.now(),
+): Ok<{ state: SessionState; changed: boolean }> | Fail {
+  if (action === "confirm" && state.status === "confirmed" && state.chosen === slot) {
+    return { ok: true, value: { state, changed: false } };
+  }
+  if (action === "decline" && state.status === "declined") {
+    return { ok: true, value: { state, changed: false } };
+  }
+  const lines = state.lines.length > 0 ? state.lines : linesFromSlots(state.slots, state.awaiting);
+  const live = liveStarts(lines);
+  if (state.status !== "open" || live.length === 0) {
+    return { ok: false, message: "Этот запрос уже закрыт." };
+  }
+  const owns = (start: string) => lines.some((line) => !line.struck && line.start === start && line.for === actor);
+  const other: SessionSide = actor === "client" ? "trainer" : "client";
+  if (action === "decline" && !slot) {
+    if (state.awaiting !== actor) return { ok: false, message: "Сейчас отвечает другая сторона." };
+    return {
+      ok: true,
+      value: { state: { ...state, lines, status: "declined", awaiting: null }, changed: true },
+    };
+  }
+  if ((action === "confirm" || action === "decline" || action === "counter") && slot && !owns(slot)) {
+    return {
+      ok: false,
+      message: state.awaiting != null && state.awaiting !== actor
+        ? "Сейчас отвечает другая сторона."
+        : action === "confirm"
+          ? "Подтвердите одно из предложенных времён."
+          : "Это время уже закрыто.",
+    };
+  }
+  if (action === "counter" && !slot && state.awaiting !== actor) {
+    return { ok: false, message: "Сейчас отвечает другая сторона." };
+  }
+  if (action === "decline" && slot) {
+    const next = lines.map((line) => (
+      !line.struck && line.start === slot && line.for === actor ? { ...line, struck: true, for: null } : line
+    ));
+    if (liveStarts(next).length === 0) {
+      return {
+        ok: true,
+        value: { state: { ...state, lines: next, status: "declined", awaiting: null }, changed: true },
+      };
+    }
+    return { ok: true, value: { state: pack(next, "open", null, state.slots), changed: true } };
+  }
+  if (action === "confirm") {
+    if (!slot || !state.slots.includes(slot)) return { ok: false, message: "Подтвердите одно из предложенных времён." };
+    if (new Date(slot).getTime() < now - 60_000) return { ok: false, message: "Это время уже прошло." };
+    return {
+      ok: true,
+      value: { state: { ...state, lines, status: "confirmed", awaiting: null, chosen: slot }, changed: true },
+    };
+  }
+  if (!nextSlots || nextSlots.length === 0) return { ok: false, message: "Выберите хотя бы одно время." };
+  const next = slot
+    ? nestReplacement(lines, slot, actor, other, nextSlots)
+    : [
+      ...lines.map((line) => (line.struck ? line : { ...line, struck: true, for: null })),
+      ...nextSlots.map((start) => ({ start, struck: false, for: other, nest: true })),
+    ];
+  if (liveStarts(next).length > SESSION_MAX_SLOTS) {
+    return { ok: false, message: `Можно выбрать не больше ${SESSION_MAX_SLOTS} вариантов.` };
+  }
+  return { ok: true, value: { state: pack(next, "open", null, state.slots), changed: true } };
+}
+
+function nestReplacement(
+  lines: readonly OfferLine[],
+  slot: string,
+  actor: SessionSide,
+  other: SessionSide,
+  nextSlots: readonly string[],
+): OfferLine[] {
+  const index = lines.findIndex((line) => !line.struck && line.start === slot && line.for === actor);
+  const kept = lines.map((line, lineIndex) => (
+    lineIndex === index ? { ...line, struck: true, for: null } : line
+  ));
+  const taken = new Set(kept.filter((line) => !line.struck).map((line) => line.start));
+  const added = nextSlots
+    .filter((start) => !taken.has(start))
+    .map((start) => ({ start, struck: false, for: other, nest: true }));
+  return [...kept.slice(0, index + 1), ...added, ...kept.slice(index + 1)];
+}
+
+export function sessionWaitLabel(status: SessionStatus, awaiting: SessionSide | null, yours: boolean): string {
+  if (status === "confirmed") return "Подтверждено";
+  if (status === "declined") return "Отклонено";
+  if (yours) return "Ваш ответ";
+  if (awaiting === "trainer") return "Ожидает ответа тренера";
+  if (awaiting === "client") return "Ожидает ответа клиента";
+  return "Ожидает ответа";
+}
+
+/** The line above the times in the dialog. The bookings list keeps `waitLabel`. */
+export function sessionHeadline(status: SessionStatus, lines: readonly OfferLine[]): string {
+  if (status === "confirmed") return "Подтверждено";
+  if (status === "declined") return "Отклонено";
+  const live = lines.filter((line) => !line.struck);
+  const originals = live.filter((line) => !line.nest);
+  const side = (originals[0] ?? live[0])?.for;
+  if (originals.length > 0) {
+    return side === "client" ? "Тренер предложил тренировку:" : "Клиент запросил тренировку:";
+  }
+  return side === "client" ? "Тренер предложил другое время:" : "Клиент предложил другое время:";
+}
+
+export function sessionCard(
+  row: {
+    id: string;
+    status: SessionStatus;
+    awaiting: SessionSide | null;
+    slots: readonly string[];
+    chosen: string | null;
+    lines?: readonly OfferLine[];
+  },
+  viewer: SessionSide | null,
+): SessionCardDto {
+  const lines = row.lines && row.lines.length > 0 ? row.lines : linesFromSlots(row.slots, row.awaiting);
+  const view: SessionLine[] = row.status === "confirmed" && row.chosen
+    ? [{ start: row.chosen, label: formatSlotLabel(row.chosen), struck: false, yours: false, nest: false }]
+    : lines.map((line) => ({
+      start: line.start,
+      label: formatSlotLabel(line.start),
+      struck: row.status === "declined" || line.struck,
+      yours: row.status === "open" && !line.struck && viewer != null && line.for === viewer,
+      nest: line.nest,
+    }));
+  const yours = view.some((line) => line.yours);
+  return {
+    id: row.id,
+    status: row.status,
+    awaiting: row.awaiting,
+    slots: row.slots.map((start) => ({ start, label: formatSlotLabel(start) })),
+    chosen: row.chosen,
+    chosenLabel: row.chosen ? formatSlotLabel(row.chosen) : null,
+    yours,
+    waitLabel: sessionWaitLabel(row.status, row.awaiting, yours),
+    headline: sessionHeadline(row.status, lines),
+    lines: view,
+  };
+}
+
+export type SessionDay = {
+  key: string;
+  label: string;
+  weekday: string;
+  /** Short month, «дек». */
+  month: string;
+};
+
+export type SessionTime = {
+  start: string;
+  label: string;
+  past: boolean;
+};
+
+export function upcomingDays(now = Date.now()): SessionDay[] {
+  const parts = minskParts(new Date(now));
+  if (!parts) return [];
+  const days: SessionDay[] = [];
+  for (let offset = 0; offset < SESSION_HORIZON_DAYS; offset += 1) {
+    const at = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + offset, 9, 0, 0));
+    const day = minskParts(at);
+    if (!day) continue;
+    const noon = minskInstant(day.year, day.month, day.day, 12, 0);
+    const weekday = WEEKDAYS[noon.getUTCDay()] ?? "";
+    const label = offset === 0 ? "Сегодня" : offset === 1 ? "Завтра" : String(day.day);
+    days.push({
+      key: `${day.year}-${String(day.month).padStart(2, "0")}-${String(day.day).padStart(2, "0")}`,
+      label,
+      weekday,
+      month: sessionMonth(day.month).short,
+    });
+  }
+  return days;
+}
+
+export function timesForDay(dayKeyValue: string, now = Date.now()): SessionTime[] {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKeyValue);
+  if (!match) return [];
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const times: SessionTime[] = [];
+  for (let minute = SESSION_DAY_START_MIN; minute <= SESSION_DAY_END_MIN; minute += SESSION_STEP_MIN) {
+    const hour = Math.floor(minute / 60);
+    const min = minute % 60;
+    const at = minskInstant(year, month, day, hour, min);
+    times.push({
+      start: at.toISOString(),
+      label: `${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}`,
+      past: at.getTime() < now - 60_000,
+    });
+  }
+  return times;
+}
+
+export function sessionSide(actorId: string, conversationUserId: string, ownerUserId: string | null): SessionSide | null {
+  if (actorId === conversationUserId) return "client";
+  if (ownerUserId && actorId === ownerUserId) return "trainer";
+  return null;
+}

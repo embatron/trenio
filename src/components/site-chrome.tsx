@@ -695,6 +695,7 @@ type AdminMenuTo =
   | "/admin/reviews"
   | "/admin/blog"
   | "/admin/messages"
+  | "/admin/bookings"
   | "/admin/accounts"
   | "/admin/finance"
   | "/admin/settings"
@@ -708,6 +709,7 @@ type MeMenuTo =
   | "/me/profile"
   | "/me/clubs"
   | "/me/blog"
+  | "/me/bookings"
   | "/me/settings";
 
 type HeaderMenuItem =
@@ -747,8 +749,9 @@ const TRAINER_MENU: HeaderMenuItem[] = [
   { id: "overview", label: "Панель и статистика", icon: "overview", kind: "me", to: "/me" },
   { id: "profile", label: "Моя страница", icon: "trainers", kind: "me", to: "/me/profile" },
   { id: "clubs", label: "Мои клубы", icon: "accounts", kind: "me", to: "/me/clubs" },
-  { id: "blog", label: "Мои статьи", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", kind: "me", to: "/me/messages" },
+  { id: "bookings", label: "Мои записи", icon: "bookings", kind: "me", to: "/me/bookings" },
+  { id: "blog", label: "Мои статьи", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", kind: "me", to: "/me/reviews" },
   { id: "likes", label: "Мои лайкосы", icon: "likes", kind: "me", to: "/me/likes" },
   { id: "favorites", label: "Избранное", icon: "favorites", kind: "me", to: "/me/favorites" },
@@ -763,6 +766,7 @@ const ADMIN_MENU: HeaderMenuItem[] = [
   { id: "reviews", label: "Отзывы", icon: "reviews", kind: "admin", to: "/admin/reviews" },
   { id: "blog", label: "Статьи", icon: "blog", kind: "admin", to: "/admin/blog" },
   { id: "messages", label: "Сообщения", icon: "messages", kind: "admin", to: "/admin/messages" },
+  { id: "bookings", label: "Мои записи", icon: "bookings", kind: "admin", to: "/admin/bookings" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", kind: "admin", to: "/admin/accounts" },
   { id: "finance", label: "Бухгалтерия", icon: "finance", kind: "admin", to: "/admin/finance" },
   { id: "settings", label: "Настройки", icon: "profile", kind: "admin", to: "/admin/settings" },

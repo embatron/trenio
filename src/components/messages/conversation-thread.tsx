@@ -70,6 +70,8 @@ export function ConversationThread({
   loadingEarlier,
   onEarlier,
   onSend,
+  onPropose,
+  onAnswer,
   onEdit,
   onLike,
   onRetry,
@@ -93,6 +95,8 @@ export function ConversationThread({
   loadingEarlier: boolean;
   onEarlier: () => void;
   onSend: (body: string, files: ComposerFile[], replyToId?: number) => Promise<void>;
+  onPropose?: (slots: string[]) => Promise<void>;
+  onAnswer?: (requestId: string, action: "confirm" | "decline" | "counter", slot?: string, slots?: string[]) => Promise<void>;
   onEdit: (messageId: number, body: string) => Promise<void>;
   onLike?: (messageId: number) => void;
   onRetry: (message: ThreadMessage) => void;
@@ -810,6 +814,9 @@ export function ConversationThread({
                       setReply(null);
                       setEditing({ id: message.id, body: message.body });
                     } : undefined}
+                    onSessionConfirm={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "confirm", start) : undefined}
+                    onSessionDecline={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "decline", start) : undefined}
+                    onSessionCounter={message.session && onAnswer ? (start, slots) => onAnswer(message.session!.id, "counter", start, slots) : undefined}
                     onFocusQuote={(id) => {
                       const node = threadRoot.current?.querySelector(`[data-message-id="${id}"]`);
                       if (!(node instanceof HTMLElement)) return;
@@ -832,6 +839,7 @@ export function ConversationThread({
             onCancelReply={() => setReply(null)}
             onCancelEdit={() => setEditing(null)}
             onActivity={(on) => notifyTyping(thread.conversationId, on)}
+            onPropose={thread.canBook ? onPropose : undefined}
             onSend={async (body, files) => {
               notifyTyping(thread.conversationId, false);
               if (editing) {

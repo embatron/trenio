@@ -17,12 +17,15 @@ export function phoneMessageSmsDue(input: {
   phoneLogin: boolean;
   allowsMessages: boolean;
   otherSpokeLast: boolean;
+  /** The last message is still above this person's read cursor. */
+  unread: boolean;
   sentOn: string | null;
   today: string;
 }): boolean {
   return input.phoneLogin
     && input.allowsMessages
     && input.otherSpokeLast
+    && input.unread
     && input.sentOn !== input.today;
 }
 
@@ -75,7 +78,7 @@ async function candidates(): Promise<Candidate[]> {
       JOIN users AS owner ON owner.id = profile.owner_user_id
       JOIN conversations AS conversation ON conversation.trainer_profile_id = profile.id
       JOIN LATERAL (
-        SELECT sender_id, created_at
+        SELECT id, sender_id, created_at
         FROM messages
         WHERE conversation_id = conversation.id AND deleted_at IS NULL
         ORDER BY id DESC
@@ -84,6 +87,12 @@ async function candidates(): Promise<Candidate[]> {
       WHERE last_message.sender_id = conversation.user_id
         AND owner.id <> conversation.user_id
         AND (conversation.peer_deleted_at IS NULL OR last_message.created_at > conversation.peer_deleted_at)
+        AND NOT EXISTS (
+          SELECT 1 FROM conversation_reads AS seen
+          WHERE seen.conversation_id = conversation.id
+            AND seen.user_id = owner.id
+            AND seen.last_read_message_id >= last_message.id
+        )
         AND profile.slug <> 'test-trener'
         AND NOT EXISTS (
           SELECT 1 FROM user_roles AS sender_role
@@ -106,7 +115,7 @@ async function candidates(): Promise<Candidate[]> {
       JOIN users AS client ON client.id = conversation.user_id
       JOIN trainer_profiles AS profile ON profile.id = conversation.trainer_profile_id
       JOIN LATERAL (
-        SELECT sender_id, created_at
+        SELECT id, sender_id, created_at
         FROM messages
         WHERE conversation_id = conversation.id AND deleted_at IS NULL
         ORDER BY id DESC
@@ -114,6 +123,12 @@ async function candidates(): Promise<Candidate[]> {
       ) AS last_message ON true
       WHERE last_message.sender_id <> conversation.user_id
         AND (conversation.user_deleted_at IS NULL OR last_message.created_at > conversation.user_deleted_at)
+        AND NOT EXISTS (
+          SELECT 1 FROM conversation_reads AS seen
+          WHERE seen.conversation_id = conversation.id
+            AND seen.user_id = client.id
+            AND seen.last_read_message_id >= last_message.id
+        )
         AND profile.slug <> 'test-trener'
         AND NOT EXISTS (
           SELECT 1 FROM user_roles AS sender_role
@@ -172,6 +187,7 @@ function due(row: Candidate, today: string): boolean {
     }),
     allowsMessages: row.allowsMessages,
     otherSpokeLast: true,
+    unread: true,
     sentOn: row.sentOn,
     today,
   });

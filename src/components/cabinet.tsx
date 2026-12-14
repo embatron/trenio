@@ -137,6 +137,7 @@ export type AdminSectionPath =
   | "/admin/reviews"
   | "/admin/blog"
   | "/admin/messages"
+  | "/admin/bookings"
   | "/admin/accounts"
   | "/admin/finance"
   | "/admin/settings"
@@ -153,6 +154,7 @@ export type MeSectionPath =
   | "/me/favorites"
   | "/me/profile"
   | "/me/blog"
+  | "/me/bookings"
   | "/me/contacts"
   | "/me/settings";
 
@@ -886,6 +888,9 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-row strong { display: block; color: var(--dark); }
 .cabinet-row > div { min-width: 0; }
 .cabinet-row span, .cabinet-empty { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cabinet-row .session-list__status { font-weight: var(--fw-title); }
+.cabinet-row .session-list__status.is-confirmed { color: #1f9d55; }
+.cabinet-row .session-list__status.is-yours { color: var(--primary-dark); }
 .cabinet-row__who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .cabinet-row .cabinet-like-mark { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 auto; color: var(--primary); font-size: 0; }
 .cabinet-row .cabinet-like-mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }

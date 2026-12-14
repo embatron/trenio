@@ -77,6 +77,7 @@ export function accountPathForTrainer(pathname: string, searchStr = ""): string 
     const trainer = trainerQuery(searchStr);
     return trainer ? `/me/messages?trainer=${encodeURIComponent(trainer)}` : "/me/messages";
   }
+  if (pathname.startsWith("/account/bookings")) return "/me/bookings";
   if (pathname.startsWith("/account/reviews")) return "/me/reviews";
   if (pathname.startsWith("/account/favorites")) return "/me/favorites";
   if (pathname.startsWith("/account/settings")) return "/me/settings";
@@ -123,6 +124,10 @@ export function deniedCabinetTarget(
   if (pathname.startsWith("/account/messages")) {
     if (hasAnyRole(roles, ["trainer", "club"])) return accountPathForTrainer(pathname, searchStr);
     if (isStaff(roles)) return staffMessagesTarget(pathname, searchStr);
+  }
+  if (pathname.startsWith("/account/bookings")) {
+    if (hasAnyRole(roles, ["trainer", "club"])) return "/me/bookings";
+    if (isStaff(roles)) return "/admin/bookings";
   }
   if (isStaff(roles)) return "/admin";
   if (hasAnyRole(roles, ["trainer", "club"])) return accountPathForTrainer(pathname, searchStr);

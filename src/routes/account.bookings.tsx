@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { SessionList } from "@/components/messages/session-list";
+
 export const Route = createFileRoute("/account/bookings")({
   head: () => ({
     meta: [
       { title: "Мои записи · Я ищу тренера на trenio.by" },
-      { name: "description", content: "Записи на тренировки. Раздел в разработке." },
+      { name: "description", content: "Запросы времени тренировки и ответы тренера." },
       { name: "robots", content: "noindex,follow" },
     ],
   }),
@@ -12,10 +14,5 @@ export const Route = createFileRoute("/account/bookings")({
 });
 
 function AccountBookingsPage() {
-  return (
-    <article className="cabinet-card">
-      <h2>Мои записи</h2>
-      <p className="cabinet-empty">Запись на тренировку появится в этом списке. Раздел в разработке.</p>
-    </article>
-  );
+  return <SessionList heading="Мои записи" />;
 }

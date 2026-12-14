@@ -64,7 +64,6 @@ function AccountLayout() {
   const items = SECTIONS.map((item) => {
     if (item.id === "messages") return { ...item, badge: messaging.total };
     if (item.id === "reviews") return { ...item, badge: live ? live.accountReviews : cabinet.reviews.length };
-    if (item.id === "bookings") return { ...item, badge: 0 };
     if (item.id === "favorites") return { ...item, badge: ready ? keys.length : undefined };
     return item;
   });

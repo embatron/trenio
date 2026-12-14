@@ -6,6 +6,7 @@ import {
   index,
   date,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -219,6 +220,43 @@ export const messageReactions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.messageId, table.userId] })],
+);
+
+/** One training-time offer. The card lives on its message and the ball sits on one side. */
+export const sessionRequests = pgTable(
+  "session_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    messageId: bigint("message_id", { mode: "number" })
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    proposerId: uuid("proposer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** `client` opened the thread. `trainer` owns the card. Empty once the offer is closed. */
+    awaiting: text("awaiting"),
+    status: text("status").notNull(),
+    slots: jsonb("slots").$type<string[]>().notNull(),
+    /** Struck times and the replacements nested under them. Empty until the first answer. */
+    offerLines: jsonb("offer_lines").$type<{ start: string; struck: boolean; for: "client" | "trainer" | null; nest: boolean }[]>().notNull().default([]),
+    chosenStart: timestamp("chosen_start", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("session_requests_message_unique").on(table.messageId),
+    uniqueIndex("session_requests_one_open").on(table.conversationId).where(sql`${table.status} = 'open'`),
+    index("session_requests_conversation_idx").on(table.conversationId, table.updatedAt.desc()),
+    check("session_requests_status", sql`${table.status} in ('open', 'confirmed', 'declined')`),
+    check("session_requests_awaiting", sql`${table.awaiting} is null or ${table.awaiting} in ('client', 'trainer')`),
+    check(
+      "session_requests_slots",
+      sql`jsonb_typeof(${table.slots}) = 'array' and jsonb_array_length(${table.slots}) between 1 and 12`,
+    ),
+  ],
 );
 
 export type Conversation = typeof conversations.$inferSelect;

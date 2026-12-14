@@ -111,6 +111,7 @@ function applyFrame(
   if (frame.type === "thread" && frame.conversationId) {
     void queryClient.invalidateQueries({ queryKey: ["conversations"] });
     void queryClient.invalidateQueries({ queryKey: ["messages", frame.conversationId] });
+    void queryClient.invalidateQueries({ queryKey: ["my-sessions"] });
     return;
   }
   if (frame.type === "unread") refresh();
@@ -215,6 +216,7 @@ export function MessagesLive({
       void refresh();
       void queryRef.current.invalidateQueries({ queryKey: ["conversations"] });
       void queryRef.current.invalidateQueries({ queryKey: ["messages"] });
+      void queryRef.current.invalidateQueries({ queryKey: ["my-sessions"] });
     };
     const unbind = bindTypingSender((conversationId, on) => {
       const socket = socketRef.current;

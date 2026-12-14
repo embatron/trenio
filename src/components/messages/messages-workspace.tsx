@@ -21,6 +21,8 @@ import {
   markConversationReadFn,
   reactMessageFn,
   reportMessageFn,
+  answerSessionFn,
+  proposeSessionFn,
   sendMessageFn,
   uploadMessageFileFn,
 } from "@/lib/messages/functions";
@@ -105,6 +107,8 @@ export function MessagesWorkspace({
   const listFn = useServerFn(listConversationsFn);
   const messagesFn = useServerFn(listMessagesFn);
   const sendFn = useServerFn(sendMessageFn);
+  const proposeFn = useServerFn(proposeSessionFn);
+  const answerFn = useServerFn(answerSessionFn);
   const editFn = useServerFn(editMessageFn);
   const uploadFn = useServerFn(uploadMessageFileFn);
   const markFn = useServerFn(markConversationReadFn);
@@ -304,6 +308,7 @@ export function MessagesWorkspace({
       receipt: null,
       liked: false,
       peerLiked: false,
+      session: null,
       editedAt: null,
       canEdit: false,
       replyTo: replyToId ? { id: replyToId, preview: "Цитата" } : null,
@@ -483,6 +488,17 @@ export function MessagesWorkspace({
             .finally(() => setLoadingEarlier(false));
         }}
         onSend={(body, files, replyToId) => send(body, files, undefined, replyToId)}
+        onPropose={async (slots) => {
+          if (!conversationId) return;
+          await proposeFn({ data: { conversationId, slots, clientId: newMessageClientId() } });
+          await threadQuery.refetch();
+          await listQuery.refetch();
+        }}
+        onAnswer={async (requestId, action, slot, slots) => {
+          await answerFn({ data: { requestId, action, slot, slots } });
+          await threadQuery.refetch();
+          await listQuery.refetch();
+        }}
         onEdit={async (messageId, body) => {
           if (!conversationId) return;
           setActionError(null);
@@ -559,16 +575,17 @@ export const DIRECT_CSS = `
 .direct-search input::-webkit-search-results-decoration { display: none; }
 .direct-banner { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; min-height: 44px; padding: 6px 8px 6px 12px; border-radius: 12px; background: var(--light-bg); color: var(--dark); font-size: 13px; }
 .direct-banner span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.direct-banner button { flex: 0 0 44px; width: 44px; height: 44px; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.direct-banner button { flex: 0 0 44px; width: 44px; height: 44px; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; transition: color 0.16s ease, transform 0.16s ease; }
+.direct-banner button:hover, .direct-banner button:focus-visible { color: var(--primary); transform: scale(1.06); }
 .direct-banner--quote { min-height: 36px; margin: 0 12px 4px; padding: 0 0 0 8px; gap: 6px; border-radius: 0; background: transparent; border-left: 2px solid var(--primary); color: var(--muted); font-size: 12px; line-height: 1.3; }
 .direct-banner--quote svg { flex: 0 0 16px; width: 16px; height: 16px; color: var(--primary); }
 .direct-quote { display: block; width: 15em; max-width: 100%; margin: 0 0 2px; padding: 0 0 0 6px; border: 0; border-left: 2px solid rgba(var(--dark-rgb), 0.22); border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; line-height: 1.25; text-align: left; opacity: 0.68; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.direct-bubble__reply { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
-.direct-bubble__reply:hover { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); }
-.direct-bubble__edit { position: relative; flex: 0 0 auto; width: 22px; height: 22px; margin-right: auto; padding: 0; border: 0; background: transparent; color: inherit; opacity: 0.62; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.direct-bubble__reply { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease; }
+.direct-bubble__reply:hover, .direct-bubble__reply:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
+.direct-bubble__edit { position: relative; flex: 0 0 auto; width: 22px; height: 22px; margin-right: auto; padding: 0; border: 0; background: transparent; color: inherit; opacity: 0.62; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 0.16s ease, opacity 0.16s ease, transform 0.16s ease; }
 .direct-bubble__edit::before { content: ""; position: absolute; inset: -11px; }
 .direct-bubble__edit svg { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.direct-bubble__edit:hover { opacity: 1; color: var(--primary); }
+.direct-bubble__edit:hover, .direct-bubble__edit:focus-visible { opacity: 1; color: var(--primary); transform: scale(1.06); }
 .direct-bubble__like {
   position: relative; flex: 0 0 auto; width: 22px; height: 22px; margin-left: 2px; padding: 0; border: 0;
   background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center;
@@ -576,7 +593,8 @@ export const DIRECT_CSS = `
 }
 .direct-bubble__like::before { content: ""; position: absolute; inset: -11px; }
 .direct-bubble__like svg { width: 16px; height: 16px; display: block; }
-.direct-bubble__like:hover, .direct-bubble__like:focus-visible { opacity: 1; color: var(--primary); }
+.direct-bubble__like:hover, .direct-bubble__like:focus-visible { opacity: 1; color: var(--primary); transform: scale(1.06); }
+.direct-bubble__like.is-seen:hover { transform: none; }
 .direct-bubble__like:active { transform: scale(0.92); }
 .direct-bubble__like.is-on { opacity: 1; color: var(--primary); }
 .direct-bubble__like.is-seen { cursor: default; }
@@ -655,7 +673,8 @@ export const DIRECT_CSS = `
 .direct-thread__actions button, .direct-back, .direct-more, .direct-composer__send, .direct-bubble__retry, .direct-report-form button {
   min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-weight: var(--fw-title); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
 }
-.direct-back { position: relative; margin-right: 0; gap: 2px; padding: 0 10px 0 8px; flex: 0 0 auto; }
+.direct-back { position: relative; margin-right: 0; gap: 2px; padding: 0 10px 0 8px; flex: 0 0 auto; transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease; }
+.direct-back:hover, .direct-back:focus-visible { color: var(--primary); border-color: var(--primary); transform: scale(1.04); }
 .direct-log { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-anchor: none; }
 .direct-day { align-self: center; margin: 8px 0; color: var(--muted); font-size: 12px; }
 .direct-row { display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-start; gap: 2px; max-width: 100%; overflow-anchor: none; }
@@ -694,17 +713,17 @@ export const DIRECT_CSS = `
 .direct-bubble__meta .direct-receipt svg { width: 16px; height: 12px; }
 .direct-bubble.is-deleted { opacity: 0.7; font-style: italic; }
 .direct-bubble__retry { min-height: 44px; border: 0; background: transparent; color: var(--muted); padding: 0 4px; }
-.direct-thread__actions button.direct-icon { width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.direct-thread__actions button.direct-icon { width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease; }
 .direct-thread__actions button.direct-icon svg { width: 20px; height: 20px; display: block; }
-.direct-thread__actions button.direct-icon:hover { color: var(--dark); background: rgba(var(--dark-rgb), 0.05); }
+.direct-thread__actions button.direct-icon:hover, .direct-thread__actions button.direct-icon:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
 .direct-menu { position: relative; flex: 0 0 auto; }
 .direct-thread__actions .direct-menu__btn {
   width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 999px;
   background: transparent; color: var(--muted); font-weight: 400; line-height: 1;
-  justify-content: center;
+  justify-content: center; transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
 .direct-thread__actions .direct-menu__btn svg { width: 20px; height: 20px; display: block; }
-.direct-thread__actions .direct-menu__btn:hover { color: var(--dark); background: rgba(var(--dark-rgb), 0.05); }
+.direct-thread__actions .direct-menu__btn:hover, .direct-thread__actions .direct-menu__btn:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
 .direct-menu__list {
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 6; min-width: 180px; padding: 6px;
   border: 1px solid var(--line); border-radius: 12px; background: var(--white);
@@ -731,9 +750,53 @@ export const DIRECT_CSS = `
 .direct-composer__hint { margin: 0; padding: 0 4px 6px; }
 .direct-composer__count { padding: 0 8px 4px; text-align: right; }
 .direct-composer__count.is-over { color: var(--primary); }
-.direct-composer__attach, .direct-emoji { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.direct-composer__attach svg, .direct-emoji svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.direct-composer__attach:disabled, .direct-emoji:disabled { opacity: 0.45; cursor: default; }
+.direct-composer__attach, .direct-composer__book, .direct-emoji { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease; }
+.direct-composer__tip { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 5; transform: translateX(-50%); margin: 0; padding: 2px 6px; border-radius: 6px; background: var(--dark); color: #fff; font-size: 11px; font-weight: var(--fw-body); line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; }
+.direct-composer__attach:hover:not(:disabled) > .direct-composer__tip, .direct-composer__attach:focus-visible:not(:disabled) > .direct-composer__tip,
+.direct-composer__book:hover:not(:disabled) > .direct-composer__tip, .direct-composer__book:focus-visible:not(:disabled) > .direct-composer__tip { opacity: 1; visibility: visible; }
+.direct-composer__attach svg, .direct-composer__book svg, .direct-emoji svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.direct-composer__attach:hover:not(:disabled), .direct-composer__book:hover:not(:disabled), .direct-emoji:hover:not(:disabled),
+.direct-composer__attach:focus-visible:not(:disabled), .direct-composer__book:focus-visible:not(:disabled), .direct-emoji:focus-visible:not(:disabled) { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
+.direct-composer__attach:disabled, .direct-composer__book:disabled, .direct-emoji:disabled { opacity: 0.45; cursor: default; }
+.session-card { display: grid; gap: 8px; min-width: min(100%, 240px); }
+.session-card__state { margin: 0; font-size: 13px; font-weight: var(--fw-title); line-height: 1.3; }
+.session-card.is-yours .session-card__state { color: var(--primary-dark); }
+.session-card.is-confirmed .session-card__state { color: #1f9d55; }
+.session-card.is-declined .session-card__state { color: var(--muted); }
+.session-card__slots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.session-card__row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px;
+  border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.72); box-sizing: border-box;
+}
+.session-card__open {
+  flex: 1; min-width: 0; min-height: 44px; margin: -6px 0; padding: 6px 0; border: 0; background: transparent;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.session-card__open:disabled { opacity: 0.5; cursor: default; }
+.session-card__row.is-nest { margin-left: 16px; width: calc(100% - 16px); }
+.session-card__label { min-width: 0; font-size: 14px; line-height: 1.3; }
+.session-card__row.is-struck .session-card__label { color: var(--muted); text-decoration: line-through; }
+.session-card__marks { display: none; margin-left: auto; flex: 0 0 auto; }
+.session-card__mark {
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+.session-card__mark svg { width: 20px; height: 20px; }
+.session-card__mark.is-yes { color: #1f9d55; }
+.session-card__mark.is-no { color: var(--primary); }
+.session-card__mark:hover:not(:disabled), .session-card__mark:focus-visible:not(:disabled) {
+  background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06);
+}
+.session-card__mark:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) and (min-width: 768px) {
+  .session-card__marks { display: flex; }
+  .session-card__row.has-marks .session-card__open { pointer-events: none; cursor: default; }
+  .session-card__row.has-marks .session-card__marks { opacity: 0; }
+  .session-card__row.has-marks:hover .session-card__marks,
+  .session-card__row.has-marks:focus-within .session-card__marks { opacity: 1; }
+}
+.session-card__error { margin: 0; font-size: 12px; color: var(--primary-dark); }
 .direct-field-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; }
 .direct-field { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; overflow: auto; padding: 11px 4px 11px 14px; font: inherit; font-size: 16px; font-weight: 400; line-height: 1.35; color: var(--dark); outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .direct-field__placeholder { position: absolute; left: 14px; top: 11px; color: var(--muted); font-size: 16px; font-weight: 400; line-height: 1.35; pointer-events: none; user-select: none; }
@@ -752,7 +815,8 @@ export const DIRECT_CSS = `
 .direct-draft img { width: 36px; height: 36px; object-fit: cover; border-radius: 8px; }
 .direct-draft li.is-image img { width: 100%; height: 100%; border-radius: 0; }
 .direct-draft span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dark); font-size: 13px; }
-.direct-draft button { min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.direct-draft button { min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer; transition: color 0.16s ease, transform 0.16s ease; }
+.direct-draft button:hover, .direct-draft button:focus-visible { color: var(--primary); transform: scale(1.06); }
 .direct-draft li.is-image button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border-radius: 0 12px 0 12px; background: rgba(20, 16, 16, 0.55); color: #fff; font-size: 22px; line-height: 1; }
 .direct-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .direct-preview { display: block; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgba(20, 16, 16, 0.06); cursor: pointer; }
@@ -760,7 +824,9 @@ export const DIRECT_CSS = `
 .direct-file { min-height: 44px; display: inline-flex; align-items: center; color: inherit; overflow-wrap: anywhere; }
 .direct-lightbox { position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; padding: max(72px, calc(env(safe-area-inset-top) + 60px)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(20, 16, 16, 0.92); }
 .direct-lightbox__bar { position: absolute; z-index: 1; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 8px; }
-.direct-lightbox__bar button, .direct-lightbox__close { width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--white); color: var(--dark); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.direct-lightbox__bar button, .direct-lightbox__close { width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--white); color: var(--dark); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 0.16s ease, transform 0.16s ease; }
+.direct-lightbox__bar button:hover, .direct-lightbox__bar button:focus-visible,
+.direct-lightbox__close:hover, .direct-lightbox__close:focus-visible { color: var(--primary); transform: scale(1.06); }
 .direct-lightbox__bar svg { width: 20px; height: 20px; display: block; }
 .direct-lightbox img { display: block; max-width: min(92vw, 960px); max-height: calc(100dvh - 140px); object-fit: contain; transition: transform 0.2s ease; }
 .direct-lightbox img.is-sideways { max-width: calc(100dvh - 140px); max-height: min(92vw, 960px); }
@@ -860,6 +926,6 @@ export const DIRECT_CSS = `
   .direct.is-suggest:not(.is-thread) .direct-list { min-height: 0; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .direct-thread__pane, .direct.is-thread, .direct.is-thread .direct-thread, .is-arriving, .is-arriving > .direct-row, .direct-thread__typing, .direct-banner, .direct-menu__list, .direct-day, .direct-cleared, .direct-bubble__like { animation: none; transition: none; }
+  .direct-thread__pane, .direct.is-thread, .direct.is-thread .direct-thread, .is-arriving, .is-arriving > .direct-row, .direct-thread__typing, .direct-banner, .direct-menu__list, .direct-day, .direct-cleared, .direct-bubble__like, .direct-bubble__reply, .direct-bubble__edit, .direct-composer__attach, .direct-composer__book, .direct-emoji, .direct-thread__actions button.direct-icon, .direct-thread__actions .direct-menu__btn, .direct-back, .direct-lightbox__bar button, .direct-lightbox__close, .direct-draft button, .session-card__mark { animation: none; transition: none; }
 }
 `;

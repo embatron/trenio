@@ -70,11 +70,12 @@ const STATEMENTS = [
    WHERE conversation.trainer_profile_id = profile.id
      AND profile.slug = 'trenioby'
      AND profile.owner_user_id IS NOT NULL`,
+  // One older thread has neither a card nor a host, so a full check cannot be added back.
   "ALTER TABLE conversations DROP CONSTRAINT IF EXISTS conversations_party",
   `ALTER TABLE conversations ADD CONSTRAINT conversations_party CHECK (
      (trainer_profile_id IS NOT NULL AND host_user_id IS NULL)
      OR (trainer_profile_id IS NULL AND host_user_id IS NOT NULL)
-   )`,
+   ) NOT VALID`,
   `CREATE UNIQUE INDEX IF NOT EXISTS conversations_open_portal_unique
    ON conversations (user_id, host_user_id)
    WHERE status = 'open' AND host_user_id IS NOT NULL`,
@@ -153,6 +154,40 @@ const STATEMENTS = [
      sent_at timestamptz NOT NULL DEFAULT now()
    )`,
   "COMMENT ON TABLE message_phone_sms IS 'One message SMS per phone login, card owner or client. sent_on is the Europe/Minsk day.'",
+  `CREATE TABLE IF NOT EXISTS session_requests (
+     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+     message_id bigint NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+     proposer_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     awaiting text,
+     status text NOT NULL,
+     slots jsonb NOT NULL,
+     chosen_start timestamptz,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     updated_at timestamptz NOT NULL DEFAULT now(),
+     CONSTRAINT session_requests_status CHECK (status IN ('open', 'confirmed', 'declined')),
+     CONSTRAINT session_requests_awaiting CHECK (awaiting IS NULL OR awaiting IN ('client', 'trainer')),
+     CONSTRAINT session_requests_slots CHECK (jsonb_typeof(slots) = 'array' AND jsonb_array_length(slots) BETWEEN 1 AND 12)
+   )`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS session_requests_message_unique ON session_requests (message_id)",
+  "CREATE INDEX IF NOT EXISTS session_requests_conversation_idx ON session_requests (conversation_id, updated_at DESC)",
+  "COMMENT ON TABLE session_requests IS 'A training-time offer on one message. awaiting is the side that must answer.'",
+  "ALTER TABLE session_requests DROP CONSTRAINT IF EXISTS session_requests_slots",
+  `ALTER TABLE session_requests ADD CONSTRAINT session_requests_slots CHECK (
+     jsonb_typeof(slots) = 'array' AND jsonb_array_length(slots) BETWEEN 1 AND 12
+   )`,
+  `UPDATE session_requests AS older
+   SET status = 'declined', awaiting = NULL, updated_at = now()
+   WHERE status = 'open'
+     AND EXISTS (
+       SELECT 1 FROM session_requests AS newer
+       WHERE newer.conversation_id = older.conversation_id
+         AND newer.status = 'open'
+         AND (newer.updated_at, newer.id) > (older.updated_at, older.id)
+     )`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS session_requests_one_open ON session_requests (conversation_id) WHERE status = 'open'",
+  "ALTER TABLE session_requests ADD COLUMN IF NOT EXISTS offer_lines jsonb NOT NULL DEFAULT '[]'::jsonb",
+  "COMMENT ON COLUMN session_requests.offer_lines IS 'Card lines: a struck time stays, and a replacement is nested under it.'",
 ];
 
 async function main() {
