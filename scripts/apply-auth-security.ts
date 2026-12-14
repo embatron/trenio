@@ -46,8 +46,10 @@ const STATEMENTS = [
     token_hash varchar(64) NOT NULL UNIQUE,
     expires_at timestamptz NOT NULL,
     used_at timestamptz,
+    hold_first boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
+  "ALTER TABLE auth_door_claims ADD COLUMN IF NOT EXISTS hold_first boolean NOT NULL DEFAULT false",
 ];
 
 async function main() {

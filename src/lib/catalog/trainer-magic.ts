@@ -75,6 +75,13 @@ export function doorMailLifetimeLine() {
   return "Ссылка сразу открывает вашу страницу.";
 }
 
+/** A preview robot never confirms. A marked letter also keeps its first real open for the next visit. */
+export function doorMailOpenKind(input: { preview: boolean; holdFirst: boolean }): "preview" | "spare" | "confirm" {
+  if (input.preview) return "preview";
+  if (input.holdFirst) return "spare";
+  return "confirm";
+}
+
 function doorMailOrigin() {
   return appOrigin();
 }
@@ -1247,6 +1254,45 @@ export const openTrainerMailFn = createServerFn({ method: "POST" })
     if (row.ownerUserId) {
       noteDoorMailFault("owned", row.slug, claim.email);
       throw new AuthError("Ссылка уже не действует.", "VALIDATION");
+    }
+    const request = getRequest();
+    const openKind = doorMailOpenKind({
+      preview: isLinkPreviewVisit(
+        request.headers.get("user-agent") ?? "",
+        clientIpFromHeaders(request.headers.get("x-real-ip")),
+      ),
+      holdFirst: claim.holdFirst,
+    });
+    if (openKind === "preview") {
+      void writeLog({
+        level: "info",
+        domain: "account",
+        action: "account.claim",
+        outcome: "success",
+        message: "Краулер открыл ссылку. Профиль не подтверждён.",
+        subject: claim.email,
+        target: row.slug,
+      });
+      return { ok: true as const, slug: row.slug, needsPassword: false, held: true as const };
+    }
+    if (openKind === "spare") {
+      const [spent] = await getDb()
+        .update(authDoorClaims)
+        .set({ holdFirst: false })
+        .where(and(eq(authDoorClaims.id, claim.id), eq(authDoorClaims.holdFirst, true)))
+        .returning({ id: authDoorClaims.id });
+      if (spent) {
+        void writeLog({
+          level: "info",
+          domain: "account",
+          action: "account.claim",
+          outcome: "success",
+          message: "Первое открытие ссылки не подтвердило профиль.",
+          subject: claim.email,
+          target: row.slug,
+        });
+        return { ok: true as const, slug: row.slug, needsPassword: false, held: true as const };
+      }
     }
     const now = new Date();
     const email = claim.email;

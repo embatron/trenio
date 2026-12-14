@@ -1260,6 +1260,15 @@ function TrainerPage() {
           setMailError("Ссылка уже не действует.");
           return;
         }
+        if ("held" in result && result.held) {
+          try {
+            sessionStorage.removeItem(key);
+          } catch {
+            /* the next visit can open the same link */
+          }
+          window.location.replace(`/trainers/${slug}`);
+          return;
+        }
         window.location.replace(
           result.needsPassword ? `/trainers/${slug}` : "/me/profile?created=1",
         );

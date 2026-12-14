@@ -1,4 +1,4 @@
-import { integer, pgTable, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 
 import { trainerProfiles } from "./trainer-profiles";
 import { users } from "./users";
@@ -87,5 +87,7 @@ export const authDoorClaims = pgTable("auth_door_claims", {
   tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
+  /** The first real open shows the page and leaves the card unowned. A preview robot does not spend this. */
+  holdFirst: boolean("hold_first").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

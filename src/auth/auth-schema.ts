@@ -77,8 +77,10 @@ const STATEMENTS = [
     token_hash varchar(64) NOT NULL UNIQUE,
     expires_at timestamptz NOT NULL,
     used_at timestamptz,
+    hold_first boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
+  "ALTER TABLE auth_door_claims ADD COLUMN IF NOT EXISTS hold_first boolean NOT NULL DEFAULT false",
 ];
 
 let ready: Promise<void> | null = null;
@@ -108,6 +110,7 @@ async function apply() {
   const buckets = await db.execute(sql`SELECT to_regclass('public.auth_rate_buckets') AS rel`);
   if (found.length > 0 && buckets[0]?.rel && PASSWORD_SET_BACKFILL) {
     await db.execute(sql.raw(PASSWORD_SET_BACKFILL));
+    await db.execute(sql`ALTER TABLE auth_door_claims ADD COLUMN IF NOT EXISTS hold_first boolean NOT NULL DEFAULT false`);
     return;
   }
   for (const statement of STATEMENTS) {
