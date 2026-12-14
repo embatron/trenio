@@ -3,9 +3,11 @@ name: trenio-messages
 description: >-
   Implements and changes Trenio.by direct messages (Сообщения): user to one
   published trainer or club profile, composer, emoji, unread counts, delivery
-  and read receipts, moderation. Use when editing conversations, the message
-  composer, «Написать», inbox, unread badges, or files under src/lib/messages,
-  src/components/messages, or the account, me, and admin message routes.
+  and read receipts, moderation, and a training-time request inside that
+  thread. Use when editing conversations, the message composer, «Написать»,
+  «Записаться», the calendar, «Мои записи», inbox, unread badges, or files
+  under src/lib/messages, src/components/messages, or the account, me, and
+  admin message and booking routes.
 ---
 
 # Direct messages
@@ -30,6 +32,8 @@ Read `.cursor/rules/messages.mdc` first. Product copy and limits are in `docs/TE
 | Composer, editor, bubbles, live unread | `src/components/messages/` |
 | Header count | `MessageCount` in `src/components/site-chrome.tsx` |
 | Routes | `src/routes/account.messages*.tsx`, `me.messages*.tsx`, `admin.messages.tsx` |
+| Training time | `src/lib/messages/sessions.ts` (rules), `session-service.ts` (writes), `session-notice.ts` (channel, letter, SMS), `letter-delay.ts`. UI: `session-picker.tsx`, `session-card.tsx`, `session-list.tsx`, `book-session.tsx`. Apply `session_requests` and `offer_lines` with `npm run messages:install` |
+| Booking lists | `src/routes/account.bookings.tsx`, `me.bookings.tsx`, `admin.bookings.tsx`. Redirects: `deniedCabinetTarget` in `src/lib/auth/roles.ts` |
 
 Do not import `src/db/` or `src/auth/` from those client components. Do not hand-edit `src/routeTree.gen.ts`.
 
@@ -71,7 +75,7 @@ Message mutations log `domain: "message"` through `writeLog` in `src/lib/message
 - The write mark is `DirectMark` (one outline plane). On a contact row that is not the profile block it sits in a coral rounded square the same size as Instagram. The plane stays inside that square. Hover moves it. A click by someone other than the owner is a `message` contact click. The profile block «Как со мной связаться» has no square: the smaller «Написать» is that control. The inbox mark is `MESSAGE_ENVELOPE`. When the account is not confirmed, the catalog plane stays gray and does not open a thread. On the profile, the photo plane, «Написать тренеру», «Записаться», and phone, Instagram, Telegram, and Threads open the note to `SITE_EMAIL`. They do not open a thread. «Записаться» uses the same gray fill as «Написать». The contact row holds smaller copies of both buttons, with that same gate.
 - The trainer cabinet sidebar and the plain-user account sidebar both say «Мои сообщения». The admin nav label stays «Сообщения». The conversation list has no «Сообщения» heading. The header envelope stays «Сообщения». When a trainer, a club, or a plain user has unread messages, the burger and the nickname in the site menu show a very small brand-colored exclamation mark. Staff do not. On a phone the site menu lists the same sections as that cabinet's sidebar, in that order, with the same counts and the same line icons. The header profile mark is only a link to the cabinet home. Favorites, reviews, likes, bookings, and nested cabinet counts stay muted. The messages number is the brand color when it is not zero. For every role the envelope, the site menu, and the cabinet sidebar share one unread total (`own + inbox`): messages someone else sent to this account that this account has not opened, including threads the trainer started. A message this account sent stays out of that total. On the staff list a row badge counts the same incoming unread, and only when this account is a participant. «Переписки (N)» stays the number of conversations. The new-report count stays on «Жалобы (N)».
 - Each dialog row and the open thread show the other person's presence: a green dot is on the site (a visible tab in the last minute), an orange dot is away (the tab is hidden, they switched browser, or they were here within ten minutes), and a gray dot is offline. Mail, Telegram, and the browser push wait until the gray dot. The list refreshes that dot about every 30 seconds while the page is visible. Admin and superadmin also see a 12px line in the open dialog for the counterpart in the header. Green «онлайн» is a visible tab in the last minute. A hidden tab is yellow «отошёл», the same as a report in the last ten minutes. After that the line is «Был(а) в сети» plus `ДД.ММ.ГГ ЧЧ:ММ` in Europe/Minsk. The line stays off the payload for every other role.
-- A training request is one card in that thread. «Записаться» on the public page uses the same gate as «Написать», including the same gray fill when the account is unconfirmed. The contact row repeats both buttons, smaller, beside the icons. The composer calendar sits beside the paperclip. Hover shows «Прикрепить файл» and «Предложить время». The calendar opens «Запрос времени» and scrolls the next 30 days sideways, up to 12 times, with a small arrow at each end of the footer-dark strip. Each day carries a short month name. A calendar icon at the start of the strip, centered before the left arrow, opens a grid that scrolls to that day at once. The strip is one day shorter so the icon fits. Sending opens a confirmation popup. In the dialog the times are a column under «Клиент запросил тренировку:», each on a white rounded row. A replacement time sits one step further in under the struck time. On a wide screen a check or a cross on a time opens its own window. On a phone a tap on the time opens one window to confirm or decline it, and decline then asks whether to offer a new time. The client sees the old time struck through. The time label includes the short weekday. The trainer list uses the cabinet card and tabs. «Записались ко мне» names the client, «К вам», and the city. «Мои записи к тренерам» names the trainer, «К тренеру», and that city. The client’s proposal waits for the trainer; a proposal from the trainer waits for the client. One conversation keeps one open request. Confirm, decline, and a different time commit with their message. A past slot cannot be confirmed. Mail and SMS for those messages wait until 09:00 Europe/Minsk the next day and are skipped when the message is already read. The trainer's channel is the one that confirmed the cabinet first. A client with a confirmed mobile gets the confirmation SMS at once. A later chat message does not pull that morning letter forward. The bookings list refreshes on the thread socket. Lists: `/account/bookings`, `/me/bookings`, and `/admin/bookings`. Table: `session_requests` via `npm run messages:install`.
+- A training request is one card in that thread. Follow `.cursor/rules/messages.mdc` § Training time. «Записаться» uses the same gate as «Написать». The composer calendar is `canBook`, which equals `canWrite`. Staff pass `proposeSessionFn` and `answerSessionFn` on `/admin/messages` only for a thread they are in. `sessionSide` is null for everyone else, so a complaint reader gets no calendar and the server refuses the write. One open `session_requests` row per conversation. The card replaces the offer paragraph. Phone answering is a tap, then «Предложить новое время?»; desktop hover keeps the check and the cross. Lists: `/account/bookings` (no tabs), `/me/bookings`, `/admin/bookings` (only requests this account is in). A trainer or a club on `/account/bookings` goes to `/me/bookings` even when they are also staff. Staff with no trainer role go to `/admin/bookings`. In the trainer menu «Мои записи» sits under «Мои сообщения» and «Мои статьи» sits under it. In the staff menu «Мои записи» sits under «Сообщения».
 - When the account inbox has no conversations and the search is empty, the pane shows the trainers this browser opened, newest day first, as the same catalog cards as a category, at most 12. The plane on a card opens that thread. A trainer inbox and a staff inbox keep the empty sentence.
 - The conversation list is newest activity first. On a wide screen, the first visit to `/account/messages` and `/me/messages` with no id replaces the URL with the first row. After the X hides the thread, the page stays on the list until a row is chosen. On a phone, stay on the list until a row is opened; the thread then fills the screen under the header, and «К списку» returns to the list. The phone's own back button returns to that list as well; the next press leaves the messages page. A dialog opened from a profile, a notification, or a fresh tab keeps the list behind it, and `?trainer=` is pushed on a phone so the list stays in history. Hover tints the row and turns the name brand-colored. A `?trainer=` link resolves that card's existing dialog, or creates it, and opens that id. The newest row is not substituted while that lookup is in flight. The trainer list includes threads the trainer started.
 - Image bubbles use `/messages/files/{id}?preview=1` (a stored JPEG, at most 640px inside) as a 72px thumbnail. The tap target opens the original on the same page and can rotate it by 90 degrees. Documents stay named links. While a send is in flight, a local image uses its object URL in the same frame.
@@ -91,6 +95,27 @@ Message mutations log `domain: "message"` through `writeLog` in `src/lib/message
 ## Changing the schema
 
 `npm run db:push` is not safe here: the database enum `otp_purpose` does not match Drizzle. Apply a narrow `ALTER` for message tables. Do not drop `otp_purpose`.
+
+## Training time
+
+Read the rule before editing. The map:
+
+1. `normalizeSlots` refuses an empty set, more than 12 slots, a step other than 30 minutes, a time outside 07:00–21:30 Europe/Minsk, a day outside the next 30 days, and a slot more than 60 seconds in the past.
+2. `proposeSession` inserts one open row and the offer message in one transaction. `answerSessionRequest` confirms (`chosen_start`, status `confirmed`), strikes a line, or nests a counter under that line and flips `awaiting`. The message body uses `sessionParagraph`. Do not edit that message with the pencil.
+3. `sessionHeadline` and `sessionWaitLabel` are the only status words. The list row uses `waitLabel` («Ваш ответ», «Ожидает ответа тренера», «Ожидает ответа клиента», «Подтверждено», «Отклонено»). The dialog uses `headline`.
+4. `readOfferLines` rebuilds the white rows from `slots` when `offer_lines` does not match the live starts. A nested replacement stays indented.
+5. Notices stay on `sendMessage`. `cabinetChannel` picks the trainer's letter or the short SMS. `sendClientTrainingSms` is immediate and only for the client confirmation. Do not add that sentence to `PHONE_SMS`. An admin sender skips the letter and both SMS texts.
+6. The bookings query key is `my-sessions`. The thread socket invalidates it. Do not add a second poll.
+7. The 10:00 admin note counts new `session_requests` in `scripts/telegram-published-digest.ts`. Leave `test-trener` and `treniodemo` out. Do not run the script to check the sentence; `adminDigestText` is the test.
+
+```ts
+// wrong: staff answer any request, or the calendar sits on a welcome thread
+if (isStaff(actor)) await answerSessionRequest(actor, input);
+
+// right
+const side = sessionSide(actor.id, conversation.userId, ownerId);
+if (!side) throw new AuthError("Запись доступна в диалоге с тренером.", "VALIDATION");
+```
 
 ## After a behavior change
 

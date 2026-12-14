@@ -29,7 +29,7 @@ Only an account-safety event becomes one short SMS (`PHONE_SMS` in `src/lib/mail
 
 Each text fits one Cyrillic SMS (70 characters), starts with `Trenio.by:`, and carries no message body and no link.
 
-A published or rejected review and a review reply do not get an SMS. A trainer confirming a training sends one SMS to the client when that client has a confirmed Belarus mobile and «Сообщения» is on: `Отлично! Ваша тренировка на {date} подтверждена тренером!` It goes out at once and does not use the Trenio.by prefix. A trainer whose cabinet was confirmed by phone first gets the training notice as a short Trenio.by SMS instead of the letter. A confirmed mailbox still gets message and review letters. A phone login with no confirmed mailbox gets one message SMS at 09:00 Europe/Minsk when the other person spoke last, that message is still unread, and «Сообщения» is on. That person is the card owner or the plain user who opened the dialog. A message from an admin does not send it. The text is `Trenio.by: вам написали. Откройте кабинет.` It has no message body and no link. `npm run messages:phone-sms` sends it. The day is `message_phone_sms`.
+A published or rejected review and a review reply do not get an SMS. A trainer confirming a training sends one SMS to the client when that client has a confirmed Belarus mobile and «Сообщения» is on: `Отлично! Ваша тренировка на {date} подтверждена тренером!` It goes out at once, does not use the Trenio.by prefix, and is not a `PHONE_SMS` key. A trainer whose cabinet was confirmed by phone first gets the training notice as a short Trenio.by SMS instead of the letter, on the same next-morning unread check as that letter: `Trenio.by: клиент просит тренировку.`, `Trenio.by: клиент подтвердил тренировку.`, `Trenio.by: предложили другое время.`, or `Trenio.by: время тренировки не подошло.` Each of those fits one Cyrillic SMS. The channel is the one that confirmed the cabinet first. A later mailbox does not replace a phone-first cabinet. A confirmed mailbox still gets message and review letters. A phone login with no confirmed mailbox gets one message SMS at 09:00 Europe/Minsk when the other person spoke last, that message is still unread, and «Сообщения» is on. That person is the card owner or the plain user who opened the dialog. A message from an admin does not send it. The text is `Trenio.by: вам написали. Откройте кабинет.` It has no message body and no link. `npm run messages:phone-sms` sends it. The day is `message_phone_sms`.
 
 ## Do
 
@@ -49,6 +49,7 @@ await sendQuickSms(phone, PHONE_SMS.password);
 // wrong: a confirmed phone is still the placeholder
 firstName: "Пользователь";
 
-// wrong: every incoming message sends an SMS
+// wrong: every incoming message sends an SMS, or the training sentence is a PHONE_SMS key
 await sendQuickSms(phone, PHONE_MESSAGE_SMS);
+PHONE_SMS.training = "Отлично! Ваша тренировка на {date} подтверждена тренером!";
 ```
