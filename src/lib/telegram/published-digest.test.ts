@@ -18,6 +18,7 @@ test("the admin note opens with the Minsk date", () => {
       reviews: 0,
       contactClicks: 2,
       applications: 2,
+      bookings: 3,
       selfMade: 1,
       selfMadeTotal: 5,
     }, when),
@@ -30,6 +31,7 @@ test("the admin note opens with the Minsk date", () => {
       "Переходов по контактам: +2",
       "Новых заявок от тренеров: +2",
       "selfmade тренеры: +1 (всего 5)",
+      "Записей на тренировки: +3",
     ].join("\n"),
   );
 });

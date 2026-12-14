@@ -5,6 +5,8 @@ export type AdminDayStats = {
   reviews: number;
   contactClicks: number;
   applications: number;
+  /** Training requests opened in the last 24 hours. */
+  bookings: number;
   /** Self-made cards created in the last 24 hours. */
   selfMade: number;
   /** Self-made cards in total. */
@@ -39,5 +41,6 @@ export function adminDigestText(stats: AdminDayStats, when = new Date()): string
     `Переходов по контактам: ${adminStatValue(stats.contactClicks)}`,
     `Новых заявок от тренеров: ${adminStatValue(stats.applications)}`,
     `selfmade тренеры: ${adminStatValue(stats.selfMade)} (всего ${Math.max(0, Math.floor(stats.selfMadeTotal))})`,
+    `Записей на тренировки: ${adminStatValue(stats.bookings)}`,
   ].join("\n");
 }
