@@ -21,8 +21,10 @@ import {
   unblockPairFn,
   closeConversationFn,
   dismissReportFn,
+  answerSessionFn,
   editMessageFn,
   ensureConversationFn,
+  proposeSessionFn,
   listConversationsFn,
   listMessagesFn,
   listReportsFn,
@@ -111,6 +113,8 @@ function StaffThreads() {
   const listFn = useServerFn(listConversationsFn);
   const messagesFn = useServerFn(listMessagesFn);
   const sendFn = useServerFn(sendMessageFn);
+  const proposeFn = useServerFn(proposeSessionFn);
+  const answerFn = useServerFn(answerSessionFn);
   const editFn = useServerFn(editMessageFn);
   const uploadFn = useServerFn(uploadMessageFileFn);
   const queryClient = useQueryClient();
@@ -357,6 +361,17 @@ function StaffThreads() {
         loadingEarlier={false}
         onEarlier={() => undefined}
         onSend={send}
+        onPropose={async (slots) => {
+          if (!openId) return;
+          await proposeFn({ data: { conversationId: openId, slots, clientId: newMessageClientId() } });
+          await thread.refetch();
+          await list.refetch();
+        }}
+        onAnswer={async (requestId, action, slot, slots) => {
+          await answerFn({ data: { requestId, action, slot, slots } });
+          await thread.refetch();
+          await list.refetch();
+        }}
         onEdit={async (messageId, body) => {
           setError(null);
           try {
