@@ -20,7 +20,7 @@ import {
   trainerSportDatives,
   trainerSportRoles,
 } from "@/lib/catalog/sport-taxonomy";
-import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
+import { listCatalogTrainersFn, listRecentViewedTrainersFn } from "@/lib/catalog/catalog-trainers";
 import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { localDemoSummary } from "@/lib/catalog/local-demo";
 import {
@@ -140,6 +140,7 @@ type Trainer = {
   ownStatus: "pending" | "published" | "rejected" | null;
   ownComment: string | null;
   similar: CatalogTrainerCardData[];
+  recent: CatalogTrainerCardData[];
   trusted: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -155,6 +156,7 @@ function toTrainer(
   ownComment: string | null,
   certificates: TrainerDocument[],
   catalog: PublishedTrainer[],
+  recent: PublishedTrainer[] = [],
 ): Trainer {
   const formatLabel = (format: PublishedTrainer["formats"][number]) =>
     TRAINER_FORMAT_OPTIONS.find((option) => option.id === format)?.label ?? format;
@@ -259,43 +261,49 @@ function toTrainer(
     ownComment,
     createdAt: trainer.createdAt,
     updatedAt: trainer.updatedAt,
-    similar: similarTrainers(catalog, textOnly ? { ...trainer, sports: [], primarySport: { slug: "", parentSlug: "", label: "" } } : trainer, 3, (left, right) =>
-      compareByPopularity(rankCatalog(left), rankCatalog(right)),
-    ).map((item) => {
-      const rating = ratingFor(item.slug, ratings);
-      return {
-        slug: item.slug,
-        name: item.name,
-        firstName: item.firstName,
-        lastName: item.lastName,
-        trusted: item.trusted === true,
-        photo: item.photo,
-        desc: item.bio,
-        tags: item.sports.map((sport) => sport.label),
-        sports: item.sports.map((sport) => ({
-          slug: sport.slug,
-          parentSlug: sport.parentSlug,
-          label: sport.label,
-        })),
-        citySlug: item.city.slug,
-        rating: rating.rating,
-        reviews: rating.reviews,
-        catalogScore: popularityScore({
-          ...rating,
-          cardFilled: item.cardFilled ?? 0,
-          contactsFilled: item.contactsFilled ?? 0,
-          verified: item.trusted === true,
-        }),
-        city: item.city.label,
-        district: item.district,
-        experience: item.experience,
-        price: priceForCard(item.slug, item.priceFrom, prices),
-        phone: item.phone,
-        instagram: item.instagram,
-        telegram: item.telegram,
-      };
-    }),
+    similar: similarTrainers(
+      catalog,
+      textOnly ? { ...trainer, sports: [], primarySport: { slug: "", parentSlug: "", label: "" } } : trainer,
+      6,
+      (left, right) => compareByPopularity(rankCatalog(left), rankCatalog(right)),
+    ).map(asCard),
+    recent: recent.filter((item) => item.slug !== trainer.slug).slice(0, 6).map(asCard),
   };
+
+  function asCard(item: PublishedTrainer): CatalogTrainerCardData {
+    const rating = ratingFor(item.slug, ratings);
+    return {
+      slug: item.slug,
+      name: item.name,
+      firstName: item.firstName,
+      lastName: item.lastName,
+      trusted: item.trusted === true,
+      photo: item.photo,
+      desc: item.bio,
+      tags: item.sports.map((sport) => sport.label),
+      sports: item.sports.map((sport) => ({
+        slug: sport.slug,
+        parentSlug: sport.parentSlug,
+        label: sport.label,
+      })),
+      citySlug: item.city.slug,
+      rating: rating.rating,
+      reviews: rating.reviews,
+      catalogScore: popularityScore({
+        ...rating,
+        cardFilled: item.cardFilled ?? 0,
+        contactsFilled: item.contactsFilled ?? 0,
+        verified: item.trusted === true,
+      }),
+      city: item.city.label,
+      district: item.district,
+      experience: item.experience,
+      price: priceForCard(item.slug, item.priceFrom, prices),
+      phone: item.phone,
+      instagram: item.instagram,
+      telegram: item.telegram,
+    };
+  }
 }
 
 function PriceHint({ text }: { text: string }) {
@@ -352,6 +360,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       contacts,
       catalog,
       blog,
+      recent,
     ] = await Promise.all([
       listTrainerReviewsFn({ data: { slug: published.slug } }),
       listTrainerRatingSummariesFn(),
@@ -361,6 +370,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       getPublicTrainerContactsFn({ data: { slug: published.slug } }),
       listCatalogTrainersFn(),
       getTrainerPublicBlogFn({ data: { slug: published.slug } }),
+      listRecentViewedTrainersFn({ data: { limit: 6, excludeSlug: published.slug } }),
     ]);
     const trainer = toTrainer(
       published,
@@ -372,6 +382,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       ownComment ?? null,
       media.certificates,
       catalog,
+      recent,
     );
     return {
       trainer: {
@@ -766,7 +777,7 @@ a.review-item__author:focus-visible { color: var(--primary); }
 .review-form__hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-body); line-height: 1.45; }
 
 
-.similar-trainers { min-width: 0; padding-top: 8px; }
+.similar-trainers { min-width: 0; padding-top: 8px; display: grid; gap: 28px; }
 .similar-trainers__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .similar-trainers__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); }
 .similar-trainers .trainer-name { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -783,10 +794,11 @@ a.review-item__author:focus-visible { color: var(--primary); }
 }
 @media (max-width: 640px) {
   .profile-identity__name { font-size: 24px; }
-  .similar-trainers__track { grid-template-columns: 1fr; }
+  .similar-trainers__track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 359px) {
   .review-item__pair { flex-wrap: wrap; justify-content: flex-start; }
+  .similar-trainers__track { grid-template-columns: 1fr; }
 }
 @media (max-width: 767px) {
   .similar-trainers__track { gap: calc(20px * 0.92); }
@@ -1970,23 +1982,45 @@ function TrainerPage() {
                 </section>
               </div>
 
-              {t.similar.length > 0 ? (
-                <section className="similar-trainers" aria-labelledby="similar-heading">
-                  <div className="similar-trainers__head">
-                    <h2 className="profile-heading" id="similar-heading">
-                      Похожие тренеры
-                    </h2>
-                  </div>
-                  <div className="similar-trainers__track">
-                    {t.similar.map((trainer) => (
-                      <CatalogTrainerCard
-                        key={trainer.slug}
-                        trainer={trainer}
-                        countImpression={false}
-                      />
-                    ))}
-                  </div>
-                </section>
+              {t.similar.length > 0 || t.recent.length > 0 ? (
+                <div className="similar-trainers">
+                  {t.similar.length > 0 ? (
+                    <section aria-labelledby="similar-heading">
+                      <div className="similar-trainers__head">
+                        <h2 className="profile-heading" id="similar-heading">
+                          Похожие тренеры
+                        </h2>
+                      </div>
+                      <div className="similar-trainers__track">
+                        {t.similar.map((trainer) => (
+                          <CatalogTrainerCard
+                            key={trainer.slug}
+                            trainer={trainer}
+                            countImpression={false}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+                  {t.recent.length > 0 ? (
+                    <section aria-labelledby="recent-heading">
+                      <div className="similar-trainers__head">
+                        <h2 className="profile-heading" id="recent-heading">
+                          Недавно смотрели
+                        </h2>
+                      </div>
+                      <div className="similar-trainers__track">
+                        {t.recent.map((trainer) => (
+                          <CatalogTrainerCard
+                            key={trainer.slug}
+                            trainer={trainer}
+                            countImpression={false}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </article>

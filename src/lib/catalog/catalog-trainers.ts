@@ -213,7 +213,15 @@ const catalogRowSelect = {
 };
 
 /** Published trainers this browser opened, newest day first. */
-export const listRecentViewedTrainersFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listRecentViewedTrainersFn = createServerFn({ method: "GET" })
+  .validator((input: unknown) => {
+    const data = input && typeof input === "object" ? input as { limit?: unknown; excludeSlug?: unknown } : {};
+    const raw = typeof data.limit === "number" ? data.limit : RECENT_VIEWED_LIMIT;
+    const limit = Math.min(RECENT_VIEWED_LIMIT, Math.max(1, Math.floor(raw)));
+    const excludeSlug = typeof data.excludeSlug === "string" ? data.excludeSlug.trim().slice(0, 40) : "";
+    return { limit, excludeSlug };
+  })
+  .handler(async ({ data }) => {
   const visitor = readVisitorId();
   if (!visitor) return [];
   try {
@@ -227,7 +235,7 @@ export const listRecentViewedTrainersFn = createServerFn({ method: "GET" }).hand
       .where(eq(trainerProfileViews.visitorId, visitor))
       .groupBy(trainerProfileViews.profileId)
       .orderBy(desc(sql`max(${trainerProfileViews.day})`))
-      .limit(RECENT_VIEWED_LIMIT);
+      .limit(Math.min(RECENT_VIEWED_LIMIT, data.limit + (data.excludeSlug ? 1 : 0)));
     if (seen.length === 0) return [];
     const order = new Map(seen.map((row, index) => [row.id, index]));
     const rows = await db
@@ -241,7 +249,9 @@ export const listRecentViewedTrainersFn = createServerFn({ method: "GET" }).hand
       ));
     return rows
       .sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0))
-      .map((row) => catalogTrainerFromSources(row, catalogAccount(row)));
+      .map((row) => catalogTrainerFromSources(row, catalogAccount(row)))
+      .filter((trainer) => trainer.slug !== data.excludeSlug)
+      .slice(0, data.limit);
   } catch (error) {
     logCaught("catalog", "catalog.recent", error);
     return [];
