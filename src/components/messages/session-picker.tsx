@@ -102,7 +102,13 @@ const PICKER_CSS = `
   display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
 }
 .session-picker__day small { color: rgba(255,255,255,0.58); font-size: 11px; line-height: 13px; }
-.session-picker__day span { font-size: 14px; line-height: 16px; }
+.session-picker__day span {
+  display: flex; align-items: flex-start; justify-content: center; overflow: visible;
+  font-size: 14px; line-height: 16px;
+}
+.session-picker__day sup {
+  margin-left: 1px; font-size: 8px; line-height: 8px; font-weight: inherit; letter-spacing: 0;
+}
 .session-picker__day.is-on { background: var(--primary); color: #fff; }
 .session-picker__day.is-on small { color: #fff; }
 .session-picker__rail .session-picker__day:hover:not(.is-on),
@@ -501,7 +507,9 @@ export function SessionPicker({
             </button>
             <div ref={bindStrip} className="session-picker__days">
               <div className="session-picker__track" role="tablist" aria-label="День">
-                {days.map((item) => (
+                {days.map((item) => {
+                  const named = item.label === "Сегодня" || item.label === "Завтра";
+                  return (
                   <button
                     key={item.key}
                     type="button"
@@ -509,14 +517,18 @@ export function SessionPicker({
                     data-day={item.key}
                     data-month={item.month}
                     aria-selected={item.key === active}
-                    aria-label={`${item.label}, ${item.month}`}
+                    aria-label={named ? `${item.label}, ${item.weekday}` : `${item.label} ${item.month}, ${item.weekday}`}
                     className={`session-picker__day${item.key === active ? " is-on" : ""}`}
                     onClick={() => setDay(item.key)}
                   >
-                    <span>{item.label}</span>
-                    <small>{item.weekday} {item.month}</small>
+                    <span>
+                      {item.label}
+                      {named ? null : <sup>{item.month}</sup>}
+                    </span>
+                    <small>{item.weekday}</small>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
             <button
