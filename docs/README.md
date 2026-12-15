@@ -146,7 +146,7 @@ AGENTS.md             # Entry point для агентов
 | `/blog/author/$nick`    | `blog.author.$nick.tsx` | Статьи одного автора |
 | `/clubs`                | `clubs.index.tsx`          | Каталог клубов                                                |
 | `/clubs/$slug`          | `clubs.$slug.tsx`          | Профиль клуба / филиала                                       |
-| `/pricing`              | `pricing.tsx`              | Тарифы клуба: базовый бесплатно, «Продвижение» 39 руб. в месяц |
+| `/pricing`              | `pricing.tsx`              | Тарифы клуба: базовый бесплатно, «Продвижение» 49 руб. в месяц |
 | `/me/clubs/$slug`       | `me.clubs.$slug.tsx`       | Редактор клуба: те же блоки, что на публичной странице        |
 | `/admin/clubs`          | `admin.clubs.index.tsx`    | Список клубов для сотрудника: статус и «Изменить»             |
 | `/admin/clubs/$slug`    | `admin.clubs.$slug.tsx`    | Те же блоки редактора, что у владельца                         |

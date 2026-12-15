@@ -3,34 +3,34 @@ import test from "node:test";
 
 import { clubPromoQuote, formatClubRub } from "./pricing";
 
-test("one month of club promotion is 39 rubles", () => {
+test("one month of club promotion is 49 rubles", () => {
   const month = clubPromoQuote(1);
-  assert.equal(month.list, 3900);
-  assert.equal(month.total, 3900);
+  assert.equal(month.list, 4900);
+  assert.equal(month.total, 4900);
   assert.equal(month.save, 0);
-  assert.equal(month.perMonth, 3900);
+  assert.equal(month.perMonth, 4900);
   assert.equal(month.gain, "Без скидки");
 
   const quarter = clubPromoQuote(3);
-  assert.equal(quarter.list, 11700);
-  assert.equal(quarter.total, 11115);
-  assert.equal(quarter.save, 585);
-  assert.equal(quarter.perMonth, 3705);
-  assert.equal(quarter.gain, "111,15 руб. вместо 117 руб. · −5,85 руб.");
+  assert.equal(quarter.list, 14700);
+  assert.equal(quarter.total, 13965);
+  assert.equal(quarter.save, 735);
+  assert.equal(quarter.perMonth, 4655);
+  assert.equal(quarter.gain, "139,65 руб. вместо 147 руб. · −7,35 руб.");
 
   const half = clubPromoQuote(6);
-  assert.equal(half.list, 23400);
-  assert.equal(half.total, 21060);
-  assert.equal(half.save, 2340);
-  assert.equal(half.perMonth, 3510);
-  assert.equal(half.gain, "210,60 руб. вместо 234 руб. · −23,40 руб.");
+  assert.equal(half.list, 29400);
+  assert.equal(half.total, 26460);
+  assert.equal(half.save, 2940);
+  assert.equal(half.perMonth, 4410);
+  assert.equal(half.gain, "264,60 руб. вместо 294 руб. · −29,40 руб.");
 
   const year = clubPromoQuote(12);
-  assert.equal(year.list, 46800);
-  assert.equal(year.total, 37440);
-  assert.equal(year.save, 9360);
-  assert.equal(year.perMonth, 3120);
-  assert.equal(year.gain, "374,40 руб. вместо 468 руб. · −93,60 руб.");
-  assert.equal(formatClubRub(3900), "39 руб.");
-  assert.equal(formatClubRub(3120), "31,20 руб.");
+  assert.equal(year.list, 58800);
+  assert.equal(year.total, 47040);
+  assert.equal(year.save, 11760);
+  assert.equal(year.perMonth, 3920);
+  assert.equal(year.gain, "470,40 руб. вместо 588 руб. · −117,60 руб.");
+  assert.equal(formatClubRub(4900), "49 руб.");
+  assert.equal(formatClubRub(3920), "39,20 руб.");
 });
