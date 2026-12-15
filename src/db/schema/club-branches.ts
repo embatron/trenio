@@ -1,6 +1,7 @@
 import {
   boolean,
   doublePrecision,
+  date,
   integer,
   jsonb,
   pgTable,
@@ -74,6 +75,13 @@ export const clubBranches = pgTable("club_branches", {
   /** Memberships and visit packs. Price and period stay text the club typed. */
   passes: jsonb("passes")
     .$type<Array<{ id: string; title: string; price: string; period: string; note: string }>>()
+    .notNull()
+    .default([]),
+  /** Inclusive last paid day. Empty means the free plan. The status is this date, not a second flag. */
+  promotionUntil: date("promotion_until"),
+  /** Answers shown on the public page only while promotionUntil covers today. */
+  questions: jsonb("questions")
+    .$type<Array<{ id: string; question: string; answer: string }>>()
     .notNull()
     .default([]),
   /** Up to 30 public photos. The first one is the cover. A string is a path; an object also carries a caption. */

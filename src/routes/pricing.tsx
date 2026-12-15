@@ -10,7 +10,8 @@ import {
   CLUB_PRICING_FAQ,
   CLUB_PROMO_TERMS,
   clubPromoQuote,
-  formatClubRub,
+  formatClubAmount,
+  formatClubByn,
   type ClubPromoMonths,
 } from "@/lib/clubs/pricing";
 import { infoPageCopy, infoPageHead } from "@/lib/seo/pages";
@@ -81,7 +82,7 @@ function ClubPricingPage() {
           <header className="pricing-hero">
             <h1>{page.crumb}</h1>
             <p>
-              Базовая страница клуба бесплатно. Продвижение — 49 руб. в месяц, за год — 39,20 руб. в месяц: витрина,
+              Базовая страница клуба бесплатно. Продвижение — 49 BYN в месяц, за год — 39,20 BYN в месяц: витрина,
               тренеры на общей карте и цифры, откуда пришла заявка.
             </p>
           </header>
@@ -110,7 +111,7 @@ function ClubPricingPage() {
             <article className="pricing-plan">
               <h2>Базовый</h2>
               <p className="pricing-price">
-                <strong>0 руб.</strong>
+                <strong>0 BYN</strong>
                 <span>навсегда</span>
               </p>
               <p className="pricing-plan__note">Страница, которая уже есть в каталоге.</p>
@@ -128,11 +129,17 @@ function ClubPricingPage() {
               <p className="pricing-plan__recommend">Рекомендуем</p>
               <h2>Продвижение</h2>
               <p className="pricing-price">
-                <strong key={quote.perMonth}>{formatClubRub(quote.perMonth)}</strong>
+                <strong key={quote.perMonth}>{formatClubByn(quote.perMonth)}</strong>
                 <span>в месяц</span>
               </p>
-              <p className="pricing-plan__note" key={quote.gain}>
-                {quote.gain}
+              <p className="pricing-plan__note" key={quote.total}>
+                Вся сумма:{" "}
+                {quote.list !== quote.total ? (
+                  <>
+                    <s>{formatClubAmount(quote.list)}</s>{" "}
+                  </>
+                ) : null}
+                {formatClubByn(quote.total)}
               </p>
               <ul>
                 {CLUB_CARD_PROMO.map((point) => (

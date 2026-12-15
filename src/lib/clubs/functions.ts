@@ -40,6 +40,7 @@ import {
   type ClubRecord,
   type OwnClubRecord,
 } from "./model";
+import { clubPlanLabel, clubPlanOf, clubPromotionActive } from "./plan";
 import {
   CLUB_GALLERY_LIMIT,
   CLUB_PASS_LIMIT,
@@ -47,6 +48,7 @@ import {
   clubGalleryPhotos,
   clubPasses,
   clubPromotions,
+  clubQuestions,
   publicClubContacts,
   type ClubPhoto,
   type PublicClubContact,
@@ -86,6 +88,7 @@ const clubInputSchema = z.object({
   email: z.string().trim().max(320).default(""),
   promotions: z.array(z.unknown()).max(6).default([]),
   passes: z.array(z.unknown()).max(CLUB_PASS_LIMIT).default([]),
+  questions: z.array(z.unknown()).max(8).default([]),
 });
 
 type ClubInput = z.infer<typeof clubInputSchema>;
@@ -138,6 +141,9 @@ function clubFromRow(row: ClubRow, contacts: ClubContact[] = []): ClubRecord {
     priceLabel: row.priceLabel,
     promotions: clubPromotions(row.promotions, row.slug),
     passes: clubPasses(row.passes),
+    promotionUntil: row.promotionUntil ?? null,
+    plan: clubPlanOf(row.promotionUntil),
+    questions: clubQuestions(row.questions),
     photos: clubGalleryPhotos(row.photos),
     logoPath: row.logoPath,
     createdSource: row.createdSource,
@@ -166,7 +172,15 @@ async function ensureClubOffers() {
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS headline varchar(160) NOT NULL DEFAULT ''`);
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS sheet_line varchar(240) NOT NULL DEFAULT ''`);
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS alias varchar(80) NOT NULL DEFAULT ''`);
+  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotion_until date`);
+  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS questions jsonb NOT NULL DEFAULT '[]'::jsonb`);
   clubOffersReady = true;
+}
+
+/** Drop paid copy unless the inclusive Minsk day still covers today. The date itself stays off the public page. */
+function forPublic(club: ClubRecord): ClubRecord {
+  if (clubPromotionActive(club.promotionUntil)) return { ...club, promotionUntil: null };
+  return { ...club, promotionUntil: null, promotions: [], questions: [] };
 }
 
 async function clubRowBySlug(slug: string) {
@@ -338,6 +352,7 @@ function valuesForClub(input: ClubInput & { slug?: string }, places: TrainerPlac
     priceLabel: input.priceLabel,
     promotions: clubPromotions(input.promotions, input.slug ?? ""),
     passes: clubPasses(input.passes),
+    questions: clubQuestions(input.questions),
     updatedAt: new Date(),
   };
 }
@@ -466,7 +481,7 @@ export const listPublicClubsFn = createServerFn({ method: "GET" }).handler(
         .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
         .where(eq(catalogProfiles.status, "published"))
         .orderBy(desc(catalogProfiles.createdAt));
-      return rows.map((row) => clubFromRow(flattenClubRow(row)));
+      return rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))));
     } catch (error) {
       logCaught("catalog", "club.list", error);
       throw error;
@@ -497,13 +512,15 @@ export const getClubPageFn = createServerFn({ method: "GET" })
     }
     const contacts = await publicContacts(row.profileId);
     return {
-      ...clubFromRow(
-        row,
-        contacts.map((contact) => ({
-          kind: contact.kind,
-          value: contact.value,
-          verified: contact.verifiedAt != null,
-        })),
+      ...forPublic(
+        clubFromRow(
+          row,
+          contacts.map((contact) => ({
+            kind: contact.kind,
+            value: contact.value,
+            verified: contact.verifiedAt != null,
+          })),
+        ),
       ),
       trusted: await clubAccountReady(row.profileId),
     };
@@ -1048,5 +1065,44 @@ export const listPublicClubsBySlugsFn = createServerFn({ method: "POST" })
       .from(clubBranches)
       .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
       .where(and(eq(catalogProfiles.status, "published"), inArray(catalogProfiles.slug, slugs)));
-    return rows.map((row) => clubFromRow(flattenClubRow(row)));
+    return rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))));
+  });
+
+export const saveClubPlanFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]{1,80}$/),
+      until: z
+        .string()
+        .trim()
+        .regex(/^$|^\d{4}-\d{2}-\d{2}$/),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    assertStaff(context.user.roles);
+    const row = await clubRowBySlug(data.slug);
+    if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
+    const until = data.until || null;
+    await getDb()
+      .update(clubBranches)
+      .set({ promotionUntil: until, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    const plan = clubPlanOf(until);
+    void writeLog({
+      level: "info",
+      domain: "admin",
+      action: "club.plan",
+      outcome: "success",
+      message: until
+        ? `Тариф «${clubPlanLabel(plan)}», оплачено до ${until}.`
+        : "Тариф «Базовый».",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: "/admin/clubs",
+    });
+    return { ok: true as const, plan, until };
   });

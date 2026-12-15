@@ -257,6 +257,7 @@ export function publicClubContacts(input: ClubContactDraft): {
 
 export const CLUB_PROMOTION_LIMIT = 6;
 export const CLUB_PASS_LIMIT = 32;
+export const CLUB_QUESTION_LIMIT = 8;
 
 export type ClubPromotion = {
   id: string;
@@ -264,6 +265,12 @@ export type ClubPromotion = {
   text: string;
   until: string;
   image: string;
+};
+
+export type ClubQuestion = {
+  id: string;
+  question: string;
+  answer: string;
 };
 
 export type ClubPass = {
@@ -309,6 +316,26 @@ export function clubPromotions(value: unknown, slug = ""): ClubPromotion[] {
       image: clubPromotionImage(row.image, slug),
     });
     if (rows.length >= CLUB_PROMOTION_LIMIT) break;
+  }
+  return rows;
+}
+
+/** Public questions. An empty question or answer is dropped. At most eight. */
+export function clubQuestions(value: unknown): ClubQuestion[] {
+  if (!Array.isArray(value)) return [];
+  const rows: ClubQuestion[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const question = offerText(row.question, 120);
+    const answer = offerText(row.answer, 500);
+    if (!question || !answer) continue;
+    rows.push({
+      id: offerId(row.id, `question-${rows.length + 1}`),
+      question,
+      answer,
+    });
+    if (rows.length >= CLUB_QUESTION_LIMIT) break;
   }
   return rows;
 }

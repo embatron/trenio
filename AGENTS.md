@@ -47,6 +47,7 @@
 21. **Shimmer** — a wait keeps the same grid. One brand wash fills empty cells and pending photos. Do not swap in a second skeleton layout. See `.cursor/rules/shimmer.mdc`.
 22. **Contact forms** — a public question to the site ends on [`/about/thanks`](/about/thanks). One page, no second thank-you URL. See `.cursor/rules/contact-thanks.mdc`.
 23. **Training time** — a request is one card in the existing client–trainer dialog. «Записаться» uses the same gate as «Написать». Lists are `/account/bookings`, `/me/bookings`, and `/admin/bookings`. See `.cursor/rules/messages.mdc`.
+24. **Club plan** — a club is «Базовый» or «Продвижение» from one inclusive paid-until date. Staff set it. The public offers, the FAQ block, and club-created trainers on the shared map follow that date. See `.cursor/rules/club-plan.mdc`.
 
 ## Stack quick reference
 

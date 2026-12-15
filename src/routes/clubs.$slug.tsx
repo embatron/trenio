@@ -124,6 +124,14 @@ const CSS = `
 .club-schedule__empty { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 .club-panel p { margin: 0; line-height: 1.65; white-space: pre-wrap; }
 .club-panel { min-width: 0; }
+.club-offers { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.club-offers li { display: grid; gap: 4px; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); }
+.club-offers strong { color: var(--dark); font-weight: var(--fw-title); }
+.club-offers p { margin: 0; color: var(--text); font-size: 15px; line-height: 1.45; white-space: normal; }
+.club-faq { display: grid; gap: 14px; margin: 0; }
+.club-faq div { display: grid; gap: 4px; }
+.club-faq dt { color: var(--dark); font-weight: var(--fw-title); }
+.club-faq dd { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; }
 .club-pass-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
 .club-pass-tabs button { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; transition: background 0.18s ease, color 0.18s ease; }
 .club-pass-tabs button[aria-selected="true"] { background: rgba(var(--primary-rgb), 0.12); color: var(--primary); }
@@ -794,10 +802,36 @@ function ClubPage() {
                 </div>
               </section>
 
+              {club.promotions.length > 0 ? (
+                <section className="club-panel" aria-labelledby="club-offers-title">
+                  <h2 id="club-offers-title">Акции</h2>
+                  <ul className="club-offers">
+                    {club.promotions.map((item) => (
+                      <li key={item.id}>
+                        <strong>{item.title}</strong>
+                        {item.text ? <p>{item.text}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
               {club.passes.length > 0 ? <ClubPasses passes={club.passes} /> : null}
               <ClubTrainerList name={club.name} trainers={trainers} />
               {blog ? <TrainerBlogTile nick={blog.nick} posts={blog.posts} /> : null}
               <ClubReviewSection slug={club.slug} state={reviews} signedIn={Boolean(user)} />
+              {club.questions.length > 0 ? (
+                <section className="club-panel" aria-labelledby="club-faq-title">
+                  <h2 id="club-faq-title">Вопросы и ответы</h2>
+                  <dl className="club-faq">
+                    {club.questions.map((item) => (
+                      <div key={item.id}>
+                        <dt>{item.question}</dt>
+                        <dd>{item.answer}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ) : null}
           </div>
             <aside className="club-side">
               <div className="club-contact" id="club-book" aria-label="Контакты и запись">

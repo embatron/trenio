@@ -96,6 +96,8 @@ const STATEMENTS = [
   )`,
   "CREATE UNIQUE INDEX IF NOT EXISTS contact_points_profile_kind_value_unique ON contact_points (profile_id, kind, value)",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS places jsonb NOT NULL DEFAULT '[]'::jsonb",
+  "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotion_until date",
+  "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS questions jsonb NOT NULL DEFAULT '[]'::jsonb",
   `UPDATE club_branches AS branch
    SET places = jsonb_build_array(jsonb_build_object(
      'city', profile.city,

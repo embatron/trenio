@@ -3,7 +3,8 @@ import type { ClubBranchType } from "@/db/schema/club-branches";
 import type { ContactPoint } from "@/db/schema/contact-points";
 import type { TrainerSportRecord } from "@/db/schema/trainer-profiles";
 import type { TrainerPlace } from "@/lib/geo/schemas";
-import type { ClubPass, ClubPhoto, ClubPromotion } from "./rules";
+import type { ClubPlan } from "./plan";
+import type { ClubPass, ClubPhoto, ClubPromotion, ClubQuestion } from "./rules";
 
 export type ClubContact = {
   kind: ContactPoint["kind"];
@@ -40,6 +41,11 @@ export type ClubRecord = {
   priceLabel: string;
   promotions: ClubPromotion[];
   passes: ClubPass[];
+  /** Inclusive paid day. Empty on a public page, so the date stays in the cabinet. */
+  promotionUntil: string | null;
+  /** «Базовый» unless promotionUntil covers today in Europe/Minsk. */
+  plan: ClubPlan;
+  questions: ClubQuestion[];
   photos: ClubPhoto[];
   logoPath: string;
   createdSource: string;

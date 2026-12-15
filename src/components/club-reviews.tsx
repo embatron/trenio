@@ -54,7 +54,8 @@ a.club-rating:hover .club-rating__count { text-decoration: underline; }
 @media (max-width: 720px) { .club-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .club-review-list { grid-template-columns: 1fr; } }
 .cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(var(--dark-rgb), 0.45); }
-.club-review-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; }
+.club-review-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 44px 0 0; }
+.club-reviews > .club-review-list { margin-top: 44px; }
 .club-review-score .club-rating__empty, .club-review-score .club-rating__fill { gap: 4px; }
 .club-review-score .club-rating__empty svg, .club-review-score .club-rating__fill svg { width: 32px; height: 32px; }
 .club-review-score strong { color: var(--dark); font-size: 40px; font-weight: var(--fw-title); line-height: 1; }
@@ -507,7 +508,6 @@ export function ClubReviewSection({
   const [sent, setSent] = useState(false);
   const [notice, setNotice] = useState(false);
   const [reader, setReader] = useState<number | null>(null);
-  const opened = useRef(false);
   const count = state.summary.reviewCount;
   const ownNote =
     state.ownStatus === "rejected"
@@ -518,13 +518,6 @@ export function ClubReviewSection({
           ? "Отзыв отправлен на проверку"
           : null;
   const label = count === 0 ? "Сделать первый отзыв" : "Добавить отзыв";
-
-  useEffect(() => {
-    if (!signedIn || state.isOwner || opened.current) return;
-    if (window.location.hash !== "#reviews") return;
-    opened.current = true;
-    setOpen(true);
-  }, [signedIn, state.isOwner]);
 
   return (
     <section className="club-reviews" id="reviews">

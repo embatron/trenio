@@ -3,12 +3,15 @@ import { useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
 import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
+import { clubPlanOf, formatClubPlanDate } from "@/lib/clubs/plan";
 import {
   CLUB_PASS_LIMIT,
   CLUB_PROMOTION_LIMIT,
+  CLUB_QUESTION_LIMIT,
   constrainClubPhoneInput,
   type ClubPass,
   type ClubPromotion,
+  type ClubQuestion,
 } from "@/lib/clubs/rules";
 import { CabinetNotice } from "@/components/cabinet";
 import { SportEntityInput } from "@/components/sport-entity-input";
@@ -16,7 +19,7 @@ import { TrainerPlacesField } from "@/components/trainer-address-field";
 import { ClubTrainerEditor, CLUB_TRAINER_CSS } from "@/components/club-trainers";
 import { EntityPulse } from "@/components/trainer-cabinet-pulse";
 import { getClubPulseFn } from "@/lib/clubs/pulse";
-import { getOwnClubFn, saveOwnClubFn, setAdminClubStatusFn, setOwnClubStatusFn, storeClubPromotionImageFn } from "@/lib/clubs/functions";
+import { getOwnClubFn, saveClubPlanFn, saveOwnClubFn, setAdminClubStatusFn, setOwnClubStatusFn, storeClubPromotionImageFn } from "@/lib/clubs/functions";
 import { listClubTrainersFn } from "@/lib/clubs/trainers";
 import { CLUB_STATUS_LABEL, canOwnerPublishClub, clubRequiredIssues, type OwnClubRecord } from "@/lib/clubs/model";
 import type { ClubTrainerCard } from "@/lib/clubs/trainers";
@@ -65,6 +68,7 @@ export function ClubEditor({
   const setOwnStatus = useAuthServerFn(setOwnClubStatusFn);
   const setStaffStatus = useAuthServerFn(setAdminClubStatusFn);
   const setStatus = staff ? setStaffStatus : setOwnStatus;
+  const savePlan = useAuthServerFn(saveClubPlanFn);
   const router = useRouter();
   const { error, pending, run, setError, redirectTo } = useAuthSubmit();
   const [statusPending, setStatusPending] = useState(false);
@@ -86,6 +90,9 @@ export function ClubEditor({
   const [price, setPrice] = useState(club.priceFrom?.toString() ?? "");
   const [priceLabel, setPriceLabel] = useState(club.priceLabel);
   const [promotions, setPromotions] = useState<ClubPromotion[]>(club.promotions);
+  const [questions, setQuestions] = useState<ClubQuestion[]>(club.questions);
+  const [planUntil, setPlanUntil] = useState(club.promotionUntil ?? "");
+  const [planPending, setPlanPending] = useState(false);
   const [promoError, setPromoError] = useState("");
   const storePromotionImage = useAuthServerFn(storeClubPromotionImageFn);
   const [passes, setPasses] = useState<ClubPass[]>(club.passes);
@@ -143,12 +150,26 @@ export function ClubEditor({
       priceLabel,
       promotions,
       passes,
+      questions,
       phones,
       website,
       telegram,
       instagram,
       email,
     };
+  }
+
+  function storePlan(until: string) {
+    setPlanPending(true);
+    setError(null);
+    void savePlan({ data: { slug: club.slug, until } })
+      .then(async () => {
+        setPlanUntil(until);
+        setNotice(until ? "Тариф «Продвижение» сохранён." : "Тариф «Базовый».");
+        await router.invalidate();
+      })
+      .catch((caught: unknown) => setError(authErrorText(caught)))
+      .finally(() => setPlanPending(false));
   }
 
   function changeStatus(status: "published" | "hidden" | "archived" | "draft") {
@@ -203,6 +224,36 @@ export function ClubEditor({
         >
           Открыть предпросмотр
         </Link>
+        <div className="cabinet-section">
+          <h3>Тариф</h3>
+          <p className="cabinet-note">{clubPlanLine(club)}</p>
+          {staff ? (
+            <div className="cabinet-form__row">
+              <label>
+                <span>Оплачено до</span>
+                <input type="date" value={planUntil} onChange={(event) => setPlanUntil(event.target.value)} />
+              </label>
+              <button
+                type="button"
+                className="cabinet-form__submit"
+                disabled={planPending || !/^\d{4}-\d{2}-\d{2}$/.test(planUntil)}
+                onClick={() => storePlan(planUntil)}
+              >
+                Сохранить тариф
+              </button>
+              {club.promotionUntil ? (
+                <button
+                  type="button"
+                  className="cabinet-form__ghost"
+                  disabled={planPending}
+                  onClick={() => storePlan("")}
+                >
+                  Снять оплату
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
         <div className="cabinet-section">
           <h3>Публикация</h3>
         {issues.length > 0 ? (
@@ -447,7 +498,7 @@ export function ClubEditor({
         </div>
         <div className="cabinet-section">
           <h3>Акции</h3>
-          <p className="cabinet-note">Сохраняются с карточкой. На публичной странице не выводятся.</p>
+          <p className="cabinet-note">На публичной странице видны, пока оплачено «Продвижение».</p>
           {promotions.map((item, index) => (
             <div key={item.id} className="cabinet-form__row">
               <label>
@@ -554,6 +605,61 @@ export function ClubEditor({
               }
             >
               Добавить акцию
+            </button>
+          ) : null}
+        </div>
+        <div className="cabinet-section">
+          <h3>Вопросы и ответы</h3>
+          <p className="cabinet-note">Блок на публичной странице виден, пока оплачено «Продвижение».</p>
+          {questions.map((item, index) => (
+            <div key={item.id} className="cabinet-form__row">
+              <label>
+                <span>Вопрос</span>
+                <input
+                  value={item.question}
+                  maxLength={120}
+                  onChange={(event) =>
+                    setQuestions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, question: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Ответ</span>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={item.answer}
+                  onChange={(event) =>
+                    setQuestions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, answer: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className="cabinet-form__ghost"
+                onClick={() => setQuestions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
+              >
+                Убрать
+              </button>
+            </div>
+          ))}
+          {questions.length < CLUB_QUESTION_LIMIT ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              onClick={() =>
+                setQuestions((rows) => [...rows, { id: crypto.randomUUID(), question: "", answer: "" }])
+              }
+            >
+              Добавить вопрос
             </button>
           ) : null}
         </div>
@@ -718,4 +824,13 @@ export function ClubEditor({
       </div>
     </section>
   );
+}
+
+function clubPlanLine(club: OwnClubRecord): string {
+  const until = club.promotionUntil;
+  if (clubPlanOf(until) === "promotion" && until) {
+    return `Тариф «Продвижение», оплачено до ${formatClubPlanDate(until)}.`;
+  }
+  if (until) return `Тариф «Базовый». Оплата до ${formatClubPlanDate(until)} закончилась.`;
+  return "Тариф «Базовый».";
 }

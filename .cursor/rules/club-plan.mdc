@@ -1,0 +1,38 @@
+---
+description: Internal club tariff is one paid-until date
+alwaysApply: true
+---
+
+# Club plan
+
+A club is «Базовый» or «Продвижение». That status is the paid-until date, not a second stored flag and not a public badge. `/pricing` explains the price and does not take payment.
+
+## What is stored
+
+`club_branches.promotion_until` is an inclusive date (`YYYY-MM-DD`) or empty. Europe/Minsk today through that date is «Продвижение». An empty or past date is «Базовый». The past date stays on the row so staff can see that the payment ended.
+
+Staff set the date with `saveClubPlanFn`. The owner cannot. `saveOwnClubFn` does not write the column. The owner cabinet shows the status and the date and has no date field.
+
+```ts
+// wrong: a flag that can disagree with the date
+if (plan === "promotion") showFaq();
+
+// right: the date is the status
+if (clubPromotionActive(until, minskDate())) showFaq();
+```
+
+## What the date opens
+
+While the date covers today:
+
+- The public page shows «Акции» and «Вопросы и ответы». The server omits that text otherwise. The editor still loads the stored rows.
+- A trainer the club created (`created_source = branch_created`) appears on the shared trainer map. An independent trainer stays on the map either way. The club's own address map, the club catalog, the trainer list on the club page, photos, passes, reviews, contacts, messages, and booking ignore the date.
+
+Other lines on `/pricing` stay listed and stay off until that feature exists. Each one uses this same date check.
+
+## Do not
+
+- Store a plan enum beside the date.
+- Put the date or a plan badge on the public page.
+- Let an owner save set or clear the date.
+- Show the paid blocks in a public JSON response when the date does not cover today.

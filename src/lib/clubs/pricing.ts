@@ -1,4 +1,4 @@
-/** List price of one month, in kopecks. 49 руб., no discount. Longer terms step down. */
+/** List price of one month, in kopecks. 49 BYN, no discount. Longer terms step down. */
 export const CLUB_PROMO_MONTH_KOPECKS = 4900;
 
 export const CLUB_PROMO_TERMS = [
@@ -21,22 +21,21 @@ export type ClubPromoQuote = {
   /** total / months, in kopecks. */
   perMonth: number;
   save: number;
-  gain: string;
 };
 
-/** Rubles for the pricing page. A whole sum has no kopecks. */
-export function formatClubRub(kopecks: number) {
+/** Amount for the pricing page, without the currency. A whole sum has no kopecks. */
+export function formatClubAmount(kopecks: number) {
   const abs = Math.abs(Math.trunc(kopecks));
   const rub = Math.trunc(abs / 100);
   const kop = abs % 100;
   const grouped = String(rub).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
-  const body = kop === 0 ? `${grouped} руб.` : `${grouped},${String(kop).padStart(2, "0")} руб.`;
+  const body = kop === 0 ? grouped : `${grouped},${String(kop).padStart(2, "0")}`;
   return kopecks < 0 ? `−${body}` : body;
 }
 
-function gainLine(input: { discountPercent: number; list: number; total: number; save: number }) {
-  if (input.discountPercent === 0) return "Без скидки";
-  return `${formatClubRub(input.total)} вместо ${formatClubRub(input.list)} · −${formatClubRub(input.save)}`;
+/** The same amount with BYN. */
+export function formatClubByn(kopecks: number) {
+  return `${formatClubAmount(kopecks)}\u00a0BYN`;
 }
 
 export function clubPromoQuote(months: ClubPromoMonths): ClubPromoQuote {
@@ -53,7 +52,6 @@ export function clubPromoQuote(months: ClubPromoMonths): ClubPromoQuote {
     total,
     perMonth: Math.round(total / term.months),
     save,
-    gain: gainLine({ discountPercent: term.discountPercent, list, total, save }),
   };
 }
 
@@ -69,7 +67,8 @@ export const CLUB_CARD_PROMO = [
   "Всё из базового",
   "Видео и до 30 фото",
   "Акции и доска рекомендаций",
-  "Тренеры клуба на общей карте",
+  "Тренеры клуба на общей карте тренеров",
+  "Вопросы и ответы на странице",
   "Запись к тренеру приходит клубу",
   "Воронка заявок, не счётчик просмотров",
   "Форма, Telegram, сотрудники и CRM",
@@ -88,6 +87,7 @@ export const CLUB_COMPARE: ReadonlyArray<{
       { name: "Фото", base: "yes", promo: "Видео и до 30 снимков" },
       { name: "Отзывы", base: "yes", promo: "yes" },
       { name: "Акции на странице", base: "no", promo: "Оффер виден до звонка" },
+      { name: "Вопросы и ответы", base: "no", promo: "Блок на странице клуба" },
       { name: "Доска рекомендаций", base: "no", promo: "Заявка уже с выбором" },
     ],
   },
@@ -96,7 +96,7 @@ export const CLUB_COMPARE: ReadonlyArray<{
     rows: [
       { name: "Список на странице клуба", base: "yes", promo: "yes" },
       { name: "Видеопрофиль", base: "no", promo: "Меньше пустых пробных" },
-      { name: "Общая карта тренеров", base: "no", promo: "Находят тренера, заявка клубу" },
+      { name: "Тренеры клуба на общей карте тренеров", base: "no", promo: "Находят тренера, заявка клубу" },
       { name: "Запись к выбранному тренеру", base: "no", promo: "Слот остаётся у клуба" },
     ],
   },
@@ -131,7 +131,7 @@ export const CLUB_PRICING_FAQ = [
   },
   {
     q: "Сколько стоит тариф «Продвижение»?",
-    a: "Месяц без скидки — 49 руб. За 3 месяца скидка 5%: 139,65 руб. вместо 147 руб. За 6 месяцев — 10%: 264,60 руб. вместо 294 руб. За 12 месяцев — 20%: 470,40 руб. вместо 588 руб., это 39,20 руб. в месяц.",
+    a: "Месяц без скидки — 49 BYN. За 3 месяца скидка 5%: вся сумма 139,65 BYN. За 6 месяцев — 10%: 264,60 BYN. За 12 месяцев — 20%: 470,40 BYN, это 39,20 BYN в месяц.",
   },
   {
     q: "Куда попадает запись к тренеру клуба?",
@@ -139,6 +139,6 @@ export const CLUB_PRICING_FAQ = [
   },
   {
     q: "Тариф — это оплата тренировки?",
-    a: "Нет. Плата за продвижение страницы — 49 руб. в месяц, за год 39,20 руб. в месяц. Занятие клиент оплачивает клубу напрямую.",
+    a: "Нет. Плата за продвижение страницы — 49 BYN в месяц, за год 39,20 BYN в месяц. Занятие клиент оплачивает клубу напрямую.",
   },
 ] as const;
