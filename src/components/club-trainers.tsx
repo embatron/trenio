@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { CatalogTrainerCard, type CatalogTrainerCardData } from "@/components/catalog-trainer-card";
-import { ClubScroller } from "@/components/club-scroller";
+import { ClubPageMore } from "@/components/club-page-more";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
 import {
@@ -12,8 +12,10 @@ import {
 } from "@/lib/clubs/trainers";
 
 export const CLUB_TRAINER_CSS = `
-.club-trainer-rail { width: 100%; scroll-snap-type: x mandatory; }
-.club-trainer-rail > .trainer-card { flex: 0 0 260px; width: 260px; min-width: 260px; scroll-snap-align: start; }
+.club-trainer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.club-trainer-grid > .club-page-in { min-width: 0; }
+@media (max-width: 720px) { .club-trainer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .club-trainer-grid { grid-template-columns: 1fr; } }
 .club-trainer-edit { display: grid; gap: 12px; }
 .club-trainer-edit__find { display: flex; flex-wrap: wrap; gap: 8px; }
 .club-trainer-edit__find input { flex: 1 1 180px; min-width: 0; }
@@ -38,11 +40,15 @@ export function ClubTrainerList({ name, trainers }: { name: string; trainers: Ca
   return (
     <section className="club-panel">
       <h2>{title}</h2>
-      <ClubScroller label={title} className="club-trainer-rail">
-        {trainers.map((trainer) => (
-          <CatalogTrainerCard key={trainer.slug} trainer={trainer} countImpression={false} photoSizes="260px" />
-        ))}
-      </ClubScroller>
+      <ClubPageMore
+        items={trainers}
+        className="club-trainer-grid"
+        render={(trainer, _index, delay) => (
+          <div key={trainer.slug} className="club-page-in" style={delay ? { animationDelay: delay } : undefined}>
+            <CatalogTrainerCard trainer={trainer} countImpression={false} />
+          </div>
+        )}
+      />
     </section>
   );
 }

@@ -14,6 +14,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as OpenRouteImport } from './routes/open'
 import { Route as OfferRouteImport } from './routes/offer'
 import { Route as MeRouteImport } from './routes/me'
@@ -155,6 +156,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OpenRoute = OpenRouteImport.update({
@@ -765,6 +771,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRouteWithChildren
   '/offer': typeof OfferRoute
   '/open': typeof OpenRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/search': typeof SearchRoute
@@ -884,6 +891,7 @@ export interface FileRoutesByTo {
   '/map': typeof MapRoute
   '/offer': typeof OfferRoute
   '/open': typeof OpenRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/search': typeof SearchRoute
@@ -1001,6 +1009,7 @@ export interface FileRoutesById {
   '/me': typeof MeRouteWithChildren
   '/offer': typeof OfferRoute
   '/open': typeof OpenRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/search': typeof SearchRoute
@@ -1127,6 +1136,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/offer'
     | '/open'
+    | '/pricing'
     | '/privacy'
     | '/robots.txt'
     | '/search'
@@ -1246,6 +1256,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/offer'
     | '/open'
+    | '/pricing'
     | '/privacy'
     | '/robots.txt'
     | '/search'
@@ -1362,6 +1373,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/offer'
     | '/open'
+    | '/pricing'
     | '/privacy'
     | '/robots.txt'
     | '/search'
@@ -1487,6 +1499,7 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRouteWithChildren
   OfferRoute: typeof OfferRoute
   OpenRoute: typeof OpenRoute
+  PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SearchRoute: typeof SearchRoute
@@ -1564,6 +1577,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/open': {
@@ -2718,6 +2738,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRouteWithChildren,
   OfferRoute: OfferRoute,
   OpenRoute: OpenRoute,
+  PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SearchRoute: SearchRoute,

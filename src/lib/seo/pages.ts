@@ -6,10 +6,12 @@ import {
   breadcrumbList,
   collectionPage,
   contactPage,
+  faqPage,
   homeGraph,
   webPage,
   type SeoCrumb,
 } from "@/lib/seo/schema";
+import { CLUB_PRICING_FAQ } from "@/lib/clubs/pricing";
 import { absoluteUrl, SITE_EMAIL, siteTitle } from "@/lib/seo/site";
 
 /**
@@ -32,6 +34,7 @@ export const SEO_PAGE_TYPES = {
   offer: ["BreadcrumbList", "WebPage"],
   privacy: ["BreadcrumbList", "WebPage"],
   join: ["BreadcrumbList", "WebPage"],
+  pricing: ["BreadcrumbList", "WebPage", "FAQPage"],
   club: ["BreadcrumbList", "SportsActivityLocation", "PostalAddress"],
   blog: ["BreadcrumbList", "CollectionPage", "ItemList"],
   author: ["BreadcrumbList", "CollectionPage", "ItemList"],
@@ -96,6 +99,13 @@ const INFO_PAGES = {
     title: siteTitle("Добавить клуб"),
     description:
       "Заявка клуба в каталог trenio.by: название, Instagram, Telegram и телефон. Профили тренеров остаются отдельными, размещение бесплатное.",
+  },
+  pricing: {
+    path: "/pricing",
+    crumb: "Тарифы для клубов",
+    title: siteTitle("Тарифы для клубов"),
+    description:
+      "Базовая страница клуба на trenio.by бесплатно. Тариф «Продвижение» — 39 руб. в месяц, за год 31,20 руб. в месяц.",
   },
   join: {
     path: "/join/trainer",
@@ -183,6 +193,7 @@ export function infoPageHead(kind: InfoPageKind) {
             ]),
           ]),
       node,
+      ...(kind === "pricing" ? [faqPage([...CLUB_PRICING_FAQ])] : []),
     ],
   });
 }

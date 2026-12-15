@@ -276,8 +276,7 @@ body.is-search-docked .site-header__search {
 .mega-panel {
   position: absolute; left: 0; right: 0; top: 100%; z-index: 30;
   width: 100%;
-  max-height: calc(100dvh - var(--header-h, var(--header-clearance)));
-  overflow: auto; overscroll-behavior: contain;
+  max-height: 0; overflow: hidden; overscroll-behavior: auto;
   transform: translate3d(0, -10px, 0);
   background: var(--white);
   box-shadow: 0 28px 56px rgba(var(--primary-rgb), 0.16);
@@ -285,6 +284,8 @@ body.is-search-docked .site-header__search {
   transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
 }
 .mega-panel.is-open {
+  max-height: calc(100dvh - var(--header-h, var(--header-clearance)));
+  overflow: auto; overscroll-behavior: contain;
   opacity: 1; transform: translate3d(0, 0, 0); pointer-events: auto; visibility: visible;
   transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
@@ -1702,6 +1703,7 @@ export function SiteFooter() {
               <div className="site-footer__links">
                 <Link to="/join/trainer">Стать тренером</Link>
                 <Link to="/join/club">Добавить клуб</Link>
+                <Link to="/pricing">Тарифы клубам</Link>
                 <Link to="/me" activeOptions={{ exact: true }}>
                   Кабинет
                 </Link>

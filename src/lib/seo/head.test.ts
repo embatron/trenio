@@ -584,7 +584,7 @@ test("each indexable page kind emits its schema types", () => {
     true,
   );
   assert.equal(JSON.stringify(map.scripts).includes(MAP_DESCRIPTION), true);
-  for (const kind of ["about", "contacts", "offer", "privacy", "join"] as const)
+  for (const kind of ["about", "contacts", "offer", "privacy", "join", "pricing"] as const)
     assertKind(kind, infoPageHead(kind));
   const about = infoPageHead("about");
   assert.equal(graphTypes(about).has("FAQPage"), false);
@@ -795,6 +795,7 @@ test("a published trainer is a sitemap url and a draft slug is not", () => {
   assert.match(xml, /<lastmod>2026-11-04<\/lastmod>/);
   assert.match(xml, /Владимир Антипенко — тренер по кикбоксингу в Минске/);
   assert.match(xml, /<loc>https:\/\/trenio\.by\/about<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/trenio\.by\/pricing<\/loc>/);
   assert.equal(xml.includes("/trainers/draft"), false);
   const withArticle = renderSitemapXml(
     [],

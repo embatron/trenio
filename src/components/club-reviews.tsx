@@ -2,7 +2,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
-import { ClubScroller } from "@/components/club-scroller";
+import { ClubPageMore } from "@/components/club-page-more";
 import { ReviewEditor } from "@/components/review-editor";
 import { ReviewHtml } from "@/components/review-html";
 import { ReviewStars, STAR_PATH } from "@/components/review-stars";
@@ -42,24 +42,28 @@ export const CLUB_REVIEW_CSS = `
 .club-rating__empty svg { fill: var(--line); }
 .club-rating__meter { position: absolute; inset: 0 auto 0 0; overflow: hidden; display: flex; }
 .club-rating__fill svg { fill: #ffb400; }
-.club-rating a { color: var(--primary-dark); font-weight: var(--fw-ui); text-decoration: none; }
-.club-rating a:hover { text-decoration: underline; }
-.club-reviews { display: grid; gap: 12px; min-width: 0; }
+a.club-rating { color: inherit; text-decoration: none; }
+.club-rating__count { color: var(--primary-dark); font-weight: var(--fw-ui); }
+a.club-rating:hover .club-rating__count { text-decoration: underline; }
+.club-reviews { display: grid; gap: 12px; min-width: 0; scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 16px); }
 .club-reviews h2 { margin: 0; color: var(--dark); font-size: 18px; }
 .club-reviews__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .club-reviews__meta { margin: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
-.club-review-rail { width: 100%; gap: 12px; padding-bottom: 2px; scroll-snap-type: x mandatory; }
-.club-review-rail > li { flex: 0 0 300px; width: 300px; scroll-snap-align: start; margin: 0; }
+.club-review-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.club-review-list > .review-item { width: auto; min-width: 0; margin: 0; }
+@media (max-width: 720px) { .club-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .club-review-list { grid-template-columns: 1fr; } }
+.cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(var(--dark-rgb), 0.45); }
 .club-review-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; }
 .club-review-score .club-rating__empty, .club-review-score .club-rating__fill { gap: 4px; }
 .club-review-score .club-rating__empty svg, .club-review-score .club-rating__fill svg { width: 32px; height: 32px; }
 .club-review-score strong { color: var(--dark); font-size: 40px; font-weight: var(--fw-title); line-height: 1; }
 .club-review-score__count { color: var(--muted); font-size: 15px; }
 .review-item { display: grid; align-content: start; gap: 14px; min-height: 168px; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb), 0.05); }
-.review-item__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.review-item__who { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
-.review-item__pair { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.review-item__author { font-size: 16px; font-weight: var(--fw-title); color: var(--dark); }
+.review-item__head { display: block; }
+.review-item__who { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 12px; width: 100%; }
+.review-item__pair { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.review-item__author { display: block; width: 100%; font-size: 16px; font-weight: var(--fw-title); color: var(--dark); line-height: 1.3; }
 a.review-item__author { color: inherit; text-decoration: none; }
 a.review-item__author:hover { color: var(--primary); }
 .review-item__date { color: var(--muted); font-size: 12px; }
@@ -136,8 +140,23 @@ function insertSnippet(html: string, snippet: string) {
 export function ClubRating({ summary }: { summary: ClubReviewSummary }) {
   if (summary.reviewCount === 0) return null;
   const pct = (Number(summary.value) / 5) * 100;
+  const countLabel = `${summary.reviewCount} ${pluralRu(summary.reviewCount, "отзыв", "отзыва", "отзывов")}`;
   return (
-    <p className="club-rating">
+    <a
+      className="club-rating"
+      href="#reviews"
+      onClick={(event) => {
+        const node = document.getElementById("reviews");
+        if (!node) return;
+        event.preventDefault();
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const header = document.querySelector("header");
+        const offset = (header?.getBoundingClientRect().height ?? 0) + 16;
+        const top = node.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+        if (window.location.hash !== "#reviews") history.pushState(null, "", "#reviews");
+      }}
+    >
       <span className="club-rating__score">
         <span className="club-rating__stars" aria-hidden="true">
           <span className="club-rating__empty">
@@ -159,10 +178,8 @@ export function ClubRating({ summary }: { summary: ClubReviewSummary }) {
         </span>
         <span>{summary.value}</span>
       </span>
-      <a href="#reviews">
-        {summary.reviewCount} {pluralRu(summary.reviewCount, "отзыв", "отзыва", "отзывов")}
-      </a>
-    </p>
+      <span className="club-rating__count">{countLabel}</span>
+    </a>
   );
 }
 
@@ -574,9 +591,16 @@ export function ClubReviewSection({
       {state.reviews.length === 0 ? (
         <p>Отзывов пока нет.</p>
       ) : (
-        <ClubScroller label="Отзывы" className="club-review-rail" as="ul">
-          {state.reviews.map((review, index) => (
-            <li key={review.id} className="review-item">
+        <ClubPageMore
+          items={state.reviews}
+          as="ul"
+          className="club-review-list"
+          render={(review, index, delay) => (
+            <li
+              key={review.id}
+              className="review-item club-page-in"
+              style={delay ? { animationDelay: delay } : undefined}
+            >
               <div className="review-item__head">
                 <span className="review-item__who">
                   <UserAvatar name={review.author} src={review.avatarPath} />
@@ -594,14 +618,14 @@ export function ClubReviewSection({
                       <span className="review-item__author">{review.author}</span>
                     )}
                     <ReviewStars rating={review.rating} />
+                    <span className="review-item__date">{review.date}</span>
                   </span>
                 </span>
-                <span className="review-item__date">{review.date}</span>
               </div>
               <ReviewPreview html={review.text} onOpen={() => setReader(index)} />
             </li>
-          ))}
-        </ClubScroller>
+          )}
+        />
       )}
       {reader != null ? (
         <ReviewReader
