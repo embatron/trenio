@@ -17,7 +17,7 @@ test("a slot is written in Minsk and the letter waits until the next morning", (
   assert.equal(nextDayNoticeDelayMs(NOW), Date.parse("2026-12-15T06:00:00.000Z") - NOW);
 });
 
-test("slots stay on a quarter hour, inside 30 days, and in the future", () => {
+test("slots stay on a quarter hour, inside this month and the next, and in the future", () => {
   const ok = normalizeSlots(["2026-12-16T15:00:00.000Z", "2026-12-14T15:30:00.000Z"], NOW);
   assert.equal(ok.ok, true);
   if (ok.ok) assert.deepEqual(ok.value, ["2026-12-14T15:30:00.000Z", "2026-12-16T15:00:00.000Z"]);
@@ -26,7 +26,8 @@ test("slots stay on a quarter hour, inside 30 days, and in the future", () => {
   assert.equal(normalizeSlots(["2026-12-16T15:10:00.000Z"], NOW).ok, false);
   assert.equal(normalizeSlots(["2026-12-14T08:00:00.000Z"], NOW).ok, false);
   assert.equal(normalizeSlots(["2026-12-29T15:00:00.000Z"], NOW).ok, true);
-  assert.equal(normalizeSlots(["2027-01-14T15:00:00.000Z"], NOW).ok, false);
+  assert.equal(normalizeSlots(["2027-01-31T15:00:00.000Z"], NOW).ok, true);
+  assert.equal(normalizeSlots(["2027-02-01T15:00:00.000Z"], NOW).ok, false);
   assert.equal(normalizeSlots([], NOW).ok, false);
   const many = Array.from({ length: 9 }, (_, index) => {
     const minute = 7 * 60 + index * 30;

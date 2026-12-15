@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { authErrorMessage } from "@/lib/auth/errors";
-import { SESSION_HORIZON_DAYS, SESSION_MAX_SLOTS, formatSlotLabel, sessionMonth, timesForDay, upcomingDays } from "@/lib/messages/sessions";
+import { SESSION_MAX_SLOTS, formatSlotLabel, sessionMonth, timesForDay, upcomingDays } from "@/lib/messages/sessions";
 
 export function CalendarMark() {
   return (
@@ -12,8 +12,9 @@ export function CalendarMark() {
   );
 }
 
-const WHEEL_ITEM = 44;
+const WHEEL_ITEM = 36;
 const WHEEL_PAD = WHEEL_ITEM * 2;
+const WHEEL_VIEW = WHEEL_ITEM * 5;
 const HOURS = Array.from({ length: 15 }, (_, index) => index + 7);
 const MINUTES = [0, 15, 30, 45];
 
@@ -34,15 +35,17 @@ const PICKER_CSS = `
 .session-picker { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .session-picker__lead { min-width: 0; }
 .session-picker__cal {
-  position: static; width: 100%; padding: 8px 8px 10px; border-radius: 20px;
+  position: static; width: 100%; max-width: 100%; margin: 0; box-sizing: border-box;
+  padding: 8px 8px 10px; border-radius: 16px;
   background: var(--dark); color: #f2f2f2; box-shadow: none;
 }
 .session-picker__cal-head {
-  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; margin-bottom: 4px;
+  display: grid; grid-template-columns: 36px 1fr 36px; align-items: center;
+  width: 100%; min-height: 36px; margin: 0 0 2px;
 }
 .session-picker__cal-head span { text-align: center; font-size: 14px; font-weight: var(--fw-title); color: #fff; }
 .session-picker__cal-nav {
-  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px;
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px;
   display: grid; place-items: center; background: transparent; color: rgba(255,255,255,0.86); cursor: pointer;
 }
 .session-picker__cal-nav:disabled { opacity: 0.28; cursor: default; }
@@ -51,12 +54,13 @@ const PICKER_CSS = `
   stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
 }
 .session-picker__cal-week, .session-picker__cal-grid {
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 0;
 }
-.session-picker__cal-week { margin: 0 0 4px; color: rgba(255,255,255,0.58); font-size: 12px; line-height: 1.2; text-align: center; }
-.session-picker__cal-week span { padding: 2px 0; }
+.session-picker__cal-week { margin: 0 0 2px; color: rgba(255,255,255,0.58); font-size: 12px; line-height: 1.2; text-align: center; }
+.session-picker__cal-week span { padding: 0; }
+.session-picker__cal-grid { animation: session-cal-in 180ms ease; }
 .session-picker__cal-day {
-  min-height: 44px; padding: 0; border: 0; border-radius: 10px;
+  width: 100%; height: 34px; min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 999px;
   background: transparent; color: #f2f2f2; font: inherit; font-size: 14px; cursor: pointer;
 }
 .session-picker__cal-day.is-on { background: var(--primary); color: #fff; }
@@ -69,42 +73,41 @@ const PICKER_CSS = `
 .session-picker__cal .session-picker__cal-day.is-on:hover {
   background-color: var(--primary); background-image: none; border-color: transparent; color: #fff;
 }
-.session-wheels { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.session-wheels { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
 .session-wheels__labels {
-  display: grid; grid-template-columns: 1fr 1fr; margin: 0;
+  display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 0;
 }
 .session-wheels__labels span {
   text-align: center; font-size: 13px; line-height: 1.2; color: var(--muted);
 }
 .session-wheels__frame {
-  position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 220px;
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: ${WHEEL_VIEW}px;
 }
 .session-wheels__lens {
-  position: absolute; left: 0; right: 0; top: 88px; height: 44px; z-index: 0;
-  border-radius: 12px; background: #fff1ee; pointer-events: none;
+  position: absolute; left: 0; right: 0; top: ${WHEEL_PAD}px; height: ${WHEEL_ITEM}px; z-index: 0;
+  border-radius: 999px; background: #fff1ee; pointer-events: none;
 }
 .session-wheels__lens::after {
   content: ":"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%);
-  color: var(--dark); font-size: 22px; font-weight: var(--fw-title); line-height: 1;
+  color: var(--dark); font-size: 18px; font-weight: var(--fw-title); line-height: 1;
 }
 .session-wheels__frame.is-chosen .session-wheels__lens { background: var(--primary); }
 .session-wheels__frame.is-chosen .session-wheels__lens::after { color: #fff; }
 .session-wheels__frame.is-past .session-wheels__lens { background: var(--light-bg); }
 .session-wheels__frame.is-past .session-wheels__lens::after { color: var(--muted); }
 .session-wheel {
-  position: relative; z-index: 1; height: 220px; overflow-y: auto;
-  scroll-snap-type: y mandatory; scrollbar-width: none; touch-action: pan-y;
+  position: relative; z-index: 1; height: ${WHEEL_VIEW}px; overflow-y: auto;
+  scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; touch-action: pan-y;
   overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%);
 }
 .session-wheel::-webkit-scrollbar { display: none; }
 .session-wheel__pad { height: ${WHEEL_PAD}px; scroll-snap-align: none; }
 .session-wheel__item {
-  box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 44px; margin: 0; padding: 0;
-  scroll-snap-align: center; border: 0; background: transparent; color: var(--dark);
-  font: inherit; font-size: 22px; line-height: 1; cursor: pointer;
+  box-sizing: border-box; display: grid; place-items: center; width: 100%; height: ${WHEEL_ITEM}px; margin: 0; padding: 0;
+  scroll-snap-align: center; border: 0; border-radius: 999px; background: transparent; color: var(--dark);
+  font: inherit; font-size: 18px; font-weight: var(--fw-title); line-height: 1; cursor: pointer;
 }
-.session-wheel__item.is-on { font-weight: var(--fw-title); }
 .session-wheel__item.is-past { color: var(--muted); }
 .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past) { color: #fff; }
 .session-picker .session-wheel__item:hover {
@@ -148,6 +151,11 @@ const PICKER_CSS = `
 }
 .session-confirm__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .session-confirm__back { min-height: 48px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
+@keyframes session-cal-in { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .session-picker__cal-grid { animation: none; }
+  .session-wheel { scroll-behavior: auto; }
+}
 `;
 
 const CAL_WEEK = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
@@ -203,6 +211,7 @@ function TimeWheel({
   const ref = useRef<HTMLDivElement>(null);
   const valueRef = useRef(value);
   const fromWheel = useRef(false);
+  const scrollFrame = useRef(0);
   valueRef.current = value;
 
   useLayoutEffect(() => {
@@ -215,18 +224,27 @@ function TimeWheel({
       return;
     }
     const top = index * WHEEL_ITEM;
-    if (Math.abs(node.scrollTop - top) < 2) return;
-    node.scrollTo({ top, behavior: "auto" });
+    const delta = Math.abs(node.scrollTop - top);
+    if (delta < 2) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollTo({ top, behavior: !reduce && delta > WHEEL_ITEM ? "smooth" : "auto" });
   }, [value, values]);
+
+  useEffect(() => {
+    return () => cancelAnimationFrame(scrollFrame.current);
+  }, []);
 
   function onScroll() {
     const node = ref.current;
     if (!node) return;
-    const index = Math.min(values.length - 1, Math.max(0, Math.round(node.scrollTop / WHEEL_ITEM)));
-    const next = values[index];
-    if (next === undefined || next === valueRef.current) return;
-    fromWheel.current = true;
-    onChange(next);
+    cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = requestAnimationFrame(() => {
+      const index = Math.min(values.length - 1, Math.max(0, Math.round(node.scrollTop / WHEEL_ITEM)));
+      const next = values[index];
+      if (next === undefined || next === valueRef.current) return;
+      fromWheel.current = true;
+      onChange(next);
+    });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -424,7 +442,7 @@ export function SessionPicker({
         <div className="session-picker">
           <div className="session-picker__lead">
             <p className="session-picker__note">
-              Календарь на {SESSION_HORIZON_DAYS} дней, выбирайте до {SESSION_MAX_SLOTS} вариантов времени.
+              Выбирайте до {SESSION_MAX_SLOTS} вариантов дат и времени.
             </p>
           </div>
           {shownMonth ? (
@@ -455,7 +473,7 @@ export function SessionPicker({
                   <span key={name}>{name}</span>
                 ))}
               </div>
-              <div className="session-picker__cal-grid">
+              <div key={`${shownMonth.year}-${shownMonth.month}`} className="session-picker__cal-grid">
                 {monthCells(shownMonth.year, shownMonth.month).map((cell, index) =>
                   cell ? (
                     <button
@@ -485,16 +503,14 @@ export function SessionPicker({
               <TimeWheel label="Часы" values={HOURS} value={hour} onChange={setHour} past={hourQuiet} />
               <TimeWheel label="Минуты" values={MINUTES} value={minute} onChange={setMinute} past={minuteQuiet} />
             </div>
-            {chosen ? null : (
-              <button
-                type="button"
-                className="session-wheels__take"
-                disabled={!slot || slot.past || atLimit}
-                onClick={() => slot && toggle(slot.start)}
-              >
-                {takeLabel}
-              </button>
-            )}
+            <button
+              type="button"
+              className="session-wheels__take"
+              disabled={chosen || !slot || slot.past || atLimit}
+              onClick={() => slot && !chosen && toggle(slot.start)}
+            >
+              {takeLabel}
+            </button>
           </div>
           {picked.length > 0 ? (
             <ul className="session-chips">

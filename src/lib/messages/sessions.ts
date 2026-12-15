@@ -1,7 +1,6 @@
 /** Training-slot offers inside a direct thread. Pure rules, no database. */
 
 export const SESSION_MAX_SLOTS = 8;
-export const SESSION_HORIZON_DAYS = 30;
 export const SESSION_STEP_MIN = 15;
 /** 07:00 Europe/Minsk. */
 export const SESSION_DAY_START_MIN = 7 * 60;
@@ -42,6 +41,13 @@ const MONTHS_NAME = [
 
 export function sessionMonth(month: number): { short: string; name: string } {
   return { short: MONTHS_SHORT[month - 1] ?? "", name: MONTHS_NAME[month - 1] ?? "" };
+}
+
+/** Last bookable Minsk day: the final day of the month after today's. */
+export function sessionWindowEnd(now = Date.now()): MinskParts | null {
+  const today = minskParts(new Date(now));
+  if (!today) return null;
+  return minskParts(new Date(Date.UTC(today.year, today.month + 1, 0, 12, 0, 0)));
 }
 
 export type SessionSide = "client" | "trainer";
@@ -157,9 +163,10 @@ export function normalizeSlots(raw: readonly string[], now = Date.now()): Ok<str
   if (raw.length < 1) return { ok: false, message: "Выберите хотя бы одно время." };
   if (raw.length > SESSION_MAX_SLOTS) return { ok: false, message: `Можно выбрать не больше ${SESSION_MAX_SLOTS} вариантов.` };
   const today = minskParts(new Date(now));
-  if (!today) return { ok: false, message: "Не удалось прочитать дату." };
+  const end = sessionWindowEnd(now);
+  if (!today || !end) return { ok: false, message: "Не удалось прочитать дату." };
   const todayKey = dayKey(today);
-  const lastKey = todayKey + (SESSION_HORIZON_DAYS - 1) * 86_400_000;
+  const lastKey = dayKey(end);
   const seen = new Set<string>();
   const slots: string[] = [];
   for (const item of raw) {
@@ -175,7 +182,7 @@ export function normalizeSlots(raw: readonly string[], now = Date.now()): Ok<str
       return { ok: false, message: "Время тренировки — с 07:00 до 21:30." };
     }
     const key = dayKey(parts);
-    if (key < todayKey || key > lastKey) return { ok: false, message: "Можно выбрать день из ближайших 30 дней." };
+    if (key < todayKey || key > lastKey) return { ok: false, message: "Можно выбрать день только в этом или следующем месяце." };
     if (at.getTime() < now - 60_000) return { ok: false, message: "Это время уже прошло." };
     const iso = at.toISOString();
     if (seen.has(iso)) continue;
@@ -411,12 +418,14 @@ export type SessionTime = {
 
 export function upcomingDays(now = Date.now()): SessionDay[] {
   const parts = minskParts(new Date(now));
-  if (!parts) return [];
+  const end = sessionWindowEnd(now);
+  if (!parts || !end) return [];
+  const endKey = dayKey(end);
   const days: SessionDay[] = [];
-  for (let offset = 0; offset < SESSION_HORIZON_DAYS; offset += 1) {
+  for (let offset = 0; offset < 63; offset += 1) {
     const at = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + offset, 9, 0, 0));
     const day = minskParts(at);
-    if (!day) continue;
+    if (!day || dayKey(day) > endKey) break;
     const noon = minskInstant(day.year, day.month, day.day, 12, 0);
     const weekday = WEEKDAYS[noon.getUTCDay()] ?? "";
     const label = offset === 0 ? "Сегодня" : offset === 1 ? "Завтра" : String(day.day);
