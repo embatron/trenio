@@ -86,23 +86,54 @@ export function trainerCategorySlugs(trainer: Pick<PublishedTrainer, "sports">):
   return [...slugs];
 }
 
-/** Up to three other published cards from the same categories, in the catalog rank. */
+const SIMILAR_TRAINER_LIMIT = 6;
+
+function hasListedSport(trainer: Pick<PublishedTrainer, "sports">): boolean {
+  return trainer.sports.some((sport) => sport.slug || sport.parentSlug);
+}
+
+function sharesExactSport(current: Pick<PublishedTrainer, "sports">, other: PublishedTrainer): boolean {
+  const sports = new Set(current.sports.map((sport) => sport.slug).filter(Boolean));
+  return other.sports.some((sport) => sports.has(sport.slug));
+}
+
+/** Same section, and not the same sport. Yoga under yoga stays an exact sport. */
+function sharesRelatedCategory(current: Pick<PublishedTrainer, "sports">, other: PublishedTrainer): boolean {
+  const parents = new Set(current.sports.map((sport) => sport.parentSlug).filter(Boolean));
+  return other.sports.some((sport) => parents.has(sport.parentSlug) || parents.has(sport.slug));
+}
+
+/**
+ * Same city first, then the same sport, then a related section, then everyone else.
+ * 0 same city and sport, 1 same city and section, 2 same city,
+ * 3 same sport, 4 related section, 5 the rest.
+ */
+export function similarTrainerTier(current: PublishedTrainer, other: PublishedTrainer): number {
+  const sameCity = Boolean(current.city.slug) && other.city.slug === current.city.slug;
+  const sameSport = sharesExactSport(current, other);
+  const related = !sameSport && sharesRelatedCategory(current, other);
+  if (sameCity && sameSport) return 0;
+  if (sameCity && related) return 1;
+  if (sameCity) return 2;
+  if (sameSport) return 3;
+  if (related) return 4;
+  return 5;
+}
+
+/** Up to six other published cards. A card with no sport stays without this list. */
 export function similarTrainers(
   catalog: readonly PublishedTrainer[],
   trainer: PublishedTrainer,
-  limit = 3,
+  limit = SIMILAR_TRAINER_LIMIT,
   compare: (left: PublishedTrainer, right: PublishedTrainer) => number = () => 0,
 ): PublishedTrainer[] {
-  const categories = trainerCategorySlugs(trainer);
-  if (categories.length === 0) return [];
-  const ranked = catalog.flatMap((item, index) => {
-    if (item.slug === trainer.slug) return [];
-    const sharesCategory = categories.some((slug) =>
-      item.sports.some((sport) => sport.slug === slug || sport.parentSlug === slug),
-    );
-    return sharesCategory ? [{ item, index }] : [];
-  });
-  ranked.sort((left, right) => compare(left.item, right.item) || left.index - right.index);
+  if (!hasListedSport(trainer)) return [];
+  const ranked = catalog.flatMap((item, index) => (
+    item.slug === trainer.slug ? [] : [{ item, index, tier: similarTrainerTier(trainer, item) }]
+  ));
+  ranked.sort((left, right) => (
+    left.tier - right.tier || compare(left.item, right.item) || left.index - right.index
+  ));
   return ranked.slice(0, limit).map((row) => row.item);
 }
 

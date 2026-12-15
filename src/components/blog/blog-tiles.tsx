@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { ShimmerPhoto } from "@/components/shimmer-photo";
 import { UserAvatar } from "@/components/user-avatar";
 import { coverFocusPosition } from "@/lib/blog/document";
 import { defaultBlogCover } from "@/lib/blog/featured";
@@ -87,7 +88,7 @@ export function BlogTileGrid({
           return (
             <article key={tile.id} className="blog-tile">
               {cover ? (
-                <img
+                <ShimmerPhoto
                   className="blog-tile__cover"
                   src={cover}
                   alt=""

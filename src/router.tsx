@@ -4,6 +4,7 @@ import { routeTree } from "./routeTree.gen";
 import type { PublicUser } from "@/lib/auth/schemas";
 import { isAuthorizationRequired } from "@/lib/auth/errors";
 import { redirectToLogin } from "@/lib/auth/return-path";
+import { BLOCK_GC_MS, BLOCK_STALE_MS } from "@/lib/block-cache";
 import { EMPTY_MESSAGING } from "@/lib/messages/schemas";
 
 export const getRouter = () => {
@@ -13,6 +14,12 @@ export const getRouter = () => {
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
+    defaultOptions: {
+      queries: {
+        staleTime: BLOCK_STALE_MS,
+        gcTime: BLOCK_GC_MS,
+      },
+    },
   });
 
   const router = createRouter({
@@ -24,7 +31,8 @@ export const getRouter = () => {
       likeCounts: {} as Record<string, number>,
     },
     scrollRestoration: true,
-    defaultPreloadStaleTime: 0,
+    defaultStaleTime: BLOCK_STALE_MS,
+    defaultPreloadStaleTime: BLOCK_STALE_MS,
   });
 
   return router;

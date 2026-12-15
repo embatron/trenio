@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { ContactQuestion } from "@/components/contact-question";
 import { InfoPage } from "@/components/info-page";
 import { PortalSocial } from "@/components/site-chrome";
 import { infoPageCopy, infoPageHead } from "@/lib/seo/pages";
@@ -17,6 +18,7 @@ function ContactsPage() {
     <InfoPage
       title={page.crumb}
       lead="Один адрес для вопросов по каталогу, карточке тренера и персональным данным."
+      below={<ContactQuestion page="contacts" />}
     >
       <section>
         <h2>Почта</h2>

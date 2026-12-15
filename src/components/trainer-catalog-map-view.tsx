@@ -79,6 +79,12 @@ function litPinKeys(features: MapAreaFeature[], openKey: string | null, highligh
 const MINSK_POINT: CatalogMapUser = { lat: MINSK[0], lng: MINSK[1] };
 const TIP_EDGE = 8;
 const TIP_LIST_CAP = 320;
+/**
+ * The anchor is the pin tip. The mark rises about 36px above that tip and lifts
+ * further when it is lit, and the card tail hangs below the card. This clearance
+ * keeps the mark visible and leaves a small gap under the card.
+ */
+const TIP_ABOVE = 60;
 
 function tipPlacement(input: {
   x: number;
@@ -92,7 +98,7 @@ function tipPlacement(input: {
   const width = Math.min(248, Math.max(160, input.mapWidth - TIP_EDGE * 2));
   const left = Math.max(TIP_EDGE, Math.min(input.x - width / 2, input.mapWidth - width - TIP_EDGE));
   const chrome = Math.max(0, input.naturalHeight - input.peopleHeight);
-  const spaceAbove = input.y - 16 - TIP_EDGE;
+  const spaceAbove = input.y - TIP_ABOVE - TIP_EDGE;
   const spaceBelow = input.mapHeight - input.y - 22 - TIP_EDGE;
   const below = spaceAbove < input.naturalHeight && spaceBelow > spaceAbove;
   const room = Math.max(0, below ? spaceBelow : spaceAbove);
@@ -102,7 +108,7 @@ function tipPlacement(input: {
     width,
     below,
     peopleMax,
-    transform: below ? "translateY(14px)" : "translateY(calc(-100% - 8px))",
+    transform: below ? "translateY(14px)" : `translateY(calc(-100% - ${TIP_ABOVE}px))`,
   };
 }
 

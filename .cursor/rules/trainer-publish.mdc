@@ -7,13 +7,13 @@ alwaysApply: true
 
 An imported profile stays `draft` until the trainer confirms a mailbox or a Belarus mobile, except when staff publish it unverified after the trainer agrees. Mailbox confirmation is the letter sent to the address they typed, or Google or Yandex on the same short link. A mobile confirmation is the SMS code on that same short link. Opening `/hi/{code}` alone does not publish the card. The short link remains claimable for an unowned published profile: it confirms the account and leaves the page published. It stops claiming once the card has an owner. The trainer can hide the page from the cabinet: published, hidden, or archived. A later confirmation does not publish a hidden, archived, or declined card. Draft, the unclear list, moderation, and declined stay with staff. The cabinet does not name them. Declined is set only by staff in the admin editor. A trainer cannot choose it and cannot leave it: the cabinet offers published, hidden, and archived, and the server refuses anything else.
 
-The admin tabs follow the visit and the account, not the page status alone. Drafts have no short-link visit. Unclear had a visit and the account is still unconfirmed, including after staff publish that card. That tab is ordered by the latest short-link visit, newest first. Active is published and the account is confirmed.
+The admin tabs follow the visit, the page, and the account. Drafts have no short-link visit. Unclear had a visit, the page is still a draft, and the account is still unconfirmed. A published page leaves that tab. The tab is ordered by the latest short-link visit, newest first. «Подтвердили акк» is a published page whose account is confirmed.
 
 ## Either channel is enough
 
 The two confirmation channels are a mailbox and a Belarus mobile. They work as either-or. One confirmed channel activates the account. Both may be confirmed later; that does not replace the first.
 
-The admin trainer lists are tabs on `/admin/trainers` (the whole list, drafts, active, unclear, declined). Old paths redirect there. The column «Аккаунт» shows only the value that first confirmed the account: the mailbox or the Belarus mobile, with no «Почта» or «Телефон» label. When both are confirmed later, the earlier one stays. No account yet is «Аккаунт не создан». An account with neither channel confirmed is «не подтверждён».
+The admin trainer lists are tabs on `/admin/trainers` (the whole list, drafts, confirmed accounts, unclear, declined). The confirmed tab is labeled «Подтвердили акк». Old paths redirect there. The column «Аккаунт» shows only the value that first confirmed the account: the mailbox or the Belarus mobile, with no «Почта» or «Телефон» label. When both are confirmed later, the earlier one stays. No account yet is «Аккаунт не создан». An account with neither channel confirmed is «не подтверждён».
 
 Import, a server copy, the short-link visit, and the password step do not publish it. The confirmed mailbox or the confirmed mobile does.
 
@@ -28,7 +28,7 @@ Every verification and every real publish writes one journal row. The message na
 - Leave the account window on the short link until the card has an owner.
 - Let staff copy the same `/hi/{code}` link while the card is unowned, including after an unverified publication. That link opens the trainer page with its own door mark. Only that address shows the controls: «Подтвердить профиль» when the page is already published, «Опубликовать страницу» when it is still a draft. A plain `/trainers/{slug}` visit stays the public page, even in a browser that opened the short link earlier.
 - Let the trainer set the page to hidden in the cabinet.
-- When the account is not confirmed, «Опубликована» plus «Да» only stores the request. Only staff (`admin` or `superadmin`) publish that card, from the switch beside «Публик.» on `/admin/trainers`. The server function refuses every other role. The popup asks first. The page becomes published and the seal stays gray. If the card was on «Непонятные», it stays on that tab. Turning the switch off returns it to unpublished. Confirmation clears that hold. A trainer, a club, and a plain user cannot set the status or the hold.
+- When the account is not confirmed, «Опубликована» plus «Да» only stores the request. Only staff (`admin` or `superadmin`) publish that card, from the switch beside «Публик.» on `/admin/trainers`. The server function refuses every other role. The popup asks first. The page becomes published and the seal stays gray. That publish takes the card off «Непонятные». Turning the switch off returns the page to a draft, and a visited unconfirmed draft is on «Непонятные» again. Confirmation clears any leftover hold. A trainer, a club, and a plain user cannot set the status or the hold.
 
 ## Do not
 

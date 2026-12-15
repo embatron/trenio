@@ -70,6 +70,8 @@ export function ConversationThread({
   loadingEarlier,
   onEarlier,
   onSend,
+  onPropose,
+  onAnswer,
   onEdit,
   onLike,
   onRetry,
@@ -93,6 +95,8 @@ export function ConversationThread({
   loadingEarlier: boolean;
   onEarlier: () => void;
   onSend: (body: string, files: ComposerFile[], replyToId?: number) => Promise<void>;
+  onPropose?: (slots: string[]) => Promise<void>;
+  onAnswer?: (requestId: string, action: "confirm" | "decline" | "counter", slot?: string, slots?: string[]) => Promise<void>;
   onEdit: (messageId: number, body: string) => Promise<void>;
   onLike?: (messageId: number) => void;
   onRetry: (message: ThreadMessage) => void;
@@ -490,7 +494,29 @@ export function ConversationThread({
   return (
     <div className="direct-thread" ref={threadRoot}>
       {!thread && loading ? (
-        <div className="direct-skeletons" aria-hidden="true"><span /><span /><span /></div>
+        <>
+          <header className="direct-thread__head" aria-hidden="true">
+            <div className="direct-thread__identity">
+              <span className="presence-face"><span className="user-avatar trenio-shimmer" style={{ width: 44, height: 44 }} /></span>
+              <div className="direct-thread__who">
+                <span className="skeleton-line trenio-shimmer" />
+                <span className="skeleton-line skeleton-line--short trenio-shimmer" />
+              </div>
+            </div>
+          </header>
+          <div className="direct-log">
+            <div className="direct-row"><div className="direct-bubble"><span className="skeleton-line trenio-shimmer" /></div></div>
+            <div className="direct-row is-mine"><div className="direct-bubble"><span className="skeleton-line skeleton-line--short trenio-shimmer" /></div></div>
+            <div className="direct-row"><div className="direct-bubble"><span className="skeleton-line trenio-shimmer" /></div></div>
+          </div>
+          <div className="direct-composer" aria-hidden="true">
+            <div className="direct-composer__row">
+              <span className="direct-composer__attach" />
+              <div className="direct-composer__pill" />
+              <span className="direct-composer__send" />
+            </div>
+          </div>
+        </>
       ) : error ? (
         <p className="direct-empty">{error}</p>
       ) : !thread ? null : (
@@ -535,6 +561,11 @@ export function ConversationThread({
                     {": "}
                     <TrainerName firstName={thread.trainerFirstName} lastName={thread.trainerLastName} empty={thread.trainerName} />
                   </OpenProfile>
+                ) : null}
+                {thread.trainerSeen ? (
+                  <p className="direct-thread__seen">
+                    <span className={`direct-seen__state is-${thread.trainerSeen.tone}`}>{thread.trainerSeen.text}</span>
+                  </p>
                 ) : null}
                 {typing ? <p className="direct-thread__typing" aria-live="polite">печатает…</p> : null}
               </div>
@@ -785,6 +816,9 @@ export function ConversationThread({
                       setReply(null);
                       setEditing({ id: message.id, body: message.body });
                     } : undefined}
+                    onSessionConfirm={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "confirm", start) : undefined}
+                    onSessionDecline={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "decline", start) : undefined}
+                    onSessionCounter={message.session && onAnswer ? (start, slots) => onAnswer(message.session!.id, "counter", start, slots) : undefined}
                     onFocusQuote={(id) => {
                       const node = threadRoot.current?.querySelector(`[data-message-id="${id}"]`);
                       if (!(node instanceof HTMLElement)) return;
@@ -807,6 +841,7 @@ export function ConversationThread({
             onCancelReply={() => setReply(null)}
             onCancelEdit={() => setEditing(null)}
             onActivity={(on) => notifyTyping(thread.conversationId, on)}
+            onPropose={thread.canBook ? onPropose : undefined}
             onSend={async (body, files) => {
               notifyTyping(thread.conversationId, false);
               if (editing) {

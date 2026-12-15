@@ -20,7 +20,7 @@ import {
   trainerSportDatives,
   trainerSportRoles,
 } from "@/lib/catalog/sport-taxonomy";
-import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
+import { listCatalogTrainersFn, listRecentViewedTrainersFn } from "@/lib/catalog/catalog-trainers";
 import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { localDemoSummary } from "@/lib/catalog/local-demo";
 import {
@@ -55,6 +55,7 @@ import {
 } from "@/lib/catalog/trainer-reviews";
 import { CabinetNotice } from "@/components/cabinet";
 import { AccountLikeButton } from "@/components/account-like-button";
+import { ProfileBookButton } from "@/components/messages/book-session";
 import { CardDirectLink, ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareProfileButton } from "@/components/share-profile";
@@ -140,6 +141,7 @@ type Trainer = {
   ownStatus: "pending" | "published" | "rejected" | null;
   ownComment: string | null;
   similar: CatalogTrainerCardData[];
+  recent: CatalogTrainerCardData[];
   trusted: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -155,6 +157,7 @@ function toTrainer(
   ownComment: string | null,
   certificates: TrainerDocument[],
   catalog: PublishedTrainer[],
+  recent: PublishedTrainer[] = [],
 ): Trainer {
   const formatLabel = (format: PublishedTrainer["formats"][number]) =>
     TRAINER_FORMAT_OPTIONS.find((option) => option.id === format)?.label ?? format;
@@ -259,43 +262,49 @@ function toTrainer(
     ownComment,
     createdAt: trainer.createdAt,
     updatedAt: trainer.updatedAt,
-    similar: similarTrainers(catalog, textOnly ? { ...trainer, sports: [], primarySport: { slug: "", parentSlug: "", label: "" } } : trainer, 3, (left, right) =>
-      compareByPopularity(rankCatalog(left), rankCatalog(right)),
-    ).map((item) => {
-      const rating = ratingFor(item.slug, ratings);
-      return {
-        slug: item.slug,
-        name: item.name,
-        firstName: item.firstName,
-        lastName: item.lastName,
-        trusted: item.trusted === true,
-        photo: item.photo,
-        desc: item.bio,
-        tags: item.sports.map((sport) => sport.label),
-        sports: item.sports.map((sport) => ({
-          slug: sport.slug,
-          parentSlug: sport.parentSlug,
-          label: sport.label,
-        })),
-        citySlug: item.city.slug,
-        rating: rating.rating,
-        reviews: rating.reviews,
-        catalogScore: popularityScore({
-          ...rating,
-          cardFilled: item.cardFilled ?? 0,
-          contactsFilled: item.contactsFilled ?? 0,
-          verified: item.trusted === true,
-        }),
-        city: item.city.label,
-        district: item.district,
-        experience: item.experience,
-        price: priceForCard(item.slug, item.priceFrom, prices),
-        phone: item.phone,
-        instagram: item.instagram,
-        telegram: item.telegram,
-      };
-    }),
+    similar: similarTrainers(
+      catalog,
+      textOnly ? { ...trainer, sports: [], primarySport: { slug: "", parentSlug: "", label: "" } } : trainer,
+      6,
+      (left, right) => compareByPopularity(rankCatalog(left), rankCatalog(right)),
+    ).map(asCard),
+    recent: recent.filter((item) => item.slug !== trainer.slug).slice(0, 6).map(asCard),
   };
+
+  function asCard(item: PublishedTrainer): CatalogTrainerCardData {
+    const rating = ratingFor(item.slug, ratings);
+    return {
+      slug: item.slug,
+      name: item.name,
+      firstName: item.firstName,
+      lastName: item.lastName,
+      trusted: item.trusted === true,
+      photo: item.photo,
+      desc: item.bio,
+      tags: item.sports.map((sport) => sport.label),
+      sports: item.sports.map((sport) => ({
+        slug: sport.slug,
+        parentSlug: sport.parentSlug,
+        label: sport.label,
+      })),
+      citySlug: item.city.slug,
+      rating: rating.rating,
+      reviews: rating.reviews,
+      catalogScore: popularityScore({
+        ...rating,
+        cardFilled: item.cardFilled ?? 0,
+        contactsFilled: item.contactsFilled ?? 0,
+        verified: item.trusted === true,
+      }),
+      city: item.city.label,
+      district: item.district,
+      experience: item.experience,
+      price: priceForCard(item.slug, item.priceFrom, prices),
+      phone: item.phone,
+      instagram: item.instagram,
+      telegram: item.telegram,
+    };
+  }
 }
 
 function PriceHint({ text }: { text: string }) {
@@ -353,6 +362,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       catalog,
       blog,
       clubs,
+      recent,
     ] = await Promise.all([
       listTrainerReviewsFn({ data: { slug: published.slug } }),
       listTrainerRatingSummariesFn(),
@@ -363,6 +373,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       listCatalogTrainersFn(),
       getTrainerPublicBlogFn({ data: { slug: published.slug } }),
       listTrainerClubsFn({ data: { slug: published.slug } }).catch(() => []),
+      listRecentViewedTrainersFn({ data: { limit: 6, excludeSlug: published.slug, account: true } }),
     ]);
     const trainer = toTrainer(
       published,
@@ -374,6 +385,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       ownComment ?? null,
       media.certificates,
       catalog,
+      recent,
     );
     return {
       trainer: {
@@ -533,6 +545,25 @@ body:has(.tg-tabbar.is-telegram) .door-publish { bottom: calc(env(safe-area-inse
   width: 21px; height: 21px; flex: 0 0 auto; fill: none; stroke: currentColor;
   stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
 }
+.profile-book-cta {
+  width: calc(100% - 24px); min-height: 52px; margin: 0 12px 12px; padding: 0 18px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  border-radius: 999px; border: 1px solid var(--primary); background: var(--white); color: var(--primary-dark);
+  font-size: 15px; font-weight: var(--fw-title); cursor: pointer;
+}
+.profile-book-cta:hover, .profile-book-cta:focus-visible { background: #fff1ee; }
+.profile-book-cta.is-quiet,
+.profile-book-cta.is-quiet:hover,
+.profile-book-cta.is-quiet:focus-visible {
+  background: #e6e8ee; color: var(--muted); cursor: pointer; transform: none;
+  border: 0; appearance: none; font: inherit; font-size: 15px; font-weight: var(--fw-title);
+}
+.profile-book-cta svg {
+  width: 21px; height: 21px; flex: 0 0 auto; fill: none; stroke: currentColor;
+  stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
+}
+.profile-book-note { margin: 0 12px 12px; font-size: 13px; color: var(--muted); }
+.profile-book-note a { color: var(--primary-dark); }
 
 .contact-panel { padding: 4px 18px 18px; background: var(--light-bg); }
 .contact-prices { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 14px; margin: 0 0 14px; }
@@ -633,8 +664,35 @@ a.taxonomy-tag { text-decoration: none; cursor: pointer; transition: background-
 a.taxonomy-tag--brand:hover,
 a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: var(--white); text-decoration: none; }
 .profile-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; font-weight: 500; }
-.profile-reach .trainer-contacts { display: flex; flex-wrap: nowrap; align-items: center; margin-left: 0; gap: 8px; max-width: 100%; min-width: 0; }
-.profile-reach .trainer-contacts__link { width: 44px; height: 44px; border-radius: 0; background: transparent; opacity: 1; }
+.profile-reach .trainer-contacts {
+  display: flex; flex-wrap: nowrap; align-items: center; margin-left: 0; gap: 8px;
+  max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none;
+}
+.profile-reach .trainer-contacts::-webkit-scrollbar { display: none; }
+.profile-reach .contact-mini {
+  flex: 0 0 auto; min-height: 36px; margin: 0; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 999px; font-size: 13px; font-weight: var(--fw-title); line-height: 1.2;
+  text-decoration: none; white-space: nowrap; cursor: pointer; appearance: none; font-family: inherit;
+}
+.profile-reach .contact-mini svg {
+  width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor;
+  stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
+}
+.profile-reach .contact-mini--write { border: 0; background: var(--primary); color: #fff; }
+.profile-reach .contact-mini--write:hover,
+.profile-reach .contact-mini--write:focus-visible { background: var(--primary-dark); color: #fff; }
+.profile-reach .contact-mini--book {
+  border: 1px solid var(--primary); background: var(--white); color: var(--primary-dark);
+}
+.profile-reach .contact-mini--book:hover,
+.profile-reach .contact-mini--book:focus-visible { background: #fff1ee; color: var(--primary-dark); }
+.profile-reach .contact-mini.is-quiet,
+.profile-reach .contact-mini.is-quiet:hover,
+.profile-reach .contact-mini.is-quiet:focus-visible {
+  background: #e6e8ee; color: var(--muted); border: 0; transform: none; cursor: pointer;
+}
+.profile-reach .trainer-contacts__link { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 0; background: transparent; opacity: 1; }
 .profile-reach button.trainer-contacts__link.is-quiet,
 .profile-reach button.trainer-contacts__link.is-quiet:hover,
 .profile-reach button.trainer-contacts__link.is-quiet:focus-visible {
@@ -648,6 +706,18 @@ a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: va
 .profile-reach .trainer-contacts__link--send svg,
 .profile-reach .trainer-contacts__link--send:hover svg,
 .profile-reach .trainer-contacts__link--send:focus-visible svg { transform: none; }
+.profile-reach .trainer-contacts__actions { display: contents; }
+@media (max-width: 767px) {
+  .profile-reach .trainer-contacts { flex-wrap: wrap; overflow: visible; row-gap: 10px; }
+  .profile-reach .trainer-contacts__link svg { width: 26px; height: 26px; }
+  .profile-reach .trainer-contacts__actions {
+    display: flex; flex: 1 0 100%; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  .profile-reach .trainer-contacts__actions { gap: 6px; }
+  .profile-reach .contact-mini { padding: 0 8px; font-size: 12px; gap: 4px; }
+}
 
 .profile-spotlight { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb),0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb),0.05); }
 .profile-spotlight__logo { width: 56px; height: 56px; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); display: grid; place-items: center; overflow: hidden; font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.04em; }
@@ -724,7 +794,7 @@ a.review-item__author:focus-visible { color: var(--primary); }
 .review-form__hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-body); line-height: 1.45; }
 
 
-.similar-trainers { min-width: 0; padding-top: 8px; }
+.similar-trainers { min-width: 0; padding-top: 8px; display: grid; gap: 28px; }
 .similar-trainers__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .similar-trainers__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); }
 .similar-trainers .trainer-name { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -741,10 +811,11 @@ a.review-item__author:focus-visible { color: var(--primary); }
 }
 @media (max-width: 640px) {
   .profile-identity__name { font-size: 24px; }
-  .similar-trainers__track { grid-template-columns: 1fr; }
+  .similar-trainers__track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 359px) {
   .review-item__pair { flex-wrap: wrap; justify-content: flex-start; }
+  .similar-trainers__track { grid-template-columns: 1fr; }
 }
 @media (max-width: 767px) {
   .similar-trainers__track { gap: calc(20px * 0.92); }
@@ -1267,6 +1338,15 @@ function TrainerPage() {
           setMailError("Ссылка уже не действует.");
           return;
         }
+        if ("held" in result && result.held) {
+          try {
+            sessionStorage.removeItem(key);
+          } catch {
+            /* the next visit can open the same link */
+          }
+          window.location.replace(`/trainers/${slug}`);
+          return;
+        }
         window.location.replace(
           result.needsPassword ? `/trainers/${slug}` : "/me/profile?created=1",
         );
@@ -1566,6 +1646,7 @@ function TrainerPage() {
                   ) : null}
                 </div>
                 <ProfileDirectButton slug={t.slug} locked={!t.trusted} />
+                <ProfileBookButton slug={t.slug} locked={!t.trusted} />
               </div>
             </aside>
 
@@ -1923,23 +2004,45 @@ function TrainerPage() {
                 </section>
               </div>
 
-              {t.similar.length > 0 ? (
-                <section className="similar-trainers" aria-labelledby="similar-heading">
-                  <div className="similar-trainers__head">
-                    <h2 className="profile-heading" id="similar-heading">
-                      Похожие тренеры
-                    </h2>
-                  </div>
-                  <div className="similar-trainers__track">
-                    {t.similar.map((trainer) => (
-                      <CatalogTrainerCard
-                        key={trainer.slug}
-                        trainer={trainer}
-                        countImpression={false}
-                      />
-                    ))}
-                  </div>
-                </section>
+              {t.similar.length > 0 || t.recent.length > 0 ? (
+                <div className="similar-trainers">
+                  {t.similar.length > 0 ? (
+                    <section aria-labelledby="similar-heading">
+                      <div className="similar-trainers__head">
+                        <h2 className="profile-heading" id="similar-heading">
+                          Похожие тренеры
+                        </h2>
+                      </div>
+                      <div className="similar-trainers__track">
+                        {t.similar.map((trainer) => (
+                          <CatalogTrainerCard
+                            key={trainer.slug}
+                            trainer={trainer}
+                            countImpression={false}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+                  {t.recent.length > 0 ? (
+                    <section aria-labelledby="recent-heading">
+                      <div className="similar-trainers__head">
+                        <h2 className="profile-heading" id="recent-heading">
+                          Недавно смотрели
+                        </h2>
+                      </div>
+                      <div className="similar-trainers__track">
+                        {t.recent.map((trainer) => (
+                          <CatalogTrainerCard
+                            key={trainer.slug}
+                            trainer={trainer}
+                            countImpression={false}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </article>

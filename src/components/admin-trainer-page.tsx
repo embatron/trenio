@@ -173,7 +173,18 @@ export function TrainerEditDialog({ slug, onClose }: { slug: string; onClose: ()
         </button>
         {error ? <p className="cabinet-empty">{error}</p> : null}
         {detail ? <AdminTrainerPage key={detail.trainer.slug} detail={detail} onDismiss={onClose} /> : null}
-        {!detail && !error ? <p className="cabinet-empty">Загрузка…</p> : null}
+        {!detail && !error ? (
+          <div className="trainer-edit-skeleton" role="status">
+            <span className="trenio-shimmer__label">Загрузка карточки</span>
+            <div className="trainer-edit-skeleton__photo trenio-shimmer" />
+            <div className="trainer-edit-skeleton__lines">
+              <span className="skeleton-line trenio-shimmer" />
+              <span className="skeleton-line skeleton-line--short trenio-shimmer" />
+              <span className="skeleton-line trenio-shimmer" />
+              <span className="skeleton-line skeleton-line--price trenio-shimmer" />
+            </div>
+          </div>
+        ) : null}
         {error ? (
           <div className="cabinet-form__actions">
             <ListAction onDismiss={onClose} />
@@ -295,8 +306,8 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
               <p className="cabinet-note">
                 Тренер меняет только страницу: опубликована, скрыта или снята с публикации.
                 «На модерации» и «Отказались» ставит сотрудник, тренер эти статусы не выбирает и отказ не снимает.
-                «Драфты» — захода не было. «Непонятные» — заход был, аккаунт не подтверждён, даже если страница уже опубликована.
-                «Активные» — страница опубликована и аккаунт подтверждён.
+                «Драфты» — захода не было. «Непонятные» — заход был, страница всё ещё черновик, аккаунт не подтверждён.
+                «Подтвердили акк» — страница опубликована и аккаунт подтверждён.
               </p>
               {staysUnclear(draft) ? (
                 <p className="cabinet-note">Сейчас карточка в списке «Непонятные».</p>

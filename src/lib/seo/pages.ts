@@ -14,7 +14,7 @@ import { absoluteUrl, SITE_EMAIL, siteTitle } from "@/lib/seo/site";
 
 /**
  * `@type` values each live template emits. An empty list is noindex and has no JSON-LD.
- * Offer and AggregateRating are not listed: they appear only for an `N BYN` price or a published review.
+ * Offer is not listed: it appears only for an `N BYN` price. AggregateRating is never emitted.
  * FAQPage is omitted when that page has no visible questions.
  * A route calls the helper for its kind. It does not build a schema.org object.
  */
@@ -27,7 +27,7 @@ export const SEO_PAGE_TYPES = {
   citySport: ["BreadcrumbList", "CollectionPage"],
   trainer: ["BreadcrumbList", "ProfilePage", "Person"],
   map: ["BreadcrumbList", "WebPage"],
-  about: ["BreadcrumbList", "AboutPage"],
+  about: ["AboutPage"],
   contacts: ["BreadcrumbList", "ContactPage", "Organization"],
   offer: ["BreadcrumbList", "WebPage"],
   privacy: ["BreadcrumbList", "WebPage"],
@@ -69,7 +69,7 @@ const INFO_PAGES = {
     crumb: "О сервисе",
     title: siteTitle("О сервисе"),
     description:
-      "Каталог тренеров в Беларуси: город, вид спорта и цена. Клиент пишет напрямую, страницу публикует сам тренер, размещение бесплатное.",
+      "Trenio — каталог спортивных тренеров и клубов Беларуси. Карточку публикует сам тренер, клиент пишет напрямую, процент с занятий не берём.",
   },
   contacts: {
     path: "/contacts",
@@ -89,6 +89,13 @@ const INFO_PAGES = {
     title: siteTitle("Политика конфиденциальности"),
     description:
       "Какие данные обрабатывает trenio.by: аккаунт, карточка тренера, сообщения, отзывы и cookie города.",
+  },
+  joinClub: {
+    path: "/join/club",
+    crumb: "Клубам",
+    title: siteTitle("Добавить клуб"),
+    description:
+      "Заявка клуба в каталог trenio.by: название, Instagram, Telegram и телефон. Профили тренеров остаются отдельными, размещение бесплатное.",
   },
   join: {
     path: "/join/trainer",
@@ -167,10 +174,14 @@ export function infoPageHead(kind: InfoPageKind) {
     description: page.description,
     path: page.path,
     jsonLd: [
-      breadcrumbList([
-        { name: "Главная", path: "/" },
-        { name: page.crumb, path: page.path },
-      ]),
+      ...(kind === "about"
+        ? []
+        : [
+            breadcrumbList([
+              { name: "Главная", path: "/" },
+              { name: page.crumb, path: page.path },
+            ]),
+          ]),
       node,
     ],
   });
@@ -258,7 +269,7 @@ export function clubsIndexHead(clubs: Array<{ slug: string; name: string }>) {
 
 const BLOG_TITLE = siteTitle("Блог тренеров");
 export const BLOG_DESCRIPTION =
-  "Самый результативный спортивный блог Беларуси. От тренеров — для тренеров и пользователей. Пишите, учитесь, развивайтесь!";
+  "От тренеров — для тренеров и пользователей. Пишите, учитесь, развивайтесь!";
 
 export function blogIndexHead(
   posts: Array<{ title: string; path: string | null }>,

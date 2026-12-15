@@ -13,6 +13,7 @@ test("a phone login gets one message SMS on a day the other person spoke last", 
     phoneLogin: true,
     allowsMessages: true,
     otherSpokeLast: true,
+    unread: true,
     sentOn: null,
     today,
   }), true);
@@ -20,6 +21,7 @@ test("a phone login gets one message SMS on a day the other person spoke last", 
     phoneLogin: true,
     allowsMessages: true,
     otherSpokeLast: true,
+    unread: true,
     sentOn: "2026-11-30",
     today,
   }), true);
@@ -27,7 +29,16 @@ test("a phone login gets one message SMS on a day the other person spoke last", 
     phoneLogin: true,
     allowsMessages: true,
     otherSpokeLast: true,
+    unread: true,
     sentOn: today,
+    today,
+  }), false);
+  assert.equal(phoneMessageSmsDue({
+    phoneLogin: true,
+    allowsMessages: true,
+    otherSpokeLast: true,
+    unread: false,
+    sentOn: null,
     today,
   }), false);
 });
@@ -37,6 +48,7 @@ test("a reply, a mailbox, or a switched-off notice sends nothing", () => {
     phoneLogin: true,
     allowsMessages: true,
     otherSpokeLast: false,
+    unread: true,
     sentOn: null,
     today,
   }), false);
@@ -44,6 +56,7 @@ test("a reply, a mailbox, or a switched-off notice sends nothing", () => {
     phoneLogin: false,
     allowsMessages: true,
     otherSpokeLast: true,
+    unread: true,
     sentOn: null,
     today,
   }), false);
@@ -51,6 +64,7 @@ test("a reply, a mailbox, or a switched-off notice sends nothing", () => {
     phoneLogin: true,
     allowsMessages: false,
     otherSpokeLast: true,
+    unread: true,
     sentOn: null,
     today,
   }), false);

@@ -15,6 +15,11 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    router: {
+      // Sync leaves dated copies next to real routes. The generator would
+      // publish them, and one stale import takes down the whole client.
+      routeFileIgnorePattern: "\\.sync-conflict-",
+    },
   },
   // The VPS runs the same Nitro node server as the other sites. Without this,
   // the Lovable helper builds a Cloudflare worker.

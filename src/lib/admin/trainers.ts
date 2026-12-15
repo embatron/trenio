@@ -63,17 +63,15 @@ export type TrainerPublishStatus = (typeof TRAINER_PUBLISH_STATUSES)[number];
 export const TRAINER_PAGE_STATUSES = ["published", "hidden", "archived"] as const;
 export const TRAINER_STAFF_STATUSES = ["draft", "declined"] as const;
 
-/** A staff publish of an unclear card keeps that queue. Confirmation or another page status clears it. */
-export function keptUnclearHold(input: {
+/** Publishing leaves «Непонятные». The hold stays off. */
+export function keptUnclearHold(_input: {
   previousStatus: string;
   previousDoor: Date | null;
   previousHold: boolean;
   nextStatus: string;
   ready: boolean;
 }) {
-  if (input.ready || input.nextStatus !== "published") return false;
-  const wasUnclear = input.previousStatus === "draft" && input.previousDoor != null;
-  return wasUnclear || input.previousHold;
+  return false;
 }
 
 /** No short-link visit yet. The card is still a draft. */
@@ -86,14 +84,13 @@ export function isActiveTrainer(trainer: { status: string; trusted: boolean }) {
   return trainer.status === "published" && trainer.trusted;
 }
 
-/** A visit happened and the account is still unconfirmed. Staff may already have published it. A refusal is its own list. */
+/** Opened the short link, still a draft, and the account is still unconfirmed. A published page is not this list. */
 export function staysUnclear(trainer: {
   status: string;
   doorEnteredAt: string;
   trusted: boolean;
 }) {
-  if (trainer.status === "declined") return false;
-  return !trainer.trusted && Boolean(trainer.doorEnteredAt);
+  return trainer.status === "draft" && !trainer.trusted && Boolean(trainer.doorEnteredAt);
 }
 
 export const TRAINER_PUBLISH_LABEL: Record<TrainerPublishStatus, string> = {
@@ -986,7 +983,6 @@ export const publishUnverifiedTrainerFn = createServerFn({ method: "POST" })
         verified: trainerProfiles.verified,
         ownerUserId: trainerProfiles.ownerUserId,
         firstName: trainerProfiles.firstName,
-        doorEnteredAt: trainerProfiles.doorEnteredAt,
         unclearHold: trainerProfiles.unclearHold,
         emailVerifiedAt: users.emailVerifiedAt,
         phoneVerifiedAt: users.phoneVerifiedAt,
@@ -1008,14 +1004,12 @@ export const publishUnverifiedTrainerFn = createServerFn({ method: "POST" })
       throw new AuthError("Аккаунт уже подтверждён. Публикуйте его обычным статусом.", "VALIDATION");
     }
     const next = data.published ? "published" : "draft";
-    const wasUnclear = row.status === "draft" && row.doorEnteredAt != null;
-    const unclearHold = next === "published" && (wasUnclear || row.unclearHold);
-    if (row.status !== next || row.unclearHold !== unclearHold) {
+    if (row.status !== next || row.unclearHold) {
       await db.transaction(async (tx) => {
         await stampTrainerRevision(tx, "admin", context.user.id);
         await tx.update(trainerProfiles).set({
           status: next,
-          unclearHold,
+          unclearHold: false,
           updatedAt: new Date(),
         }).where(eq(trainerProfiles.id, row.id));
       });

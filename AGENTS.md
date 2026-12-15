@@ -45,6 +45,8 @@
 19. **Header notices** — the header bell lists a new message, blog activity, and a review or card change. Each row uses the mark of that subject, and the list scrolls and loads the next page. The header has no favorites bookmark. See `.cursor/rules/notices.mdc`.
 20. **Unlisted trainer** — `embatron` is the one trainer exception. The blog works like every other trainer. The message button on that account says «Написать». See `.cursor/rules/unlisted-trainer.mdc`.
 21. **Shimmer** — a wait keeps the same grid. One brand wash fills empty cells and pending photos. Do not swap in a second skeleton layout. See `.cursor/rules/shimmer.mdc`.
+22. **Contact forms** — a public question to the site ends on [`/about/thanks`](/about/thanks). One page, no second thank-you URL. See `.cursor/rules/contact-thanks.mdc`.
+23. **Training time** — a request is one card in the existing client–trainer dialog. «Записаться» uses the same gate as «Написать». Lists are `/account/bookings`, `/me/bookings`, and `/admin/bookings`. See `.cursor/rules/messages.mdc`.
 
 ## Stack quick reference
 
@@ -68,7 +70,7 @@
 | `.cursor/skills/trenio-cabinet-link/` | Confirm a trainer mailbox and issue a one-time cabinet link. Command: `/cabinet-link` |
 | `.cursor/skills/trenio-send-ready/` | Send the combined Instagram letter: the catalog is being created and this trainer's page is already assembled, with the given name and that trainer's short link. Command: `/send-ready` |
 | `.cursor/skills/trenio-sync-trainers/` | Copy trainer cards, catalog status, and message marks between the laptop and the live site, and copy every trainer application from the live site onto the laptop. The local `test-trener` card stays on the laptop. Command: `/sync-trainers` |
-| `.cursor/skills/trenio-messages/` | Direct messages: who can write, composer, receipts, polling. Rule: `.cursor/rules/messages.mdc` |
+| `.cursor/skills/trenio-messages/` | Direct messages and a training-time request in that thread: who can write, composer, calendar, «Мои записи», receipts, polling. Rule: `.cursor/rules/messages.mdc` |
 | `.cursor/skills/trenio-logging/` | Operational journal in `app_logs` and `trainer_journal`. Rows are kept. Command: `/logging`. Rule: `.cursor/rules/logging.mdc` |
 | `.cursor/skills/trenio-trainer-revisions/` | Twelve post-images per trainer card and the staff diff. Rule: `.cursor/rules/trainer-revisions.mdc` |
 | `.cursor/skills/trenio-sequential-thinking/` | Ordered pass on the sequential-thinking MCP before a large multi-step action, an analysis, or a diagnosis |

@@ -24,6 +24,7 @@ function asHead(value: TrainerSyncHead | undefined): TrainerSyncHead | null {
     inviteSentAt: typeof value.inviteSentAt === "string" ? value.inviteSentAt : null,
     doorEnteredAt: typeof value.doorEnteredAt === "string" ? value.doorEnteredAt : null,
     revision: value.revision,
+    owned: value.owned === true,
   };
 }
 
@@ -60,11 +61,35 @@ async function main() {
   const handles = [...new Set([...local.keys(), ...live.keys()])]
     .filter((handle) => !isLocalOnlyTrainer(handle) && !isSilentInstagram(handle) && !reserved.has(handle))
     .sort();
-  const counts = { pushed: 0, pulled: 0, status: 0, marks: 0, unchanged: 0 };
+  const counts = { pushed: 0, pulled: 0, status: 0, marks: 0, unchanged: 0, kept: 0 };
   const failed: Array<{ handle: string; reason: string }> = [];
 
   for (const handle of handles) {
-    const move = syncMove(local.get(handle) ?? null, live.get(handle) ?? null);
+    const localHead = local.get(handle) ?? null;
+    const remoteHead = live.get(handle) ?? null;
+    const move = syncMove(localHead, remoteHead);
+    if (
+      remoteHead?.owned
+      && localHead
+      && !move.pushCard
+      && !move.pushStatus
+      && (localHead.revision !== remoteHead.revision || localHead.status !== remoteHead.status)
+    ) {
+      counts.kept += 1;
+      await writeLog({
+        level: "info",
+        domain: "admin",
+        action: "admin.sync_trainers",
+        outcome: "success",
+        message: "Подтверждённая карточка оставлена владельцу.",
+        target: handle,
+        context: {
+          kept: true,
+          card: localHead.revision !== remoteHead.revision,
+          status: localHead.status !== remoteHead.status,
+        },
+      });
+    }
     const busy = move.pushCard || move.pullCard || move.pushStatus || move.pullStatus || move.pushMarks || move.pullMarks;
     if (!busy) {
       counts.unchanged += 1;

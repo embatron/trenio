@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 
 import { ReceiptMarks } from "@/components/messages/receipt-marks";
 import { ReviewHtml } from "@/components/review-html";
+import { SessionCard } from "@/components/messages/session-card";
 import type { MessageDto } from "@/lib/messages/schemas";
 
 function timeLabel(iso: string) {
@@ -111,6 +112,9 @@ export function MessageBubble({
   onFocusQuote,
   quoted,
   likeFlash = false,
+  onSessionConfirm,
+  onSessionDecline,
+  onSessionCounter,
 }: {
   message: MessageDto & {
     status?: "sending" | "failed";
@@ -127,6 +131,9 @@ export function MessageBubble({
   quoted?: boolean;
   /** The mark just turned on. One quiet blink, then the class goes away. */
   likeFlash?: boolean;
+  onSessionConfirm?: (start: string) => Promise<void>;
+  onSessionDecline?: (start: string) => Promise<void>;
+  onSessionCounter?: (start: string, slots: string[]) => Promise<void>;
 }) {
   const [zoom, setZoom] = useState<{ src: string; name: string } | null>(null);
   const mine = message.mine;
@@ -156,7 +163,14 @@ export function MessageBubble({
             <span>{message.replyTo.preview}</span>
           </button>
         ) : null}
-        {message.deleted ? <p>Сообщение удалено</p> : message.body ? <ReviewHtml className="direct-bubble__text" html={message.body} /> : null}
+        {message.deleted ? <p>Сообщение удалено</p> : message.session ? (
+          <SessionCard
+            session={message.session}
+            onConfirm={message.session.yours ? onSessionConfirm : undefined}
+            onDecline={message.session.yours ? onSessionDecline : undefined}
+            onCounter={message.session.yours ? onSessionCounter : undefined}
+          />
+        ) : message.body ? <ReviewHtml className="direct-bubble__text" html={message.body} /> : null}
         {!message.deleted && message.attachments?.length ? (
           <div className="direct-files">
             {message.attachments.map((file) => file.kind === "image" ? (

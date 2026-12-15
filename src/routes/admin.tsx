@@ -44,8 +44,9 @@ const SECTIONS: Array<{
     pages: TRAINER_PAGES,
   },
   { id: "clubs", label: "Клубы", icon: "accounts", to: "/admin/clubs" },
-  { id: "blog", label: "Блог", icon: "blog", to: "/admin/blog" },
+  { id: "blog", label: "Статьи", icon: "blog", to: "/admin/blog" },
   { id: "messages", label: "Сообщения", icon: "messages", to: "/admin/messages" },
+  { id: "bookings", label: "Мои записи", icon: "bookings", to: "/admin/bookings" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", to: "/admin/accounts" },
   { id: "finance", label: "Бухгалтерия", icon: "finance", to: "/admin/finance" },
   {

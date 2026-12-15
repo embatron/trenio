@@ -20,6 +20,7 @@ import {
   isTrainerStatus,
   mergedStatus,
   parseTrainerCard,
+  syncChangeSummary,
   trainerRevision,
   type TrainerCardBody,
   type TrainerStatus,
@@ -46,6 +47,18 @@ function iso(value: Date | string | null | undefined) {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function logSync(handle: string, message: string, context: Record<string, unknown>) {
+  void writeLog({
+    level: "info",
+    domain: "admin",
+    action: "admin.sync_trainers",
+    outcome: "success",
+    message,
+    target: handle,
+    context,
+  });
 }
 
 function mediaRoots() {
@@ -113,6 +126,7 @@ function headFrom(handle: string, row: typeof trainerProfiles.$inferSelect): Tra
     inviteSentAt: iso(row.inviteSentAt),
     doorEnteredAt: iso(row.doorEnteredAt),
     revision: trainerRevision(card),
+    owned: Boolean(row.verified || row.ownerUserId),
   };
 }
 
@@ -279,30 +293,47 @@ export async function applyTrainerPatch(patch: TrainerPatch, files: IncomingFile
       source: patch.card.createdSource,
       mode: "import",
     });
-    void writeLog({
-      level: "info",
-      domain: "admin",
-      action: "admin.sync_trainers",
-      outcome: "success",
-      message: "Карточка тренера синхронизирована.",
-      target: handle,
-      context: { created: true },
+    logSync(handle, "Карточка тренера синхронизирована.", {
+      created: true,
+      card: true,
+      kept: false,
+      status: patch.status,
+      photos: patch.card.photos.length,
+      certificates: patch.card.certificates.length,
+      files: files.length,
     });
-    return { ok: true as const, created: true, card: true, status: true, marks: true };
+    return { ok: true as const, created: true, card: true, status: true, marks: true, kept: false };
   }
 
   const current = headFrom(handle, existing);
-  const nextStatus = mergedStatus(existing.status, patch.status, current.updatedAt, patch.updatedAt, tie);
+  const confirmed = Boolean(existing.verified || existing.ownerUserId);
+  const nextStatus = confirmed
+    ? existing.status
+    : mergedStatus(existing.status, patch.status, current.updatedAt, patch.updatedAt, tie);
   const outreach = nextStamp(existing.outreachSentAt, patch.outreachSentAt);
   const invite = nextStamp(existing.inviteSentAt, patch.inviteSentAt);
   const door = acceptSyncedDoor() ? nextStamp(existing.doorEnteredAt, patch.doorEnteredAt) : null;
-  const writeCard = Boolean(patch.card)
-    && trainerRevision(patch.card as TrainerCardBody) !== current.revision
+  const cardDiffers = Boolean(patch.card)
+    && trainerRevision(patch.card as TrainerCardBody) !== current.revision;
+  const writeCard = cardDiffers
+    && !confirmed
     && incomingCardWins(current.updatedAt, patch.updatedAt, tie);
+  const kept = confirmed && (cardDiffers || patch.status !== existing.status);
+  if (kept) {
+    const refused: Record<string, unknown> = {
+      kept: true,
+      card: cardDiffers,
+      ...(patch.card ? syncChangeSummary(cardFromRow(existing), patch.card) : { fields: [] }),
+    };
+    if (patch.status !== existing.status) refused.status = { from: existing.status, to: patch.status };
+    logSync(handle, "Подтверждённая карточка оставлена владельцу.", refused);
+  }
 
+  let storedFiles = 0;
   if (writeCard) {
     const stored = storeFiles(handle, files);
     if (!stored.ok) return stored;
+    storedFiles = stored.count;
   }
 
   const values: Partial<typeof trainerProfiles.$inferInsert> = {};
@@ -339,15 +370,20 @@ export async function applyTrainerPatch(patch: TrainerPatch, files: IncomingFile
         mode: "save",
       });
     }
-    void writeLog({
-      level: "info",
-      domain: "admin",
-      action: "admin.sync_trainers",
-      outcome: "success",
-      message: "Карточка тренера синхронизирована.",
-      target: handle,
-      context: { created: false, card: writeCard, status: nextStatus !== existing.status },
-    });
+    const written: Record<string, unknown> = {
+      created: false,
+      kept: false,
+      card: writeCard,
+      files: storedFiles,
+      marks: {
+        outreach: Boolean(outreach),
+        invite: Boolean(invite),
+        door: Boolean(door),
+      },
+    };
+    if (nextStatus !== existing.status) written.status = { from: existing.status, to: nextStatus };
+    if (writeCard && patch.card) Object.assign(written, syncChangeSummary(cardFromRow(existing), patch.card));
+    logSync(handle, "Карточка тренера синхронизирована.", written);
   }
   return {
     ok: true as const,
@@ -355,6 +391,7 @@ export async function applyTrainerPatch(patch: TrainerPatch, files: IncomingFile
     card: writeCard,
     status: nextStatus !== existing.status,
     marks: Boolean(outreach || invite || door),
+    kept,
   };
 }
 

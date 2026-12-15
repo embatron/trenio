@@ -11,7 +11,7 @@ import { publishCabinet } from "@/lib/messages/live-hub";
 import { hasAnyRole } from "@/lib/auth/roles";
 import { contactClickIgnored } from "@/lib/catalog/trainer-contact-clicks";
 import { minskToday, type TrainerFavoriteStats, type TrainerViewPeriod, type TrainerViewStats } from "@/lib/catalog/trainer-periods";
-import { loadOwnTrainerPulse, loadTrainerMenuCounts, ensureTrainerViewSource, blankTrainerPulse } from "@/lib/catalog/trainer-views.server";
+import { loadOwnTrainerPulse, loadTrainerMenuCounts, ensureTrainerViewSource, blankTrainerPulse, rememberViewerTrainer } from "@/lib/catalog/trainer-views.server";
 import { visitorId } from "@/lib/catalog/trainer-visitor";
 import { visitCountsAsNew } from "@/lib/catalog/visit-repeat";
 import type { PulseChartPoint } from "@/lib/catalog/pulse-chart";
@@ -65,6 +65,13 @@ export const recordTrainerProfileViewFn = createServerFn({ method: "POST" })
     if (!profile || profile.status !== "published") return { ok: true as const };
 
     const session = await getSessionUserFromToken(readSessionToken());
+    if (session && session.id !== profile.ownerUserId) {
+      try {
+        await rememberViewerTrainer(profile.id, session.id);
+      } catch (error) {
+        logCaught("catalog", "catalog.view", error, { target: data.slug, actorUserId: session.id });
+      }
+    }
     if (contactClickIgnored(session, profile.ownerUserId)) return { ok: true as const };
 
     try {

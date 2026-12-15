@@ -24,7 +24,7 @@ test("a profile save leaves moderation and a refusal where staff put them", () =
   assert.equal(keptPageStatus(undefined, "published"), "published");
 });
 
-test("a staff publish keeps an unclear card on that list until the account is confirmed", () => {
+test("a published page leaves the unclear list", () => {
   const door = new Date("2026-11-01T00:00:00.000Z");
   const visited = door.toISOString();
   assert.equal(keptUnclearHold({
@@ -33,7 +33,7 @@ test("a staff publish keeps an unclear card on that list until the account is co
     previousHold: false,
     nextStatus: "published",
     ready: false,
-  }), true);
+  }), false);
   assert.equal(keptUnclearHold({
     previousStatus: "draft",
     previousDoor: null,
@@ -48,9 +48,10 @@ test("a staff publish keeps an unclear card on that list until the account is co
     nextStatus: "published",
     ready: true,
   }), false);
-  assert.equal(staysUnclear({ status: "published", doorEnteredAt: visited, trusted: false }), true);
+  assert.equal(staysUnclear({ status: "published", doorEnteredAt: visited, trusted: false }), false);
   assert.equal(staysUnclear({ status: "draft", doorEnteredAt: visited, trusted: false }), true);
-  assert.equal(staysUnclear({ status: "hidden", doorEnteredAt: visited, trusted: false }), true);
+  assert.equal(staysUnclear({ status: "hidden", doorEnteredAt: visited, trusted: false }), false);
+  assert.equal(staysUnclear({ status: "archived", doorEnteredAt: visited, trusted: false }), false);
   assert.equal(staysUnclear({ status: "published", doorEnteredAt: visited, trusted: true }), false);
   assert.equal(staysUnclear({ status: "published", doorEnteredAt: "", trusted: false }), false);
   assert.equal(staysUnclear({ status: "declined", doorEnteredAt: visited, trusted: false }), false);

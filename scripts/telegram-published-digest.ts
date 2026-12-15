@@ -1,6 +1,6 @@
 /**
  * Daily admin note for the past 24 hours: publications, new chats,
- * reviews written, and contact clicks.
+ * reviews written, contact clicks, self-made trainers, and training requests.
  * Cron runs this at 10:00 Europe/Minsk. The chat is the first group the bot
  * joined, or TELEGRAM_DIGEST_CHAT_ID when that is set.
  *
@@ -22,6 +22,9 @@ type DayStats = {
   reviews: number;
   contactClicks: number;
   applications: number;
+  bookings: number;
+  selfMade: number;
+  selfMadeTotal: number;
 };
 
 async function statsSinceYesterday(): Promise<DayStats> {
@@ -32,6 +35,9 @@ async function statsSinceYesterday(): Promise<DayStats> {
     reviews: number;
     clicks: number;
     applications: number;
+    bookings: number;
+    self_made: number;
+    self_made_total: number;
   }>(sql`
     SELECT
       (
@@ -72,7 +78,39 @@ async function statsSinceYesterday(): Promise<DayStats> {
         FROM trainer_welcomes
         WHERE created_at >= now() - interval '24 hours'
           AND created_at < now()
-      ) AS applications
+      ) AS applications,
+      (
+        SELECT count(*)::int
+        FROM session_requests AS request
+        JOIN conversations AS conversation ON conversation.id = request.conversation_id
+        LEFT JOIN trainer_profiles AS profile ON profile.id = conversation.trainer_profile_id
+        WHERE request.created_at >= now() - interval '24 hours'
+          AND request.created_at < now()
+          AND (
+            profile.id IS NULL
+            OR (
+              profile.slug <> 'test-trener'
+              AND replace(lower(profile.slug), '-', '') <> 'testtrener'
+              AND replace(lower(profile.slug), '-', '') <> 'treniodemo'
+            )
+          )
+      ) AS bookings,
+      (
+        SELECT count(*)::int
+        FROM trainer_profiles
+        WHERE created_source = 'self'
+          AND created_at >= now() - interval '24 hours'
+          AND created_at < now()
+          AND slug <> 'test-trener'
+          AND replace(lower(slug), '-', '') <> 'testtrener'
+      ) AS self_made,
+      (
+        SELECT count(*)::int
+        FROM trainer_profiles
+        WHERE created_source = 'self'
+          AND slug <> 'test-trener'
+          AND replace(lower(slug), '-', '') <> 'testtrener'
+      ) AS self_made_total
   `);
   const row = (Array.isArray(result) ? result[0] : undefined) ?? {
     published: 0,
@@ -81,6 +119,9 @@ async function statsSinceYesterday(): Promise<DayStats> {
     reviews: 0,
     clicks: 0,
     applications: 0,
+    bookings: 0,
+    self_made: 0,
+    self_made_total: 0,
   };
   return {
     published: Number(row.published) || 0,
@@ -89,6 +130,9 @@ async function statsSinceYesterday(): Promise<DayStats> {
     reviews: Number(row.reviews) || 0,
     contactClicks: Number(row.clicks) || 0,
     applications: Number(row.applications) || 0,
+    bookings: Number(row.bookings) || 0,
+    selfMade: Number(row.self_made) || 0,
+    selfMadeTotal: Number(row.self_made_total) || 0,
   };
 }
 

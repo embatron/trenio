@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 
+import { ShimmerPhoto } from "@/components/shimmer-photo";
 import { variantImagePath } from "@/lib/images/variants";
 
 type Preset = "card" | "avatar" | "profile" | "tile";
@@ -50,8 +51,9 @@ export function PhotoImage({
   }, [src]);
   const raster = /\.(jpe?g|png|webp)(\?|$)/i.test(src);
   const giveUp = () => onFinalError?.();
+  const shared = { className, alt, width, height, loading, decoding: "async" as const, onClick };
   if (!raster || src.startsWith("blob:") || src.startsWith("data:") || useMaster) {
-    return <img className={className} src={src} alt={alt} width={width} height={height} loading={loading} decoding="async" onClick={onClick} onError={giveUp} />;
+    return <ShimmerPhoto {...shared} src={src} onError={giveUp} />;
   }
   const presetInfo = PRESET[preset];
   const srcSet = presetInfo.srcSet
@@ -63,17 +65,11 @@ export function PhotoImage({
     })
     .join(", ");
   return (
-    <img
-      className={className}
+    <ShimmerPhoto
+      {...shared}
       src={variantImagePath(src, presetInfo.src)}
       srcSet={srcSet || undefined}
       sizes={srcSet ? (sizes || presetInfo.sizes) : undefined}
-      alt={alt}
-      width={width}
-      height={height}
-      loading={loading}
-      decoding="async"
-      onClick={onClick}
       onError={() => setUseMaster(true)}
     />
   );

@@ -19,11 +19,14 @@ import {
   listReportsSchema,
   markConversationReadSchema,
   reportMessageSchema,
+  proposeSessionSchema,
+  answerSessionSchema,
   sendMessageSchema,
   uploadMessageFileSchema,
 } from "@/lib/messages/schemas";
 import { reviewTextLength } from "@/lib/catalog/review-html";
 import { writeLog } from "@/lib/log/logger";
+import { answerSessionRequest, listMySessions, proposeSession } from "@/lib/messages/session-service";
 import {
   blockPair,
   unblockPair,
@@ -136,6 +139,48 @@ export const sendMessageFn = createServerFn({ method: "POST" })
         chars: data.body.length,
         files: data.attachmentIds.length,
       });
+    }
+  });
+
+export const proposeSessionFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(proposeSessionSchema)
+  .handler(async ({ data, context }) => {
+    const target = data.conversationId ?? data.trainerProfileSlug ?? null;
+    try {
+      const result = await proposeSession(context.user, data);
+      logMessage("message.session", context.user.id, "Запрос времени отправлен.", target, {
+        slots: data.slots.length,
+      });
+      return result;
+    } catch (error) {
+      rethrowMessage(error, "message.session", context.user.id, target, { slots: data.slots.length });
+    }
+  });
+
+export const answerSessionFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(answerSessionSchema)
+  .handler(async ({ data, context }) => {
+    try {
+      const result = await answerSessionRequest(context.user, data);
+      logMessage("message.session", context.user.id, "Ответ по времени сохранён.", result.conversationId, {
+        action: data.action,
+      });
+      return result;
+    } catch (error) {
+      rethrowMessage(error, "message.session", context.user.id, data.requestId, { action: data.action });
+    }
+  });
+
+export const listMySessionsFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({}))
+  .handler(async ({ context }) => {
+    try {
+      return await listMySessions(context.user);
+    } catch (error) {
+      rethrowMessage(error, "message.session", context.user.id);
     }
   });
 

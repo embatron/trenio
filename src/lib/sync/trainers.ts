@@ -11,6 +11,8 @@ export type TrainerSyncHead = {
   inviteSentAt: string | null;
   doorEnteredAt: string | null;
   revision: string;
+  /** The owner has confirmed the account. That card is theirs alone. */
+  owned?: boolean;
 };
 
 /** Fields that describe the card. Status, marks, and the short link stay out of the hash. */
@@ -178,7 +180,10 @@ export function mergedStatus(
   const existingOpen = OPEN.has(existing);
   const incomingOpen = OPEN.has(incoming);
   if (existingOpen && !incomingOpen) return existing;
-  if (incomingOpen && !existingOpen) return incoming;
+  if (incomingOpen && !existingOpen) {
+    if (newer(existingAt, incomingAt) === "left") return existing;
+    return incoming;
+  }
   const which = newer(existingAt, incomingAt);
   if (which === "left") return existing;
   if (which === "right") return incoming;
@@ -196,6 +201,67 @@ function stampMissing(local: string | null, remote: string | null) {
   return Boolean(local) && !remote;
 }
 
+const SYNC_LOG_FIELDS = [
+  "slug",
+  "claimStatus",
+  "firstName",
+  "lastName",
+  "headline",
+  "bio",
+  "sourceBio",
+  "about",
+  "pinnedPosts",
+  "sports",
+  "city",
+  "district",
+  "priceFrom",
+  "experienceYears",
+  "formats",
+  "audiences",
+  "languages",
+  "gender",
+  "avatarPath",
+  "photos",
+  "certificates",
+  "phone",
+  "email",
+  "telegram",
+  "website",
+  "instagramUrl",
+] as const satisfies readonly (keyof TrainerCardBody)[];
+
+function sameValue(left: unknown, right: unknown) {
+  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
+}
+
+/**
+ * What a sync would change. Field keys, text lengths, and list counts only.
+ * The card text, a phone, and an email stay out of the journal.
+ */
+export function syncChangeSummary(current: TrainerCardBody, incoming: TrainerCardBody) {
+  const fields = SYNC_LOG_FIELDS.filter((key) => !sameValue(current[key], incoming[key]));
+  const summary: Record<string, unknown> = { fields };
+  if (fields.includes("headline")) {
+    summary.headline = { before: current.headline.length, after: incoming.headline.length };
+  }
+  if (fields.includes("bio")) {
+    summary.bio = { before: current.bio.length, after: incoming.bio.length };
+  }
+  if (fields.includes("sourceBio")) {
+    summary.sourceBio = { before: current.sourceBio.length, after: incoming.sourceBio.length };
+  }
+  if (fields.includes("about")) {
+    summary.about = { before: current.about.length, after: incoming.about.length };
+  }
+  if (fields.includes("photos") || fields.includes("avatarPath")) {
+    summary.photos = { before: current.photos.length, after: incoming.photos.length };
+  }
+  if (fields.includes("certificates")) {
+    summary.certificates = { before: current.certificates.length, after: incoming.certificates.length };
+  }
+  return summary;
+}
+
 /** What this laptop should copy. A missing card moves whole. Text moves only when the hash differs. */
 export function syncMove(local: TrainerSyncHead | null, remote: TrainerSyncHead | null): SyncMove {
   const none: SyncMove = {
@@ -211,6 +277,24 @@ export function syncMove(local: TrainerSyncHead | null, remote: TrainerSyncHead 
   if (!local && remote) return { ...none, pullCard: true };
   const left = local as TrainerSyncHead;
   const right = remote as TrainerSyncHead;
+  const marks = {
+    pushMarks: stampMissing(left.outreachSentAt, right.outreachSentAt)
+      || stampMissing(left.inviteSentAt, right.inviteSentAt),
+    pullMarks: stampMissing(right.outreachSentAt, left.outreachSentAt)
+      || stampMissing(right.inviteSentAt, left.inviteSentAt)
+      || stampMissing(right.doorEnteredAt, left.doorEnteredAt),
+  };
+  // A confirmed account stays with that person. The other side may copy it.
+  // It does not send its own text or status over the confirmed card.
+  if (right.owned) {
+    return {
+      pushCard: false,
+      pullCard: left.revision !== right.revision,
+      pushStatus: false,
+      pullStatus: left.status !== right.status,
+      ...marks,
+    };
+  }
   const status = mergedStatus(left.status, right.status, left.updatedAt, right.updatedAt, "incoming");
   const card = left.revision !== right.revision && incomingCardWins(left.updatedAt, right.updatedAt, "incoming");
   const localCard = left.revision !== right.revision && !card;

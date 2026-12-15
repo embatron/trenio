@@ -1,0 +1,197 @@
+import { randomUUID } from "node:crypto";
+
+import { desc, eq, or } from "drizzle-orm";
+
+import { getDb } from "@/db";
+import { conversations, sessionRequests, trainerProfiles, users } from "@/db/schema";
+import { AuthError } from "@/lib/auth/errors";
+import { storedGivenName } from "@/lib/auth/login-name";
+import { messageNoticePath } from "@/lib/notices/logic";
+import {
+  ensureConversation,
+  requireConversation,
+  sendMessage,
+  type MessageActor,
+} from "@/lib/messages/service";
+import {
+  nextDayNoticeDelayMs,
+  normalizeSlots,
+  openSession,
+  readOfferLines,
+  sessionCard,
+  sessionParagraph,
+  sessionSide,
+  sessionWaitLabel,
+  type SessionCardDto,
+  type SessionStatus,
+} from "@/lib/messages/sessions";
+
+function personName(firstName: string | null, lastName: string | null, email: string | null) {
+  const given = storedGivenName(firstName, email);
+  return [given, lastName].filter(Boolean).join(" ") || "Пользователь";
+}
+
+function trainingPlace(city: string, district: string, address: string | null) {
+  const town = [city, district].map((part) => part.trim()).filter(Boolean).join(", ");
+  const street = (address ?? "").trim();
+  if (!street) return town;
+  if (!town) return street;
+  return street.toLowerCase().includes(town.toLowerCase()) ? street : `${town}, ${street}`;
+}
+
+function asStatus(value: string): SessionStatus {
+  if (value === "confirmed" || value === "declined") return value;
+  return "open";
+}
+
+function asSlots(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+/** Opens the thread when needed and posts one offer. The other side answers. */
+export async function proposeSession(
+  actor: MessageActor,
+  input: { conversationId?: string; trainerProfileSlug?: string; slots: string[]; clientId: string },
+) {
+  const slots = normalizeSlots(input.slots);
+  if (!slots.ok) throw new AuthError(slots.message, "VALIDATION");
+  let conversationId = input.conversationId;
+  if (!conversationId) {
+    if (!input.trainerProfileSlug) throw new AuthError("Не указана переписка.", "VALIDATION");
+    conversationId = (await ensureConversation(actor, input.trainerProfileSlug)).conversationId;
+  }
+  const loaded = await requireConversation(actor, conversationId, "write");
+  const side = sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId);
+  if (!side || !loaded.conversation.trainerProfileId || !loaded.profile.ownerUserId) {
+    throw new AuthError("Запись доступна в диалоге с тренером.", "VALIDATION");
+  }
+  const offer = openSession(side, slots.value);
+  if (!offer.awaiting) throw new AuthError("Не удалось отправить запрос.", "VALIDATION");
+  const intro = side === "client" ? "Хочу записаться" : "Предлагаю время тренировки";
+  const sent = await sendMessage(actor, {
+    conversationId,
+    body: sessionParagraph(intro, offer.slots),
+    clientId: input.clientId,
+    attachSession: { awaiting: offer.awaiting, slots: offer.slots },
+    letterDelayMs: nextDayNoticeDelayMs(),
+    noticeDetail: "Запись на тренировку",
+  });
+  return { conversationId, message: sent.message };
+}
+
+/** Confirm one offered time, decline the offer, or replace it. The decision and its message commit together. */
+export async function answerSessionRequest(
+  actor: MessageActor,
+  input: { requestId: string; action: "confirm" | "decline" | "counter"; slot?: string; slots?: string[] },
+) {
+  const [row] = await getDb()
+    .select({ conversationId: sessionRequests.conversationId })
+    .from(sessionRequests)
+    .where(eq(sessionRequests.id, input.requestId))
+    .limit(1);
+  if (!row) throw new AuthError("Запрос не найден.", "VALIDATION");
+  const detail = input.action === "confirm"
+    ? "Тренировка подтверждена"
+    : input.action === "decline"
+      ? "Время отклонено"
+      : "Другое время тренировки";
+  await sendMessage(actor, {
+    conversationId: row.conversationId,
+    body: "",
+    clientId: randomUUID(),
+    letterDelayMs: nextDayNoticeDelayMs(),
+    noticeDetail: detail,
+    sessionDecision: {
+      requestId: input.requestId,
+      action: input.action,
+      slot: input.slot ?? null,
+      slots: input.slots ?? null,
+    },
+  });
+  return { conversationId: row.conversationId, session: null as SessionCardDto | null };
+}
+
+export type SessionListItem = {
+  id: string;
+  status: SessionStatus;
+  waitLabel: string;
+  yours: boolean;
+  slots: { start: string; label: string }[];
+  chosenLabel: string | null;
+  who: string;
+  clientName: string;
+  trainerName: string;
+  trainerSlug: string;
+  /** City, district, and street of the trainer card. */
+  place: string;
+  /** `in` is a request to this account's card. `out` is a request this account sent. */
+  direction: "in" | "out";
+  href: string;
+  updatedAt: string;
+};
+
+/** Offers this account sent or has to answer, newest first. */
+export async function listMySessions(actor: MessageActor): Promise<SessionListItem[]> {
+  const rows = await getDb()
+    .select({
+      id: sessionRequests.id,
+      status: sessionRequests.status,
+      awaiting: sessionRequests.awaiting,
+      slots: sessionRequests.slots,
+      offerLines: sessionRequests.offerLines,
+      chosenStart: sessionRequests.chosenStart,
+      updatedAt: sessionRequests.updatedAt,
+      conversationId: conversations.id,
+      userId: conversations.userId,
+      ownerId: trainerProfiles.ownerUserId,
+      trainerFirst: trainerProfiles.firstName,
+      trainerLast: trainerProfiles.lastName,
+      trainerSlug: trainerProfiles.slug,
+      trainerCity: trainerProfiles.city,
+      trainerDistrict: trainerProfiles.district,
+      trainerAddress: trainerProfiles.address,
+      clientFirst: users.firstName,
+      clientLast: users.lastName,
+      clientEmail: users.email,
+    })
+    .from(sessionRequests)
+    .innerJoin(conversations, eq(conversations.id, sessionRequests.conversationId))
+    .innerJoin(trainerProfiles, eq(trainerProfiles.id, conversations.trainerProfileId))
+    .innerJoin(users, eq(users.id, conversations.userId))
+    .where(or(eq(conversations.userId, actor.id), eq(trainerProfiles.ownerUserId, actor.id)))
+    .orderBy(desc(sessionRequests.updatedAt))
+    .limit(50);
+  return rows.map((row) => {
+    const viewer = sessionSide(actor.id, row.userId, row.ownerId);
+    const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
+    const slots = asSlots(row.slots);
+    const card = sessionCard({
+      id: row.id,
+      status: asStatus(row.status),
+      awaiting,
+      slots,
+      chosen: row.chosenStart ? row.chosenStart.toISOString() : null,
+      lines: readOfferLines(row.offerLines, slots, awaiting),
+    }, viewer);
+    const clientName = personName(row.clientFirst, row.clientLast, row.clientEmail);
+    const trainerName = personName(row.trainerFirst, row.trainerLast, null);
+    const who = viewer === "trainer" ? clientName : trainerName;
+    return {
+      id: row.id,
+      status: card.status,
+      waitLabel: card.yours ? "Ваш ответ" : sessionWaitLabel(card.status, card.awaiting, false),
+      yours: card.yours,
+      slots: card.slots,
+      chosenLabel: card.chosenLabel,
+      who,
+      clientName,
+      trainerName,
+      trainerSlug: row.trainerSlug,
+      place: trainingPlace(row.trainerCity, row.trainerDistrict, row.trainerAddress),
+      direction: viewer === "trainer" ? "in" : "out",
+      href: messageNoticePath(actor.roles, row.conversationId),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  });
+}

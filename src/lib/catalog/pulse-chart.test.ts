@@ -12,12 +12,17 @@ const points: PulseChartPoint[] = [
 ];
 
 test("a missing series stays empty", () => {
-  assert.deepEqual(pulseChartSpan(undefined, "week"), []);
-  assert.deepEqual(pulseChartSpan([], "month"), []);
+  assert.deepEqual(pulseChartSpan(undefined), []);
+  assert.deepEqual(pulseChartSpan([]), []);
 });
 
-test("the chart keeps the selected period and can sort a day to the front", () => {
-  assert.deepEqual(pulseChartSpan(points, "day").map((point) => point.day), ["2026-11-27"]);
+test("the chart keeps the last two weeks and can sort a day to the front", () => {
+  const edge = { day: "2026-11-14", shows: 1, opens: 0, contacts: 0, messages: 0 };
+  const older = { day: "2026-11-13", shows: 7, opens: 1, contacts: 0, messages: 0 };
+  assert.deepEqual(pulseChartSpan([older, edge, ...points]).map((point) => point.day), [
+    "2026-11-14",
+    ...points.map((point) => point.day),
+  ]);
   assert.deepEqual(sortPulseChart(points, "shows").map((point) => point.day), [
     "2026-11-24",
     "2026-11-27",

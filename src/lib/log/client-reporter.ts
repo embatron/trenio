@@ -1,5 +1,6 @@
 import { reportClientLogsFn } from "@/lib/log/report.functions";
 import type { ClientLogEvent } from "@/lib/log/client-schema";
+import { reportableFetchFailure } from "@/lib/log/fetch-report";
 
 const queue: ClientLogEvent[] = [];
 let timer: number | undefined;
@@ -93,6 +94,11 @@ export function installClientLogReporter(): void {
     });
   });
 
+  let leaving = false;
+  window.addEventListener("pagehide", () => {
+    leaving = true;
+  });
+
   const original = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (silent) return original(input, init);
@@ -115,7 +121,7 @@ export function installClientLogReporter(): void {
       }
       return response;
     } catch (error) {
-      if (path && !skipPath(path)) {
+      if (path && !skipPath(path) && reportableFetchFailure(error, leaving)) {
         reportClientEvent({
           domain: domainFor(window.location.pathname, path),
           level: "error",

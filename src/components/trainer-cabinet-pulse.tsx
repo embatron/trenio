@@ -18,7 +18,7 @@ import {
   type TrainerRatingSnapshot,
 } from "@/lib/catalog/trainer-popularity";
 import type { TrainerCabinetPulse, TrainerViewPeriod } from "@/lib/catalog/trainer-views";
-import { contactAttempts, pulseStory, trainerNextStep, type PulseMode as StoryMode } from "@/lib/catalog/trainer-pulse-story";
+import { trainerNextStep, type PulseMode as StoryMode } from "@/lib/catalog/trainer-pulse-story";
 import { pulseChartSpan } from "@/lib/catalog/pulse-chart";
 import { VISIT_SOURCE_NOTE, VISIT_SOURCE_TITLE } from "@/lib/catalog/visit-source";
 import { accountLikeLabel } from "@/lib/catalog/account-like-rules";
@@ -57,8 +57,8 @@ const PERIOD_COPY: Record<PulseMode, {
   against: string;
 }> = {
   day: { link: "сутки", visit: "Посещения за сутки", saved: "Сохранения за сутки", shown: "Показы за сутки", phone: "Телефон за сутки", instagram: "Instagram за сутки", telegram: "Telegram за сутки", threads: "Threads за сутки", message: "Сообщения за сутки", same: "как вчера", against: "ко вчерашнему" },
-  week: { link: "неделя", visit: "Посещения за неделю", saved: "Сохранения за неделю", shown: "Показы за неделю", phone: "Телефон за неделю", instagram: "Instagram за неделю", telegram: "Telegram за неделю", threads: "Threads за неделю", message: "Сообщения за неделю", same: "как на прошлой неделе", against: "к прошлой неделе" },
-  month: { link: "месяц", visit: "Посещения за месяц", saved: "Сохранения за месяц", shown: "Показы за месяц", phone: "Телефон за месяц", instagram: "Instagram за месяц", telegram: "Telegram за месяц", threads: "Threads за месяц", message: "Сообщения за месяц", same: "как в прошлом месяце", against: "к прошлому месяцу" },
+  week: { link: "неделя", visit: "Посещения за неделю", saved: "Сохранения за неделю", shown: "Показы за неделю", phone: "Телефон за неделю", instagram: "Instagram за неделю", telegram: "Telegram за неделю", threads: "Threads за неделю", message: "Сообщения за неделю", same: "как за предыдущие 7 дней", against: "к предыдущим 7 дням" },
+  month: { link: "месяц", visit: "Посещения за месяц", saved: "Сохранения за месяц", shown: "Показы за месяц", phone: "Телефон за месяц", instagram: "Instagram за месяц", telegram: "Telegram за месяц", threads: "Threads за месяц", message: "Сообщения за месяц", same: "как за предыдущие 30 дней", against: "к предыдущим 30 дням" },
 };
 
 function periodDelta(period: TrainerViewPeriod, same: string, against: string) {
@@ -556,35 +556,36 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
   const span = PERIOD_SPAN[mode];
   const likes = views.likes[mode].current;
   const visits = views.visits[mode].current;
-  const saves = views.favorites[mode].current;
+  const shown = views.impressions[mode].current;
   const messages = views.contacts.message[mode].current;
   const step = trainerNextStep(trainer);
   const staff = scope === "staff";
   const tiles: OverviewTile[] = [
     {
-      title: "Лайкосы",
-      value: likes,
-      detail: `${pluralRu(likes, "лайкос", "лайкоса", "лайкосов")} за ${span}`,
-      icon: "likes",
+      title: "Показы",
+      value: shown,
+      detail: `${pluralRu(shown, "показ", "показа", "показов")} профиля за ${span}`,
+      icon: "stats",
       tone: "coral",
-      to: "/me/likes",
+      to: "/me",
+      hash: "cabinet-stats",
     },
     {
       title: "Посещения",
       value: visits,
       detail: `${pluralRu(visits, "открытие", "открытия", "открытий")} страницы за ${span}`,
-      icon: "stats",
+      icon: "eye",
       tone: "aqua",
       to: "/me",
       hash: "cabinet-stats",
     },
     {
-      title: "Сохранения",
-      value: saves,
-      detail: `${pluralRu(saves, "сохранение", "сохранения", "сохранений")} карточки за ${span}`,
-      icon: "favorites",
+      title: "Лайкосы",
+      value: likes,
+      detail: `${pluralRu(likes, "лайкос", "лайкоса", "лайкосов")} за ${span}`,
+      icon: "likes",
       tone: "gold",
-      to: "/me/favorites",
+      to: "/me/likes",
     },
     {
       title: "Отзывы",
@@ -720,11 +721,11 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
             },
             {
               q: "За какой период показаны цифры в цветных плитках?",
-              a: "Лайкосы, посещения, сохранения и переходы в сообщения берутся за тот же срок, что и текст ниже: сутки, текущая неделя с понедельника или текущий месяц. Переключатель стоит над плитками. Сначала открыта неделя. Отзывы показывают текущее число опубликованных отзывов, а карточка — сколько основных пунктов профиля заполнено.",
+              a: "Показы, посещения, лайкосы и переходы в сообщения берутся за сегодня, за последние 7 дней или за последние 30 дней, включая сегодняшний. Месяц включает неделю, неделя включает сутки. Показ — карточка в списке, посещение — открытие страницы. Переключатель стоит над плитками. Сначала открыта неделя. Отзывы показывают текущее число опубликованных отзывов, а карточка — сколько основных пунктов профиля заполнено.",
             },
             {
               q: "Как часто обновляются показатели?",
-              a: "Новые лайкосы, отзывы, сохранения и переходы обычно появляются сразу после действия или обновления страницы. Плитки и текст статистики показывают выбранный срок, включая сегодняшний день. Отклики за 90 дней, свежие лайкосы за 20 дней и свежие отзывы за 180 дней пересчитываются каждый день.",
+              a: "Новые лайкосы, отзывы, сохранения и переходы обычно появляются сразу после действия или обновления страницы. Плитки показывают выбранный срок, включая сегодняшний день. Отклики за 90 дней, свежие лайкосы за 20 дней и свежие отзывы за 180 дней пересчитываются каждый день.",
             },
             {
               q: "Почему рейтинг может уменьшиться?",
@@ -750,6 +751,14 @@ export function TrainerOverviewRating({ trainer, views, ratings, scope = "owner"
   );
 }
 
+function ChartShimmer() {
+  return (
+    <div className="cabinet-chart__scroll trenio-shimmer" role="status">
+      <span className="trenio-shimmer__label">График загружается</span>
+    </div>
+  );
+}
+
 export function TrainerOwnStats({
   trainer,
   views,
@@ -769,16 +778,12 @@ export function TrainerOwnStats({
   const { hasProfile } = usePulseScore(trainer, views, ratings);
   const shown = Boolean(views) && (ready || hasProfile);
   const copy = PERIOD_COPY[mode];
-  const attempts = views ? contactAttempts(views.contacts, mode) : { current: 0, previous: 0 };
-  const story = views ? pulseStory(mode, views.impressions[mode], views.visits[mode], attempts) : [];
   const sources = views?.visitSources[mode] ?? [];
   const sourced = sources.reduce((sum, row) => sum + row.count, 0);
-  const [openStory, setOpenStory] = useState<string | null>(null);
   const [openSource, setOpenSource] = useState<string | null>(null);
   const [chartOpen, setChartOpen] = useState(true);
   const [chartReady, setChartReady] = useState(false);
   useEffect(() => {
-    setOpenStory(null);
     setOpenSource(null);
   }, [mode]);
   useEffect(() => {
@@ -789,35 +794,9 @@ export function TrainerOwnStats({
     <>
       {shown && views ? (
         <div id="cabinet-stats" className="cabinet-stats cabinet-stats--pulse">
-          <div className="cabinet-stat cabinet-stat--story">
-            <StatMark>
-              <path d="M4 5h16l-5 6.5V19l-6-2v-5.5L4 5z" />
-            </StatMark>
-            <div className="cabinet-story">
-              {story.map((line) => {
-                const open = openStory === line.id;
-                return (
-                  <div key={line.id}>
-                    <button
-                      type="button"
-                      className={open ? "is-open" : undefined}
-                      aria-expanded={open}
-                      aria-controls={`cabinet-story-${line.id}`}
-                      onClick={() => setOpenStory(open ? null : line.id)}
-                    >
-                      {line.before}<strong>{line.emphasis}</strong>{line.after}
-                    </button>
-                    <p id={`cabinet-story-${line.id}`} className="cabinet-story__note" hidden={!open}>
-                      {line.note}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
           <div className="cabinet-stat cabinet-stat--chart">
             <div className="cabinet-chart__head">
-              <h2 id="cabinet-chart-title">Показы и открытия</h2>
+              <h2 id="cabinet-chart-title">Показы и открытия за 2 недели</h2>
               <button
                 type="button"
                 aria-expanded={chartOpen}
@@ -831,12 +810,12 @@ export function TrainerOwnStats({
               <div id="cabinet-chart">
                 {chartReady ? (
                   <PulseChartBoundary>
-                    <Suspense fallback={<p className="cabinet-story__note">График загружается.</p>}>
-                      <TrainerPulseChart points={pulseChartSpan(Array.isArray(views.series) ? views.series : [], mode)} />
+                    <Suspense fallback={<ChartShimmer />}>
+                      <TrainerPulseChart points={pulseChartSpan(Array.isArray(views.series) ? views.series : [])} />
                     </Suspense>
                   </PulseChartBoundary>
                 ) : (
-                  <div className="cabinet-chart__scroll" />
+                  <ChartShimmer />
                 )}
               </div>
             ) : null}

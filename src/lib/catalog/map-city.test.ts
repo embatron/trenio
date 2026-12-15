@@ -2,16 +2,37 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BELARUS_CITIES } from "./city-taxonomy";
-import { explicitMapCity, MAP_ALL_CITIES, MAP_FRAME_CITY_CAP, mapFrameCities } from "./map-city";
+import { explicitMapCities, explicitMapCity, MAP_ALL_CITIES, MAP_FRAME_CITY_CAP, mapFrameCities, rankRepresentedCities } from "./map-city";
 
 const minsk = { south: 53.82, west: 27.4, north: 53.98, east: 27.72 };
 const neighborhood = { south: 53.925, west: 27.59, north: 53.94, east: 27.62 };
+
+test("the map filter keeps several cities and does not turn them into the whole country", () => {
+  assert.deepEqual(explicitMapCities("minsk,gomel", "vitebsk"), { slugs: ["minsk", "gomel"], nationwide: false });
+  assert.deepEqual(explicitMapCities(undefined, "minsk"), { slugs: ["minsk"], nationwide: false });
+  assert.deepEqual(explicitMapCities(MAP_ALL_CITIES, "minsk"), { slugs: [], nationwide: true });
+});
+
+test("the busiest cities lead and the row stays ten long", () => {
+  const names = rankRepresentedCities([
+    { city: "Пинск", total: 3 },
+    { city: "Минск", total: 20 },
+    { city: "пинск", total: 2 },
+  ]);
+  assert.deepEqual(names.slice(0, 3), ["Минск", "Пинск", "Гомель"]);
+  assert.equal(names.length, 10);
+  assert.equal(new Set(names).size, 10);
+});
 
 test("the map filter keeps a detected city and a whole-country choice apart", () => {
   assert.deepEqual(explicitMapCity(undefined, "minsk"), { slug: "minsk", nationwide: false });
   assert.deepEqual(explicitMapCity("gomel", "minsk"), { slug: "gomel", nationwide: false });
   assert.deepEqual(explicitMapCity(MAP_ALL_CITIES, "minsk"), { slug: null, nationwide: true });
   assert.deepEqual(explicitMapCity(undefined, undefined), { slug: null, nationwide: false });
+});
+
+test("several chosen cities stay in the written order", () => {
+  assert.deepEqual(mapFrameCities("минск, гомель", minsk), ["Минск", "Гомель"]);
 });
 
 test("a chosen catalog city stays the list city", () => {

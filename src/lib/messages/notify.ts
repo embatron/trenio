@@ -8,6 +8,10 @@ import { reviewPlainText } from "@/lib/catalog/review-html";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { renderLetter } from "@/lib/mail/letter";
 import { canReceiveMailbox, messageTelegramNoticeAllowed, telegramThreadButton } from "@/lib/mail/notice-rules";
+import { normalizeBelarusMobile } from "@/lib/auth/phone";
+import { sendQuickSms } from "@/auth/sms";
+import { cabinetChannel, sessionLetterCopy, trainerSessionSms } from "@/lib/messages/session-notice";
+import { keptLetterDelayMs } from "@/lib/messages/letter-delay";
 import { senderSkipsMessageMail } from "@/lib/messages/notice";
 import { letterWaitMs, presenceFor } from "@/lib/messages/presence";
 import { sendMessagePushes } from "@/lib/messages/push";
@@ -49,6 +53,20 @@ export async function deliverMessageNotice(input: {
     )
     .limit(1);
   if (newer) {
+    if (input.channel === "letter") {
+      const [pending] = await db
+        .select({ dueAt: messageNotices.dueAt })
+        .from(messageNotices)
+        .where(
+          and(
+            eq(messageNotices.conversationId, input.conversationId),
+            eq(messageNotices.recipientId, input.recipientId),
+            eq(messageNotices.channel, "letter"),
+          ),
+        )
+        .limit(1);
+      if (pending && pending.dueAt.getTime() > Date.now() + 1_000) return;
+    }
     await dropNotice(input);
     return;
   }
@@ -78,8 +96,9 @@ export async function deliverMessageNotice(input: {
         target: input.conversationId,
       });
     }
-    if (!(await rememberNotice(input, wait))) return;
-    arm(key, wait, () => deliverMessageNotice(input), input.conversationId);
+    const due = await rememberNotice(input, wait);
+    if (!due) return;
+    arm(key, Math.max(0, due.getTime() - Date.now()), () => deliverMessageNotice(input), input.conversationId);
     return;
   }
   letterHeld.delete(`${input.conversationId}:${input.recipientId}:letter`);
@@ -89,6 +108,9 @@ export async function deliverMessageNotice(input: {
     .select({
       email: users.email,
       emailVerifiedAt: users.emailVerifiedAt,
+      phone: users.phone,
+      phoneVerifiedAt: users.phoneVerifiedAt,
+      mailMessages: users.mailMessages,
       telegramUserId: users.telegramUserId,
       telegramBotSeenAt: users.telegramBotSeenAt,
       ownerUserId: trainerProfiles.ownerUserId,
@@ -171,8 +193,9 @@ export async function deliverMessageNotice(input: {
   }
 
   const quote = reviewPlainText(posted.body).trim() || "В сообщении нет текста, только вложение.";
+  const sessionCopy = sessionLetterCopy(quote);
   const letter = renderLetter({
-    title: `${writerName} написал вам`,
+    title: sessionCopy?.title ?? `${writerName} написал вам`,
     lead: `Здравствуйте, ${greetingName}!`,
     person: {
       name: writerName,
@@ -182,6 +205,16 @@ export async function deliverMessageNotice(input: {
     quote,
     action: { href: url, label: "Открыть переписку" },
   });
+  const trainerPhone = trainerSide
+    && sessionCopy != null
+    && cabinetChannel({
+      email: row.email,
+      emailVerifiedAt: row.emailVerifiedAt,
+      phone: row.phone,
+      phoneVerifiedAt: row.phoneVerifiedAt,
+    }) === "phone";
+  const trainerSms = trainerPhone ? trainerSessionSms(quote) : null;
+  const trainerMobile = trainerSms ? normalizeBelarusMobile(row.phone ?? "") : null;
 
   const senderRoles = await db
     .select({ role: userRoles.role })
@@ -196,6 +229,19 @@ export async function deliverMessageNotice(input: {
       message: "Письмо о сообщении не отправлено: его написал администратор.",
       target: input.conversationId,
     });
+  } else if (trainerSms && trainerMobile) {
+    if (row.mailMessages) {
+      await sendQuickSms(trainerMobile, trainerSms);
+    } else {
+      void writeLog({
+        level: "info",
+        domain: "sms",
+        action: "sms.send",
+        outcome: "skipped",
+        message: "SMS о тренировке не отправлено: уведомления о сообщениях выключены.",
+        target: input.conversationId,
+      });
+    }
   } else if (!canReceiveMailbox(row.email, row.emailVerifiedAt) || isPendingSignupEmail(row.email)) {
     void writeLog({
       level: "info",
@@ -209,7 +255,7 @@ export async function deliverMessageNotice(input: {
   } else if (await recipientAllowsMail(row.email, "messages")) {
     await sendMail({
       to: [row.email],
-      subject: `${writerName} написал вам на Trenio`,
+      subject: sessionCopy?.subject ?? `${writerName} написал вам на Trenio`,
       text: letter.text,
       html: letter.html,
     });
@@ -376,11 +422,12 @@ function ensureNoticeTable() {
   return noticeTable;
 }
 
-async function rememberNotice(input: NoticeInput, delayMs: number): Promise<boolean> {
+async function rememberNotice(input: NoticeInput, delayMs: number): Promise<Date | null> {
+  const requested = new Date(Date.now() + delayMs);
   try {
     await ensureNoticeTable();
-    if (noticeTableFailed) return true;
-    const dueAt = new Date(Date.now() + delayMs);
+    if (noticeTableFailed) return requested;
+    if (input.channel === "letter") return await rememberLetter(input, delayMs);
     await getDb()
       .insert(messageNotices)
       .values({
@@ -388,18 +435,79 @@ async function rememberNotice(input: NoticeInput, delayMs: number): Promise<bool
         recipientId: input.recipientId,
         channel: input.channel,
         messageId: input.messageId,
-        dueAt,
+        dueAt: requested,
       })
       .onConflictDoUpdate({
         target: [messageNotices.conversationId, messageNotices.recipientId, messageNotices.channel],
-        set: { messageId: input.messageId, dueAt },
+        set: { messageId: input.messageId, dueAt: requested },
       });
-    return true;
+    return requested;
   } catch (error) {
-    if (noticeGone(error)) return false;
+    if (noticeGone(error)) return null;
     logCaught("message", "message.notify", error, { target: input.conversationId });
-    return true;
+    return requested;
   }
+}
+
+/** The letter row keeps the later deadline and always points at the newest message. */
+async function rememberLetter(input: NoticeInput, delayMs: number): Promise<Date> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await getDb().transaction(async (tx) => {
+        const [current] = await tx
+          .select({ dueAt: messageNotices.dueAt })
+          .from(messageNotices)
+          .where(
+            and(
+              eq(messageNotices.conversationId, input.conversationId),
+              eq(messageNotices.recipientId, input.recipientId),
+              eq(messageNotices.channel, "letter"),
+            ),
+          )
+          .for("update")
+          .limit(1);
+        const dueAt = new Date(
+          Date.now() + keptLetterDelayMs(current ? current.dueAt.getTime() : null, Date.now(), delayMs),
+        );
+        if (!current) {
+          await tx.insert(messageNotices).values({
+            conversationId: input.conversationId,
+            recipientId: input.recipientId,
+            channel: "letter",
+            messageId: input.messageId,
+            dueAt,
+          });
+        } else {
+          await tx
+            .update(messageNotices)
+            .set({ messageId: input.messageId, dueAt })
+            .where(
+              and(
+                eq(messageNotices.conversationId, input.conversationId),
+                eq(messageNotices.recipientId, input.recipientId),
+                eq(messageNotices.channel, "letter"),
+              ),
+            );
+        }
+        return dueAt;
+      });
+    } catch (error) {
+      if (attempt === 0 && uniqueViolation(error)) continue;
+      throw error;
+    }
+  }
+  return new Date(Date.now() + delayMs);
+}
+
+function uniqueViolation(error: unknown) {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    if ((current as { code?: string }).code === "23505") return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
 }
 
 function noticeGone(error: unknown) {
@@ -534,16 +642,23 @@ function arm(
   timers.set(key, timer);
 }
 
-/** Push after a short quiet pause. Mail and Telegram wait two minutes. A later message replaces both timers. */
+/** Push after a short quiet pause. Mail and Telegram wait two minutes, or until the given delay. A later message replaces the push. A letter that is already waiting keeps the later deadline and quotes the newest message. */
 export function scheduleMessageNotification(input: {
   conversationId: string;
   messageId: number;
   recipientId: string;
+  /** Letter and Telegram wait this long. A training offer uses the next Minsk morning. */
+  letterDelayMs?: number;
 }) {
   startNoticeSweeper();
+  const letterDelay = input.letterDelayMs ?? LETTER_DEBOUNCE_MS;
+  const notice = { conversationId: input.conversationId, messageId: input.messageId, recipientId: input.recipientId };
   const base = `${input.conversationId}:${input.recipientId}`;
-  arm(base + ":push", PUSH_DEBOUNCE_MS, () => deliverMessageNotice({ ...input, channel: "push" }), input.conversationId);
-  arm(base + ":letter", LETTER_DEBOUNCE_MS, () => deliverMessageNotice({ ...input, channel: "letter" }), input.conversationId);
-  void rememberNotice({ ...input, channel: "push" }, PUSH_DEBOUNCE_MS);
-  void rememberNotice({ ...input, channel: "letter" }, LETTER_DEBOUNCE_MS);
+  arm(base + ":push", PUSH_DEBOUNCE_MS, () => deliverMessageNotice({ ...notice, channel: "push" }), input.conversationId);
+  void rememberNotice({ ...notice, channel: "push" }, PUSH_DEBOUNCE_MS);
+  void (async () => {
+    const due = await rememberNotice({ ...notice, channel: "letter" }, letterDelay);
+    const wait = due ? Math.max(0, due.getTime() - Date.now()) : letterDelay;
+    arm(base + ":letter", wait, () => deliverMessageNotice({ ...notice, channel: "letter" }), input.conversationId);
+  })();
 }

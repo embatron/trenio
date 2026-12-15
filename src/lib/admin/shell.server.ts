@@ -37,7 +37,7 @@ async function countTrainerSlices(): Promise<{
         )
       )`,
       unclearCount: sql<number>`count(*) filter (where
-        ${trainerProfiles.status} <> 'declined'
+        ${trainerProfiles.status} = 'draft'
         and ${trainerProfiles.doorEnteredAt} is not null
         and not (
           ${trainerProfiles.verified} = true

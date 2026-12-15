@@ -21,8 +21,10 @@ import {
   unblockPairFn,
   closeConversationFn,
   dismissReportFn,
+  answerSessionFn,
   editMessageFn,
   ensureConversationFn,
+  proposeSessionFn,
   listConversationsFn,
   listMessagesFn,
   listReportsFn,
@@ -111,6 +113,8 @@ function StaffThreads() {
   const listFn = useServerFn(listConversationsFn);
   const messagesFn = useServerFn(listMessagesFn);
   const sendFn = useServerFn(sendMessageFn);
+  const proposeFn = useServerFn(proposeSessionFn);
+  const answerFn = useServerFn(answerSessionFn);
   const editFn = useServerFn(editMessageFn);
   const uploadFn = useServerFn(uploadMessageFileFn);
   const queryClient = useQueryClient();
@@ -357,6 +361,17 @@ function StaffThreads() {
         loadingEarlier={false}
         onEarlier={() => undefined}
         onSend={send}
+        onPropose={async (slots) => {
+          if (!openId) return;
+          await proposeFn({ data: { conversationId: openId, slots, clientId: newMessageClientId() } });
+          await thread.refetch();
+          await list.refetch();
+        }}
+        onAnswer={async (requestId, action, slot, slots) => {
+          await answerFn({ data: { requestId, action, slot, slots } });
+          await thread.refetch();
+          await list.refetch();
+        }}
         onEdit={async (messageId, body) => {
           setError(null);
           try {
@@ -466,7 +481,35 @@ function ReportQueue({
   }
 
   const messages: ThreadMessage[] = (thread.data?.messages ?? []).slice().reverse();
-  if (pending) return <p className="cabinet-empty">Загрузка…</p>;
+  if (pending && reports.length === 0) {
+    return (
+      <div className="cabinet-table-wrap" role="status">
+        <span className="trenio-shimmer__label">Загрузка жалоб</span>
+        <table className="cabinet-table">
+          <thead>
+            <tr>
+              <th>Кто пожаловался</th>
+              <th>Тренер</th>
+              <th>Переписка</th>
+              <th>Причина</th>
+              <th>Комментарий</th>
+              <th>Статус</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 5 }, (_, row) => (
+              <tr key={row} aria-hidden="true">
+                {Array.from({ length: 7 }, (_, cell) => (
+                  <td key={cell}><span className="skeleton-line trenio-shimmer" /></td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
   if (error) return <p className="cabinet-empty">{authErrorMessage(error)}</p>;
   if (reports.length === 0) return <p className="cabinet-empty">Жалоб пока нет.</p>;
 

@@ -158,6 +158,7 @@ export async function recordMessageNotice(
   senderId: string,
   recipientId: string,
   reopen = true,
+  detail = "Новое сообщение",
 ) {
   if (!recipientId || recipientId === senderId) return;
   await guarded("notice.message", conversationId, async () => {
@@ -179,7 +180,7 @@ export async function recordMessageNotice(
       kind: "message",
       dedupeKey: noticeDedupe("message", conversationId),
       title: name,
-      detail: "Новое сообщение",
+      detail,
       href: messageNoticePath(
         roles.map((row) => row.role),
         conversationId,

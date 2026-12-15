@@ -78,6 +78,23 @@ export async function consumeRateLimit(
   }
 }
 
+/** Give back one hit from a try that was not a wrong password. */
+export async function releaseRateLimit(key: string, windowMs: number) {
+  const now = Date.now();
+  const row = memory.get(key);
+  if (row && now - row.start < windowMs && row.count > 0) row.count -= 1;
+  try {
+    await getDb().execute(sql`
+      UPDATE auth_rate_buckets
+      SET hit_count = GREATEST(hit_count - 1, 0)
+      WHERE bucket_key = ${key}
+        AND window_start + (${windowMs}::int * interval '1 millisecond') > ${new Date(now).toISOString()}
+    `);
+  } catch {
+    // The in-process counter above already stepped back.
+  }
+}
+
 /** Current hits in the open window. Does not increment. */
 export async function readRateLimit(key: string, windowMs: number): Promise<number> {
   const now = Date.now();

@@ -182,7 +182,7 @@ test("city and category snippets use the Belarus query, not an alias dump", () =
   const cityTitle = head.meta.find((item) => "property" in item && item.property === "og:title");
   assert.equal(
     cityImage && "content" in cityImage ? cityImage.content : "",
-    "https://trenio.by/og/categories/edinoborstva.jpg",
+    "https://trenio.by/og.png",
   );
   assert.equal(cityWidth && "content" in cityWidth ? cityWidth.content : "", "1200");
   assert.equal(
@@ -462,7 +462,7 @@ test("each indexable page kind emits its schema types", () => {
     "https://t.me/antipenko",
     "https://www.threads.com/@antipenko.training",
   ]);
-  assert.equal(person?.aggregateRating?.reviewCount, 3);
+  assert.equal(person?.aggregateRating, undefined);
   const profile = trainer.scripts
     ?.map(
       (script) =>
@@ -601,7 +601,7 @@ test("each indexable page kind emits its schema types", () => {
         "name" in item &&
         item.name === "description" &&
         item.content ===
-          "Каталог тренеров в Беларуси: город, вид спорта и цена. Клиент пишет напрямую, страницу публикует сам тренер, размещение бесплатное.",
+          "Trenio — каталог спортивных тренеров и клубов Беларуси. Карточку публикует сам тренер, клиент пишет напрямую, процент с занятий не берём.",
     ),
     true,
   );

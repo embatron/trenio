@@ -15,11 +15,13 @@ export function InfoPage({
   lead,
   updated,
   children,
+  below,
 }: {
   title: string;
   lead?: string;
   updated?: string;
   children: ReactNode;
+  below?: ReactNode;
 }) {
   return (
     <div className="info-page">
@@ -44,6 +46,7 @@ export function InfoPage({
             ))}
           </nav>
         </article>
+        {below}
       </main>
       <SiteFooter />
     </div>
@@ -53,6 +56,7 @@ export function InfoPage({
 const INFO_CSS = `
 .info-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--white); color: var(--text); }
 .info-main { flex: 1; padding-block: var(--layout-section-y) clamp(40px, 6vw, 72px); }
+.info-main:has(.about-ask) { padding-bottom: 0; }
 .info-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 28px; font-size: 14px; }
 .info-crumbs a { color: var(--muted); text-decoration: none; }
 .info-crumbs a:hover { color: var(--primary); }

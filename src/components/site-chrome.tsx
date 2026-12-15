@@ -1,6 +1,6 @@
 import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { favoriteBadgeCount, useOptionalFavorites } from "@/components/favorites-store";
 import { useMessaging } from "@/components/messages/messages-live";
@@ -16,6 +16,7 @@ import type { UserRole } from "@/lib/auth/types";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pages";
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
+import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
 import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
 import { HeaderBell } from "@/components/notices/header-bell";
@@ -45,6 +46,23 @@ body.is-search-docked .site-header,
   background: #fff;
   box-shadow: 0 1px 0 rgba(var(--dark-rgb), 0.06);
   border-bottom-color: rgba(var(--primary-rgb), 0.12);
+}
+.site-header .logo { position: relative; }
+.site-header .logo__img--color,
+.site-header .logo__img--on-dark { transition: opacity 0.28s ease; }
+.site-header .logo__img--on-dark {
+  position: absolute; left: 0; top: 50%; display: block; opacity: 0;
+  transform: translateY(-50%);
+}
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .logo__img--color { opacity: 0; }
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .logo__img--on-dark { opacity: 1; }
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .icon-btn,
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .account-face,
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .account-face__nick {
+  color: #fff;
+}
+.site-header.is-on-dark:not(.is-scrolled):not(.is-menu-open) .favorite-count:not(.has-items) .favorite-count__n {
+  color: rgba(255, 255, 255, 0.72);
 }
 .site-header.is-menu-open,
 body.is-search-docked .site-header.is-menu-open {
@@ -128,7 +146,7 @@ body.is-search-docked .site-header__search {
   width: 44px; height: 44px; border-radius: 999px; border: 0;
   background: transparent; display: inline-grid; place-items: center;
   color: var(--dark); cursor: pointer;
-  transition: color 0.18s ease, transform 0.18s ease;
+  transition: color 0.28s ease, transform 0.18s ease;
   text-decoration: none;
 }
 .icon-btn:hover, .icon-btn[aria-current="page"] { background: transparent; color: var(--primary); transform: none; }
@@ -164,7 +182,13 @@ body.is-search-docked .site-header__search {
   min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--primary);
   font: inherit; font-size: 13px; cursor: pointer;
 }
-.notice-panel__empty, .notice-panel__more { margin: 0; padding: 8px 8px 16px; color: var(--muted); font-size: 14px; }
+.notice-panel__empty { margin: 0; padding: 8px 8px 16px; color: var(--muted); font-size: 14px; }
+.notice-skeleton {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; align-items: center;
+  min-height: 56px; padding: 8px;
+}
+.notice-skeleton__mark { width: 36px; height: 36px; border-radius: 999px; }
+.notice-skeleton__copy { display: grid; gap: 8px; }
 .notice-list { list-style: none; margin: 0; padding: 0; }
 .notice-row {
   display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px;
@@ -201,6 +225,7 @@ body.is-search-docked .site-header__search {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-width: 44px; min-height: 44px; max-width: 210px;
   padding-right: 2px; border-radius: 999px; color: var(--dark); text-decoration: none;
+  transition: color 0.28s ease;
 }
 .account-face__nick {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -463,7 +488,9 @@ body.is-search-docked .site-header__search {
 .site-footer { background: var(--dark); color: #f2f2f2; padding: var(--layout-section-y) 0 28px; }
 .site-footer__inner { max-width: var(--layout-max); margin: 0 auto; padding-inline: var(--layout-gutter); }
 .site-footer__grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); padding-bottom: 40px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.site-footer__brand .logo { display: inline-flex; margin-bottom: 14px; min-height: 0; }
+.site-footer__brand .logo { display: inline-flex; margin-bottom: 0; min-height: 0; }
+.site-footer__logo { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.site-footer__mark { display: block; width: 36px; height: 36px; flex: none; }
 .site-footer__brand .logo__img { height: 30px; }
 .site-footer__tagline { margin: 0; max-width: 280px; color: rgba(255, 255, 255, 0.58); font-size: 14px; line-height: 1.55; font-weight: 500; }
 .site-footer__col h4 { margin: 0 0 16px; font-size: 13px; font-weight: var(--fw-title); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; }
@@ -612,6 +639,7 @@ body.is-search-docked .site-header__search {
   .search-block--header .search-field { padding-inline: 7px; }
   .logo__img, .site-header .logo__img { height: 22px; }
   .site-footer__brand .logo__img { height: 26px; }
+  .site-footer__mark { width: 32px; height: 32px; }
   .mega-grid, .mega-grid--cities { grid-template-columns: 1fr; }
   .mega-footer__row { align-items: flex-start; }
   .mega-footer__links { display: grid; width: 100%; gap: 0; }
@@ -626,6 +654,7 @@ body.is-search-docked .site-header__search {
 @media (max-width: 359px) {
   .logo__img, .site-header .logo__img { height: 15px; }
   .site-footer__brand .logo__img { height: 26px; }
+  .site-footer__mark { width: 32px; height: 32px; }
 }
 `;
 
@@ -666,6 +695,7 @@ type AdminMenuTo =
   | "/admin/reviews"
   | "/admin/blog"
   | "/admin/messages"
+  | "/admin/bookings"
   | "/admin/accounts"
   | "/admin/finance"
   | "/admin/settings"
@@ -679,6 +709,7 @@ type MeMenuTo =
   | "/me/profile"
   | "/me/clubs"
   | "/me/blog"
+  | "/me/bookings"
   | "/me/settings";
 
 type HeaderMenuItem =
@@ -718,8 +749,9 @@ const TRAINER_MENU: HeaderMenuItem[] = [
   { id: "overview", label: "Панель и статистика", icon: "overview", kind: "me", to: "/me" },
   { id: "profile", label: "Моя страница", icon: "trainers", kind: "me", to: "/me/profile" },
   { id: "clubs", label: "Мои клубы", icon: "accounts", kind: "me", to: "/me/clubs" },
-  { id: "blog", label: "Мой блог", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", kind: "me", to: "/me/messages" },
+  { id: "bookings", label: "Мои записи", icon: "bookings", kind: "me", to: "/me/bookings" },
+  { id: "blog", label: "Мои статьи", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", kind: "me", to: "/me/reviews" },
   { id: "likes", label: "Мои лайкосы", icon: "likes", kind: "me", to: "/me/likes" },
   { id: "favorites", label: "Избранное", icon: "favorites", kind: "me", to: "/me/favorites" },
@@ -732,8 +764,9 @@ const ADMIN_MENU: HeaderMenuItem[] = [
   { id: "clubs", label: "Клубы", icon: "accounts", kind: "admin", to: "/admin/clubs" },
   { id: "welcomes", label: "Заявки", icon: "contacts", kind: "admin", to: "/admin/welcomes" },
   { id: "reviews", label: "Отзывы", icon: "reviews", kind: "admin", to: "/admin/reviews" },
-  { id: "blog", label: "Блог", icon: "blog", kind: "admin", to: "/admin/blog" },
+  { id: "blog", label: "Статьи", icon: "blog", kind: "admin", to: "/admin/blog" },
   { id: "messages", label: "Сообщения", icon: "messages", kind: "admin", to: "/admin/messages" },
+  { id: "bookings", label: "Мои записи", icon: "bookings", kind: "admin", to: "/admin/bookings" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", kind: "admin", to: "/admin/accounts" },
   { id: "finance", label: "Бухгалтерия", icon: "finance", kind: "admin", to: "/admin/finance" },
   { id: "settings", label: "Настройки", icon: "profile", kind: "admin", to: "/admin/settings" },
@@ -1546,7 +1579,7 @@ function MapLink() {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ middleSlot, tone }: { middleSlot?: ReactNode; tone?: "dark" }) {
   const { user } = useRouteContext({ from: "__root__" });
   const messaging = useMessaging();
   const noticed = personalNotice(user?.roles, messaging.total);
@@ -1595,7 +1628,7 @@ export function SiteHeader() {
         aria-hidden={!menuOpen}
       />
       <header
-        className={`site-header${menuOpen ? " is-menu-open" : ""}`}
+        className={`site-header${tone === "dark" ? " is-on-dark" : ""}${menuOpen ? " is-menu-open" : ""}`}
         id="site-header"
         ref={headerRef}
       >
@@ -1603,6 +1636,9 @@ export function SiteHeader() {
         <MessagePush />
         <div className="site-header__inner">
           <Logo />
+          <div className="site-header__search">
+            {middleSlot ?? <CatalogSearchForm variant="header" />}
+          </div>
           <nav className="site-header__nav" aria-label="Основное меню">
             <MapLink />
             <MessageCount />
@@ -1640,7 +1676,10 @@ export function SiteFooter() {
         <div className="site-footer__inner">
           <div className="site-footer__grid">
             <div className="site-footer__brand">
-              <Logo />
+              <div className="site-footer__logo">
+                <img className="site-footer__mark" src="/brand/trenio-mark-circle.svg" alt="" width={36} height={36} />
+                <Logo />
+              </div>
               <p className="site-footer__tagline">
                 Поиск тренеров, клубов и спортивных занятий в Беларуси — индивидуально и в группе.
               </p>

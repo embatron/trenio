@@ -6,6 +6,7 @@ import { openYandexAccount } from "@/auth/yandex-account";
 import { applyExternalPortrait, rememberOAuthNames } from "@/auth/oauth-profile";
 import { yandexIdentityFromCode } from "@/auth/yandex";
 import { safeReturnPath } from "@/lib/auth/return-path";
+import { openDoorCookie } from "@/lib/catalog/door-cookie";
 import { claimDoorAfterYandex } from "@/lib/catalog/trainer-door-claim";
 import { logCaught, writeLog } from "@/lib/log/logger";
 
@@ -88,8 +89,8 @@ export const Route = createFileRoute("/auth/yandex/callback")({
                 userId: result.userId,
                 email: result.email,
                 created: result.kind === "session" && result.created,
-                profileId: cookieValue(request.headers.get("cookie"), "trenio_trainer_edit"),
-                previewSlug: cookieValue(request.headers.get("cookie"), "trenio_trainer_preview"),
+                profileId: openDoorCookie(cookieValue(request.headers.get("cookie"), "trenio_trainer_edit")) ?? "",
+                previewSlug: openDoorCookie(cookieValue(request.headers.get("cookie"), "trenio_trainer_preview")) ?? "",
               })
             : null;
           if (packed.door) {

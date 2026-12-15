@@ -9,7 +9,7 @@ alwaysApply: true
 
 ## Same as every trainer
 
-The blog is not part of the exception. The cabinet `/me/blog`, a published article, the author page, and «Мой блог» on `/trainers/embatron` work the same way as for any other published trainer.
+The blog is not part of the exception. The cabinet `/me/blog`, a published article, the author page, and «Мои статьи» on `/trainers/embatron` work the same way as for any other published trainer.
 
 ## What stays out
 
@@ -20,7 +20,7 @@ Catalog cards, the map, counters, the sitemap, favorites, staff trainer lists, a
 On this account the button reads «Написать». Every other trainer keeps «Написать тренеру». The icon and the thread stay the same.
 
 ```ts
-// wrong: a published article never reaches «Мой блог»
+// wrong: a published article never reaches «Мои статьи»
 if (isUnlistedTrainer(row.slug)) continue;
 
 // right: mentions skip the card; the author list does not

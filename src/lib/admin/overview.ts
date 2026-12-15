@@ -18,7 +18,11 @@ import { loadCatalogPulse } from "@/lib/admin/catalog-pulse.server";
 import {
   countPulse,
   distinctPulse,
+  messageDirectionPulse,
+  messageEnds,
   visitLeaderPulse,
+  type MessageCard,
+  type MessageFace,
   type VisitLeaderPeriod,
 } from "@/lib/admin/overview-pulse";
 import { PUBLISHED_TRAINERS } from "@/lib/catalog/published-trainers";
@@ -96,7 +100,20 @@ export const getAdminOverviewFn = createServerFn({ method: "GET" })
     const messageWhere = and(gte(messages.createdAt, since), outsideStaff(staffIds));
 
     const [accountCount, reviewCount, pendingRows, profileSlugs, viewRows, messageRows, reviewRows, appearRows, pulse] = await Promise.all([
-      db.select({ n: count() }).from(users),
+      db
+        .select({ n: count() })
+        .from(users)
+        .where(and(
+          sql`not exists (
+            select 1 from user_roles
+            where user_roles.user_id = ${users.id}
+              and user_roles.role in ('trainer', 'club', 'admin', 'superadmin')
+          )`,
+          sql`not exists (
+            select 1 from trainer_profiles
+            where trainer_profiles.owner_user_id = ${users.id}
+          )`,
+        )),
       db.select({ n: count() }).from(trainerReviews),
       db.select({ userId: trainerReviews.userId }).from(trainerReviews).where(eq(trainerReviews.status, "pending")),
       db.select({ slug: trainerProfiles.slug }).from(trainerProfiles),
@@ -110,7 +127,18 @@ export const getAdminOverviewFn = createServerFn({ method: "GET" })
         .where(gte(trainerProfileViews.day, earliest))
         .groupBy(trainerProfileViews.profileId, trainerProfileViews.day),
       db
-        .select({ createdAt: messages.createdAt })
+        .select({
+          id: messages.id,
+          createdAt: messages.createdAt,
+          senderId: messages.senderId,
+          clientId: conversations.userId,
+          ownerUserId: trainerProfiles.ownerUserId,
+          slug: trainerProfiles.slug,
+          firstName: trainerProfiles.firstName,
+          lastName: trainerProfiles.lastName,
+          fullName: trainerProfiles.fullName,
+          status: trainerProfiles.status,
+        })
         .from(messages)
         .innerJoin(conversations, eq(messages.conversationId, conversations.id))
         .innerJoin(trainerProfiles, eq(conversations.trainerProfileId, trainerProfiles.id))
@@ -165,10 +193,13 @@ export const getAdminOverviewFn = createServerFn({ method: "GET" })
     const catalogOnly = PUBLISHED_TRAINERS.filter((trainer) => !known.has(trainer.slug) && !isUnlistedTrainer(trainer.slug)).length;
     const listedProfiles = profileSlugs.filter((row) => !isUnlistedTrainer(row.slug));
     const hidden = await hiddenStaffIds(context.user.roles);
-    const online = await onlinePeople(hidden);
+    const [online, messageDirections] = await Promise.all([
+      onlinePeople(hidden),
+      directedMessages(messageRows),
+    ]);
 
     return {
-      accountsTotal: Math.max(0, Number(accountCount[0]?.n ?? 0) - hidden.size),
+      accountsTotal: Number(accountCount[0]?.n ?? 0),
       trainersTotal: listedProfiles.length + catalogOnly,
       reviewsTotal: Number(reviewCount[0]?.n ?? 0),
       reviewsPending: pendingRows.filter((row) => !hidden.has(row.userId)).length,
@@ -177,7 +208,7 @@ export const getAdminOverviewFn = createServerFn({ method: "GET" })
         week: namedLeaders(leaders.week, people),
         month: namedLeaders(leaders.month, people),
       },
-      messages: countPulse(messageRows.map((row) => row.createdAt.getTime()), today),
+      messages: messageDirectionPulse(messageDirections, today),
       reviews: countPulse(
         reviewRows.filter((row) => !staff.has(row.userId)).map((row) => row.createdAt.getTime()),
         today,
@@ -190,6 +221,88 @@ export const getAdminOverviewFn = createServerFn({ method: "GET" })
       pulse,
     };
   });
+
+function cardName(row: { firstName: string; lastName: string; fullName: string; slug: string }) {
+  return trainerNameParts(row.firstName, row.lastName, row.fullName).fullName || row.slug;
+}
+
+async function directedMessages(rows: Array<{
+  id: number;
+  createdAt: Date;
+  senderId: string;
+  clientId: string;
+  ownerUserId: string | null;
+  slug: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  status: string;
+}>) {
+  const userIds = [...new Set(rows.flatMap((row) => [row.senderId, row.clientId, row.ownerUserId].filter((id): id is string => Boolean(id))))];
+  const accounts = new Map<string, MessageFace>();
+  const owned = new Map<string, MessageCard[]>();
+  if (userIds.length > 0) {
+    const db = getDb();
+    const [people, cards] = await Promise.all([
+      db
+        .select({
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          phone: users.phone,
+        })
+        .from(users)
+        .where(inArray(users.id, userIds)),
+      db
+        .select({
+          ownerUserId: trainerProfiles.ownerUserId,
+          slug: trainerProfiles.slug,
+          firstName: trainerProfiles.firstName,
+          lastName: trainerProfiles.lastName,
+          fullName: trainerProfiles.fullName,
+          status: trainerProfiles.status,
+        })
+        .from(trainerProfiles)
+        .where(inArray(trainerProfiles.ownerUserId, userIds)),
+    ]);
+    for (const person of people) {
+      accounts.set(person.id, { id: person.id, name: accountName(person) });
+    }
+    for (const card of cards) {
+      if (!card.ownerUserId) continue;
+      const list = owned.get(card.ownerUserId) ?? [];
+      list.push({
+        ownerUserId: card.ownerUserId,
+        slug: card.slug,
+        name: cardName(card),
+        published: card.status === "published",
+      });
+      owned.set(card.ownerUserId, list);
+    }
+  }
+  const seen = new Set<number>();
+  return messageEnds(
+    rows.flatMap((row) => {
+      if (seen.has(row.id)) return [];
+      seen.add(row.id);
+      return [{
+        id: row.id,
+        at: row.createdAt.getTime(),
+        senderId: row.senderId,
+        clientId: row.clientId,
+        card: {
+          ownerUserId: row.ownerUserId,
+          slug: row.slug,
+          name: cardName(row),
+          published: row.status === "published",
+        },
+      }];
+    }),
+    accounts,
+    owned,
+  );
+}
 
 function accountName(row: { firstName: string; lastName: string | null; email: string; phone: string | null }) {
   const given = phoneSignatureName(row.firstName, row.phone) ?? storedGivenName(row.firstName, row.email);

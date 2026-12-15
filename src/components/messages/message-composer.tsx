@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { DirectMark } from "@/components/messages/direct-mark";
+import { CalendarMark, SessionPicker } from "@/components/messages/session-picker";
 import { ReplyIcon } from "@/components/messages/message-bubble";
 import { MessageEditor } from "@/components/messages/message-editor";
 import { clientAttachmentIssue, composerBody, newMessageClientId } from "@/lib/messages/attachments";
@@ -28,6 +29,7 @@ export function MessageComposer({
   onCancelEdit,
   onSend,
   onActivity,
+  onPropose,
 }: {
   limit: number;
   disabled: boolean;
@@ -39,11 +41,13 @@ export function MessageComposer({
   onCancelEdit?: () => void;
   onSend: (body: string, files: ComposerFile[]) => Promise<void>;
   onActivity?: (typing: boolean) => void;
+  onPropose?: (slots: string[]) => Promise<void>;
 }) {
   const [html, setHtml] = useState(initialHtml);
   const [files, setFiles] = useState<ComposerFile[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
   const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const filesRef = useRef(files);
@@ -167,6 +171,7 @@ export function MessageComposer({
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15.5 7.2v8.1a3.5 3.5 0 0 1-7 0V6.4a2.3 2.3 0 0 1 4.6 0v8.2a1.1 1.1 0 0 1-2.2 0V7.4" />
           </svg>
+          <span className="direct-composer__tip" aria-hidden="true">Прикрепить файл</span>
         </button>
         <input
           ref={input}
@@ -177,6 +182,28 @@ export function MessageComposer({
           onChange={(event) => {
             addFiles([...(event.target.files ?? [])]);
             event.target.value = "";
+          }}
+        />
+        {onPropose ? (
+          <button
+            type="button"
+            className="direct-composer__book"
+            aria-label="Предложить время"
+            disabled={disabled || busy || editing}
+            onClick={() => setBookOpen(true)}
+          >
+            <CalendarMark />
+            <span className="direct-composer__tip" aria-hidden="true">Предложить время</span>
+          </button>
+        ) : null}
+        <SessionPicker
+          open={bookOpen}
+          onOpenChange={setBookOpen}
+          title="Запрос времени"
+          submitLabel="Отправить запрос"
+          onSubmit={async (slots) => {
+            if (!onPropose) return;
+            await onPropose(slots);
           }}
         />
         <div className="direct-composer__pill">

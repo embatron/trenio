@@ -193,18 +193,31 @@ export async function listOnlineUserIds(now = Date.now()): Promise<string[]> {
   return onlineUserIds({ now, memory, stored });
 }
 
+export type PresenceDetail = {
+  presence: Presence;
+  lastSeenAt: number | null;
+};
+
 export function presenceFromMemory(userId: string, now = Date.now()): Presence | null {
-  const row = store().memory.get(userId);
-  if (!row) return null;
-  return presenceState({ now, lastSeenAt: row.lastSeenAt, visible: row.visible });
+  return presenceDetailFromMemory(userId, now)?.presence ?? null;
 }
 
-export async function presenceFor(userIds: readonly string[], now = Date.now()): Promise<Map<string, Presence>> {
+function presenceDetailFromMemory(userId: string, now: number): PresenceDetail | null {
+  const row = store().memory.get(userId);
+  if (!row) return null;
+  return {
+    presence: presenceState({ now, lastSeenAt: row.lastSeenAt, visible: row.visible }),
+    lastSeenAt: row.lastSeenAt,
+  };
+}
+
+/** Presence plus the last report. A missing row is offline with no time. */
+export async function presenceDetailFor(userIds: readonly string[], now = Date.now()): Promise<Map<string, PresenceDetail>> {
   const unique = [...new Set(userIds.filter((id) => id.length > 0))];
-  const result = new Map<string, Presence>();
+  const result = new Map<string, PresenceDetail>();
   const missing: string[] = [];
   for (const id of unique) {
-    const live = presenceFromMemory(id, now);
+    const live = presenceDetailFromMemory(id, now);
     if (live) result.set(id, live);
     else missing.push(id);
   }
@@ -212,7 +225,7 @@ export async function presenceFor(userIds: readonly string[], now = Date.now()):
   try {
     await ensureTable();
     if (store().tableFailed) {
-      for (const id of missing) result.set(id, "offline");
+      for (const id of missing) result.set(id, { presence: "offline", lastSeenAt: null });
       return result;
     }
     const rows = await getDb().execute<{ userId: string; lastSeenAt: Date | string; visible: boolean | string }>(sql`
@@ -224,16 +237,27 @@ export async function presenceFor(userIds: readonly string[], now = Date.now()):
     for (const row of rows) {
       found.add(row.userId);
       const at = new Date(row.lastSeenAt).getTime();
-      result.set(row.userId, presenceState({
-        now,
-        lastSeenAt: Number.isNaN(at) ? null : at,
-        visible: row.visible === true || row.visible === "t" || row.visible === "true",
-      }));
+      const lastSeenAt = Number.isNaN(at) ? null : at;
+      result.set(row.userId, {
+        presence: presenceState({
+          now,
+          lastSeenAt,
+          visible: presenceVisible(row.visible),
+        }),
+        lastSeenAt,
+      });
     }
-    for (const id of missing) if (!found.has(id)) result.set(id, "offline");
+    for (const id of missing) if (!found.has(id)) result.set(id, { presence: "offline", lastSeenAt: null });
   } catch (error) {
     logCaught("message", "message.presence", error);
-    for (const id of missing) if (!result.has(id)) result.set(id, "offline");
+    for (const id of missing) if (!result.has(id)) result.set(id, { presence: "offline", lastSeenAt: null });
   }
+  return result;
+}
+
+export async function presenceFor(userIds: readonly string[], now = Date.now()): Promise<Map<string, Presence>> {
+  const detail = await presenceDetailFor(userIds, now);
+  const result = new Map<string, Presence>();
+  for (const [id, row] of detail) result.set(id, row.presence);
   return result;
 }

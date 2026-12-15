@@ -138,6 +138,7 @@ export type AdminSectionPath =
   | "/admin/reviews"
   | "/admin/blog"
   | "/admin/messages"
+  | "/admin/bookings"
   | "/admin/accounts"
   | "/admin/finance"
   | "/admin/settings"
@@ -156,6 +157,7 @@ export type MeSectionPath =
   | "/me/clubs"
   | "/me/trainers"
   | "/me/blog"
+  | "/me/bookings"
   | "/me/contacts"
   | "/me/settings";
 
@@ -729,6 +731,8 @@ a.cabinet-id__line:hover .trainer-name__line { color: var(--primary); }
   .profile-card-enter { animation: none; }
 }
 .cabinet-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--layout-gap); }
+.cabinet-stats--totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cabinet-stats--totals:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #cabinet-stats { scroll-margin-top: calc(var(--cabinet-sticky-top, 96px) + 16px); }
 .cabinet-card > .cabinet-online { padding: 16px 18px; }
 .cabinet-stat, .cabinet-card { border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--white); }
@@ -784,6 +788,10 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-stat__note { display: block; margin-top: 2px; }
 .cabinet-stat__leaders { list-style: none; margin: 2px 0 0; padding: 0; }
 .cabinet-stat__leaders li { margin: 0; }
+.cabinet-stat__leaders--routes { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+.cabinet-stat__route { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0; }
+.cabinet-stat__route .cabinet-stat__who { min-width: 0; }
+.cabinet-stat .cabinet-stat__arrow { flex: 0 0 auto; color: var(--muted); font-size: 15px; line-height: 1; }
 .cabinet-stat .cabinet-stat__who { display: flex; align-items: center; gap: 2px; width: fit-content; max-width: 100%; min-height: 44px; margin-top: 0; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
 .cabinet-stat a.cabinet-stat__who:hover,
 .cabinet-stat a.cabinet-stat__who:hover .cabinet-id__open { color: var(--primary); }
@@ -846,6 +854,13 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .admin-pulse__body { display: grid; gap: 22px; padding: 16px 18px 18px; }
 .admin-pulse__block { display: grid; gap: 8px; min-width: 0; }
 .admin-pulse__block h3 { margin: 0; font-size: 14px; font-weight: var(--fw-title); color: var(--dark); }
+.admin-pulse__fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 0; padding: 0; list-style: none; cursor: pointer; color: var(--dark); }
+.admin-pulse__fold > summary::-webkit-details-marker { display: none; }
+.admin-pulse__fold > summary::marker { content: ""; }
+.admin-pulse__fold > summary h3 { flex: 1; min-width: 0; }
+.admin-pulse__chevron { width: 22px; height: 22px; flex: 0 0 auto; color: var(--muted); }
+.admin-pulse__chevron path { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.admin-pulse__fold[open] > summary .admin-pulse__chevron { transform: rotate(180deg); }
 .admin-pulse__block p, .admin-pulse__empty { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .admin-pulse__shares { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .admin-pulse__shares li { display: grid; grid-template-columns: minmax(108px, 180px) minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 13px; color: var(--dark); }
@@ -876,6 +891,9 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-row strong { display: block; color: var(--dark); }
 .cabinet-row > div { min-width: 0; }
 .cabinet-row span, .cabinet-empty { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cabinet-row .session-list__status { font-weight: var(--fw-title); }
+.cabinet-row .session-list__status.is-confirmed { color: #1f9d55; }
+.cabinet-row .session-list__status.is-yours { color: var(--primary-dark); }
 .cabinet-row__who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .cabinet-row .cabinet-like-mark { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 auto; color: var(--primary); font-size: 0; }
 .cabinet-row .cabinet-like-mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
@@ -1383,7 +1401,7 @@ html.is-credentials-locked .cabinet-modal--lock { pointer-events: auto; }
 .cabinet-photo.is-ghost { position: fixed; left: 0; top: 0; z-index: 30; margin: 0; pointer-events: none; transform-origin: 0 0; box-shadow: 0 14px 32px rgba(var(--dark-rgb), 0.18); }
 html.is-photo-drag, html.is-photo-drag * { cursor: grabbing !important; }
 .cabinet-photo img { width: 100%; height: 100%; object-fit: cover; }
-.cabinet-photo > span { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: var(--white); color: var(--dark); font-size: 11px; font-weight: var(--fw-title); }
+.cabinet-photo > span:not(.photo-frame) { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: var(--white); color: var(--dark); font-size: 11px; font-weight: var(--fw-title); }
 .cabinet-form .cabinet-photo__remove.cabinet-icon-btn {
   position: absolute; top: 0; right: 0; z-index: 2;
   width: 32px; height: 32px; min-height: 32px;
@@ -1552,6 +1570,11 @@ a.cabinet-icon-btn { text-decoration: none; }
 }
 @media (max-width: 640px) {
   .cabinet-stats { grid-template-columns: 1fr; }
+  .cabinet-stats--totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cabinet-stats--totals:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cabinet-stats--totals .cabinet-stat { padding: 12px 8px; }
+  .cabinet-stats--totals .cabinet-stat strong { font-size: 22px; }
+  .cabinet-stats--totals .cabinet-stat span { font-size: 12px; line-height: 1.25; }
   .cabinet-channels { grid-template-columns: 1fr 1fr; }
   .cabinet-sources button {
     grid-template-columns: minmax(0, 1fr) auto auto;

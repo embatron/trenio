@@ -1,5 +1,5 @@
-import { cityCatalogBySlug, listCityCatalogPages } from "@/lib/catalog/city-pages";
-import { BELARUS_CITIES, resolveBelarusCity } from "@/lib/catalog/city-taxonomy";
+import { cityCatalogByName, cityCatalogBySlug, listCityCatalogPages } from "@/lib/catalog/city-pages";
+import { BELARUS_CITIES, BELARUS_QUICK_CITIES, resolveBelarusCity } from "@/lib/catalog/city-taxonomy";
 
 /** One frame lists at most this many cities in the address-less block. */
 export const MAP_FRAME_CITY_CAP = 50;
@@ -7,18 +7,57 @@ export const MAP_FRAME_CITY_CAP = 50;
 /** Map search value that means every city, not a detected one. */
 export const MAP_ALL_CITIES = "all";
 
+/** How many city chips the map filter keeps in a fixed row. */
+export const MAP_CITY_HINT_COUNT = 10;
+
+/** The cities the map filter should show. `nationwide` is the explicit whole-country choice. */
+export function explicitMapCities(param: string | undefined, detectedSlug: string | undefined): {
+  slugs: string[];
+  nationwide: boolean;
+} {
+  if (param === MAP_ALL_CITIES) return { slugs: [], nationwide: true };
+  if (param) {
+    const slugs: string[] = [];
+    for (const part of param.split(",")) {
+      const page = cityCatalogBySlug(part.trim());
+      if (page && !slugs.includes(page.slug)) slugs.push(page.slug);
+    }
+    return { slugs, nationwide: false };
+  }
+  const detected = detectedSlug ? cityCatalogBySlug(detectedSlug) : null;
+  return detected ? { slugs: [detected.slug], nationwide: false } : { slugs: [], nationwide: false };
+}
+
 /** The city the map filter should show. `nationwide` is the explicit whole-country choice. */
 export function explicitMapCity(param: string | undefined, detectedSlug: string | undefined): {
   slug: string | null;
   nationwide: boolean;
 } {
-  if (param === MAP_ALL_CITIES) return { slug: null, nationwide: true };
-  if (param) {
-    const page = cityCatalogBySlug(param);
-    return { slug: page?.slug ?? null, nationwide: false };
+  const choice = explicitMapCities(param, detectedSlug);
+  return { slug: choice.slugs[0] ?? null, nationwide: choice.nationwide };
+}
+
+/**
+ * Cities with the most published trainers, busiest first.
+ * The row stays that long: quieter catalog cities fill the rest and never move the leaders.
+ */
+export function rankRepresentedCities(
+  rows: ReadonlyArray<{ city: string; total: number }>,
+  limit = MAP_CITY_HINT_COUNT,
+): string[] {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const named = namedBelarusCity(row.city);
+    const page = named ? cityCatalogByName(named) : null;
+    if (!page || !(row.total > 0)) continue;
+    totals.set(page.name, (totals.get(page.name) ?? 0) + row.total);
   }
-  const detected = detectedSlug ? cityCatalogBySlug(detectedSlug) : null;
-  return detected ? { slug: detected.slug, nationwide: false } : { slug: null, nationwide: false };
+  const ranked = [...totals.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], "ru"))
+    .map(([name]) => name);
+  if (ranked.length >= limit) return ranked.slice(0, limit);
+  const rest = BELARUS_QUICK_CITIES.filter((name) => !ranked.includes(name));
+  return [...ranked, ...rest].slice(0, limit);
 }
 
 export type MapCityFrame = {
@@ -56,6 +95,15 @@ function namedBelarusCity(raw: string): string | null {
  * a precise point in the frame belongs to it. The frame keeps at most 50 cities.
  */
 export function mapFrameCities(cityName: string, frame: MapCityFrame, pinCities: string[] = []): string[] {
+  const chosen = cityName.split(",").map((part) => part.trim()).filter(Boolean);
+  if (chosen.length > 1) {
+    const names: string[] = [];
+    for (const part of chosen) {
+      const named = namedBelarusCity(part);
+      if (named && !names.includes(named)) names.push(named);
+    }
+    return names.slice(0, MAP_FRAME_CITY_CAP);
+  }
   if (cityName.trim()) {
     const named = namedBelarusCity(cityName);
     return named ? [named] : [];

@@ -40,19 +40,15 @@ export function addDays(iso: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function mondayOffset(iso: string) {
-  const [year, month, day] = iso.split("-").map(Number);
-  const sunday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return (sunday + 6) % 7;
-}
-
 type Span = { start: string; end: string };
 
+/**
+ * Windows end today and nest: the month holds the week, the week holds today.
+ * A calendar week that starts in the previous month used to outcount the new month.
+ */
 export function periodSpans(today: string) {
-  const weekStart = addDays(today, -mondayOffset(today));
-  const monthStart = `${today.slice(0, 8)}01`;
-  const previousMonthEnd = addDays(monthStart, -1);
-  const previousMonthStart = `${previousMonthEnd.slice(0, 8)}01`;
+  const weekStart = addDays(today, -6);
+  const monthStart = addDays(today, -29);
   return {
     day: {
       current: { start: today, end: today },
@@ -64,7 +60,7 @@ export function periodSpans(today: string) {
     },
     month: {
       current: { start: monthStart, end: today },
-      previous: { start: previousMonthStart, end: previousMonthEnd },
+      previous: { start: addDays(monthStart, -30), end: addDays(monthStart, -1) },
     },
   };
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { reviewPlainText, reviewTextLength } from "@/lib/catalog/review-html";
 import { MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
+import { SESSION_MAX_SLOTS, type SessionCardDto } from "@/lib/messages/sessions";
 
 export { MESSAGE_ATTACHMENT_MAX_COUNT };
 
@@ -56,6 +57,24 @@ export const listMessagesSchema = z.object({
 
 export const ensureConversationSchema = z.object({
   trainerProfileSlug: slugSchema,
+});
+
+export const proposeSessionSchema = z
+  .object({
+    conversationId: z.string().uuid().optional(),
+    trainerProfileSlug: slugSchema.optional(),
+    slots: z.array(z.string().min(16).max(40)).min(1).max(SESSION_MAX_SLOTS),
+    clientId: z.string().uuid("Некорректный идентификатор сообщения."),
+  })
+  .refine((value) => Boolean(value.conversationId || value.trainerProfileSlug), {
+    message: "Не указана переписка.",
+  });
+
+export const answerSessionSchema = z.object({
+  requestId: z.string().uuid(),
+  action: z.enum(["confirm", "decline", "counter"]),
+  slot: z.string().min(16).max(40).optional(),
+  slots: z.array(z.string().min(16).max(40)).max(SESSION_MAX_SLOTS).optional(),
 });
 
 export const sendMessageSchema = z
@@ -194,12 +213,24 @@ export type MessageDto = {
   /** The other person marked this message. The author sees it and cannot press it. */
   peerLiked: boolean;
   attachments: MessageAttachmentDto[];
+  /** A training-time offer drawn on this message. Empty for an ordinary message. */
+  session: SessionCardDto | null;
+};
+
+/** Staff-only. The person named in the dialog header. */
+export type TrainerSeen = {
+  tone: "online" | "away" | "past";
+  text: string;
 };
 
 export type ThreadResult = {
   conversationId: string;
   status: "open" | "closed";
   counterpart: CounterpartDto;
+  /** Counterpart in this dialog: online, away, or the last visit. Null except for admin and superadmin. */
+  trainerSeen: TrainerSeen | null;
+  /** A participant may offer training times. A portal welcome has no card, so it stays false. */
+  canBook: boolean;
   trainerName: string;
   trainerFirstName: string;
   trainerLastName: string;

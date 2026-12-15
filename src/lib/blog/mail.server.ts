@@ -63,11 +63,11 @@ export async function notifyAuthorAboutBlogPost(input: {
   const published = input.status === "published";
   const lead = input.update
     ? published
-      ? `Изменения в посте «${input.title}» опубликованы.`
-      : `Изменения в посте «${input.title}» не прошли модерацию. На сайте остаётся прежняя статья.`
+      ? `Изменения в статье «${input.title}» опубликованы.`
+      : `Изменения в статье «${input.title}» не прошли модерацию. На сайте остаётся прежняя статья.`
     : published
-      ? `Ваш пост «${input.title}» был успешно опубликован.`
-      : `Ваш пост «${input.title}» не прошёл модерацию.`;
+      ? `Ваша статья «${input.title}» была успешно опубликована.`
+      : `Ваша статья «${input.title}» не прошла модерацию.`;
   const letter = renderLetter({
     title: input.update
       ? published
@@ -81,7 +81,7 @@ export async function notifyAuthorAboutBlogPost(input: {
     action:
       published && input.path
         ? { href: `${mailAppUrl()}${input.path}`, label: "Открыть статью" }
-        : { href: `${mailAppUrl()}/me/blog`, label: "Открыть блог" },
+        : { href: `${mailAppUrl()}/me/blog`, label: "Мои статьи" },
   });
   await sendMail({
     to: [input.email],

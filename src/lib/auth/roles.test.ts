@@ -39,6 +39,7 @@ test("a trainer stays in /me and cannot open staff pages", () => {
   assert.equal(deniedCabinetTarget("me", trainer), null);
   assert.equal(deniedCabinetTarget("admin", trainer), "/me");
   assert.equal(deniedCabinetTarget("account", trainer, "/account/settings"), "/me/settings");
+  assert.equal(deniedCabinetTarget("account", trainer, "/account/bookings"), "/me/bookings");
   assert.equal(deniedCabinetTarget("account", club, "/account/favorites"), "/me/favorites");
   assert.equal(
     deniedCabinetTarget("account", trainer, "/account/messages/11111111-1111-4111-8111-111111111111"),
@@ -52,6 +53,8 @@ test("staff stay in /admin, and a trainer on the same account can still open /me
   assert.equal(deniedCabinetTarget("admin", superadmin), null);
   assert.equal(deniedCabinetTarget("me", admin), "/admin");
   assert.equal(deniedCabinetTarget("account", admin, "/account/settings"), "/admin");
+  assert.equal(deniedCabinetTarget("account", admin, "/account/bookings"), "/admin/bookings");
+  assert.equal(deniedCabinetTarget("account", staffTrainer, "/account/bookings"), "/me/bookings");
   assert.equal(deniedCabinetTarget("me", staffTrainer), null);
   assert.equal(deniedCabinetTarget("account", staffTrainer, "/account/reviews"), "/admin");
 });

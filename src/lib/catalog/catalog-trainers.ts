@@ -3,7 +3,6 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { getDb } from "@/db";
 import { trainerProfileViews, trainerProfiles, users } from "@/db/schema";
-import { formatBelarusPhone } from "@/lib/auth/phone";
 import { cityCatalogByName, cityCatalogBySlug } from "@/lib/catalog/city-pages";
 import { cabinetInstagram } from "@/lib/catalog/trainer-contact-cross";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
@@ -13,7 +12,10 @@ import { MAX_TRAINER_SPORTS } from "@/lib/catalog/sport-taxonomy";
 import { popularityChecklist } from "@/lib/catalog/trainer-popularity";
 import { logCaught } from "@/lib/log/logger";
 import { readVisitorId } from "@/lib/catalog/trainer-visitor";
+import { listViewerTrainerProfileIds } from "@/lib/catalog/trainer-views.server";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
+import { readSessionToken } from "@/auth/session";
+import { getSessionUserFromToken } from "@/auth/service";
 
 /** Cards under an empty account inbox. One page, the same size as a phone category. */
 export const RECENT_VIEWED_LIMIT = 12;
@@ -94,12 +96,6 @@ export function catalogTrainerFromSources(
   const primary = row.primarySport ? sportOf(row.primarySport) : null;
   const primarySport = primary ?? sports[0] ?? { slug: "", parentSlug: "", label: "" };
   const label = cityLabel(row);
-  const phone = account.phoneVerifiedAt
-    ? formatBelarusPhone(row.phone || account.phone || "") || row.phone || ""
-    : "";
-  const email = row.ownerUserId
-    ? account.emailVerifiedAt ? account.email ?? "" : ""
-    : row.emailVerifiedAt ? row.email : "";
   return {
     slug: row.slug,
     name: joinTrainerName(row.firstName, row.lastName) || row.fullName || row.slug,
@@ -112,10 +108,10 @@ export function catalogTrainerFromSources(
     bio: row.bio,
     audiences: effectiveAudiences(row.audiences ?? []),
     formats: row.formats ?? [],
-    phone,
+    phone: "",
     instagram: cabinetInstagram(row),
-    telegram: row.telegramVerifiedAt ? row.telegram : "",
-    email,
+    telegram: "",
+    email: "",
     experience: row.experienceYears,
     priceFrom: row.priceFrom ?? 0,
     district: row.district,
@@ -219,38 +215,54 @@ const catalogRowSelect = {
   phoneVerifiedAt: users.phoneVerifiedAt,
 };
 
-/** Published trainers this browser opened, newest day first. */
-export const listRecentViewedTrainersFn = createServerFn({ method: "GET" }).handler(async () => {
+/** Published trainers this person opened. A signed-in account is that user. A guest is this browser. */
+export const listRecentViewedTrainersFn = createServerFn({ method: "GET" })
+  .validator((input: unknown) => {
+    const data = input && typeof input === "object" ? input as { limit?: unknown; excludeSlug?: unknown; account?: unknown } : {};
+    const raw = typeof data.limit === "number" ? data.limit : RECENT_VIEWED_LIMIT;
+    const limit = Math.min(RECENT_VIEWED_LIMIT, Math.max(1, Math.floor(raw)));
+    const excludeSlug = typeof data.excludeSlug === "string" ? data.excludeSlug.trim().slice(0, 40) : "";
+    return { limit, excludeSlug, account: data.account === true };
+  })
+  .handler(async ({ data }) => {
+    try {
+      const db = getDb();
+      const take = Math.min(RECENT_VIEWED_LIMIT, data.limit + (data.excludeSlug ? 1 : 0));
+      const session = data.account ? await getSessionUserFromToken(readSessionToken()) : null;
+      const seenIds = session
+        ? await listViewerTrainerProfileIds(session.id, take)
+        : await visitorProfileIds(take);
+      if (seenIds.length === 0) return [];
+      const order = new Map(seenIds.map((id, index) => [id, index]));
+      const rows = await db
+        .select({ id: trainerProfiles.id, ...catalogRowSelect })
+        .from(trainerProfiles)
+        .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
+        .where(and(
+          eq(trainerProfiles.status, "published"),
+          listedTrainer(trainerProfiles.slug),
+          inArray(trainerProfiles.id, seenIds),
+        ));
+      return rows
+        .sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0))
+        .map((row) => catalogTrainerFromSources(row, catalogAccount(row)))
+        .filter((trainer) => trainer.slug !== data.excludeSlug)
+        .slice(0, data.limit);
+    } catch (error) {
+      logCaught("catalog", "catalog.recent", error);
+      return [];
+    }
+  });
+
+async function visitorProfileIds(limit: number) {
   const visitor = readVisitorId();
   if (!visitor) return [];
-  try {
-    const db = getDb();
-    const seen = await db
-      .select({
-        id: trainerProfileViews.profileId,
-        day: sql<string>`max(${trainerProfileViews.day})`.as("day"),
-      })
-      .from(trainerProfileViews)
-      .where(eq(trainerProfileViews.visitorId, visitor))
-      .groupBy(trainerProfileViews.profileId)
-      .orderBy(desc(sql`max(${trainerProfileViews.day})`))
-      .limit(RECENT_VIEWED_LIMIT);
-    if (seen.length === 0) return [];
-    const order = new Map(seen.map((row, index) => [row.id, index]));
-    const rows = await db
-      .select({ id: trainerProfiles.id, ...catalogRowSelect })
-      .from(trainerProfiles)
-      .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
-      .where(and(
-        eq(trainerProfiles.status, "published"),
-        listedTrainer(trainerProfiles.slug),
-        inArray(trainerProfiles.id, seen.map((row) => row.id)),
-      ));
-    return rows
-      .sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0))
-      .map((row) => catalogTrainerFromSources(row, catalogAccount(row)));
-  } catch (error) {
-    logCaught("catalog", "catalog.recent", error);
-    return [];
-  }
-});
+  const seen = await getDb()
+    .select({ id: trainerProfileViews.profileId })
+    .from(trainerProfileViews)
+    .where(eq(trainerProfileViews.visitorId, visitor))
+    .groupBy(trainerProfileViews.profileId)
+    .orderBy(desc(sql`max(${trainerProfileViews.seenAt})`))
+    .limit(limit);
+  return seen.map((row) => row.id);
+}

@@ -4,6 +4,7 @@ import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
 const ICONS = {
   overview: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   stats: "M4 19V5M4 19h16M8 15l3.5-4 3 2.5L19 8",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   trainers: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
   reviews: "M5 6h14v9H8l-3 3V6z",
   accounts: "M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01",

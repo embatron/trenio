@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { CatalogTrainerCard } from "@/components/catalog-trainer-card";
 import { ClubCatalogCard } from "@/components/club-catalog-card";
+import { TrainerCardSkeleton } from "@/components/shimmer-photo";
 import { FavoriteButton } from "@/components/favorite-button";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { favoriteTrainerFacesFn, type FavoriteTrainerFace } from "@/lib/catalog/favorites";
@@ -217,7 +218,8 @@ export function FavoriteCards({
   const pageCards = pager.rows;
   const trainers = pageCards.filter((card) => card.type === "trainer" && !card.missing);
   const clubCards = pageCards.filter((card) => card.type === "club" && !card.missing);
-  const rest = pageCards.filter((card) => card.missing);
+  const waiting = pageCards.filter((card) => card.type === "trainer" && card.missing && !facesReady);
+  const rest = pageCards.filter((card) => card.missing && !(card.type === "trainer" && !facesReady));
 
   if (cards.length === 0) {
     return (
@@ -236,8 +238,9 @@ export function FavoriteCards({
   return (
     <article className="cabinet-card">
       <h2>Избранное</h2>
-      {trainers.length > 0 ? (
+      {trainers.length > 0 || waiting.length > 0 ? (
         <div className="favorites-grid">
+          {waiting.map((card) => <TrainerCardSkeleton key={`${card.type}:${card.slug}`} />)}
           {trainers.map((card) => (
             <CatalogTrainerCard
               key={`${card.type}:${card.slug}`}

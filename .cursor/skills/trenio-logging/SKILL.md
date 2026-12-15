@@ -33,7 +33,7 @@ A new `console.error` or `console.warn` in `src/` must sit in a file that import
 
 ## Client
 
-`installClientLogReporter` in the root listens for `error`, `unhandledrejection`, and same-origin `fetch` failures (status ≥ 500 or a network error). It posts `reportClientLogsFn`. The server drops any message that contains `password`, `token=`, `bearer`, or `otp`. Guests are allowed; the actor is set only from the session.
+`installClientLogReporter` in the root listens for `error`, `unhandledrejection`, and same-origin `fetch` failures (status ≥ 500 or a network error). A fetch cancelled with `AbortError`, or one that fails after `pagehide`, is not a row: the page was leaving, and the server may already have answered. It posts `reportClientLogsFn`. The server drops any message that contains `password`, `token=`, `bearer`, or `otp`. Guests are allowed; the actor is set only from the session.
 
 ## Cabinet
 

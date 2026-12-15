@@ -1,15 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { getCookie, getRequest } from "@tanstack/react-start/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { optionalAuthMiddleware, requireAuthMiddleware } from "@/auth/middleware";
+import { isStaff } from "@/lib/auth/roles";
+import { openDoorCookie } from "@/lib/catalog/door-cookie";
 import { consumeRateLimit, RATE_LIMITED_MESSAGE, RATE_LIMITS } from "@/auth/rate-limit";
 import { getDb } from "@/db";
 import { trainerProfiles } from "@/db/schema";
 import { assertStaff } from "@/lib/admin/access";
 import { AuthError } from "@/lib/auth/errors";
 import { editorHtml } from "@/lib/catalog/review-html";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { addressQueryReady } from "@/lib/geo/normalize";
 import { mirrorTrainingPlace, resolveTrainingPlaces, suggestCachedOrRemote } from "@/lib/geo/resolve";
@@ -85,11 +88,14 @@ export const suggestAddress = createServerFn({ method: "POST" })
   });
 
 export const getTrainerAddressFn = createServerFn({ method: "GET" })
+  .middleware([optionalAuthMiddleware])
   .validator(z.object({ slug: z.string().trim().min(1).max(30) }))
-  .handler(async ({ data }): Promise<{ places: Array<{ city: string; district: string; address: string; lat: number | null; lng: number | null }>; about: string }> => {
+  .handler(async ({ data, context }): Promise<{ places: Array<{ city: string; district: string; address: string; lat: number | null; lng: number | null }>; about: string }> => {
     try {
     const [row] = await getDb()
       .select({
+        status: trainerProfiles.status,
+        ownerUserId: trainerProfiles.ownerUserId,
         city: trainerProfiles.city,
         trainingPlaces: trainerProfiles.trainingPlaces,
         address: trainerProfiles.address,
@@ -101,6 +107,13 @@ export const getTrainerAddressFn = createServerFn({ method: "GET" })
       .from(trainerProfiles)
       .where(eq(trainerProfiles.slug, data.slug))
       .limit(1);
+    const owner = Boolean(context.user && row?.ownerUserId === context.user.id);
+    const staff = isStaff(context.user?.roles ?? []);
+    const preview = openDoorCookie(getCookie("trenio_trainer_preview")) === data.slug;
+    if (row && row.status !== "published" && !owner && !staff && !preview) {
+      return { places: [], about: "" };
+    }
+    if (isUnlistedTrainer(data.slug)) return { places: [], about: editorHtml(row?.about ?? []) };
     const stored = placesFromProfile(row ?? {});
     const specific = stored.filter((place) => isSpecificAddress(place.address));
     const cityName = (row?.city ?? "").trim();

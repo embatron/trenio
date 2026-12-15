@@ -14,7 +14,7 @@ import {
 } from "@/lib/auth/phone";
 import { hashPassword } from "@/auth/password";
 import { GENERIC_OTP_ERROR, GENERIC_OTP_SENT, issueOtp, matchAuthDelay, verifyOtp } from "@/auth/otp";
-import { consumeRateLimit, readRateLimit, RATE_LIMITED_MESSAGE, RATE_LIMITS } from "@/auth/rate-limit";
+import { consumeRateLimit, releaseRateLimit, RATE_LIMITED_MESSAGE, RATE_LIMITS } from "@/auth/rate-limit";
 import { isSmsByEnabled } from "@/auth/sms";
 import {
   assertUserCanAuthenticate,
@@ -312,14 +312,24 @@ function loginBuckets(email: string, clientKey: string) {
   };
 }
 
-/** Reject when this address or IP already used its failed-login window. Does not count the try. */
+/**
+ * Count this password try before the check, so parallel guesses share one counter.
+ * A correct password calls `releasePasswordLoginAttempt` and does not stay in the window.
+ */
 export async function assertPasswordLoginAllowed(email: string, clientKey: string) {
   const { ipKey, idKey } = loginBuckets(email, clientKey);
-  const ipCount = await readRateLimit(ipKey, RATE_LIMITS.loginIp.windowMs);
-  const idCount = await readRateLimit(idKey, RATE_LIMITS.loginId.windowMs);
-  if (ipCount >= RATE_LIMITS.loginIp.max || idCount >= RATE_LIMITS.loginId.max) {
+  const ipLimit = await consumeRateLimit(ipKey, RATE_LIMITS.loginIp.windowMs, RATE_LIMITS.loginIp.max);
+  const idLimit = await consumeRateLimit(idKey, RATE_LIMITS.loginId.windowMs, RATE_LIMITS.loginId.max);
+  if (!ipLimit.ok || !idLimit.ok) {
     throw new AuthError(RATE_LIMITED_MESSAGE, "RATE_LIMITED");
   }
+}
+
+/** A correct password, or a failure that was not a wrong password, leaves the window as it was. */
+export async function releasePasswordLoginAttempt(email: string, clientKey: string) {
+  const { ipKey, idKey } = loginBuckets(email, clientKey);
+  await releaseRateLimit(ipKey, RATE_LIMITS.loginIp.windowMs);
+  await releaseRateLimit(idKey, RATE_LIMITS.loginId.windowMs);
 }
 
 /** Count one failed password check. A successful login does not call this. */

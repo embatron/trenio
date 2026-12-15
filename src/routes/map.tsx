@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { CatalogEmpty } from "@/components/catalog-empty";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { CatalogTrainerCard } from "@/components/catalog-trainer-card";
+import { TrainerCardSkeleton } from "@/components/shimmer-photo";
 import { MapPeopleWindow } from "@/components/map-people-window";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { SportIcon } from "@/components/sport-icon";
@@ -17,12 +18,12 @@ import {
   type CatalogSport,
 } from "@/lib/catalog/catalog-sports";
 import { cityCatalogByName, cityCatalogBySlug, listCityCatalogPages } from "@/lib/catalog/city-pages";
-import { explicitMapCity, MAP_ALL_CITIES } from "@/lib/catalog/map-city";
+import { explicitMapCities, MAP_ALL_CITIES } from "@/lib/catalog/map-city";
 import { leadCityNames } from "@/lib/catalog/search-city";
-import { resolveBelarusCity } from "@/lib/catalog/city-taxonomy";
+import { BELARUS_QUICK_CITIES, filterBelarusCities, resolveBelarusCity } from "@/lib/catalog/city-taxonomy";
 import { MAP_CRUMB, MAP_DESCRIPTION, mapPageHead } from "@/lib/seo/pages";
 import { TRAINER_FORMAT_OPTIONS } from "@/lib/catalog/published-trainers";
-import { listMapAreaFn, type MapAreaFeature, type MapTrainer } from "@/lib/catalog/map-trainers";
+import { listMapAreaFn, listMapCityHintsFn, type MapAreaFeature, type MapTrainer } from "@/lib/catalog/map-trainers";
 import { listPublishedSportCategories } from "@/lib/catalog/sport-taxonomy";
 import { resolveVisitorPlaceFn, resolveVisitorPointFn, type VisitorPoint } from "@/lib/catalog/visitor-place";
 import { shellCoordinates } from "@/lib/native/shell";
@@ -91,12 +92,15 @@ export const Route = createFileRoute("/map")({
   head: ({ match }) => {
     const sports = selectedMapSports(match.search.sports);
     const cityParam = match.search.city ?? "";
-    const city = cityCatalogBySlug(cityParam);
-    return mapPageHead(sports.length > 0 || Boolean(city) || cityParam === MAP_ALL_CITIES);
+    return mapPageHead(sports.length > 0 || cityParam.length > 0);
   },
   loader: async () => {
-    const [point, place] = await Promise.all([resolveVisitorPointFn(), resolveVisitorPlaceFn()]);
-    return { point, place };
+    const [point, place, cities] = await Promise.all([
+      resolveVisitorPointFn(),
+      resolveVisitorPlaceFn(),
+      listMapCityHintsFn(),
+    ]);
+    return { point, place, cities };
   },
   component: MapRoute,
 });
@@ -126,12 +130,6 @@ function sportsFromSearchText(value: string): { sports: CatalogSport[]; unmatche
   return { sports, unmatched: false };
 }
 
-function childCatalogSport(parentSlug: string, childSlug: string): CatalogSport | null {
-  const direct = catalogSportById(childSlug);
-  if (direct?.level === 2 && direct.parentSlug === parentSlug) return direct;
-  return catalogSportById(`${parentSlug}/${childSlug}`);
-}
-
 const EXPERIENCE_OPTIONS = [
   { years: 1, label: "от 1 года" },
   { years: 3, label: "от 3 лет" },
@@ -158,16 +156,17 @@ function pinKeyFor(lat: number, lng: number) {
 }
 
 function MapRoute() {
-  const { point, place } = Route.useLoaderData();
+  const { point, place, cities } = Route.useLoaderData();
   const { sports, city } = Route.useSearch();
   const detected = city ? undefined : cityCatalogByName(place.cities[0]?.trim() ?? "")?.slug;
-  const choice = explicitMapCity(city, detected);
+  const choice = explicitMapCities(city, detected);
   return (
     <CatalogMapScreen
       mode="map"
       sportsQuery={sports}
-      citySlug={choice.slug ?? undefined}
+      citySlugs={choice.slugs}
       nationwide={choice.nationwide}
+      cityHints={cities}
       visitor={point}
     />
   );
@@ -176,8 +175,9 @@ function MapRoute() {
 export function CatalogMapScreen({
   mode,
   sportsQuery,
-  citySlug,
+  citySlugs = [],
   nationwide = false,
+  cityHints = [],
   sportText = "",
   locationText = "",
   audience: audienceQuery = null,
@@ -186,8 +186,9 @@ export function CatalogMapScreen({
 }: {
   mode: "map" | "search";
   sportsQuery?: string;
-  citySlug?: string;
+  citySlugs?: string[];
   nationwide?: boolean;
+  cityHints?: string[];
   sportText?: string;
   locationText?: string;
   audience?: "adult" | "child" | null;
@@ -196,7 +197,7 @@ export function CatalogMapScreen({
 }) {
   const navigate = useNavigate();
   const searchKey = mode === "map"
-    ? `map:${sportsQuery ?? ""}:${citySlug ?? ""}`
+    ? `map:${sportsQuery ?? ""}:${citySlugs.join(",")}:${nationwide ? "all" : ""}`
     : `search:${sportText}:${locationText}:${audienceQuery ?? ""}:${formatQuery ?? ""}`;
   const fromUrl = useMemo(
     () => (mode === "map" ? { sports: selectedMapSports(sportsQuery), unmatched: false } : sportsFromSearchText(sportText)),
@@ -206,18 +207,32 @@ export function CatalogMapScreen({
   const selectedSports = sportOverride?.key === searchKey ? sportOverride.sports : fromUrl.sports;
   const unmatchedSport = mode === "search" && sportOverride?.key !== searchKey && fromUrl.unmatched;
   const resolvedCity = mode === "search" ? resolveBelarusCity(locationText) : null;
+  const cityPages = mode === "map"
+    ? citySlugs.flatMap((slug) => {
+      const page = cityCatalogBySlug(slug);
+      return page ? [page] : [];
+    })
+    : [];
   const cityPage = mode === "map"
-    ? (citySlug ? cityCatalogBySlug(citySlug) : null)
+    ? (cityPages.length === 1 ? cityPages[0] : null)
     : cityCatalogByName(resolvedCity ?? locationText);
-  const cityName = mode === "map" ? (cityPage?.name ?? "") : (resolvedCity ?? locationText.trim());
+  const cityName = mode === "map"
+    ? cityPages.map((page) => page.name).join(",")
+    : (resolvedCity ?? locationText.trim());
   const wholeCountry = mode === "map" ? nationwide : cityName.trim().length === 0;
   const point = visitor;
-  const cityPoint: CatalogMapUser | null = cityPage ? { lat: cityPage.lat, lng: cityPage.lng } : null;
-  const openingFocus = wholeCountry ? BELARUS_VIEW : (cityPoint ?? visitorFocus(point.lat, point.lng));
-  const cityPills = leadCityNames(
-    cityName ? [cityName] : [],
-    listCityCatalogPages().slice(0, 5).map((city) => city.name),
-  );
+  const cityPoint: CatalogMapUser | null = cityPages.length === 1
+    ? { lat: cityPages[0].lat, lng: cityPages[0].lng }
+    : (cityPage ? { lat: cityPage.lat, lng: cityPage.lng } : null);
+  const openingFocus = cityPages.length > 1 || wholeCountry
+    ? BELARUS_VIEW
+    : (cityPoint ?? visitorFocus(point.lat, point.lng));
+  const cityPills = mode === "map"
+    ? (cityHints.length > 0 ? cityHints : [...BELARUS_QUICK_CITIES])
+    : leadCityNames(
+      cityName ? [cityName] : [],
+      listCityCatalogPages().slice(0, 5).map((city) => city.name),
+    );
   const placeLabel = cityName.trim() || "Вся Беларусь";
   const [userPoint, setUserPoint] = useState<CatalogMapUser | null>(null);
   const [locating, setLocating] = useState(false);
@@ -239,6 +254,11 @@ export function CatalogMapScreen({
   const [pinSlugs, setPinSlugs] = useState<string[]>([]);
   const [moreOpen, setMoreOpen] = useState(false);
   const [sportQuery, setSportQuery] = useState("");
+  const [cityQuery, setCityQuery] = useState("");
+  const citySuggestions = useMemo(
+    () => (cityQuery.trim() ? filterBelarusCities(cityQuery, 8) : []),
+    [cityQuery],
+  );
   const [audience, setAudience] = useState<"self" | "child" | null>(mode === "search" ? (audienceQuery === "child" ? "child" : "self") : null);
   const [formats, setFormats] = useState<Array<"individual" | "group">>(mode === "search" && formatQuery ? [formatQuery] : []);
   const [minExperience, setMinExperience] = useState<number | null>(null);
@@ -285,7 +305,10 @@ export function CatalogMapScreen({
     const sports = next.slice(0, 24).map((sport) => sport.id).join(",");
     void navigate({
       to: "/map",
-      search: { sports: sports || undefined, city: wholeCountry ? MAP_ALL_CITIES : cityPage?.slug },
+      search: {
+        sports: sports || undefined,
+        city: wholeCountry ? MAP_ALL_CITIES : cityPages.map((page) => page.slug).join(",") || undefined,
+      },
       replace: true,
     });
   };
@@ -306,9 +329,11 @@ export function CatalogMapScreen({
       return;
     }
     const sports = selectedSports.map((sport) => sport.id).join(",");
+    const current = cityPages.map((page) => page.slug);
+    const next = !slug ? [] : current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug];
     void navigate({
       to: "/map",
-      search: { sports: sports || undefined, city: slug ?? MAP_ALL_CITIES },
+      search: { sports: sports || undefined, city: next.length > 0 ? next.join(",") : MAP_ALL_CITIES },
       replace: true,
     });
   };
@@ -334,9 +359,12 @@ export function CatalogMapScreen({
     + (formats.length > 0 ? 1 : 0)
     + (minExperience != null ? 1 : 0)
     + (price != null ? 1 : 0);
-  const filterCount = selectedSports.length + extraActive + (unmatchedSport ? 1 : 0) + (wholeCountry ? 0 : 1);
+  const filterCount = selectedSports.length + extraActive + (unmatchedSport ? 1 : 0)
+    + (mode === "map" ? (wholeCountry ? 0 : cityPages.length) : (wholeCountry ? 0 : 1));
   const appliedFilters = [
-    { key: "city", label: placeLabel, fixed: wholeCountry },
+    ...(mode === "map" && !wholeCountry && cityPages.length > 0
+      ? cityPages.map((page) => ({ key: `city:${page.slug}`, label: page.name, fixed: false }))
+      : [{ key: "city", label: placeLabel, fixed: wholeCountry }]),
     ...selectedSports.map((sport) => ({ key: `sport:${sport.id}`, label: sport.label, fixed: false })),
     ...(unmatchedSport && sportText.trim() ? [{ key: "sport:unmatched", label: sportText.trim(), fixed: false }] : []),
     ...(audience === "self" ? [{ key: "audience", label: "для себя", fixed: false }] : []),
@@ -353,6 +381,10 @@ export function CatalogMapScreen({
   const removeApplied = (key: string) => {
     if (key === "city") {
       chooseCity(null);
+      return;
+    }
+    if (key.startsWith("city:")) {
+      chooseCity(key.slice("city:".length));
       return;
     }
     if (key === "sport:unmatched") {
@@ -415,7 +447,14 @@ export function CatalogMapScreen({
     setMinExperience(null);
     setPrice(null);
     setSportQuery("");
+    setCityQuery("");
     if (selectedSports.length > 0) applySports([]);
+  };
+
+  const pickCity = (name: string) => {
+    const slug = cityCatalogByName(name)?.slug;
+    if (slug && !cityPages.some((page) => page.slug === slug)) chooseCity(slug);
+    setCityQuery("");
   };
 
   const pickSport = (sport: CatalogSport) => {
@@ -427,7 +466,13 @@ export function CatalogMapScreen({
     : matched === 0
     ? extraActive > 0
       ? "По этим фильтрам никого нет"
-      : cityPage && selectedSports.length > 0
+      : cityPages.length === 1 && selectedSports.length > 0
+        ? `В ${cityPages[0].locative} в этом направлении никого нет`
+        : cityPages.length === 1
+          ? `В ${cityPages[0].locative} никого нет`
+          : cityPages.length > 1
+            ? "В выбранных городах никого нет"
+            : cityPage && selectedSports.length > 0
         ? `В ${cityPage.locative} в этом направлении никого нет`
         : cityPage
           ? `В ${cityPage.locative} никого нет`
@@ -687,8 +732,10 @@ export function CatalogMapScreen({
             <p>
               {mode === "search"
                 ? "Карта и карточки по этому запросу. Наведите на метку — подсказка, на карточку — его метки. Если точек много, они собираются в группы."
-                : cityPage
-                ? `Места в ${cityPage.locative}. Наведите на метку — подсказка, на карточку — его метки. Если точек много, они собираются в группы.`
+                : cityPages.length === 1
+                ? `Места в ${cityPages[0].locative}. Наведите на метку — подсказка, на карточку — его метки. Если точек много, они собираются в группы.`
+                : cityPages.length > 1
+                ? "Места в выбранных городах. Наведите на метку — подсказка, на карточку — его метки. Если точек много, они собираются в группы."
                 : wholeCountry
                 ? "Тренеры по всей Беларуси. Наведите на метку — подсказка, на карточку — его метки. Если точек много, они собираются в группы."
                 : MAP_DESCRIPTION}
@@ -742,6 +789,30 @@ export function CatalogMapScreen({
               <div className="map-more__panel">
                 <div className="map-more__group">
                   <h2>Город</h2>
+                  {mode === "map" ? (
+                    <div className="map-filter__search">
+                      <input
+                        type="text"
+                        value={cityQuery}
+                        placeholder="Название города"
+                        aria-label="Город"
+                        autoComplete="off"
+                        onChange={(event) => setCityQuery(event.target.value)}
+                      />
+                    </div>
+                  ) : null}
+                  {mode === "map" && cityQuery.trim() ? (
+                    <ul className="map-filter__suggest" aria-label="Подсказки городов">
+                      {citySuggestions.map((name) => (
+                        <li key={name}>
+                          <button type="button" onClick={() => pickCity(name)}>
+                            <span>{name}</span>
+                          </button>
+                        </li>
+                      ))}
+                      {citySuggestions.length === 0 ? <li className="map-filter__empty">Такого города нет</li> : null}
+                    </ul>
+                  ) : null}
                   <div className="map-more__opts" role="group" aria-label="Город">
                     <button
                       type="button"
@@ -753,7 +824,9 @@ export function CatalogMapScreen({
                     </button>
                     {cityPills.map((name) => {
                       const slug = cityCatalogByName(name)?.slug;
-                      const active = cityName === name;
+                      const active = mode === "map"
+                        ? cityPages.some((page) => page.name === name)
+                        : cityName === name;
                       return (
                         <button
                           key={name}
@@ -818,34 +891,6 @@ export function CatalogMapScreen({
                       );
                     })}
                   </div>
-                  {listPublishedSportCategories().flatMap((category) => {
-                    const opened = selectedSports.some((sport) => (
-                      sport.level === 1 ? sport.slug === category.slug : sport.parentSlug === category.slug
-                    ));
-                    return opened && category.children.length > 0 ? [category] : [];
-                  }).map((category, _index, openBranches) => (
-                    <div key={category.slug} className="map-filter__branch">
-                      {openBranches.length > 1 ? <h3>{category.label}</h3> : null}
-                      <div className="map-filter__children">
-                        {category.children.map((child) => {
-                          const sport = childCatalogSport(category.slug, child.slug);
-                          if (!sport) return null;
-                          const active = selectedSports.some((item) => item.id === sport.id);
-                          return (
-                            <button
-                              key={sport.id}
-                              type="button"
-                              className={`map-more__pill${active ? " is-active" : ""}`}
-                              aria-pressed={active}
-                              onClick={() => toggleSport(sport)}
-                            >
-                              {child.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
                 </div>
                 <div className="map-more__group">
                   <h2>Ищу тренера</h2>
@@ -997,7 +1042,7 @@ export function CatalogMapScreen({
                 </div>
                 {!areaReady ? (
                   <div className="map-people" aria-hidden="true">
-                    {Array.from({ length: 6 }, (_, index) => <div key={index} className="map-skeleton" />)}
+                    {Array.from({ length: 6 }, (_, index) => <TrainerCardSkeleton key={index} />)}
                   </div>
                 ) : rows.length === 0 && unlocatedTotal === 0 ? (
                   loadError ? (
@@ -1054,7 +1099,12 @@ export function CatalogMapScreen({
                       </>
                     ) : null}
                     {nextCursor != null || unlocatedNext != null ? <div ref={sentinelRef} className="map-sentinel" /> : null}
-                    {loadingMore ? <p className="map-loading">Подгружаем ещё</p> : null}
+                    {loadingMore ? (
+                      <div className="map-people" aria-hidden="true">
+                        <TrainerCardSkeleton />
+                        <TrainerCardSkeleton />
+                      </div>
+                    ) : null}
                   </>
                 )}
               </div>
@@ -1095,9 +1145,7 @@ const PAGE_CSS = `
 .map-more__count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 12px; font-weight: var(--fw-title); line-height: 22px; text-align: center; }
 .map-more__panel { position: relative; z-index: 5; display: grid; gap: 16px; margin-top: 8px; padding: 16px; max-height: min(70vh, 720px); overflow: auto; border: 1px solid rgba(var(--primary-rgb), 0.22); border-radius: 16px; background: var(--white); box-shadow: 0 16px 36px rgba(var(--primary-rgb), 0.16); }
 .map-filter__search input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); }
-.map-filter__directions, .map-filter__children, .map-more__opts { display: flex; flex-wrap: wrap; gap: calc(6px * 0.9); }
-.map-filter__branch { display: grid; gap: 8px; }
-.map-filter__branch h3 { margin: 0; font-size: 13px; font-weight: var(--fw-title); color: var(--muted); }
+.map-filter__directions, .map-more__opts { display: flex; flex-wrap: wrap; gap: calc(6px * 0.9); }
 .map-filter__suggest { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .map-filter__suggest button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 0; border-radius: var(--radius-control); background: var(--light-bg); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-title); text-align: left; cursor: pointer; }
 .map-filter__suggest small { color: var(--muted); font-size: 11px; font-weight: var(--fw-ui); }
@@ -1142,8 +1190,6 @@ const PAGE_CSS = `
 .map-people-frame { position: relative; }
 .map-people-frame > .map-people { position: absolute; top: 0; left: 0; right: 0; }
 .map-person { min-width: 0; contain: layout; }
-.map-skeleton { height: 248px; border-radius: var(--card-radius); background: linear-gradient(90deg, var(--light-bg) 25%, #fff 50%, var(--light-bg) 75%); background-size: 200% 100%; animation: map-shimmer 1.1s ease infinite; }
-@keyframes map-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .map-sentinel { height: 1px; }
 .map-loading { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
 .map-people .trainer-card { transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease; }

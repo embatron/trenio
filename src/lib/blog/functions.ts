@@ -99,7 +99,7 @@ export const listOwnBlogPostsFn = createServerFn({ method: "GET" })
         actorUserId: context.user.id,
         route: "/me/blog",
       });
-      throw new AuthError("Не удалось открыть блог.", "VALIDATION");
+      throw new AuthError("Не удалось открыть статьи.", "VALIDATION");
     }
   });
 

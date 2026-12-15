@@ -65,7 +65,7 @@ test("a notice keeps one row per conversation or per mention", () => {
   assert.equal(noticeFamily("message"), "message");
   assert.equal(noticeFamily("blog_comment"), "blog");
   assert.equal(noticeFamily("review"), "other");
-  assert.equal(noticeFamilyLabel("blog"), "Блог");
+  assert.equal(noticeFamilyLabel("blog"), "Статьи");
   assert.equal(noticeKindLabel("review"), "Отзыв");
   assert.equal(noticeKindLabel("blog_comment"), "Комментарий");
   assert.equal(noticeKindLabel("blog_decision"), "Статья");

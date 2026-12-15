@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { BlogBody, BlogViewPing } from "@/components/blog/blog-body";
+import { ShimmerPhoto } from "@/components/shimmer-photo";
 import { BlogArticleCrumbs, BlogArticleTags } from "@/components/blog/blog-public";
 import { StoryRibbon } from "@/components/blog/story-ribbon";
 import { BlogLive, BlogStats, BlogTalk } from "@/components/blog/blog-talk";
@@ -154,7 +155,7 @@ export function BlogArticleScreen({
         {article.reviewing ? (
           <p className="blog-hidden">Это изменения. На сайте пока прежняя статья.</p>
         ) : null}
-        <img
+        <ShimmerPhoto
           className="blog-cover"
           src={article.coverPath || defaultBlogCover(article.id)}
           alt=""
@@ -171,8 +172,8 @@ export function BlogArticleScreen({
               className="blog-edit"
               to="/me/blog/$postId"
               params={{ postId: article.id }}
-              aria-label="Редактировать свой пост"
-              title="Редактировать свой пост"
+              aria-label="Редактировать свою статью"
+              title="Редактировать свою статью"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />

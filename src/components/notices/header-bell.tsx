@@ -8,6 +8,25 @@ import { useMessaging } from "@/components/messages/messages-live";
 import { listNoticesFn, markNoticeReadFn } from "@/lib/notices/functions";
 import type { NoticeCursor, NoticeItem } from "@/lib/notices/service";
 
+function NoticeSkeletonRows({ count }: { count: number }) {
+  return (
+    <div className="notice-skeletons" role="status">
+      <span className="trenio-shimmer__label">Загрузка оповещений</span>
+      <ul className="notice-list" aria-hidden="true">
+        {Array.from({ length: count }, (_, index) => (
+          <li key={index} className="notice-skeleton">
+            <span className="notice-skeleton__mark trenio-shimmer" />
+            <span className="notice-skeleton__copy">
+              <span className="skeleton-line trenio-shimmer" />
+              <span className="skeleton-line skeleton-line--short trenio-shimmer" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function noticeWhen(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -171,7 +190,7 @@ export function HeaderBell() {
             ) : null}
           </div>
           {items.length === 0 ? (
-            <p className="notice-panel__empty">{loading ? "Загрузка…" : "Оповещений нет"}</p>
+            loading ? <NoticeSkeletonRows count={4} /> : <p className="notice-panel__empty">Оповещений нет</p>
           ) : (
             <ul className="notice-list">
               {items.map((item) => (
@@ -195,7 +214,7 @@ export function HeaderBell() {
               ))}
             </ul>
           )}
-          {loading && items.length > 0 ? <p className="notice-panel__more">Загрузка…</p> : null}
+          {loading && items.length > 0 ? <NoticeSkeletonRows count={2} /> : null}
         </div>
       ) : null}
     </div>

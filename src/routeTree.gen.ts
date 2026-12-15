@@ -35,6 +35,7 @@ import { Route as CategoriesIndexRouteImport } from './routes/categories.index'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
+import { Route as AboutIndexRouteImport } from './routes/about.index'
 import { Route as TrainersReviseRouteImport } from './routes/trainers.revise'
 import { Route as TrainersSlugRouteImport } from './routes/trainers.$slug'
 import { Route as TrainerAdminMessagesRouteImport } from './routes/trainer-admin.messages'
@@ -46,6 +47,7 @@ import { Route as MeMessagesRouteImport } from './routes/me.messages'
 import { Route as MeLikesRouteImport } from './routes/me.likes'
 import { Route as MeFavoritesRouteImport } from './routes/me.favorites'
 import { Route as MeContactsRouteImport } from './routes/me.contacts'
+import { Route as MeBookingsRouteImport } from './routes/me.bookings'
 import { Route as MeBlogRouteImport } from './routes/me.blog'
 import { Route as JoinTrainerRouteImport } from './routes/join.trainer'
 import { Route as JoinClubRouteImport } from './routes/join.club'
@@ -76,6 +78,7 @@ import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminFinanceRouteImport } from './routes/admin.finance'
+import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
 import { Route as AdminBlogRouteImport } from './routes/admin.blog'
 import { Route as AdminAccountsRouteImport } from './routes/admin.accounts'
 import { Route as AccountSettingsRouteImport } from './routes/account.settings'
@@ -83,6 +86,7 @@ import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AccountMessagesRouteImport } from './routes/account.messages'
 import { Route as AccountFavoritesRouteImport } from './routes/account.favorites'
 import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
+import { Route as AboutThanksRouteImport } from './routes/about.thanks'
 import { Route as MeTrainersIndexRouteImport } from './routes/me.trainers.index'
 import { Route as MeClubsIndexRouteImport } from './routes/me.clubs.index'
 import { Route as MeBlogIndexRouteImport } from './routes/me.blog.index'
@@ -258,6 +262,11 @@ const AccountIndexRoute = AccountIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AccountRoute,
 } as any)
+const AboutIndexRoute = AboutIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AboutRoute,
+} as any)
 const TrainersReviseRoute = TrainersReviseRouteImport.update({
   id: '/trainers/revise',
   path: '/trainers/revise',
@@ -311,6 +320,11 @@ const MeFavoritesRoute = MeFavoritesRouteImport.update({
 const MeContactsRoute = MeContactsRouteImport.update({
   id: '/contacts',
   path: '/contacts',
+  getParentRoute: () => MeRoute,
+} as any)
+const MeBookingsRoute = MeBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
   getParentRoute: () => MeRoute,
 } as any)
 const MeBlogRoute = MeBlogRouteImport.update({
@@ -463,6 +477,11 @@ const AdminFinanceRoute = AdminFinanceRouteImport.update({
   path: '/finance',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBookingsRoute = AdminBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminBlogRoute = AdminBlogRouteImport.update({
   id: '/blog',
   path: '/blog',
@@ -497,6 +516,11 @@ const AccountBookingsRoute = AccountBookingsRouteImport.update({
   id: '/bookings',
   path: '/bookings',
   getParentRoute: () => AccountRoute,
+} as any)
+const AboutThanksRoute = AboutThanksRouteImport.update({
+  id: '/thanks',
+  path: '/thanks',
+  getParentRoute: () => AboutRoute,
 } as any)
 const MeTrainersIndexRoute = MeTrainersIndexRouteImport.update({
   id: '/trainers/',
@@ -730,7 +754,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/404': typeof R404Route
-  '/about': typeof AboutRoute
+  '/about': typeof AboutRouteWithChildren
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/blog': typeof BlogRouteWithChildren
@@ -746,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/trainer-admin': typeof TrainerAdminRouteWithChildren
+  '/about/thanks': typeof AboutThanksRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/favorites': typeof AccountFavoritesRoute
   '/account/messages': typeof AccountMessagesRouteWithChildren
@@ -753,6 +778,7 @@ export interface FileRoutesByFullPath {
   '/account/settings': typeof AccountSettingsRoute
   '/admin/accounts': typeof AdminAccountsRouteWithChildren
   '/admin/blog': typeof AdminBlogRoute
+  '/admin/bookings': typeof AdminBookingsRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -783,6 +809,7 @@ export interface FileRoutesByFullPath {
   '/join/club': typeof JoinClubRoute
   '/join/trainer': typeof JoinTrainerRoute
   '/me/blog': typeof MeBlogRouteWithChildren
+  '/me/bookings': typeof MeBookingsRoute
   '/me/contacts': typeof MeContactsRoute
   '/me/favorites': typeof MeFavoritesRoute
   '/me/likes': typeof MeLikesRoute
@@ -794,6 +821,7 @@ export interface FileRoutesByFullPath {
   '/trainer-admin/messages': typeof TrainerAdminMessagesRouteWithChildren
   '/trainers/$slug': typeof TrainersSlugRoute
   '/trainers/revise': typeof TrainersReviseRoute
+  '/about/': typeof AboutIndexRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
@@ -850,7 +878,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/404': typeof R404Route
-  '/about': typeof AboutRoute
   '/contacts': typeof ContactsRoute
   '/favorites': typeof FavoritesRoute
   '/mail': typeof MailRoute
@@ -861,12 +888,14 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/about/thanks': typeof AboutThanksRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/favorites': typeof AccountFavoritesRoute
   '/account/messages': typeof AccountMessagesRouteWithChildren
   '/account/reviews': typeof AccountReviewsRoute
   '/account/settings': typeof AccountSettingsRoute
   '/admin/blog': typeof AdminBlogRoute
+  '/admin/bookings': typeof AdminBookingsRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -892,6 +921,7 @@ export interface FileRoutesByTo {
   '/join/account': typeof JoinAccountRoute
   '/join/club': typeof JoinClubRoute
   '/join/trainer': typeof JoinTrainerRoute
+  '/me/bookings': typeof MeBookingsRoute
   '/me/contacts': typeof MeContactsRoute
   '/me/favorites': typeof MeFavoritesRoute
   '/me/likes': typeof MeLikesRoute
@@ -903,6 +933,7 @@ export interface FileRoutesByTo {
   '/trainer-admin/messages': typeof TrainerAdminMessagesRouteWithChildren
   '/trainers/$slug': typeof TrainersSlugRoute
   '/trainers/revise': typeof TrainersReviseRoute
+  '/about': typeof AboutIndexRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
@@ -959,7 +990,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/404': typeof R404Route
-  '/about': typeof AboutRoute
+  '/about': typeof AboutRouteWithChildren
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/blog': typeof BlogRouteWithChildren
@@ -975,6 +1006,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/trainer-admin': typeof TrainerAdminRouteWithChildren
+  '/about/thanks': typeof AboutThanksRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/favorites': typeof AccountFavoritesRoute
   '/account/messages': typeof AccountMessagesRouteWithChildren
@@ -982,6 +1014,7 @@ export interface FileRoutesById {
   '/account/settings': typeof AccountSettingsRoute
   '/admin/accounts': typeof AdminAccountsRouteWithChildren
   '/admin/blog': typeof AdminBlogRoute
+  '/admin/bookings': typeof AdminBookingsRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -1012,6 +1045,7 @@ export interface FileRoutesById {
   '/join/club': typeof JoinClubRoute
   '/join/trainer': typeof JoinTrainerRoute
   '/me/blog': typeof MeBlogRouteWithChildren
+  '/me/bookings': typeof MeBookingsRoute
   '/me/contacts': typeof MeContactsRoute
   '/me/favorites': typeof MeFavoritesRoute
   '/me/likes': typeof MeLikesRoute
@@ -1023,6 +1057,7 @@ export interface FileRoutesById {
   '/trainer-admin/messages': typeof TrainerAdminMessagesRouteWithChildren
   '/trainers/$slug': typeof TrainersSlugRoute
   '/trainers/revise': typeof TrainersReviseRoute
+  '/about/': typeof AboutIndexRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
@@ -1097,6 +1132,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/trainer-admin'
+    | '/about/thanks'
     | '/account/bookings'
     | '/account/favorites'
     | '/account/messages'
@@ -1104,6 +1140,7 @@ export interface FileRouteTypes {
     | '/account/settings'
     | '/admin/accounts'
     | '/admin/blog'
+    | '/admin/bookings'
     | '/admin/finance'
     | '/admin/messages'
     | '/admin/reviews'
@@ -1134,6 +1171,7 @@ export interface FileRouteTypes {
     | '/join/club'
     | '/join/trainer'
     | '/me/blog'
+    | '/me/bookings'
     | '/me/contacts'
     | '/me/favorites'
     | '/me/likes'
@@ -1145,6 +1183,7 @@ export interface FileRouteTypes {
     | '/trainer-admin/messages'
     | '/trainers/$slug'
     | '/trainers/revise'
+    | '/about/'
     | '/account/'
     | '/admin/'
     | '/blog/'
@@ -1201,7 +1240,6 @@ export interface FileRouteTypes {
     | '/'
     | '/403'
     | '/404'
-    | '/about'
     | '/contacts'
     | '/favorites'
     | '/mail'
@@ -1212,12 +1250,14 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/search'
     | '/sitemap.xml'
+    | '/about/thanks'
     | '/account/bookings'
     | '/account/favorites'
     | '/account/messages'
     | '/account/reviews'
     | '/account/settings'
     | '/admin/blog'
+    | '/admin/bookings'
     | '/admin/finance'
     | '/admin/messages'
     | '/admin/reviews'
@@ -1243,6 +1283,7 @@ export interface FileRouteTypes {
     | '/join/account'
     | '/join/club'
     | '/join/trainer'
+    | '/me/bookings'
     | '/me/contacts'
     | '/me/favorites'
     | '/me/likes'
@@ -1254,6 +1295,7 @@ export interface FileRouteTypes {
     | '/trainer-admin/messages'
     | '/trainers/$slug'
     | '/trainers/revise'
+    | '/about'
     | '/account'
     | '/admin'
     | '/blog'
@@ -1325,6 +1367,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/trainer-admin'
+    | '/about/thanks'
     | '/account/bookings'
     | '/account/favorites'
     | '/account/messages'
@@ -1332,6 +1375,7 @@ export interface FileRouteTypes {
     | '/account/settings'
     | '/admin/accounts'
     | '/admin/blog'
+    | '/admin/bookings'
     | '/admin/finance'
     | '/admin/messages'
     | '/admin/reviews'
@@ -1362,6 +1406,7 @@ export interface FileRouteTypes {
     | '/join/club'
     | '/join/trainer'
     | '/me/blog'
+    | '/me/bookings'
     | '/me/contacts'
     | '/me/favorites'
     | '/me/likes'
@@ -1373,6 +1418,7 @@ export interface FileRouteTypes {
     | '/trainer-admin/messages'
     | '/trainers/$slug'
     | '/trainers/revise'
+    | '/about/'
     | '/account/'
     | '/admin/'
     | '/blog/'
@@ -1430,7 +1476,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R403Route: typeof R403Route
   R404Route: typeof R404Route
-  AboutRoute: typeof AboutRoute
+  AboutRoute: typeof AboutRouteWithChildren
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   BlogRoute: typeof BlogRouteWithChildren
@@ -1667,6 +1713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountIndexRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/about/': {
+      id: '/about/'
+      path: '/'
+      fullPath: '/about/'
+      preLoaderRoute: typeof AboutIndexRouteImport
+      parentRoute: typeof AboutRoute
+    }
     '/trainers/revise': {
       id: '/trainers/revise'
       path: '/trainers/revise'
@@ -1742,6 +1795,13 @@ declare module '@tanstack/react-router' {
       path: '/contacts'
       fullPath: '/me/contacts'
       preLoaderRoute: typeof MeContactsRouteImport
+      parentRoute: typeof MeRoute
+    }
+    '/me/bookings': {
+      id: '/me/bookings'
+      path: '/bookings'
+      fullPath: '/me/bookings'
+      preLoaderRoute: typeof MeBookingsRouteImport
       parentRoute: typeof MeRoute
     }
     '/me/blog': {
@@ -1954,6 +2014,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFinanceRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/bookings': {
+      id: '/admin/bookings'
+      path: '/bookings'
+      fullPath: '/admin/bookings'
+      preLoaderRoute: typeof AdminBookingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/blog': {
       id: '/admin/blog'
       path: '/blog'
@@ -2002,6 +2069,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/account/bookings'
       preLoaderRoute: typeof AccountBookingsRouteImport
       parentRoute: typeof AccountRoute
+    }
+    '/about/thanks': {
+      id: '/about/thanks'
+      path: '/thanks'
+      fullPath: '/about/thanks'
+      preLoaderRoute: typeof AboutThanksRouteImport
+      parentRoute: typeof AboutRoute
     }
     '/me/trainers/': {
       id: '/me/trainers/'
@@ -2314,6 +2388,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AboutRouteChildren {
+  AboutThanksRoute: typeof AboutThanksRoute
+  AboutIndexRoute: typeof AboutIndexRoute
+}
+
+const AboutRouteChildren: AboutRouteChildren = {
+  AboutThanksRoute: AboutThanksRoute,
+  AboutIndexRoute: AboutIndexRoute,
+}
+
+const AboutRouteWithChildren = AboutRoute._addFileChildren(AboutRouteChildren)
+
 interface AccountMessagesRouteChildren {
   AccountMessagesConversationIdRoute: typeof AccountMessagesConversationIdRoute
 }
@@ -2386,6 +2472,7 @@ const AdminTrainersRouteWithChildren = AdminTrainersRoute._addFileChildren(
 interface AdminRouteChildren {
   AdminAccountsRoute: typeof AdminAccountsRouteWithChildren
   AdminBlogRoute: typeof AdminBlogRoute
+  AdminBookingsRoute: typeof AdminBookingsRoute
   AdminFinanceRoute: typeof AdminFinanceRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminReviewsRoute: typeof AdminReviewsRoute
@@ -2401,6 +2488,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAccountsRoute: AdminAccountsRouteWithChildren,
   AdminBlogRoute: AdminBlogRoute,
+  AdminBookingsRoute: AdminBookingsRoute,
   AdminFinanceRoute: AdminFinanceRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminReviewsRoute: AdminReviewsRoute,
@@ -2488,6 +2576,7 @@ const MeMessagesRouteWithChildren = MeMessagesRoute._addFileChildren(
 
 interface MeRouteChildren {
   MeBlogRoute: typeof MeBlogRouteWithChildren
+  MeBookingsRoute: typeof MeBookingsRoute
   MeContactsRoute: typeof MeContactsRoute
   MeFavoritesRoute: typeof MeFavoritesRoute
   MeLikesRoute: typeof MeLikesRoute
@@ -2505,6 +2594,7 @@ interface MeRouteChildren {
 
 const MeRouteChildren: MeRouteChildren = {
   MeBlogRoute: MeBlogRouteWithChildren,
+  MeBookingsRoute: MeBookingsRoute,
   MeContactsRoute: MeContactsRoute,
   MeFavoritesRoute: MeFavoritesRoute,
   MeLikesRoute: MeLikesRoute,
@@ -2617,7 +2707,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R403Route: R403Route,
   R404Route: R404Route,
-  AboutRoute: AboutRoute,
+  AboutRoute: AboutRouteWithChildren,
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   BlogRoute: BlogRouteWithChildren,

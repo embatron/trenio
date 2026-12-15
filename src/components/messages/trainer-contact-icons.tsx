@@ -2,6 +2,8 @@ import { useRouteContext } from "@tanstack/react-router";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
+import { ProfileBookButton } from "@/components/messages/book-session";
+import { ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { DirectMark } from "@/components/messages/direct-mark";
 import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
 import {
@@ -262,7 +264,7 @@ export function TrainerContactIcons({
           </a>
         )
       ) : null}
-      {showDirect ? (
+      {showDirect && !heading ? (
         locked ? (
           <QuietContact
             className="trainer-contacts__link trainer-contacts__link--line trainer-contacts__link--send is-quiet"
@@ -287,6 +289,12 @@ export function TrainerContactIcons({
             <DirectMark disc />
           </a>
         )
+      ) : null}
+      {heading && showDirect ? (
+        <div className="trainer-contacts__actions">
+          <ProfileDirectButton slug={slug} locked={locked} compact />
+          <ProfileBookButton slug={slug} locked={locked} compact />
+        </div>
       ) : null}
     </div>
   );

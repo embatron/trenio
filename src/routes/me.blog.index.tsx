@@ -66,7 +66,7 @@ function statusMark(status: BlogTile["status"]) {
 
 export const Route = createFileRoute("/me/blog/")({
   loader: () => listOwnBlogPostsFn(),
-  head: () => ({ meta: [{ title: "Мой блог · Я ищу тренера на trenio.by" }, NOINDEX_FOLLOW] }),
+  head: () => ({ meta: [{ title: "Мои статьи · Я ищу тренера на trenio.by" }, NOINDEX_FOLLOW] }),
   component: MyBlogPage,
 });
 
@@ -105,7 +105,7 @@ function MyBlogPage() {
   return (
     <section className="cabinet-card">
       <div className="cabinet-page-status">
-        <h2>Мой блог</h2>
+        <h2>Мои статьи</h2>
         <button
           className="cabinet-form__submit"
           type="button"
@@ -121,12 +121,12 @@ function MyBlogPage() {
               });
           }}
         >
-          {pending ? "Создаём…" : "Новый пост"}
+          {pending ? "Создаём…" : "Создать статью"}
         </button>
       </div>
       {error ? <p className="blog-own-table__note">{error}</p> : null}
       {tiles.length === 0 ? (
-        <p className="cabinet-empty">Пока нет постов.</p>
+        <p className="cabinet-empty">Пока нет статей.</p>
       ) : (
         <div className="cabinet-table-wrap">
           <table className="cabinet-table blog-own-table">
@@ -337,10 +337,10 @@ function MyBlogPage() {
         onPage={pager.setPage}
       />
       <p className="blog-own-table__foot">
-        <Link to="/blog">Открыть блог на сайте</Link>
+        <Link to="/blog">Открыть статьи на сайте</Link>
         {authorNick ? (
           <Link to="/blog/author/$nick" params={{ nick: authorNick }}>
-            Открыть мою страницу на блоге
+            Открыть мою страницу со статьями
           </Link>
         ) : null}
       </p>

@@ -1,4 +1,4 @@
-import { useRouteContext } from "@tanstack/react-router";
+import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState, type FormEvent } from "react";
 
@@ -24,6 +24,7 @@ export function UnconfirmedContactDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
+  const navigate = useNavigate();
   const send = useServerFn(sendUnconfirmedContactFn);
   const knownMail = Boolean(user && user.emailVerified && !isPendingSignupEmail(user.email));
   const [message, setMessage] = useState("");
@@ -57,9 +58,7 @@ export function UnconfirmedContactDialog({
           company,
         },
       });
-      setSent(true);
-      setMessage("");
-      setReply("");
+      await navigate({ to: "/about/thanks" });
     } catch (caught) {
       setError(caught instanceof Error && caught.message ? caught.message : "Не удалось отправить сообщение. Попробуйте ещё раз.");
     } finally {

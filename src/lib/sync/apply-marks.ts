@@ -88,7 +88,6 @@ export async function applySyncMarks(marks: MarkPush[]): Promise<AppliedMarks> {
       if (!clash) patch.previewToken = token;
     }
     if (Object.keys(patch).length > 0) {
-      patch.updatedAt = new Date();
       await db.update(trainerProfiles).set(patch).where(eq(trainerProfiles.id, row.id));
     }
     applied += 1;

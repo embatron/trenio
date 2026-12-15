@@ -17,6 +17,7 @@ import {
   messageReactions,
   messageReports,
   messages,
+  sessionRequests,
   trainerProfiles,
   users,
   type Conversation,
@@ -43,10 +44,24 @@ import { logCaught, writeLog } from "@/lib/log/logger";
 import { readMessageNotice, recordMessageNotice } from "@/lib/notices/service";
 import { notifyStaffAboutReport, scheduleMessageNotification } from "@/lib/messages/notify";
 import { publishReaction, publishThread } from "@/lib/messages/live-hub";
-import { presenceFor } from "@/lib/messages/presence";
+import { presenceDetailFor, presenceFor } from "@/lib/messages/presence";
+import { trainerSeenMark } from "@/lib/messages/seen";
 import { messageReceipt } from "@/lib/messages/receipts";
 import type { Presence } from "@/lib/messages/schemas";
 import { messageEditable, messagePersonMatches, messageSearchPattern, pickPairThread, preferClickedProfile } from "@/lib/messages/pair";
+import { sendClientTrainingSms } from "@/lib/messages/session-notice";
+import {
+  answerSession,
+  formatSlotLabel,
+  normalizeSlots,
+  readOfferLines,
+  sessionCard,
+  sessionParagraph,
+  sessionSide,
+  type SessionCardDto,
+  type SessionSide,
+  type SessionState,
+} from "@/lib/messages/sessions";
 
 const hostUsers = alias(users, "conversation_hosts");
 import {
@@ -922,6 +937,31 @@ async function quotesById(ids: number[], conversationId: string) {
   return map;
 }
 
+function slotList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+async function sessionCardsFor(ids: number[], viewer: SessionSide | null) {
+  const map = new Map<number, SessionCardDto>();
+  if (ids.length === 0) return map;
+  const rows = await getDb().select().from(sessionRequests).where(inArray(sessionRequests.messageId, ids));
+  for (const row of rows) {
+    const status = row.status === "confirmed" || row.status === "declined" ? row.status : "open";
+    const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
+    const slots = slotList(row.slots);
+    map.set(asNumber(row.messageId), sessionCard({
+      id: row.id,
+      status,
+      awaiting,
+      slots,
+      chosen: row.chosenStart ? iso(row.chosenStart) : null,
+      lines: readOfferLines(row.offerLines, slots, awaiting),
+    }, viewer));
+  }
+  return map;
+}
+
 async function toMessageDto(row: {
   id: number | string;
   conversationId: string;
@@ -932,11 +972,12 @@ async function toMessageDto(row: {
   editedAt?: Date | string | null;
   deletedAt: Date | string | null;
   replyToId?: number | string | null;
-}, actor: MessageActor, conversationUserId: string, staffSeesBody: boolean, readUpTo: number | null, deliveredUpTo: number | null, files: MessageAttachmentDto[] = [], quote?: MessageQuoteDto | null, liked = false, peerLiked = false): Promise<MessageDto> {
+}, actor: MessageActor, conversationUserId: string, staffSeesBody: boolean, readUpTo: number | null, deliveredUpTo: number | null, files: MessageAttachmentDto[] = [], quote?: MessageQuoteDto | null, liked = false, peerLiked = false, session: SessionCardDto | null = null): Promise<MessageDto> {
   const deleted = row.deletedAt != null;
   const id = asNumber(row.id);
   const mine = row.senderId === actor.id;
   const createdAt = iso(row.createdAt) ?? new Date(0).toISOString();
+  const card = deleted && !staffSeesBody ? null : session;
   return {
     id,
     conversationId: row.conversationId,
@@ -945,7 +986,7 @@ async function toMessageDto(row: {
     clientId: row.clientId,
     createdAt,
     editedAt: iso(row.editedAt ?? null),
-    canEdit: messageEditable(createdAt, mine, deleted),
+    canEdit: messageEditable(createdAt, mine, deleted) && !card,
     replyTo: deleted && !staffSeesBody ? null : quote ?? null,
     deleted,
     mine,
@@ -954,6 +995,7 @@ async function toMessageDto(row: {
     liked: deleted ? false : liked,
     peerLiked: deleted ? false : peerLiked,
     attachments: deleted && !staffSeesBody ? [] : files,
+    session: card,
   };
 }
 
@@ -1119,23 +1161,134 @@ export async function uploadMessageFile(
   return { id: input.id, bytes: byteSize, ext: sniffed.file.ext };
 }
 
+const OPEN_SESSION_MESSAGE =
+  "В этом диалоге уже есть открытый запрос. Ответьте на него или предложите другое время в карточке.";
+
+type SessionDecision = {
+  requestId: string;
+  action: "confirm" | "decline" | "counter";
+  slot?: string | null;
+  slots?: string[] | null;
+};
+
+function sessionRowState(row: {
+  status: string;
+  awaiting: string | null;
+  slots: unknown;
+  offerLines?: unknown;
+  chosenStart: Date | null;
+}): SessionState {
+  const slots = Array.isArray(row.slots) ? row.slots.filter((item): item is string => typeof item === "string") : [];
+  const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
+  return {
+    status: row.status === "confirmed" || row.status === "declined" ? row.status : "open",
+    awaiting,
+    slots,
+    chosen: row.chosenStart ? row.chosenStart.toISOString() : null,
+    lines: readOfferLines(row.offerLines, slots, awaiting),
+  };
+}
+
+/** Lock the offer, apply the answer, and return the announcement. An unchanged answer sends nothing. */
+async function applyLockedDecision(
+  tx: {
+    select: ReturnType<typeof getDb>["select"];
+    update: ReturnType<typeof getDb>["update"];
+  },
+  actorId: string,
+  conversationUserId: string,
+  ownerUserId: string | null,
+  conversationId: string,
+  decision: SessionDecision,
+): Promise<{ unchanged: true; messageId: number } | { unchanged: false; body: string }> {
+  const [row] = await tx.select().from(sessionRequests).where(eq(sessionRequests.id, decision.requestId)).for("update").limit(1);
+  if (!row || row.conversationId !== conversationId) throw new AuthError("Запрос не найден.", "VALIDATION");
+  const side = sessionSide(actorId, conversationUserId, ownerUserId);
+  if (!side) throw new AuthError("Запись доступна участникам диалога.", "FORBIDDEN");
+  let nextSlots: string[] | null = null;
+  if (decision.action === "counter") {
+    const normalized = normalizeSlots(decision.slots ?? []);
+    if (!normalized.ok) throw new AuthError(normalized.message, "VALIDATION");
+    nextSlots = normalized.value;
+  }
+  const result = answerSession(sessionRowState(row), side, decision.action, decision.slot ?? null, nextSlots);
+  if (!result.ok) throw new AuthError(result.message, "VALIDATION");
+  if (!result.value.changed) return { unchanged: true, messageId: asNumber(row.messageId) };
+  const next = result.value.state;
+  await tx
+    .update(sessionRequests)
+    .set({
+      status: next.status,
+      awaiting: next.awaiting,
+      slots: next.slots,
+      offerLines: next.lines,
+      chosenStart: next.chosen ? new Date(next.chosen) : null,
+      updatedAt: new Date(),
+    })
+    .where(eq(sessionRequests.id, row.id));
+  if (decision.action === "decline" && next.status === "declined") {
+    return { unchanged: false, body: "<p>Не получится в это время.</p>" };
+  }
+  if (decision.action === "decline" && decision.slot) {
+    return { unchanged: false, body: sessionParagraph("Не получится", [decision.slot]) };
+  }
+  const intro = decision.action === "confirm" ? "Подтверждаю тренировку" : "Предлагаю другое время";
+  const shown = decision.action === "confirm" && next.chosen ? [next.chosen] : (decision.slots ?? next.slots);
+  return { unchanged: false, body: sessionParagraph(intro, shown) };
+}
+
 export async function sendMessage(
   actor: MessageActor,
-  input: { conversationId?: string; trainerProfileSlug?: string; body: string; clientId: string; attachmentIds?: string[]; replyToId?: number },
+  input: {
+    conversationId?: string;
+    trainerProfileSlug?: string;
+    body: string;
+    clientId: string;
+    attachmentIds?: string[];
+    replyToId?: number;
+    /** Training offer stored on this message before anyone is told. */
+    attachSession?: { awaiting: SessionSide; slots: string[] };
+    /** Confirm, decline, or replace an offer in the same transaction as this message. */
+    sessionDecision?: SessionDecision;
+    /** Letter and Telegram wait this long. A training offer uses the next morning. */
+    letterDelayMs?: number;
+    /** Bell line. An ordinary message stays «Новое сообщение». */
+    noticeDetail?: string;
+  },
 ) {
   assertMessageUuid(input.clientId, "Некорректный идентификатор сообщения.");
   if (input.conversationId) assertMessageUuid(input.conversationId, "Не указана переписка.");
+  if (input.sessionDecision) assertMessageUuid(input.sessionDecision.requestId, "Запрос не найден.");
+  if (input.sessionDecision && input.attachSession) {
+    throw new AuthError("Не удалось отправить сообщение.", "VALIDATION");
+  }
   let conversationId = input.conversationId;
   if (!conversationId) {
     if (!input.trainerProfileSlug) throw new AuthError("Не указана переписка.", "VALIDATION");
     conversationId = (await ensureConversation(actor, input.trainerProfileSlug)).conversationId;
   }
   const loaded = await requireConversation(actor, conversationId, "write");
+  let sessionOffer: { awaiting: SessionSide; slots: string[] } | null = null;
+  if (input.attachSession) {
+    if (!loaded.conversation.trainerProfileId || !loaded.profile.ownerUserId) {
+      throw new AuthError("Запись доступна в диалоге с тренером.", "VALIDATION");
+    }
+    const side = sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId);
+    if (!side) throw new AuthError("Запись доступна участникам диалога.", "FORBIDDEN");
+    const expected = side === "client" ? "trainer" : "client";
+    if (input.attachSession.awaiting !== expected) {
+      throw new AuthError("Сейчас отвечает другая сторона.", "VALIDATION");
+    }
+    const slots = normalizeSlots(input.attachSession.slots);
+    if (!slots.ok) throw new AuthError(slots.message, "VALIDATION");
+    sessionOffer = { awaiting: expected, slots: slots.value };
+  }
   const attachmentIds = input.attachmentIds ?? [];
+  const deciding = input.sessionDecision != null;
   const html = collapseMessageHtml(input.body);
   const plain = reviewPlainText(html);
   const stored = plain ? html : "";
-  if (!plain && attachmentIds.length === 0) throw new AuthError("Введите сообщение.", "VALIDATION");
+  if (!deciding && !plain && attachmentIds.length === 0) throw new AuthError("Введите сообщение.", "VALIDATION");
   if (html.length > MESSAGE_HTML_MAX_LENGTH) throw new AuthError("Сообщение слишком длинное.", "VALIDATION");
   await readyAttachments(actor.id, conversationId, input.clientId, attachmentIds);
   let limit = MESSAGE_MAX_LENGTH;
@@ -1153,7 +1306,7 @@ export async function sendMessage(
       .limit(1);
     if (!prior) limit = FIRST_MESSAGE_MAX_LENGTH;
   }
-  if (plain && reviewTextLength(html) > limit) {
+  if (!deciding && plain && reviewTextLength(html) > limit) {
     throw new AuthError(
       limit === FIRST_MESSAGE_MAX_LENGTH
         ? `Первое сообщение ${loaded.profile.kind === "club" ? "клубу" : "тренеру"} — не длиннее ${FIRST_MESSAGE_MAX_LENGTH} символов.`
@@ -1185,13 +1338,39 @@ export async function sendMessage(
     replyToId = asNumber(target.id);
   }
   await assertSendRate(actor.id);
+  let outgoing = stored;
   const saved = await getDb().transaction(async (tx) => {
+    if (input.sessionDecision) {
+      const decided = await applyLockedDecision(
+        tx,
+        actor.id,
+        loaded.conversation.userId,
+        loaded.profile.ownerUserId,
+        conversationId,
+        input.sessionDecision,
+      );
+      if (decided.unchanged) {
+        const [existing] = await tx.select().from(messages).where(eq(messages.id, decided.messageId)).limit(1);
+        if (!existing) throw new AuthError("Не удалось отправить сообщение.", "VALIDATION");
+        return { row: existing, duplicate: true };
+      }
+      outgoing = collapseMessageHtml(decided.body);
+      if (reviewTextLength(outgoing) < 1) throw new AuthError("Введите сообщение.", "VALIDATION");
+    }
+    if (sessionOffer) {
+      const open = await tx
+        .select({ id: sessionRequests.id })
+        .from(sessionRequests)
+        .where(and(eq(sessionRequests.conversationId, conversationId), eq(sessionRequests.status, "open")))
+        .for("update");
+      if (open.length > 0) throw new AuthError(OPEN_SESSION_MESSAGE, "VALIDATION");
+    }
     const inserted = await tx
       .insert(messages)
       .values({
         conversationId,
         senderId: actor.id,
-        body: stored,
+        body: outgoing,
         clientId: input.clientId,
         replyToId,
       })
@@ -1199,6 +1378,7 @@ export async function sendMessage(
       .returning();
     const created = inserted[0];
     if (!created) {
+      if (input.sessionDecision) throw new AuthError("Не удалось отправить сообщение.", "VALIDATION");
       const [existing] = await tx
         .select()
         .from(messages)
@@ -1231,6 +1411,21 @@ export async function sendMessage(
           eq(messageAttachments.clientId, input.clientId),
         ));
     }
+    if (sessionOffer) {
+      try {
+        await tx.insert(sessionRequests).values({
+          conversationId,
+          messageId: asNumber(created.id),
+          proposerId: actor.id,
+          awaiting: sessionOffer.awaiting,
+          status: "open",
+          slots: sessionOffer.slots,
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) throw new AuthError(OPEN_SESSION_MESSAGE, "VALIDATION");
+        throw error;
+      }
+    }
     return { row: created, duplicate: false };
   });
 
@@ -1243,8 +1438,16 @@ export async function sendMessage(
         conversationId,
         messageId: asNumber(saved.row.id),
         recipientId,
+        letterDelayMs: input.letterDelayMs,
       });
-      await recordMessageNotice(conversationId, actor.id, recipientId);
+      const confirmedForClient = input.sessionDecision?.action === "confirm" && recipientId === loaded.conversation.userId;
+      const detail = input.sessionDecision?.action === "confirm"
+        ? (confirmedForClient ? "Ваша тренировка подтверждена" : "Клиент подтвердил тренировку")
+        : (input.noticeDetail ?? "Новое сообщение");
+      await recordMessageNotice(conversationId, actor.id, recipientId, true, detail);
+      if (confirmedForClient && input.sessionDecision?.slot) {
+        await sendClientTrainingSms(recipientId, formatSlotLabel(input.sessionDecision.slot));
+      }
     }
     notifyThread(loaded);
   }
@@ -1263,6 +1466,12 @@ export async function sendMessage(
       null,
       files.get(asNumber(saved.row.id)) ?? [],
       quoted ? { id: quoted.id, preview: quotePreview(quoted.body, quoted.deletedAt != null) } : null,
+      false,
+      false,
+      (await sessionCardsFor(
+        [asNumber(saved.row.id)],
+        sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId),
+      )).get(asNumber(saved.row.id)) ?? null,
     ),
     duplicate: saved.duplicate,
   };
@@ -1272,6 +1481,12 @@ export async function editMessage(actor: MessageActor, input: { messageId: numbe
   const [row] = await getDb().select().from(messages).where(eq(messages.id, input.messageId)).limit(1);
   if (!row || row.deletedAt) throw new AuthError("Сообщение не найдено.", "VALIDATION");
   if (row.senderId !== actor.id) throw new AuthError("Можно изменить только своё сообщение.", "FORBIDDEN");
+  const [offer] = await getDb()
+    .select({ id: sessionRequests.id })
+    .from(sessionRequests)
+    .where(eq(sessionRequests.messageId, asNumber(row.id)))
+    .limit(1);
+  if (offer) throw new AuthError("Время тренировки меняется кнопками в карточке.", "VALIDATION");
   const createdAt = iso(row.createdAt) ?? "";
   if (!messageEditable(createdAt, true, false)) {
     throw new AuthError("Сообщение можно изменить в течение 15 минут.", "VALIDATION");
@@ -1774,6 +1989,8 @@ export async function listMessages(
   const otherId = actor.id === loaded.conversation.userId
     ? loaded.profile.ownerUserId ?? loaded.conversation.hostUserId
     : loaded.conversation.userId;
+  const seenIds = otherId ? [otherId] : [];
+  const viewerSide = sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId);
   if (isParticipant(actor.id, loaded.access) && !input.cursor && page[0]) {
     try {
       const moved = await advanceDeliveredCursor(actor.id, loaded.conversation.id, asNumber(page[0].id));
@@ -1782,14 +1999,15 @@ export async function listMessages(
       logCaught("message", "message.deliver", error, { target: loaded.conversation.id });
     }
   }
-  const [cursors, viewerReadMessageId, files, quotes, states, likedIds, peerLikedIds] = await Promise.all([
+  const [cursors, viewerReadMessageId, files, quotes, states, likedIds, peerLikedIds, sessions] = await Promise.all([
     counterpartCursors(actor, loaded.conversation, loaded.profile.ownerUserId),
     viewerReadUpTo(actor.id, loaded.conversation.id),
     attachmentDtos(messageIds),
     quotesById(replyIds, loaded.conversation.id),
-    presenceFor(otherId ? [otherId] : []),
+    presenceDetailFor(seenIds),
     reactionMarks(messageIds, actor.id),
     peerReactionMarks(messageIds, actor.id),
+    sessionCardsFor(messageIds, viewerSide),
   ]);
   return {
     conversationId: loaded.conversation.id,
@@ -1813,8 +2031,15 @@ export async function listMessages(
       trainerAvatarPath: loaded.profile.avatarPath,
       trainerSlug: loaded.profile.slug,
       trainerHref,
-      presence: otherId ? states.get(otherId) ?? "offline" : "offline",
+      presence: otherId ? states.get(otherId)?.presence ?? "offline" : "offline",
     }),
+    trainerSeen: staff && otherId
+      ? trainerSeenMark(states.get(otherId) ?? { presence: "offline", lastSeenAt: null })
+      : null,
+    canBook: canWrite
+      && Boolean(loaded.conversation.trainerProfileId)
+      && Boolean(loaded.profile.ownerUserId)
+      && viewerSide != null,
     canWrite,
     blocked: loaded.access.blocked,
     canClose: allows(actor, loaded.access, "close"),
@@ -1841,6 +2066,7 @@ export async function listMessages(
         quoted ? { id: quoted.id, preview: quotePreview(quoted.body, quoted.deletedAt != null) } : null,
         likedIds.has(asNumber(row.id)),
         peerLikedIds.has(asNumber(row.id)),
+        sessions.get(asNumber(row.id)) ?? null,
       );
     })),
     nextCursor: hasMore && oldest
