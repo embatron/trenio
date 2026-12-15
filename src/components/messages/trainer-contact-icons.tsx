@@ -291,10 +291,10 @@ export function TrainerContactIcons({
         )
       ) : null}
       {heading && showDirect ? (
-        <>
+        <div className="trainer-contacts__actions">
           <ProfileDirectButton slug={slug} locked={locked} compact />
           <ProfileBookButton slug={slug} locked={locked} compact />
-        </>
+        </div>
       ) : null}
     </div>
   );

@@ -370,7 +370,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       getPublicTrainerContactsFn({ data: { slug: published.slug } }),
       listCatalogTrainersFn(),
       getTrainerPublicBlogFn({ data: { slug: published.slug } }),
-      listRecentViewedTrainersFn({ data: { limit: 6, excludeSlug: published.slug } }),
+      listRecentViewedTrainersFn({ data: { limit: 6, excludeSlug: published.slug, account: true } }),
     ]);
     const trainer = toTrainer(
       published,
@@ -702,6 +702,18 @@ a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: va
 .profile-reach .trainer-contacts__link--send svg,
 .profile-reach .trainer-contacts__link--send:hover svg,
 .profile-reach .trainer-contacts__link--send:focus-visible svg { transform: none; }
+.profile-reach .trainer-contacts__actions { display: contents; }
+@media (max-width: 767px) {
+  .profile-reach .trainer-contacts { flex-wrap: wrap; overflow: visible; row-gap: 10px; }
+  .profile-reach .trainer-contacts__link svg { width: 26px; height: 26px; }
+  .profile-reach .trainer-contacts__actions {
+    display: flex; flex: 1 0 100%; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  .profile-reach .trainer-contacts__actions { gap: 6px; }
+  .profile-reach .contact-mini { padding: 0 8px; font-size: 12px; gap: 4px; }
+}
 
 .profile-spotlight { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb),0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb),0.05); }
 .profile-spotlight__logo { width: 56px; height: 56px; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); display: grid; place-items: center; font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.04em; }

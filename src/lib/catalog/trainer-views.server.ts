@@ -1,7 +1,7 @@
-import { and, count, eq, gte, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ne, sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
-import { accountLikes, trainerProfileViews, trainerProfiles, trainerReviews, userFavorites } from "@/db/schema";
+import { accountLikes, trainerProfileViews, trainerProfiles, trainerReviews, userFavorites, viewerTrainerOpens } from "@/db/schema";
 import { contactClickDailyCounts, type ContactClickKind } from "@/lib/catalog/trainer-contact-clicks";
 import { impressionDailyCounts } from "@/lib/catalog/trainer-impression-store";
 import {
@@ -85,6 +85,55 @@ export async function ensureTrainerViewSource() {
   });
   sourceColumnReady = true;
   repeatReady = true;
+}
+
+let viewerOpensReady = false;
+
+/** One row per signed-in user and trainer. A later open moves the time. Visit totals do not read this table. */
+export async function ensureViewerTrainerOpens() {
+  if (viewerOpensReady) return;
+  const db = getDb();
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS viewer_trainer_opens (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      profile_id uuid NOT NULL REFERENCES trainer_profiles(id) ON DELETE CASCADE,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      seen_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS viewer_trainer_opens_user_profile_idx
+    ON viewer_trainer_opens (user_id, profile_id)
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS viewer_trainer_opens_user_seen_idx
+    ON viewer_trainer_opens (user_id, seen_at DESC)
+  `);
+  viewerOpensReady = true;
+}
+
+export async function rememberViewerTrainer(profileId: string, userId: string) {
+  await ensureViewerTrainerOpens();
+  const seenAt = new Date();
+  await getDb()
+    .insert(viewerTrainerOpens)
+    .values({ profileId, userId, seenAt })
+    .onConflictDoUpdate({
+      target: [viewerTrainerOpens.userId, viewerTrainerOpens.profileId],
+      set: { seenAt },
+    });
+}
+
+/** Trainers this account opened, newest first. */
+export async function listViewerTrainerProfileIds(userId: string, limit: number) {
+  await ensureViewerTrainerOpens();
+  const rows = await getDb()
+    .select({ id: viewerTrainerOpens.profileId })
+    .from(viewerTrainerOpens)
+    .where(eq(viewerTrainerOpens.userId, userId))
+    .orderBy(desc(viewerTrainerOpens.seenAt))
+    .limit(limit);
+  return rows.map((row) => row.id);
 }
 
 const emptyPulse: TrainerCabinetPulse = {
