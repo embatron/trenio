@@ -2,6 +2,8 @@ import type { CatalogProfileStatus } from "@/db/schema/catalog-profiles";
 import type { ClubBranchType } from "@/db/schema/club-branches";
 import type { ContactPoint } from "@/db/schema/contact-points";
 import type { TrainerSportRecord } from "@/db/schema/trainer-profiles";
+import type { TrainerPlace } from "@/lib/geo/schemas";
+import type { ClubPass, ClubPhoto, ClubPromotion } from "./rules";
 
 export type ClubContact = {
   kind: ContactPoint["kind"];
@@ -14,6 +16,7 @@ export type ClubRecord = {
   slug: string;
   status: CatalogProfileStatus;
   name: string;
+  headline: string;
   type: ClubBranchType;
   brandName: string;
   about: string;
@@ -24,6 +27,7 @@ export type ClubRecord = {
   addressLat: number | null;
   addressLng: number | null;
   geocodeStatus: string | null;
+  places: TrainerPlace[];
   onlineOnly: boolean;
   sports: TrainerSportRecord[];
   audiences: Array<"adult" | "teen" | "kid">;
@@ -32,12 +36,16 @@ export type ClubRecord = {
   hours: string;
   priceFrom: number | null;
   priceLabel: string;
-  photos: string[];
+  promotions: ClubPromotion[];
+  passes: ClubPass[];
+  photos: ClubPhoto[];
   logoPath: string;
   createdSource: string;
   createdAt: string;
   updatedAt: string;
   contacts: ClubContact[];
+  /** The owner has a confirmed mailbox or Belarus mobile. The write button stays quiet until this is true. */
+  trusted?: boolean;
 };
 
 export type OwnClubRecord = ClubRecord & {
@@ -136,6 +144,11 @@ export function clubRequiredIssues(input: {
 
 export function canOwnerPublishClub(input: { contacts: ClubContact[] }) {
   return input.contacts.some((contact) => contact.verified);
+}
+
+/** Staff alone set declined, and the owner cannot leave that status. */
+export function ownerMayChangeClubStatus(current: string) {
+  return current !== "declined";
 }
 
 export function isPublishedClub(input: { status: string }) {

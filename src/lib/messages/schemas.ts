@@ -201,6 +201,8 @@ export type ThreadResult = {
   status: "open" | "closed";
   counterpart: CounterpartDto;
   trainerName: string;
+  trainerFirstName: string;
+  trainerLastName: string;
   trainerSlug: string;
   /** Published card of the profile this thread is about. */
   trainerHref: string | null;

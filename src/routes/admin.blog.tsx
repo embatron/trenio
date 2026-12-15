@@ -325,13 +325,23 @@ function AdminBlogPage() {
                           </td>
                           <td>
                             <div className="blog-own-table__copy">
-                              <Link
-                                className="blog-own-table__name"
-                                to="/admin/trainers/$slug"
-                                params={{ slug: post.pageSlug }}
-                              >
-                                {post.trainerName}
-                              </Link>
+                              {post.clubSlug ? (
+                                <Link
+                                  className="blog-own-table__name"
+                                  to="/clubs/$slug"
+                                  params={{ slug: post.clubSlug }}
+                                >
+                                  {post.trainerName}
+                                </Link>
+                              ) : (
+                                <Link
+                                  className="blog-own-table__name"
+                                  to="/admin/trainers/$slug"
+                                  params={{ slug: post.pageSlug }}
+                                >
+                                  {post.trainerName}
+                                </Link>
+                              )}
                               <span className="blog-own-table__login" title={post.authorLogin}>
                                 {post.authorLogin}
                               </span>

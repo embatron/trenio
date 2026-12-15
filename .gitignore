@@ -27,6 +27,7 @@ data/geoip/
 data/geoip-tmp/
 data/message-files/
 data/telegram-digest-chat.json
+data/send-comments/
 
 # User-uploaded cabinet photos
 public/avatars/

@@ -30,6 +30,8 @@ export const clubBranches = pgTable("club_branches", {
     .primaryKey()
     .references(() => catalogProfiles.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 160 }).notNull(),
+  /** Short line under the name on the public plaque. */
+  headline: varchar("headline", { length: 160 }).notNull().default(""),
   type: varchar("type", { length: 24 }).notNull().default("club"),
   brandName: varchar("brand_name", { length: 160 }).notNull().default(""),
   about: text("about").notNull().default(""),
@@ -38,6 +40,20 @@ export const clubBranches = pgTable("club_branches", {
   addressLat: doublePrecision("address_lat"),
   addressLng: doublePrecision("address_lng"),
   geocodeStatus: text("geocode_status"),
+  /** Up to three Belarus places. The first one is mirrored into the address columns. */
+  places: jsonb("places")
+    .$type<
+      Array<{
+        city: string;
+        district: string;
+        address: string;
+        lat: number | null;
+        lng: number | null;
+        geocodeStatus: "ok" | "not_found" | "pending" | null;
+      }>
+    >()
+    .notNull()
+    .default([]),
   onlineOnly: boolean("online_only").notNull().default(false),
   sports: jsonb("sports").$type<TrainerSportRecord[]>().notNull().default([]),
   audiences: jsonb("audiences").$type<Array<"adult" | "teen" | "kid">>().notNull().default([]),
@@ -46,7 +62,21 @@ export const clubBranches = pgTable("club_branches", {
   hours: text("hours").notNull().default(""),
   priceFrom: integer("price_from"),
   priceLabel: varchar("price_label", { length: 160 }).notNull().default("разовое занятие"),
-  photos: jsonb("photos").$type<string[]>().notNull().default([]),
+  /** Short public offers. The club writes them; the page only shows this list. */
+  promotions: jsonb("promotions")
+    .$type<Array<{ id: string; title: string; text: string; until: string; image: string }>>()
+    .notNull()
+    .default([]),
+  /** Memberships and visit packs. Price and period stay text the club typed. */
+  passes: jsonb("passes")
+    .$type<Array<{ id: string; title: string; price: string; period: string; note: string }>>()
+    .notNull()
+    .default([]),
+  /** Up to 30 public photos. The first one is the cover. A string is a path; an object also carries a caption. */
+  photos: jsonb("photos")
+    .$type<Array<string | { path: string; caption: string }>>()
+    .notNull()
+    .default([]),
   logoPath: varchar("logo_path", { length: 300 }).notNull().default(""),
   createdSource: varchar("created_source", { length: 16 }).notNull().default("self"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

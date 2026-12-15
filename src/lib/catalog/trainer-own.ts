@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireAuthMiddleware } from "@/auth/middleware";
@@ -51,6 +51,11 @@ const CYR: Record<string, string> = {
 function slugify(value: string, max = 18) {
   const latin = value.toLowerCase().split("").map((char) => CYR[char] ?? char).join("");
   return latin.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/g, "") || "trainer";
+}
+
+/** The person's own card. A club-made trainer shares the account and stays out of this lookup. */
+function personalTrainer(userId: string) {
+  return and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created"));
 }
 
 export type OwnTrainerProfile = {
@@ -133,7 +138,7 @@ export const setOwnTrainerPageStatusFn = createServerFn({ method: "POST" })
       })
       .from(trainerProfiles)
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
     if (!row) throw new AuthError("Карточка ещё не создана.", "VALIDATION");
     if (row.status === "declined") {
@@ -218,7 +223,7 @@ export const saveOwnTrainerHeadlineFn = createServerFn({ method: "POST" })
     const [row] = await getDb()
       .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
     if (!row) throw new AuthError("Карточка ещё не создана.", "VALIDATION");
     if (!headline) {
@@ -382,7 +387,7 @@ export const getOwnTrainerProfileFn = createServerFn({ method: "GET" })
     const [row] = await db
       .select()
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
     const phone = formatBelarusPhone(account?.phone || row?.phone || "");
     const phoneVerified = account?.phoneVerifiedAt != null;
@@ -450,7 +455,7 @@ export const setOwnContactHiddenFn = createServerFn({ method: "POST" })
     const [row] = await getDb()
       .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
     if (!row) throw new AuthError("Карточка ещё не создана.", "VALIDATION");
     const hidden = {
@@ -486,7 +491,7 @@ export const saveOwnTrainerProfileFn = createServerFn({ method: "POST" })
     const [existing] = await db
       .select()
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
 
     const [account] = await db
@@ -754,7 +759,7 @@ export const requestNickSupportFn = createServerFn({ method: "POST" })
         fullName: trainerProfiles.fullName,
       })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
     if (!profile?.slug) {
       void writeLog({
@@ -821,7 +826,7 @@ async function ownTrainerCard(userId: string) {
   const [existing] = await getDb()
     .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId))
+    .where(personalTrainer(userId))
     .limit(1);
   return existing ?? null;
 }
@@ -897,7 +902,7 @@ export const saveOwnTrainerTelegramFn = createServerFn({ method: "POST" })
         telegramVerifiedAt: trainerProfiles.telegramVerifiedAt,
       })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
     if (!existing) missingTrainerCard(context.user.id, context.user.email);
     const stored = canonicalTelegramUrl(data.telegram);
@@ -957,7 +962,7 @@ export const saveOwnTrainerThreadsFn = createServerFn({ method: "POST" })
     const [existing] = await getDb()
       .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, context.user.id))
+      .where(personalTrainer(context.user.id))
       .limit(1);
     if (!existing) {
       void writeLog({

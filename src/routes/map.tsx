@@ -668,17 +668,7 @@ export function CatalogMapScreen({
   return (
     <div className="page-shell map-page">
       <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
-      <SiteHeader
-        middleSlot={(
-          <CatalogSearchForm
-            key={`${mode}:${headerLocation ?? ""}:${headerSport}`}
-            variant="header"
-            sport={headerSport}
-            location={headerLocation || undefined}
-            audience={mode === "search" ? (audience === "child" ? "child" : "adult") : undefined}
-          />
-        )}
-      />
+      <SiteHeader />
       <main>
         <section className="map-hero">
           <div className="layout-container">
@@ -703,18 +693,17 @@ export function CatalogMapScreen({
                 ? "Тренеры по всей Беларуси. Наведите на метку — подсказка, на карточку — его метки. Если точек много, они собираются в группы."
                 : MAP_DESCRIPTION}
             </p>
-            {mode === "search" ? (
-              <div className="map-hero__search">
-                <CatalogSearchForm
-                  key={`hero:${headerLocation ?? ""}:${headerSport}:${audience ?? ""}:${formatQuery ?? ""}`}
-                  variant="hero"
-                  sport={headerSport}
-                  location={headerLocation || undefined}
-                  audience={audience === "child" ? "child" : "adult"}
-                  format={formatQuery === "group" ? "group" : "individual"}
-                />
-              </div>
-            ) : null}
+            <div className="map-hero__search">
+              <CatalogSearchForm
+                key={`hero:${mode}:${headerLocation ?? ""}:${headerSport}:${audience ?? ""}:${formatQuery ?? ""}`}
+                variant="hero"
+                showModeTabs={false}
+                sport={headerSport}
+                location={headerLocation || undefined}
+                audience={mode === "search" ? (audience === "child" ? "child" : "adult") : undefined}
+                format={mode === "search" ? (formatQuery === "group" ? "group" : "individual") : undefined}
+              />
+            </div>
           </div>
         </section>
         <div className="layout-container map-tax">
@@ -1089,9 +1078,6 @@ const PAGE_CSS = `
 .map-hero p { margin: 0; font-size: var(--fs-meta); line-height: 1.45; color: var(--muted); max-width: 68ch; }
 .map-hero em { font-style: normal; color: var(--primary); }
 .map-hero__search { width: 100%; margin-top: 8px; }
-@media (min-width: 768px) {
-  .map-hero__search { display: none; }
-}
 .map-tax { position: relative; z-index: 5; margin-top: 16px; display: grid; gap: 12px; }
 .map-more { position: relative; }
 .map-more__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }

@@ -629,7 +629,9 @@ export const DIRECT_CSS = `
 .direct-thread__head span:not(.trainer-name):not(.trainer-name__line):not(.user-avatar):not(.direct-back__label):not(.cabinet-id__open) { display: block; color: var(--muted); font-size: 13px; }
 .direct-thread__who a.cabinet-id__line { min-height: 0; gap: 0; }
 .direct-thread__who a.direct-thread__trainer,
-.direct-thread__who a.direct-thread__trainer strong { color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); }
+.direct-thread__who a.direct-thread__trainer strong,
+.direct-thread__who a.direct-thread__trainer .trainer-name,
+.direct-thread__who a.direct-thread__trainer .trainer-name__line { color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); }
 .direct-thread__who a.cabinet-id__line:hover,
 .direct-thread__who a.cabinet-id__line:hover strong,
 .direct-thread__who a.cabinet-id__line:hover .trainer-name__line,
@@ -811,6 +813,7 @@ export const DIRECT_CSS = `
   .direct.is-thread .direct-thread__who .trainer-name__line { min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; }
   .direct.is-thread .direct-thread__who a.direct-thread__trainer { min-width: 0; max-width: 100%; }
   .direct.is-thread .direct-thread__who a.direct-thread__trainer > strong { display: block; min-width: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .direct.is-thread .direct-thread__who a.direct-thread__trainer .trainer-name { display: inline; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .direct.is-thread .direct-thread__actions { flex: 0 0 auto; margin-left: 0; flex-wrap: nowrap; }
   .direct.is-thread .direct-composer,
   .direct.is-thread .direct-log { background: var(--white); }

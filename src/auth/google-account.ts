@@ -149,6 +149,7 @@ async function stampGoogleMailbox(userId: string, email: string) {
     .set({ email, emailVerifiedAt: verifiedAt, updatedAt: now })
     .where(and(
       eq(trainerProfiles.ownerUserId, userId),
+      ne(trainerProfiles.createdSource, "branch_created"),
       or(isNull(trainerProfiles.emailVerifiedAt), ne(trainerProfiles.email, email)),
     ));
   await grantTrainerVerification(userId, "google", { subject: email });

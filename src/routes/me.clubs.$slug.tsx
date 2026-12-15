@@ -1,13 +1,28 @@
-import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useRouteContext, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
+import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
+import {
+  CLUB_PASS_LIMIT,
+  CLUB_PROMOTION_LIMIT,
+  constrainClubPhoneInput,
+  type ClubPass,
+  type ClubPromotion,
+} from "@/lib/clubs/rules";
 import { CabinetNotice } from "@/components/cabinet";
 import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
-import { getOwnClubFn, saveOwnClubFn, setOwnClubStatusFn } from "@/lib/clubs/functions";
-import { CLUB_STATUS_LABEL, clubRequiredIssues } from "@/lib/clubs/model";
+import { ClubTrainerEditor, CLUB_TRAINER_CSS } from "@/components/club-trainers";
+import { EntityPulse } from "@/components/trainer-cabinet-pulse";
+import { getClubPulseFn } from "@/lib/clubs/pulse";
+import { getOwnClubFn, saveOwnClubFn, setAdminClubStatusFn, setOwnClubStatusFn, storeClubPromotionImageFn } from "@/lib/clubs/functions";
+import { listClubTrainersFn } from "@/lib/clubs/trainers";
+import { CLUB_STATUS_LABEL, canOwnerPublishClub, clubRequiredIssues, type OwnClubRecord } from "@/lib/clubs/model";
+import type { ClubTrainerCard } from "@/lib/clubs/trainers";
+import type { TrainerCabinetPulse } from "@/lib/catalog/trainer-views";
 import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
+import { isStaff } from "@/lib/auth/roles";
 import { AuthAlert, useAuthServerFn, useAuthSubmit } from "@/lib/auth/use-auth-form";
 import { authErrorText } from "@/lib/auth/errors";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
@@ -17,7 +32,9 @@ export const Route = createFileRoute("/me/clubs/$slug")({
   loader: async ({ params }) => {
     const club = await getOwnClubFn({ data: { slug: params.slug } });
     if (!club) throw notFound();
-    return { club };
+    const trainers = await listClubTrainersFn({ data: { slug: params.slug } });
+    const pulse = await getClubPulseFn({ data: { slug: params.slug } });
+    return { club, trainers, pulse };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -29,80 +46,104 @@ export const Route = createFileRoute("/me/clubs/$slug")({
 });
 
 function EditClubPage() {
-  const { club } = Route.useLoaderData();
+  const data = Route.useLoaderData();
+  return <ClubEditor club={data.club} trainers={data.trainers} pulse={data.pulse} />;
+}
+
+export function ClubEditor({
+  club,
+  trainers,
+  pulse,
+}: {
+  club: OwnClubRecord;
+  trainers: ClubTrainerCard[];
+  pulse: TrainerCabinetPulse;
+}) {
+  const { user } = useRouteContext({ from: "__root__" });
+  const staff = Boolean(user && isStaff(user.roles));
   const save = useAuthServerFn(saveOwnClubFn);
-  const setStatus = useAuthServerFn(setOwnClubStatusFn);
+  const setOwnStatus = useAuthServerFn(setOwnClubStatusFn);
+  const setStaffStatus = useAuthServerFn(setAdminClubStatusFn);
+  const setStatus = staff ? setStaffStatus : setOwnStatus;
   const router = useRouter();
   const { error, pending, run, setError, redirectTo } = useAuthSubmit();
   const [statusPending, setStatusPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [name, setName] = useState(club.name);
+  const [headline, setHeadline] = useState(club.headline);
   const [type, setType] = useState(club.type);
   const [brandName, setBrandName] = useState(club.brandName);
   const [about, setAbout] = useState(club.about);
   const [city, setCity] = useState(club.city);
-  const [places, setPlaces] = useState<TrainerPlace[]>(
-    club.onlineOnly
-      ? []
-      : [
-          {
-            city: club.city,
-            district: club.district,
-            address: club.address,
-            lat: club.addressLat,
-            lng: club.addressLng,
-            geocodeStatus: club.geocodeStatus as TrainerPlace["geocodeStatus"],
-          },
-        ],
-  );
+  const [places, setPlaces] = useState<TrainerPlace[]>(club.onlineOnly ? [] : club.places);
   const [onlineOnly, setOnlineOnly] = useState(club.onlineOnly);
   const [sportSlugs, setSportSlugs] = useState(club.sports.map((sport) => sport.slug));
   const [audiences, setAudiences] = useState(club.audiences);
   const [formats, setFormats] = useState(club.formats);
-  const [amenities, setAmenities] = useState(club.amenities.join(", "));
   const [hours, setHours] = useState(club.hours);
   const [price, setPrice] = useState(club.priceFrom?.toString() ?? "");
   const [priceLabel, setPriceLabel] = useState(club.priceLabel);
-  const [contactKind, setContactKind] = useState(club.contacts[0]?.kind ?? "phone");
-  const [contactValue, setContactValue] = useState(
-    club.contacts[0]?.value ?? BY_PHONE_COUNTRY_PREFIX,
+  const [promotions, setPromotions] = useState<ClubPromotion[]>(club.promotions);
+  const [promoError, setPromoError] = useState("");
+  const storePromotionImage = useAuthServerFn(storeClubPromotionImageFn);
+  const [passes, setPasses] = useState<ClubPass[]>(club.passes);
+  const savedPhones = club.contacts.filter((contact) => contact.kind === "phone").map((contact) => contact.value);
+  const [phones, setPhones] = useState(
+    [0, 1, 2].map((index) => savedPhones[index] ?? BY_PHONE_COUNTRY_PREFIX),
   );
+  const [website, setWebsite] = useState(
+    club.contacts.find((contact) => contact.kind === "website")?.value ?? "",
+  );
+  const [telegram, setTelegram] = useState(
+    club.contacts.find((contact) => contact.kind === "telegram")?.value ?? "",
+  );
+  const [instagram, setInstagram] = useState(
+    club.contacts.find((contact) => contact.kind === "instagram")?.value ?? "",
+  );
+  const [email, setEmail] = useState(
+    club.contacts.find((contact) => contact.kind === "email")?.value ?? "",
+  );
+  const filledContacts = [
+    ...phones.filter((phone) => phone.trim() && phone.trim() !== BY_PHONE_COUNTRY_PREFIX),
+    website,
+    telegram,
+    instagram,
+    email,
+  ].filter((value) => value.trim());
   const issues = clubRequiredIssues({
     name,
     city,
-    address: onlineOnly ? "" : (places[0]?.address ?? ""),
+    address: onlineOnly ? "" : (places.find((place) => place.address.trim())?.address ?? ""),
     onlineOnly,
     sports: sportSlugs,
-    contacts: [contactValue],
+    contacts: filledContacts,
   });
 
   function payload() {
-    const place = places[0];
     return {
       slug: club.slug,
       name,
+      headline,
       type,
       brandName,
       about,
       city,
-      district: onlineOnly ? "" : (place?.district ?? ""),
-      address: onlineOnly ? "" : (place?.address ?? ""),
-      addressLat: onlineOnly ? null : (place?.lat ?? null),
-      addressLng: onlineOnly ? null : (place?.lng ?? null),
-      geocodeStatus: onlineOnly ? null : (place?.geocodeStatus ?? null),
       onlineOnly,
+      places: onlineOnly ? [] : places,
       sportSlugs,
       audiences,
       formats,
-      amenities: amenities
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
+      amenities: club.amenities,
       hours,
       priceFrom: price.trim() ? Number(price) : null,
       priceLabel,
-      contactKind,
-      contactValue,
+      promotions,
+      passes,
+      phones,
+      website,
+      telegram,
+      instagram,
+      email,
     };
   }
 
@@ -124,13 +165,32 @@ function EditClubPage() {
 
   return (
     <section className="cabinet-card">
-      <div className="cabinet-card__head">
-        <div>
-          <h1>{club.name}</h1>
-          <p className="cabinet-note">
-            {CLUB_STATUS_LABEL[club.status]} · роль: {club.membershipRole}
-          </p>
-        </div>
+      <h2>{club.name}</h2>
+      {staff ? (
+        <p className="cabinet-note">
+          <Link to="/admin/clubs">К списку клубов</Link>
+        </p>
+      ) : null}
+      <EntityPulse views={pulse} contactLabel="Сайт и почта" />
+      <form
+        className="cabinet-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setError(null);
+          void run(
+            () => save({ data: payload() }),
+            async () => {
+              setNotice("Изменения сохранены.");
+              await router.invalidate();
+              redirectTo(staff ? `/admin/clubs/${club.slug}` : `/me/clubs/${club.slug}`);
+            },
+          );
+        }}
+      >
+        <p className="cabinet-note">
+          {CLUB_STATUS_LABEL[club.status]}
+          {staff ? " · сотрудник" : ` · роль: ${club.membershipRole}`}
+        </p>
         <Link
           className="cabinet-form__ghost"
           to="/clubs/$slug"
@@ -139,9 +199,8 @@ function EditClubPage() {
         >
           Открыть предпросмотр
         </Link>
-      </div>
-      <div className="cabinet-section">
-        <h2>Публикация</h2>
+        <div className="cabinet-section">
+          <h3>Публикация</h3>
         {issues.length > 0 ? (
           <p className="cabinet-note">До публикации: {issues.join(" ")}</p>
         ) : (
@@ -150,12 +209,15 @@ function EditClubPage() {
             подтверждённым телефоном или почтой аккаунта.
           </p>
         )}
+        {club.status === "declined" && !staff ? (
+          <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
+        ) : (
         <div className="cabinet-form__actions">
           {club.status !== "published" ? (
             <button
               type="button"
               className="cabinet-form__submit"
-              disabled={statusPending || issues.length > 0}
+              disabled={statusPending || issues.length > 0 || (!staff && !canOwnerPublishClub(club))}
               onClick={() => changeStatus("published")}
             >
               Опубликовать
@@ -192,30 +254,28 @@ function EditClubPage() {
             </button>
           ) : null}
         </div>
-      </div>
-      <form
-        className="cabinet-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setError(null);
-          void run(
-            () => save({ data: payload() }),
-            async () => {
-              setNotice("Изменения сохранены.");
-              await router.invalidate();
-              redirectTo(`/me/clubs/${club.slug}`);
-            },
-          );
-        }}
-      >
+        )}
+        </div>
         <AuthAlert message={error} />
-        <div className="join-names">
-          <label className="auth-field">
-            <span className="auth-field__label">Название</span>
-            <input required value={name} onChange={(event) => setName(event.target.value)} />
-          </label>
-          <label className="auth-field">
-            <span className="auth-field__label">Тип</span>
+        <div className="cabinet-section">
+          <h3>Название</h3>
+          <p className="cabinet-note">Название и заголовок стоят в белой плашке на фото. Тип и бренд на странице не пишутся.</p>
+        <label>
+          <span>Название</span>
+          <input required value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <label>
+          <span>Заголовок</span>
+          <input
+            value={headline}
+            maxLength={160}
+            placeholder="Короткая строка под названием"
+            onChange={(event) => setHeadline(event.target.value)}
+          />
+        </label>
+        <div className="cabinet-form__row">
+          <label>
+            <span>Тип</span>
             <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
               <option value="club">Клуб</option>
               <option value="studio">Студия</option>
@@ -227,12 +287,100 @@ function EditClubPage() {
             </select>
           </label>
         </div>
-        <label className="auth-field">
-          <span className="auth-field__label">Бренд</span>
+        <label>
+          <span>Бренд</span>
           <input value={brandName} onChange={(event) => setBrandName(event.target.value)} />
         </label>
-        <label className="auth-field">
-          <span className="auth-field__label">О клубе</span>
+        <ClubLogoField slug={club.slug} logoPath={club.logoPath} />
+        </div>
+        <div className="cabinet-section">
+          <h3>Что здесь проходит</h3>
+          <p className="cabinet-note">Первая вкладка на странице клуба: для кого, формат и цена.</p>
+        <div>
+          <span className="cabinet-media__label">Для кого</span>
+          <div className="cabinet-choices" role="group" aria-label="Для кого">
+            {(
+              [
+                ["adult", "Взрослые"],
+                ["kid", "Дети"],
+                ["teen", "Подростки"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={audiences.includes(value) ? "is-on" : undefined}
+                aria-pressed={audiences.includes(value)}
+                onClick={() =>
+                  setAudiences((current) =>
+                    current.includes(value)
+                      ? current.filter((item) => item !== value)
+                      : [...current, value],
+                  )
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <span className="cabinet-media__label">Формат</span>
+          <div className="cabinet-choices" role="group" aria-label="Формат занятий">
+            {(
+              [
+                ["individual", "Индивидуально"],
+                ["group", "В группе"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={formats.includes(value) ? "is-on" : undefined}
+                aria-pressed={formats.includes(value)}
+                onClick={() =>
+                  setFormats((current) =>
+                    current.includes(value)
+                      ? current.filter((item) => item !== value)
+                      : [...current, value],
+                  )
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="cabinet-form__row">
+          <label>
+            <span>Цена от, BYN</span>
+            <input
+              type="number"
+              min="1"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+            />
+          </label>
+          <label>
+            <span>Что указано в цене</span>
+            <input
+              value={priceLabel}
+              onChange={(event) => setPriceLabel(event.target.value)}
+              placeholder="Разовое занятие или абонемент"
+            />
+          </label>
+        </div>
+        </div>
+        <div className="cabinet-section">
+          <h3>Направления</h3>
+          <p className="cabinet-note">Вторая вкладка. Те же направления стоят в колонке «Как записаться».</p>
+          <SportEntityInput value={sportSlugs} onChange={setSportSlugs} />
+        </div>
+        <div className="cabinet-section">
+          <h3>О клубе</h3>
+          <p className="cabinet-note">Третья вкладка. Пустой текст эту вкладку скрывает.</p>
+        <label>
+          <span>Текст</span>
           <textarea
             rows={6}
             maxLength={8000}
@@ -241,7 +389,10 @@ function EditClubPage() {
             placeholder="Чем клуб полезен посетителю, чего ожидать от занятий"
           />
         </label>
-        <div className="cabinet-section">
+        </div>
+        <div className="cabinet-section cabinet-section--place">
+          <h3>Как записаться</h3>
+          <p className="cabinet-note">Колонка справа: адрес, время работы и способы связи.</p>
           <TrainerPlacesField
             city={city}
             places={places}
@@ -251,138 +402,274 @@ function EditClubPage() {
               if (next.places !== undefined) setPlaces(next.places);
             }}
           />
-          <label className="auth-check">
-            <input
-              type="checkbox"
-              checked={onlineOnly}
-              onChange={(event) => setOnlineOnly(event.target.checked)}
-            />
-            <span>Клуб работает только онлайн</span>
-          </label>
-        </div>
-        <div className="cabinet-section">
-          <span className="auth-field__label">Направления</span>
-          <SportEntityInput value={sportSlugs} onChange={setSportSlugs} />
-        </div>
-        <div className="cabinet-section">
-          <span className="auth-field__label">Для кого</span>
-          <div className="auth-check">
-            {(
-              [
-                ["adult", "Взрослые"],
-                ["kid", "Дети"],
-                ["teen", "Подростки"],
-              ] as const
-            ).map(([value, label]) => (
-              <label key={value}>
-                <input
-                  type="checkbox"
-                  checked={audiences.includes(value)}
-                  onChange={(event) =>
-                    setAudiences((current) =>
-                      event.target.checked
-                        ? [...current, value]
-                        : current.filter((item) => item !== value),
-                    )
-                  }
-                />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-        <div className="cabinet-section">
-          <span className="auth-field__label">Формат</span>
-          <div className="auth-check">
-            {(
-              [
-                ["individual", "Индивидуально"],
-                ["group", "В группе"],
-              ] as const
-            ).map(([value, label]) => (
-              <label key={value}>
-                <input
-                  type="checkbox"
-                  checked={formats.includes(value)}
-                  onChange={(event) =>
-                    setFormats((current) =>
-                      event.target.checked
-                        ? [...current, value]
-                        : current.filter((item) => item !== value),
-                    )
-                  }
-                />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-        <label className="auth-field">
-          <span className="auth-field__label">
-            Инфраструктура <small>через запятую</small>
-          </span>
-          <input
-            value={amenities}
-            onChange={(event) => setAmenities(event.target.value)}
-            placeholder="Душ, парковка, раздевалка"
-          />
-        </label>
-        <label className="auth-field">
-          <span className="auth-field__label">Режим работы</span>
-          <textarea
-            rows={3}
-            value={hours}
-            onChange={(event) => setHours(event.target.value)}
-            placeholder="Пн–вс, 7:00–23:00"
-          />
-        </label>
-        <div className="join-names">
-          <label className="auth-field">
-            <span className="auth-field__label">Цена от, BYN</span>
-            <input
-              type="number"
-              min="1"
-              value={price}
-              onChange={(event) => setPrice(event.target.value)}
-            />
-          </label>
-          <label className="auth-field">
-            <span className="auth-field__label">Что указано в цене</span>
-            <input
-              value={priceLabel}
-              onChange={(event) => setPriceLabel(event.target.value)}
-              placeholder="Разовое занятие или абонемент"
-            />
-          </label>
-        </div>
-        <div className="join-names">
-          <label className="auth-field">
-            <span className="auth-field__label">Способ записи</span>
-            <select
-              value={contactKind}
-              onChange={(event) => {
-                const kind = event.target.value as typeof contactKind;
-                setContactKind(kind);
-                setContactValue(kind === "phone" ? BY_PHONE_COUNTRY_PREFIX : "");
-              }}
+          <div className="cabinet-choices" role="group" aria-label="Формат места">
+            <button
+              type="button"
+              className={onlineOnly ? "is-on" : undefined}
+              aria-pressed={onlineOnly}
+              onClick={() => setOnlineOnly((value) => !value)}
             >
-              <option value="phone">Телефон</option>
-              <option value="telegram">Telegram</option>
-              <option value="instagram">Instagram</option>
-              <option value="website">Сайт</option>
-              <option value="email">E-mail</option>
-            </select>
+              Только онлайн
+            </button>
+          </div>
+          <label>
+            <span>Время работы</span>
+            <textarea
+              rows={3}
+              value={hours}
+              onChange={(event) => setHours(event.target.value)}
+              placeholder="Пн–вс, 7:00–23:00"
+            />
           </label>
-          <label className="auth-field">
-            <span className="auth-field__label">Контакт</span>
-            {contactKind === "phone" ? (
-              <BelarusPhoneInput value={contactValue} onValue={setContactValue} />
-            ) : (
-              <input
-                value={contactValue}
-                onChange={(event) => setContactValue(event.target.value)}
+        </div>
+        <div className="cabinet-section">
+          <h3>Акции</h3>
+          <p className="cabinet-note">Карточки внизу колонки «Как записаться».</p>
+          {promotions.map((item, index) => (
+            <div key={item.id} className="cabinet-form__row">
+              <label>
+                <span>Название</span>
+                <input
+                  value={item.title}
+                  maxLength={80}
+                  onChange={(event) =>
+                    setPromotions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, title: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Текст</span>
+                <input
+                  value={item.text}
+                  maxLength={240}
+                  onChange={(event) =>
+                    setPromotions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, text: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Изображение</span>
+                <small className="cabinet-note">Широкое фото 1200×630. На карточке края обрезаются. Файл до 2 МБ.</small>
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt=""
+                    style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 12 }}
+                  />
+                ) : null}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  style={{ minHeight: 44 }}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    if (file.size > 2_000_000) {
+                      setPromoError("Фото больше 2 МБ.");
+                      return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const image = typeof reader.result === "string" ? reader.result : "";
+                      setPromoError("");
+                      void storePromotionImage({ data: { slug: club.slug, image } })
+                        .then((stored) => {
+                          setPromotions((rows) =>
+                            rows.map((row, rowIndex) =>
+                              rowIndex === index ? { ...row, image: stored.path } : row,
+                            ),
+                          );
+                        })
+                        .catch((error: unknown) => setPromoError(authErrorText(error)));
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
+              <label>
+                <span>До</span>
+                <input
+                  type="date"
+                  value={item.until}
+                  onChange={(event) =>
+                    setPromotions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, until: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className="cabinet-form__ghost"
+                onClick={() => setPromotions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
+              >
+                Убрать
+              </button>
+            </div>
+          ))}
+          {promoError ? <p className="cabinet-note">{promoError}</p> : null}
+          {promotions.length < CLUB_PROMOTION_LIMIT ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              onClick={() =>
+                setPromotions((rows) => [
+                  ...rows,
+                  { id: crypto.randomUUID(), title: "", text: "", until: "", image: "" },
+                ])
+              }
+            >
+              Добавить акцию
+            </button>
+          ) : null}
+        </div>
+        <div className="cabinet-section">
+          <h3>Абонементы и цены</h3>
+          <p className="cabinet-note">Блок под фотографиями. Пустой список на странице не показывается.</p>
+          {passes.map((item, index) => (
+            <div key={item.id} className="cabinet-form__row">
+              <label>
+                <span>Название</span>
+                <input
+                  value={item.title}
+                  maxLength={80}
+                  onChange={(event) =>
+                    setPasses((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, title: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Срок или визиты</span>
+                <input
+                  value={item.period}
+                  maxLength={40}
+                  onChange={(event) =>
+                    setPasses((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, period: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Цена, BYN</span>
+                <input
+                  value={item.price}
+                  maxLength={40}
+                  onChange={(event) =>
+                    setPasses((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, price: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Уточнение</span>
+                <input
+                  value={item.note}
+                  maxLength={240}
+                  onChange={(event) =>
+                    setPasses((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, note: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className="cabinet-form__ghost"
+                onClick={() => setPasses((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
+              >
+                Убрать
+              </button>
+            </div>
+          ))}
+          {passes.length < CLUB_PASS_LIMIT ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              onClick={() =>
+                setPasses((rows) => [
+                  ...rows,
+                  { id: crypto.randomUUID(), title: "", price: "", period: "", note: "" },
+                ])
+              }
+            >
+              Добавить абонемент
+            </button>
+          ) : null}
+        </div>
+        <div className="cabinet-section">
+          <h3>Фото</h3>
+          <p className="cabinet-note">Широкое фото 21:9, лучше 1600×690. Первое становится шапкой страницы. Подпись видна в окне просмотра.</p>
+          <ClubPhotoCaptions slug={club.slug} photos={club.photos} />
+        </div>
+        <div className="cabinet-section">
+          <h3>Способы связи</h3>
+          <p className="cabinet-note">Телефоны, сайт, Telegram, Instagram и почта в колонке «Как записаться».</p>
+          {phones.map((phone, index) => (
+            <label key={index}>
+              <span>Телефон {index + 1}</span>
+              <BelarusPhoneInput
+                value={phone}
+                constrain={constrainClubPhoneInput}
+                onValue={(value) =>
+                  setPhones((current) => current.map((item, itemIndex) => (itemIndex === index ? value : item)))
+                }
               />
-            )}
+            </label>
+          ))}
+          <label>
+            <span>Сайт</span>
+            <input
+              value={website}
+              onChange={(event) => setWebsite(event.target.value)}
+              placeholder="https://"
+            />
+          </label>
+          <label>
+            <span>Telegram</span>
+            <input
+              value={telegram}
+              onChange={(event) => setTelegram(event.target.value)}
+              placeholder="@имя или https://t.me/…"
+            />
+          </label>
+          <label>
+            <span>Instagram</span>
+            <input
+              value={instagram}
+              onChange={(event) => setInstagram(event.target.value)}
+              placeholder="https://www.instagram.com/…"
+            />
+          </label>
+          <label>
+            <span>E-mail</span>
+            <input
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="club@example.com"
+            />
           </label>
         </div>
         <button className="cabinet-form__submit" type="submit" disabled={pending}>
@@ -392,6 +679,20 @@ function EditClubPage() {
       {notice ? (
         <CabinetNotice title="Готово" message={notice} onClose={() => setNotice(null)} />
       ) : null}
+      {club.membershipRole === "editor" ? null : (
+        <div className="cabinet-section">
+          <style dangerouslySetInnerHTML={{ __html: CLUB_TRAINER_CSS }} />
+          <h3>Тренеры {club.name}</h3>
+          <p className="cabinet-note">Лента под «Абонементы и цены». Статьи этих тренеров попадают на страницу сами, когда статья опубликована.</p>
+          <ClubTrainerEditor slug={club.slug} trainers={trainers} />
+        </div>
+      )}
+      <div className="cabinet-section">
+        <h3>Отзывы</h3>
+        <p className="cabinet-note">
+          Отзывы пишут посетители. Оценка в плашке считается по ним. Сотрудник проверяет текст в разделе «Отзывы».
+        </p>
+      </div>
     </section>
   );
 }

@@ -1,0 +1,41 @@
+---
+description: A club keeps up to three public Belarus phones, and the icon follows the number
+alwaysApply: true
+---
+
+# Club contacts
+
+The rules live in `src/lib/clubs/rules.ts`. Create and save call `publicClubContacts`. Do not keep a second copy of the phone cap, the operator table, or the city-number format.
+
+## Phones
+
+- A club lists at most three public phones (`CLUB_PHONE_LIMIT`). A mobile and a city number share that cap.
+- An empty `+375` field is not a phone. The same number is stored once.
+- A mobile is stored with `storedBelarusPhone`: `+375 29 123-45-67`. Only 25, 29, 33, and 44. SMS login stays on that path and does not accept a city number.
+- A city number is nine national digits in a geographic zone: 15 Grodno, 16 Brest, 17 Minsk, 21 Vitebsk, 22 Mogilev, 23 Gomel. `storedClubPhone` stores it.
+  - Minsk and the Minsk region (`17`) are `+375 17 123-45-67`.
+  - Another city is `+375 162 12-34-56`: a three-digit code and six subscriber digits. A four-digit town code is stored in that same grouping. The digits stay complete and dialable.
+- The icon follows the prefix, not a live lookup. A transferred number keeps the old prefix.
+  - `25` is life:)
+  - `33`, and `29` whose next digit is 2, 5, 7, or 8, are MTS
+  - `44`, and `29` whose next digit is 1, 3, 6, or 9, are A1
+  - `294` is Diallog. It stays the plain handset.
+  - A city number uses the line landline (`CityPhoneIcon`). It is not an operator tile and not the Diallog handset.
+- The phone that matches the owner's confirmed mobile stays verified. A city number is never verified by SMS. The other phones are public and unverified.
+- Do not put the full number in `app_logs`.
+
+## The rest of the public set
+
+One website, one Telegram, one Instagram, and one email may sit beside the phones. The website is `https://`. Telegram is `@name` or `t.me/…`. Instagram is an `instagram.com` link.
+
+Saving replaces the public set with what the form sent. It does not hide every contact except one. A hidden row is a contact the form no longer lists.
+
+Publishing still needs at least one public contact. The owner can publish only when one of those contacts is verified.
+
+## Gallery
+
+A club gallery keeps at most 30 photos (`CLUB_GALLERY_LIMIT`). `clubGalleryPhotos` drops blanks and keeps that order, including a repeated file. Each photo may carry a caption of at most 80 characters. The first photo is the cover. The public page, the thumbs, and the full-screen viewer all use that list. The viewer shows the caption.
+
+## Icons
+
+The website uses `WebLinkIcon`, the classic line globe in the brand coral. Every contact mark is the same height on the page. A1, MTS, and life use the official marks in `public/icons/operators/`. They are not a second handset. The city landline uses the line class. The MTS mark (`MtsIcon`, class `operator-mark--mts`) keeps a slight 4px corner on every MTS phone of a club account. A1 and life stay square to their files.

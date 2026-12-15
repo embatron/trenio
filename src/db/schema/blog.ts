@@ -19,6 +19,7 @@ import {
 import type { BlogDocument } from "@/lib/blog/document";
 import type { BlogWorkingCopy } from "@/lib/blog/submission";
 
+import { catalogProfiles } from "./catalog-profiles";
 import { messageReportStatusEnum } from "./messages";
 import { trainerProfiles } from "./trainer-profiles";
 import { users } from "./users";
@@ -38,9 +39,11 @@ export const blogPosts = pgTable(
   "blog_posts",
   {
     id: uuid("id").primaryKey(),
-    trainerProfileId: uuid("trainer_profile_id")
-      .notNull()
-      .references(() => trainerProfiles.id, { onDelete: "cascade" }),
+    trainerProfileId: uuid("trainer_profile_id").references(() => trainerProfiles.id, {
+      onDelete: "cascade",
+    }),
+    /** Set when a club writes the article. A trainer article leaves this empty. */
+    clubProfileId: uuid("club_profile_id").references(() => catalogProfiles.id, { onDelete: "cascade" }),
     authorUserId: uuid("author_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -65,6 +68,10 @@ export const blogPosts = pgTable(
       .on(table.categorySlug, table.slug)
       .where(sql`slug <> '' AND status IN ('published', 'hidden')`),
     index("blog_posts_author_idx").on(table.authorUserId, table.updatedAt),
+    check(
+      "blog_posts_one_author",
+      sql`(trainer_profile_id IS NOT NULL AND club_profile_id IS NULL) OR (trainer_profile_id IS NULL AND club_profile_id IS NOT NULL)`,
+    ),
     index("blog_posts_public_idx").on(table.categorySlug, table.publishedAt),
   ],
 );

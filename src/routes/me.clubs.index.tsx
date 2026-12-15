@@ -14,20 +14,17 @@ function OwnClubsPage() {
   const { clubs } = meRoute.useLoaderData();
   return (
     <section className="cabinet-card">
-      <div className="cabinet-card__head">
-        <div>
-          <h1>Мои клубы</h1>
-          <p className="cabinet-note">Страницы клубов и секций, которыми вы управляете.</p>
-        </div>
+      <h2>Мои клубы</h2>
+      <div className="cabinet-form">
+        <p className="cabinet-note">Страницы клубов и секций, которыми вы управляете.</p>
         <Link className="cabinet-form__submit" to="/join/club">
           Добавить клуб
         </Link>
       </div>
       {clubs.length === 0 ? (
-        <div className="cabinet-empty">
-          <p>Добавьте первый клуб: укажите адрес, направления и контакт для записи.</p>
-          <Link to="/join/club">Добавить клуб</Link>
-        </div>
+        <p className="cabinet-empty">
+          Добавьте первый клуб: укажите адрес, направления и контакт для записи.
+        </p>
       ) : (
         <div className="cabinet-table-wrap">
           <table className="cabinet-table">
@@ -44,22 +41,31 @@ function OwnClubsPage() {
               {clubs.map((club) => (
                 <tr key={club.id}>
                   <td>
-                    <strong>{club.name}</strong>
-                    <span className="cabinet-note">
-                      {club.sports.map((sport) => sport.label).join(", ")}
-                    </span>
+                    <div className="cabinet-person">
+                      <div className="cabinet-person__text">
+                        <strong>{club.name}</strong>
+                        <span className="cabinet-person__meta">
+                          {club.sports.map((sport) => sport.label).join(", ") || CLUB_TYPE_LABEL[club.type]}
+                        </span>
+                      </div>
+                    </div>
                   </td>
                   <td>{club.city}</td>
                   <td>{CLUB_TYPE_LABEL[club.type]}</td>
-                  <td>{CLUB_STATUS_LABEL[club.status]}</td>
                   <td>
-                    <Link to="/me/clubs/$slug" params={{ slug: club.slug }}>
-                      Редактировать
-                    </Link>
-                    {" · "}
-                    <Link to="/clubs/$slug" params={{ slug: club.slug }} target="_blank">
-                      Просмотр
-                    </Link>
+                    <span className={`cabinet-status cabinet-status--${club.status}`}>
+                      {CLUB_STATUS_LABEL[club.status]}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="cabinet-actions">
+                      <Link className="cabinet-form__ghost" to="/me/clubs/$slug" params={{ slug: club.slug }}>
+                        Редактировать
+                      </Link>
+                      <Link className="cabinet-form__ghost" to="/clubs/$slug" params={{ slug: club.slug }} target="_blank">
+                        Просмотр
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}

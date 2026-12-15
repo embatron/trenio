@@ -1,9 +1,9 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { CabinetShell, type CabinetIcon, type MeSectionPath } from "@/components/cabinet";
 import { useCabinetLive } from "@/components/cabinet-live";
-import { useFavorites } from "@/components/favorites-store";
+import { favoriteBadgeCount, useOptionalFavorites } from "@/components/favorites-store";
 import { useMessaging } from "@/components/messages/messages-live";
 import { TRAINER_PROFILE_SECTIONS } from "@/components/trainer-card-fields";
 import { logoutFn } from "@/lib/auth/functions";
@@ -48,6 +48,7 @@ const SECTIONS: Array<{
     sectionsMobile: false,
   },
   { id: "clubs", label: "Мои клубы", icon: "accounts", to: "/me/clubs" },
+  { id: "trainers", label: "Мои тренеры", icon: "accounts", to: "/me/trainers" },
   { id: "blog", label: "Мой блог", icon: "blog", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", to: "/me/messages" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", to: "/me/reviews" },
@@ -96,12 +97,18 @@ export const Route = createFileRoute("/me")({
   component: MeLayout,
 });
 
+function withoutMine(label: string) {
+  const next = label.replace(/^(Мой|Мои|Моя)\s+/u, "");
+  return next.charAt(0).toLocaleUpperCase("ru") + next.slice(1);
+}
+
 function MeLayout() {
   const { user } = Route.useRouteContext();
   const { trainer, reviews, views, clubs } = Route.useLoaderData();
   const messaging = useMessaging();
   const live = useCabinetLive();
-  const { keys, ready } = useFavorites();
+  const favorites = useOptionalFavorites();
+  const { favoriteKeys } = useRouteContext({ from: "__root__" });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [pending, setPending] = useState(false);
   const logout = useAuthServerFn(logoutFn);
@@ -113,24 +120,29 @@ function MeLayout() {
     ? "messages"
     : pathname.startsWith("/me/clubs")
       ? "clubs"
+      : pathname.startsWith("/me/trainers")
+        ? "trainers"
       : pathname.startsWith("/me/blog")
         ? "blog"
         : pathname === "/me" || pathname === "/me/"
           ? "overview"
           : (SECTIONS.find((item) => pathname === item.to)?.id ?? "overview");
   const face = trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
+  const clubOnly = hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]);
   const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
     .filter((item) => item.id !== "clubs" || clubs.length > 0)
-    .filter((item) => item.id !== "blog" || hasAnyRole(user.roles, ["trainer"]))
+    .filter((item) => item.id !== "trainers" || clubs.length > 0)
+    .filter((item) => item.id !== "blog" || hasAnyRole(user.roles, ["trainer", "club"]))
     .map((item) => {
-      if (item.id === "messages") return { ...item, badge: messaging.total };
-      if (item.id === "reviews")
-        return { ...item, badge: live ? live.trainerReviews : reviews.length };
-      if (item.id === "likes")
-        return { ...item, badge: live ? live.trainerLikes : (views?.likes.total ?? 0) };
-      if (item.id === "favorites") return { ...item, badge: ready ? keys.length : undefined };
-      if (item.id !== "profile") return item;
-      return active === "profile" ? item : { ...item, sections: undefined };
+      const named = clubOnly ? { ...item, label: withoutMine(item.label) } : item;
+      if (named.id === "messages") return { ...named, badge: messaging.total };
+      if (named.id === "reviews")
+        return { ...named, badge: live ? live.trainerReviews : reviews.length };
+      if (named.id === "likes")
+        return { ...named, badge: live ? live.trainerLikes : (views?.likes.total ?? 0) };
+      if (named.id === "favorites") return { ...named, badge: favoriteBadgeCount(favorites, favoriteKeys) };
+      if (named.id !== "profile") return named;
+      return active === "profile" ? named : { ...named, sections: undefined };
     });
 
   return (

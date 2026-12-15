@@ -1,7 +1,7 @@
-import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useParams, useRouteContext } from "@tanstack/react-router";
 
 import { CabinetShell } from "@/components/cabinet";
-import { useFavorites } from "@/components/favorites-store";
+import { favoriteBadgeCount, useOptionalFavorites } from "@/components/favorites-store";
 import { useMessaging } from "@/components/messages/messages-live";
 import { MessagesWorkspace } from "@/components/messages/messages-workspace";
 import { logoutFn } from "@/lib/auth/functions";
@@ -32,7 +32,8 @@ function TrainerMessagesPage() {
   const { reviewCount } = Route.useLoaderData();
   const { user } = Route.useRouteContext();
   const messaging = useMessaging();
-  const { keys, ready } = useFavorites();
+  const favorites = useOptionalFavorites();
+  const { favoriteKeys } = useRouteContext({ from: "__root__" });
   const params = useParams({ strict: false });
   const conversationId = typeof params.conversationId === "string" ? params.conversationId : null;
   const validId = conversationId && /^[0-9a-f-]{36}$/i.test(conversationId) ? conversationId : null;
@@ -54,7 +55,7 @@ function TrainerMessagesPage() {
         items={[
           { id: "overview", label: "Обзор", icon: "overview", to: "/trainer-admin" },
           { id: "reviews", label: "Отзывы", icon: "reviews", to: "/trainer-admin", search: { tab: "reviews" }, badge: reviewCount },
-          { id: "favorites", label: "Избранное", icon: "favorites", to: "/account/favorites", badge: ready ? keys.length : undefined },
+          { id: "favorites", label: "Избранное", icon: "favorites", to: "/account/favorites", badge: favoriteBadgeCount(favorites, favoriteKeys) },
           { id: "messages", label: "Мои сообщения", icon: "messages", to: "/trainer-admin/messages", badge: messaging.total },
         ]}
         active="messages"

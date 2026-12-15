@@ -154,6 +154,7 @@ export type MeSectionPath =
   | "/me/favorites"
   | "/me/profile"
   | "/me/clubs"
+  | "/me/trainers"
   | "/me/blog"
   | "/me/contacts"
   | "/me/settings";

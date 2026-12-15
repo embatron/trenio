@@ -6,6 +6,7 @@ import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-cont
 import { directMessageHref } from "@/lib/auth/roles";
 import { profileDirectLabel } from "@/lib/catalog/unlisted-trainer";
 import { recordTrainerContactClick } from "@/lib/catalog/trainer-contact-client";
+import { recordClubContactClick } from "@/lib/clubs/pulse-client";
 
 function DirectMessageLink({
   slug,
@@ -14,6 +15,8 @@ function DirectMessageLink({
   label,
   locked = false,
   ask = false,
+  track = "trainer",
+  keepForOwner = false,
 }: {
   slug: string;
   className: string;
@@ -22,6 +25,9 @@ function DirectMessageLink({
   locked?: boolean;
   /** On a profile, the gray control opens the note. A catalog card stays inert. */
   ask?: boolean;
+  track?: "trainer" | "club";
+  /** The club booking block stays visible to the owner. A self-thread is still refused. */
+  keepForOwner?: boolean;
 }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
   const [open, setOpen] = useState(false);
@@ -58,7 +64,7 @@ function DirectMessageLink({
       </span>
     );
   }
-  if (messaging.ownedSlugs.includes(slug)) return null;
+  if (!keepForOwner && messaging.ownedSlugs.includes(slug)) return null;
   const thread = `/account/messages?trainer=${encodeURIComponent(slug)}`;
   const href = user
     ? directMessageHref(user.roles, slug)
@@ -73,7 +79,8 @@ function DirectMessageLink({
       title={label}
       onClick={(event) => {
         event.stopPropagation();
-        recordTrainerContactClick(slug, "message");
+        if (track === "club") recordClubContactClick(slug, "message");
+        else recordTrainerContactClick(slug, "message");
       }}
     >
       {children}
@@ -101,10 +108,29 @@ export function CardDirectLink({
 }
 
 /** Primary profile CTA directly below the trainer photos. */
-export function ProfileDirectButton({ slug, locked = false }: { slug: string; locked?: boolean }) {
-  const label = profileDirectLabel(slug);
+export function ProfileDirectButton({
+  slug,
+  locked = false,
+  label = profileDirectLabel(slug),
+  track = "trainer",
+  keepForOwner = false,
+}: {
+  slug: string;
+  locked?: boolean;
+  label?: string;
+  track?: "trainer" | "club";
+  keepForOwner?: boolean;
+}) {
   return (
-    <DirectMessageLink slug={slug} className="profile-message-cta" label={label} locked={locked} ask>
+    <DirectMessageLink
+      slug={slug}
+      className="profile-message-cta"
+      label={label}
+      locked={locked}
+      ask
+      track={track}
+      keepForOwner={keepForOwner}
+    >
       <DirectMark />
       <span>{label}</span>
     </DirectMessageLink>

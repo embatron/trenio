@@ -297,8 +297,8 @@ function storedAbout(value: string) {
   return reviewPlainText(html) ? [html] : [];
 }
 
-async function syncOwnerAvatar(ownerUserId: string | null, photo: string) {
-  if (!ownerUserId) return;
+async function syncOwnerAvatar(ownerUserId: string | null, photo: string, createdSource?: string) {
+  if (!ownerUserId || createdSource === "branch_created") return;
   await getDb().update(users).set({
     avatarPath: photo.split("?")[0],
     updatedAt: new Date(),
@@ -1457,7 +1457,7 @@ export const addAdminTrainerPhotoFn = createServerFn({ method: "POST" })
       }).where(eq(trainerProfiles.id, fresh.id));
       return { stored, photos };
     });
-    await syncOwnerAvatar(row.ownerUserId, saved.photos[0] ?? "");
+    await syncOwnerAvatar(row.ownerUserId, saved.photos[0] ?? "", row.createdSource);
     return { ok: true as const, photo: versioned([saved.stored])[0], photos: versioned(saved.photos) };
   });
 
@@ -1481,7 +1481,7 @@ export const removeAdminTrainerPhotoFn = createServerFn({ method: "POST" })
         updatedAt: new Date(),
       }).where(eq(trainerProfiles.id, row.id));
     });
-    await syncOwnerAvatar(row.ownerUserId, next[0] ?? "");
+    await syncOwnerAvatar(row.ownerUserId, next[0] ?? "", row.createdSource);
     return { ok: true as const, photos: versioned(next) };
   });
 
@@ -1507,7 +1507,7 @@ export const reorderAdminTrainerPhotosFn = createServerFn({ method: "POST" })
         updatedAt: new Date(),
       }).where(eq(trainerProfiles.id, row.id));
     });
-    await syncOwnerAvatar(row.ownerUserId, next[0] ?? "");
+    await syncOwnerAvatar(row.ownerUserId, next[0] ?? "", row.createdSource);
     return { ok: true as const, photos: versioned(next) };
   });
 

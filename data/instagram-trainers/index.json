@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-25T11:36:17.303Z",
+  "updatedAt": "2026-12-11T13:09:03.662Z",
   "profiles": [
     {
       "handle": "embatron.eth",
@@ -1506,22 +1506,6 @@
         "email"
       ],
       "file": "data/instagram-trainers/fitnestrener_dmitriy.json"
-    },
-    {
-      "handle": "nataliaruseckaja",
-      "slug": "nataliaruseckaja",
-      "fullName": "Наталия Русецкая",
-      "primarySport": "Танцы",
-      "city": "Минск",
-      "status": "draft",
-      "missing": [
-        "price",
-        "phone",
-        "email",
-        "telegram",
-        "pinnedPosts"
-      ],
-      "file": "data/instagram-trainers/nataliaruseckaja.json"
     },
     {
       "handle": "minsk_badminton",
@@ -8708,6 +8692,910 @@
         "pinnedPosts"
       ],
       "file": "data/instagram-trainers/fedkov_oleg.json"
+    },
+    {
+      "handle": "nataliaruseckaja",
+      "slug": "nataliaruseckaja",
+      "fullName": "Наталья Русецкая",
+      "primarySport": "Современные танцы",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/nataliaruseckaja.json"
+    },
+    {
+      "handle": "beloglazov_coach",
+      "slug": "beloglazov_coach",
+      "fullName": "Андрей Белоглазов",
+      "primarySport": "Бокс",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email"
+      ],
+      "file": "data/instagram-trainers/beloglazov_coach.json"
+    },
+    {
+      "handle": "volniy_mma",
+      "slug": "volniy_mma",
+      "fullName": "volniy_mma",
+      "primarySport": "MMA",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/volniy_mma.json"
+    },
+    {
+      "handle": "moskalev_boxing",
+      "slug": "moskalev_boxing",
+      "fullName": "moskalev_boxing",
+      "primarySport": "Бокс",
+      "city": "Могилёв",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/moskalev_boxing.json"
+    },
+    {
+      "handle": "natalisavich",
+      "slug": "natalisavich",
+      "fullName": "Наталья Савич",
+      "primarySport": "Йога",
+      "city": "Могилёв",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/natalisavich.json"
+    },
+    {
+      "handle": "yoga_tikhonova",
+      "slug": "yoga_tikhonova",
+      "fullName": "Алена Тихонова",
+      "primarySport": "Йога",
+      "city": "Слуцк",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/yoga_tikhonova.json"
+    },
+    {
+      "handle": "football_kids_minsk",
+      "slug": "football_kids_minsk",
+      "fullName": "football_kids_minsk",
+      "primarySport": "Футбол",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/football_kids_minsk.json"
+    },
+    {
+      "handle": "mrs_a.pavlova",
+      "slug": "mrs_a.pavlova",
+      "fullName": "Анна Павлова",
+      "primarySport": "Современные танцы",
+      "city": "Брест",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/mrs_a.pavlova.json"
+    },
+    {
+      "handle": "anasteysha_trainer",
+      "slug": "anasteysha_trainer",
+      "fullName": "Анастейша",
+      "primarySport": "Коррекция фигуры",
+      "city": "Светлогорск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/anasteysha_trainer.json"
+    },
+    {
+      "handle": "masha__leonova",
+      "slug": "masha__leonova",
+      "fullName": "Мария Леонова",
+      "primarySport": "Акробатика",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email"
+      ],
+      "file": "data/instagram-trainers/masha__leonova.json"
+    },
+    {
+      "handle": "smancer_viktor",
+      "slug": "smancer_viktor",
+      "fullName": "Виктор",
+      "primarySport": "Акробатика",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/smancer_viktor.json"
+    },
+    {
+      "handle": "valgal_sticksout",
+      "slug": "valgal_sticksout",
+      "fullName": "Валерия",
+      "primarySport": "Акробатика",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email"
+      ],
+      "file": "data/instagram-trainers/valgal_sticksout.json"
+    },
+    {
+      "handle": "trener_shevchenko",
+      "slug": "trener_shevchenko",
+      "fullName": "Юрий Шевченко",
+      "primarySport": "Тайский бокс",
+      "city": "Лида",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/trener_shevchenko.json"
+    },
+    {
+      "handle": "jenya.kickboxing",
+      "slug": "jenya.kickboxing",
+      "fullName": "Евгений Осокин",
+      "primarySport": "Кикбоксинг",
+      "city": "Бобруйск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/jenya.kickboxing.json"
+    },
+    {
+      "handle": "box_maks",
+      "slug": "box_maks",
+      "fullName": "Максим Шашков",
+      "primarySport": "Бокс",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/box_maks.json"
+    },
+    {
+      "handle": "boxingcoach_vitebsk",
+      "slug": "boxingcoach_vitebsk",
+      "fullName": "Антон Старовойтов",
+      "primarySport": "Бокс",
+      "city": "Витебск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/boxingcoach_vitebsk.json"
+    },
+    {
+      "handle": "vadimvolchek",
+      "slug": "vadimvolchek",
+      "fullName": "Вадим Волчёк",
+      "primarySport": "Бокс",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/vadimvolchek.json"
+    },
+    {
+      "handle": "k1m_pasha",
+      "slug": "k1m_pasha",
+      "fullName": "Паша",
+      "primarySport": "Бокс",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/k1m_pasha.json"
+    },
+    {
+      "handle": "semashko_team",
+      "slug": "semashko_team",
+      "fullName": "semashko_team Семашко",
+      "primarySport": "Карате",
+      "city": "Лида",
+      "status": "draft",
+      "missing": [
+        "price",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/semashko_team.json"
+    },
+    {
+      "handle": "girshteinboxing",
+      "slug": "girshteinboxing",
+      "fullName": "girshteinboxing Гирштейн",
+      "primarySport": "Бокс",
+      "city": "Брест",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/girshteinboxing.json"
+    },
+    {
+      "handle": "caniok_boxing",
+      "slug": "caniok_boxing",
+      "fullName": "caniok_boxing",
+      "primarySport": "Бокс",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/caniok_boxing.json"
+    },
+    {
+      "handle": "skol.mma.coach",
+      "slug": "skol.mma.coach",
+      "fullName": "Андрей",
+      "primarySport": "MMA",
+      "city": "Гродно",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/skol.mma.coach.json"
+    },
+    {
+      "handle": "pelevina_pro",
+      "slug": "pelevina_pro",
+      "fullName": "Наталья Пелевина",
+      "primarySport": "Пилатес",
+      "city": "Брест",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/pelevina_pro.json"
+    },
+    {
+      "handle": "jumpingtrener",
+      "slug": "jumpingtrener",
+      "fullName": "jumpingtrener",
+      "primarySport": "Джампинг",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/jumpingtrener.json"
+    },
+    {
+      "handle": "aliaksandr_radzionau",
+      "slug": "aliaksandr_radzionau",
+      "fullName": "Александр Радионов",
+      "primarySport": "Бокс",
+      "city": "Бобруйск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/aliaksandr_radzionau.json"
+    },
+    {
+      "handle": "nadyusha_fitbody",
+      "slug": "nadyusha_fitbody",
+      "fullName": "Надежда Савенко",
+      "primarySport": "Силовой тренинг",
+      "city": "Лида",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/nadyusha_fitbody.json"
+    },
+    {
+      "handle": "dalkova_pilates",
+      "slug": "dalkova_pilates",
+      "fullName": "dalkova_pilates Далкова",
+      "primarySport": "Пилатес",
+      "city": "Лида",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "address",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/dalkova_pilates.json"
+    },
+    {
+      "handle": "dmiter_boxing_coach",
+      "slug": "dmiter_boxing_coach",
+      "fullName": "Георгий Дмитер",
+      "primarySport": "Бокс",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/dmiter_boxing_coach.json"
+    },
+    {
+      "handle": "irishka_fit.sports",
+      "slug": "irishka_fit.sports",
+      "fullName": "Ирина",
+      "primarySport": "Питание",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/irishka_fit.sports.json"
+    },
+    {
+      "handle": "kupratsevich_17",
+      "slug": "kupratsevich_17",
+      "fullName": "kupratsevich_17 Купрацевич",
+      "primarySport": "Футбол",
+      "city": "Борисов",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "gender",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/kupratsevich_17.json"
+    },
+    {
+      "handle": "ofp_minsk",
+      "slug": "ofp_minsk",
+      "fullName": "ofp_minsk",
+      "primarySport": "ОФП",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "avatar",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/ofp_minsk.json"
+    },
+    {
+      "handle": "polinabobr.pro",
+      "slug": "polinabobr.pro",
+      "fullName": "Полина Бобр",
+      "primarySport": "Питание",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/polinabobr.pro.json"
+    },
+    {
+      "handle": "tennisanastasia",
+      "slug": "tennisanastasia",
+      "fullName": "Анастасия Пирович",
+      "primarySport": "Большой теннис",
+      "city": "Барановичи",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/tennisanastasia.json"
+    },
+    {
+      "handle": "ludorlova.pilates",
+      "slug": "ludorlova.pilates",
+      "fullName": "Людмила Орлова",
+      "primarySport": "Пилатес",
+      "city": "Борисов",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/ludorlova.pilates.json"
+    },
+    {
+      "handle": "pavel_provashinskij",
+      "slug": "pavel_provashinskij",
+      "fullName": "Павел Провашинский",
+      "primarySport": "Кикбоксинг",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/pavel_provashinskij.json"
+    },
+    {
+      "handle": "vadimkaminski.by",
+      "slug": "vadimkaminski.by",
+      "fullName": "Вадим Каминский",
+      "primarySport": "Хоккей",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/vadimkaminski.by.json"
+    },
+    {
+      "handle": "viktoriya_dmitrievna777",
+      "slug": "viktoriya_dmitrievna777",
+      "fullName": "Виктория",
+      "primarySport": "ОФП",
+      "city": "Борисов",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/viktoriya_dmitrievna777.json"
+    },
+    {
+      "handle": "_ivan__0208_",
+      "slug": "_ivan__0208_",
+      "fullName": "Иван",
+      "primarySport": "ОФК",
+      "city": "Борисов",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/_ivan__0208_.json"
+    },
+    {
+      "handle": "chvanov_dance",
+      "slug": "chvanov_dance",
+      "fullName": "Павел Чванов",
+      "primarySport": "Бальные танцы",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/chvanov_dance.json"
+    },
+    {
+      "handle": "coachanatolich",
+      "slug": "coachanatolich",
+      "fullName": "Анатолий Исаев",
+      "primarySport": "Бокс",
+      "city": "Гродно",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/coachanatolich.json"
+    },
+    {
+      "handle": "labuskas11",
+      "slug": "labuskas11",
+      "fullName": "labuskas11",
+      "primarySport": "ОФП",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "gender"
+      ],
+      "file": "data/instagram-trainers/labuskas11.json"
+    },
+    {
+      "handle": "minsktennis",
+      "slug": "minsktennis",
+      "fullName": "minsktennis",
+      "primarySport": "Большой теннис",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/minsktennis.json"
+    },
+    {
+      "handle": "safronenkova_coach",
+      "slug": "safronenkova_coach",
+      "fullName": "Оксана Сафроненкова",
+      "primarySport": "Эстетическая гимнастика",
+      "city": "Бобруйск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/safronenkova_coach.json"
+    },
+    {
+      "handle": "tatyana_zuhman",
+      "slug": "tatyana_zuhman",
+      "fullName": "Татьяна Жухман",
+      "primarySport": "Питание",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/tatyana_zuhman.json"
+    },
+    {
+      "handle": "zyndow",
+      "slug": "zyndow",
+      "fullName": "Кирилл",
+      "primarySport": "Кикбоксинг",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/zyndow.json"
+    },
+    {
+      "handle": "chinuk_brest",
+      "slug": "chinuk_brest",
+      "fullName": "chinuk_brest",
+      "primarySport": "Тайский бокс",
+      "city": "Брест",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/chinuk_brest.json"
+    },
+    {
+      "handle": "devlins_snowkids",
+      "slug": "devlins_snowkids",
+      "fullName": "Лиза",
+      "primarySport": "Сноуборд",
+      "city": "Лида",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/devlins_snowkids.json"
+    },
+    {
+      "handle": "putitskaya_angelina",
+      "slug": "putitskaya_angelina",
+      "fullName": "Ангелина Путицкая",
+      "primarySport": "Бокс",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/putitskaya_angelina.json"
+    },
+    {
+      "handle": "sportnika_gomel",
+      "slug": "sportnika_gomel",
+      "fullName": "sportnika_gomel",
+      "primarySport": "Современные танцы",
+      "city": "Гомель",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/sportnika_gomel.json"
+    },
+    {
+      "handle": "just_coachh",
+      "slug": "just_coachh",
+      "fullName": "just_coachh",
+      "primarySport": "Футбол",
+      "city": "Борисов",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/just_coachh.json"
+    },
+    {
+      "handle": "valeria_bakanovskaya",
+      "slug": "valeria_bakanovskaya",
+      "fullName": "Валерия Бакановская",
+      "primarySport": "Pole/Exotic Pole Dance",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/valeria_bakanovskaya.json"
+    },
+    {
+      "handle": "swimcult_",
+      "slug": "swimcult_",
+      "fullName": "София",
+      "primarySport": "Плавание",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "email"
+      ],
+      "file": "data/instagram-trainers/swimcult_.json"
+    },
+    {
+      "handle": "natakondratevva",
+      "slug": "natakondratevva",
+      "fullName": "Ната",
+      "primarySport": "Фитнес",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "lastName",
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/natakondratevva.json"
+    },
+    {
+      "handle": "kasatkina_rehab_massage",
+      "slug": "kasatkina_rehab_massage",
+      "fullName": "Алена Касаткина",
+      "primarySport": "ЛФК",
+      "city": "Витебск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/kasatkina_rehab_massage.json"
+    },
+    {
+      "handle": "nadejda_lobachova",
+      "slug": "nadejda_lobachova",
+      "fullName": "Надежда Лобачёва",
+      "primarySport": "Фигурное катание",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/nadejda_lobachova.json"
+    },
+    {
+      "handle": "ilya_yukhimuk",
+      "slug": "ilya_yukhimuk",
+      "fullName": "Илья Юрич",
+      "primarySport": "Фигурное катание",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "telegram"
+      ],
+      "file": "data/instagram-trainers/ilya_yukhimuk.json"
+    },
+    {
+      "handle": "ni.kol_fs",
+      "slug": "ni.kol_fs",
+      "fullName": "Николь Дворникова",
+      "primarySport": "Фигурное катание",
+      "city": "Минск",
+      "status": "draft",
+      "missing": [
+        "price",
+        "phone",
+        "email",
+        "pinnedPosts"
+      ],
+      "file": "data/instagram-trainers/ni.kol_fs.json"
     }
   ]
 }

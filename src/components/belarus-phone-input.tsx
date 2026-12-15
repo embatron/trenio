@@ -9,12 +9,13 @@ import {
 
 const PREFIX = BY_PHONE_COUNTRY_PREFIX.length;
 
-/** A Belarus mobile field. `+375` is always in the value, and the caret cannot move in front of it. */
+/** A Belarus phone field. `+375` is always in the value, and the caret cannot move in front of it. */
 export function BelarusPhoneInput({
   value,
   onValue,
   readOnly,
   focusCaret = 0,
+  constrain = constrainBelarusPhoneInput,
   ...rest
 }: {
   value: string;
@@ -22,9 +23,11 @@ export function BelarusPhoneInput({
   readOnly?: boolean;
   /** Raise this to focus the field and put the caret right after `+375`. */
   focusCaret?: number;
+  /** Club phones pass `constrainClubPhoneInput` so a city number groups by its zone. */
+  constrain?: (raw: string) => string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "readOnly">) {
   const ref = useRef<HTMLInputElement>(null);
-  const shown = constrainBelarusPhoneInput(value || BY_PHONE_COUNTRY_PREFIX);
+  const shown = constrain(value || BY_PHONE_COUNTRY_PREFIX);
 
   useEffect(() => {
     if (!focusCaret || readOnly) return;
@@ -80,9 +83,7 @@ export function BelarusPhoneInput({
             end > PREFIX
           ) {
             event.preventDefault();
-            const next = constrainBelarusPhoneInput(
-              node.value.slice(0, PREFIX) + node.value.slice(end),
-            );
+            const next = constrain(node.value.slice(0, PREFIX) + node.value.slice(end));
             onValue(next);
             requestAnimationFrame(() => {
               const current = ref.current;
@@ -102,7 +103,7 @@ export function BelarusPhoneInput({
       }}
       onChange={(event) => {
         if (readOnly) return;
-        const next = constrainBelarusPhoneInput(event.target.value);
+        const next = constrain(event.target.value);
         onValue(next);
         requestAnimationFrame(() => {
           const current = ref.current;

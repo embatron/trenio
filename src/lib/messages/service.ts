@@ -8,6 +8,9 @@ import {
   blogComments,
   blogPosts,
   blockedPairs,
+  catalogProfiles,
+  clubBranches,
+  clubMemberships,
   conversationReads,
   conversations,
   messageAttachments,
@@ -124,6 +127,7 @@ export function canMessage(input: {
   published: boolean;
   blocked: boolean;
   accountReady?: boolean;
+  readyMessage?: string;
 }): { ok: true } | { ok: false; message: string } {
   if (isGodUser(input.actorId)) return { ok: true };
   if (input.ownerUserId && input.actorId === input.ownerUserId) {
@@ -131,7 +135,10 @@ export function canMessage(input: {
   }
   if (!input.published) return { ok: false, message: "Этот профиль пока не принимает сообщения." };
   if (input.accountReady === false) {
-    return { ok: false, message: "Написать можно, когда аккаунт тренера подтверждён." };
+    return {
+      ok: false,
+      message: input.readyMessage ?? "Написать можно, когда аккаунт тренера подтверждён.",
+    };
   }
   if (input.blocked) return { ok: false, message: "Переписка с этим профилем недоступна." };
   return { ok: true };
@@ -142,9 +149,13 @@ export function cardPortrait(avatarPath: string, photos: readonly string[] | nul
   return raw.split("?")[0].trim();
 }
 
-export function publicTrainerHref(slug: string, status: string) {
+export function publicCardHref(slug: string, status: string, kind: "trainer" | "club" = "trainer") {
   if (status !== "published" || !slug) return null;
-  return `/trainers/${slug}?src=chat`;
+  return `/${kind === "club" ? "clubs" : "trainers"}/${slug}?src=chat`;
+}
+
+export function publicTrainerHref(slug: string, status: string) {
+  return publicCardHref(slug, status, "trainer");
 }
 
 export function portraitPath(cardPath: string, accountPath: string) {
@@ -267,13 +278,35 @@ function counterpartDeletedAt(actorId: string, row: ClearStamps, ownerUserId: st
   return null;
 }
 
+/** The active owner of the club card on this conversation. */
+function clubOwnedBy(actorId: string) {
+  return sql`EXISTS (
+    SELECT 1 FROM club_memberships cm
+    WHERE cm.profile_id = ${conversations.clubProfileId}
+      AND cm.role = 'owner'
+      AND cm.status = 'active'
+      AND cm.user_id = ${actorId}::uuid
+  )`;
+}
+
+/** Same check for raw SQL that already aliases the conversation as `c`. */
+function clubOwnerOnAlias(actorId: string) {
+  return sql`EXISTS (
+    SELECT 1 FROM club_memberships cm
+    WHERE cm.profile_id = c.club_profile_id
+      AND cm.role = 'owner'
+      AND cm.status = 'active'
+      AND cm.user_id = ${actorId}::uuid
+  )`;
+}
+
 /** A message stays visible when this account has not cleared the thread, or it arrived after that clear. */
 function messageAfterClear(actorId: string) {
   return sql`m.created_at > COALESCE(
     CASE
       WHEN c.user_id = ${actorId}::uuid THEN c.user_deleted_at
       WHEN c.user_id <> ${actorId}::uuid
-        AND (p.owner_user_id = ${actorId}::uuid OR c.host_user_id = ${actorId}::uuid)
+        AND (p.owner_user_id = ${actorId}::uuid OR c.host_user_id = ${actorId}::uuid OR ${clubOwnerOnAlias(actorId)})
       THEN c.peer_deleted_at
       ELSE NULL
     END,
@@ -307,14 +340,14 @@ function stillListedFor(actorId: string) {
     )
     OR (
       ${conversations.userId} <> ${actorId}::uuid
-      AND (${trainerProfiles.ownerUserId} = ${actorId}::uuid OR ${conversations.hostUserId} = ${actorId}::uuid)
+      AND (${trainerProfiles.ownerUserId} = ${actorId}::uuid OR ${conversations.hostUserId} = ${actorId}::uuid OR ${clubOwnedBy(actorId)})
       AND ${conversations.peerDeletedAt} IS NOT NULL
       AND (${conversations.peerRevivedAt} IS NULL OR ${conversations.peerRevivedAt} <= ${conversations.peerDeletedAt})
     )
   ) AND NOT ${keptAfterClear(actorId)}`;
   const neverArrived = sql`(
     ${conversations.userId} <> ${actorId}::uuid
-    AND (${trainerProfiles.ownerUserId} = ${actorId}::uuid OR ${conversations.hostUserId} = ${actorId}::uuid)
+    AND (${trainerProfiles.ownerUserId} = ${actorId}::uuid OR ${conversations.hostUserId} = ${actorId}::uuid OR ${clubOwnedBy(actorId)})
     AND NOT ${keptAfterClear(actorId)}
     AND NOT (
       ${conversations.peerRevivedAt} IS NOT NULL
@@ -341,7 +374,21 @@ function listedTrainer(row: {
   trainerSlug: string | null;
   hostUserId: string | null;
   hostAvatar: string | null;
+  clubName?: string | null;
+  clubSlug?: string | null;
+  clubLogo?: string | null;
 }) {
+  if (row.clubSlug) {
+    const name = row.clubName?.trim() || "Клуб";
+    return {
+      name,
+      firstName: name,
+      lastName: "",
+      avatarPath: row.clubLogo ?? "",
+      slug: row.clubSlug,
+      kind: "club" as const,
+    };
+  }
   if (!row.trainerSlug && row.hostUserId) {
     return {
       name: "Trenioby",
@@ -349,6 +396,7 @@ function listedTrainer(row: {
       lastName: "",
       avatarPath: row.hostAvatar ?? "",
       slug: "",
+      kind: "trainer" as const,
     };
   }
   return {
@@ -357,6 +405,7 @@ function listedTrainer(row: {
     lastName: row.trainerLastName ?? "",
     avatarPath: row.trainerAvatar ?? "",
     slug: row.trainerSlug ?? "",
+    kind: "trainer" as const,
   };
 }
 
@@ -396,8 +445,8 @@ async function assertDailyTrainerOutreach(userId: string, trainerProfileId: stri
   if (isGodUser(userId)) return;
   const [row] = await getDb()
     .select({
-      trainers: sql<number>`count(distinct ${conversations.trainerProfileId})::int`,
-      includes: sql<boolean | string>`coalesce(bool_or(${conversations.trainerProfileId} = ${trainerProfileId}), false)`,
+      trainers: sql<number>`count(distinct coalesce(${conversations.trainerProfileId}, ${conversations.clubProfileId}))::int`,
+      includes: sql<boolean | string>`coalesce(bool_or(${conversations.trainerProfileId} = ${trainerProfileId} OR ${conversations.clubProfileId} = ${trainerProfileId}), false)`,
     })
     .from(messages)
     .innerJoin(conversations, eq(messages.conversationId, conversations.id))
@@ -415,6 +464,8 @@ async function assertDailyTrainerOutreach(userId: string, trainerProfileId: stri
   }
 }
 
+type ProfileKind = "trainer" | "club";
+
 type ProfileRow = {
   id: string;
   slug: string;
@@ -424,7 +475,35 @@ type ProfileRow = {
   firstName: string;
   lastName: string;
   avatarPath: string;
+  kind: ProfileKind;
 };
+
+function clubProfile(row: {
+  id: string;
+  slug: string;
+  status: string;
+  ownerUserId: string | null;
+  name: string;
+  logoPath: string;
+}): ProfileRow {
+  return {
+    id: row.id,
+    slug: row.slug,
+    status: row.status,
+    ownerUserId: row.ownerUserId,
+    fullName: row.name,
+    firstName: row.name,
+    lastName: "",
+    avatarPath: row.logoPath,
+    kind: "club",
+  };
+}
+
+const clubOwnerJoin = and(
+  eq(clubMemberships.profileId, catalogProfiles.id),
+  eq(clubMemberships.role, "owner"),
+  eq(clubMemberships.status, "active"),
+);
 
 async function profileBySlug(slug: string): Promise<ProfileRow | null> {
   const [row] = await getDb()
@@ -441,7 +520,26 @@ async function profileBySlug(slug: string): Promise<ProfileRow | null> {
     .from(trainerProfiles)
     .where(eq(trainerProfiles.slug, slug))
     .limit(1);
-  return row ?? null;
+  if (row) return { ...row, kind: "trainer" };
+  return clubByWhere(eq(catalogProfiles.slug, slug));
+}
+
+async function clubByWhere(where: ReturnType<typeof eq>): Promise<ProfileRow | null> {
+  const [row] = await getDb()
+    .select({
+      id: catalogProfiles.id,
+      slug: catalogProfiles.slug,
+      status: catalogProfiles.status,
+      ownerUserId: clubMemberships.userId,
+      name: clubBranches.name,
+      logoPath: clubBranches.logoPath,
+    })
+    .from(catalogProfiles)
+    .innerJoin(clubBranches, eq(clubBranches.profileId, catalogProfiles.id))
+    .leftJoin(clubMemberships, clubOwnerJoin)
+    .where(and(where, eq(catalogProfiles.kind, "club_branch")))
+    .limit(1);
+  return row ? clubProfile(row) : null;
 }
 
 async function isBlocked(userId: string, trainerProfileId: string) {
@@ -478,7 +576,7 @@ async function profileById(id: string): Promise<ProfileRow | null> {
     .from(trainerProfiles)
     .where(eq(trainerProfiles.id, id))
     .limit(1);
-  return row ?? null;
+  return row ? { ...row, kind: "trainer" } : null;
 }
 
 /** The welcome thread has no trainer card. The other party is the admin account, shown as Trenioby. */
@@ -499,6 +597,7 @@ async function portalProfile(hostUserId: string | null): Promise<ProfileRow | nu
     firstName: "Trenioby",
     lastName: "",
     avatarPath: user.avatarPath,
+    kind: "trainer",
   };
 }
 
@@ -507,7 +606,9 @@ async function loadConversation(conversationId: string) {
   if (!conversation) return null;
   const profile = conversation.trainerProfileId
     ? await profileById(conversation.trainerProfileId)
-    : await portalProfile(conversation.hostUserId);
+    : conversation.clubProfileId
+      ? await clubByWhere(eq(catalogProfiles.id, conversation.clubProfileId))
+      : await portalProfile(conversation.hostUserId);
   if (!profile) return null;
   const blocked = conversation.trainerProfileId
     ? await isBlocked(conversation.userId, conversation.trainerProfileId)
@@ -576,22 +677,26 @@ export async function requireConversation(actor: MessageActor, conversationId: s
   return loaded;
 }
 
-async function findOpen(userId: string, trainerProfileId: string) {
+async function findOpen(userId: string, profile: ProfileRow) {
+  const card = profile.kind === "club" ? conversations.clubProfileId : conversations.trainerProfileId;
   const [row] = await getDb()
     .select()
     .from(conversations)
-    .where(
-      and(
-        eq(conversations.userId, userId),
-        eq(conversations.trainerProfileId, trainerProfileId),
-        eq(conversations.status, "open"),
-      ),
-    )
+    .where(and(eq(conversations.userId, userId), eq(card, profile.id), eq(conversations.status, "open")))
     .limit(1);
   return row ?? null;
 }
 
-async function profileAccountReady(profileId: string) {
+async function profileAccountReady(profile: ProfileRow) {
+  if (profile.kind === "club") {
+    if (!profile.ownerUserId) return false;
+    const [owner] = await getDb()
+      .select({ emailVerifiedAt: users.emailVerifiedAt, phoneVerifiedAt: users.phoneVerifiedAt })
+      .from(users)
+      .where(eq(users.id, profile.ownerUserId))
+      .limit(1);
+    return Boolean(owner?.emailVerifiedAt || owner?.phoneVerifiedAt);
+  }
   const [row] = await getDb()
     .select({
       verified: trainerProfiles.verified,
@@ -600,7 +705,7 @@ async function profileAccountReady(profileId: string) {
     })
     .from(trainerProfiles)
     .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
-    .where(eq(trainerProfiles.id, profileId))
+    .where(eq(trainerProfiles.id, profile.id))
     .limit(1);
   if (!row) return false;
   return trainerAccountReady(row);
@@ -613,11 +718,12 @@ async function openOrCreate(actorId: string, profile: ProfileRow) {
     ownerUserId: profile.ownerUserId,
     published: profile.status === "published",
     blocked,
-    accountReady: await profileAccountReady(profile.id),
+    accountReady: await profileAccountReady(profile),
+    readyMessage: profile.kind === "club" ? "Написать можно, когда аккаунт клуба подтверждён." : undefined,
   });
   if (!gate.ok) throw new AuthError(gate.message, "FORBIDDEN");
 
-  const existing = await findOpen(actorId, profile.id);
+  const existing = await findOpen(actorId, profile);
   if (existing) {
     if (existing.userHiddenAt) {
       await getDb().update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, existing.id));
@@ -629,13 +735,18 @@ async function openOrCreate(actorId: string, profile: ProfileRow) {
   try {
     const [created] = await getDb()
       .insert(conversations)
-      .values({ userId: actorId, trainerProfileId: profile.id, status: "open" })
+      .values({
+        userId: actorId,
+        trainerProfileId: profile.kind === "trainer" ? profile.id : null,
+        clubProfileId: profile.kind === "club" ? profile.id : null,
+        status: "open",
+      })
       .returning();
     if (!created) throw new AuthError("Не удалось открыть переписку.", "VALIDATION");
     return created;
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const again = await findOpen(actorId, profile.id);
+    const again = await findOpen(actorId, profile);
     if (!again) throw error;
     return again;
   }
@@ -664,6 +775,7 @@ async function openExistingPair(actorId: string, profile: ProfileRow) {
     .select({
       id: conversations.id,
       trainerProfileId: conversations.trainerProfileId,
+      clubProfileId: conversations.clubProfileId,
       lastMessageAt: conversations.lastMessageAt,
       createdAt: conversations.createdAt,
       userHiddenAt: conversations.userHiddenAt,
@@ -675,11 +787,11 @@ async function openExistingPair(actorId: string, profile: ProfileRow) {
       or(
         and(
           eq(conversations.userId, actorId),
-          or(eq(conversations.hostUserId, ownerId), eq(trainerProfiles.ownerUserId, ownerId)),
+          or(eq(conversations.hostUserId, ownerId), eq(trainerProfiles.ownerUserId, ownerId), clubOwnedBy(ownerId)),
         ),
         and(
           eq(conversations.userId, ownerId),
-          or(eq(conversations.hostUserId, actorId), eq(trainerProfiles.ownerUserId, actorId)),
+          or(eq(conversations.hostUserId, actorId), eq(trainerProfiles.ownerUserId, actorId), clubOwnedBy(actorId)),
         ),
       ),
     ));
@@ -687,7 +799,7 @@ async function openExistingPair(actorId: string, profile: ProfileRow) {
   const picked = pickPairThread(
     preferClickedProfile(rows, profile.id).map((row) => ({
       id: row.id,
-      trainerProfileId: row.trainerProfileId,
+      trainerProfileId: row.clubProfileId ?? row.trainerProfileId,
       messages: counts.get(row.id) ?? 0,
       activityAt: (row.lastMessageAt ?? row.createdAt).getTime(),
     })),
@@ -715,11 +827,12 @@ async function openExistingPair(actorId: string, profile: ProfileRow) {
 }
 
 /** This account and this card, open first, otherwise the latest closed session. */
-async function findExactThread(actorId: string, profileId: string) {
+async function findExactThread(actorId: string, profile: ProfileRow) {
+  const card = profile.kind === "club" ? conversations.clubProfileId : conversations.trainerProfileId;
   const rows = await getDb()
     .select()
     .from(conversations)
-    .where(and(eq(conversations.userId, actorId), eq(conversations.trainerProfileId, profileId)))
+    .where(and(eq(conversations.userId, actorId), eq(card, profile.id)))
     .orderBy(desc(sql`COALESCE(${conversations.lastMessageAt}, ${conversations.createdAt})`));
   return rows.find((row) => row.status === "open") ?? rows[0] ?? null;
 }
@@ -738,7 +851,7 @@ async function reviveViewer(actorId: string, conversationId: string) {
 export async function ensureConversation(actor: MessageActor, trainerProfileSlug: string) {
   const profile = await profileBySlug(trainerProfileSlug);
   if (!profile) throw new AuthError("Профиль не найден.", "VALIDATION");
-  const exact = await findExactThread(actor.id, profile.id);
+  const exact = await findExactThread(actor.id, profile);
   const exactCount = exact ? (await messageCounts([exact.id])).get(exact.id) ?? 0 : 0;
   const keepExact = Boolean(exact) && !(exact?.status === "open" && exactCount === 0);
   if (exact && keepExact) {
@@ -1043,7 +1156,7 @@ export async function sendMessage(
   if (plain && reviewTextLength(html) > limit) {
     throw new AuthError(
       limit === FIRST_MESSAGE_MAX_LENGTH
-        ? `Первое сообщение тренеру — не длиннее ${FIRST_MESSAGE_MAX_LENGTH} символов.`
+        ? `Первое сообщение ${loaded.profile.kind === "club" ? "клубу" : "тренеру"} — не длиннее ${FIRST_MESSAGE_MAX_LENGTH} символов.`
         : `Сообщение не длиннее ${MESSAGE_MAX_LENGTH} символов.`,
       "VALIDATION",
     );
@@ -1185,7 +1298,7 @@ export async function editMessage(actor: MessageActor, input: { messageId: numbe
   if (reviewTextLength(html) > limit) {
     throw new AuthError(
       limit === FIRST_MESSAGE_MAX_LENGTH
-        ? `Первое сообщение тренеру — не длиннее ${FIRST_MESSAGE_MAX_LENGTH} символов.`
+        ? `Первое сообщение ${loaded.profile.kind === "club" ? "клубу" : "тренеру"} — не длиннее ${FIRST_MESSAGE_MAX_LENGTH} символов.`
         : `Сообщение не длиннее ${MESSAGE_MAX_LENGTH} символов.`,
       "VALIDATION",
     );
@@ -1268,6 +1381,7 @@ function conversationViewFilter(actor: MessageActor, view: "own" | "inbox" | "st
     eq(conversations.userId, actor.id),
     eq(trainerProfiles.ownerUserId, actor.id),
     eq(conversations.hostUserId, actor.id),
+    clubOwnedBy(actor.id),
   );
 }
 
@@ -1286,11 +1400,13 @@ async function conversationIdsByPerson(
       trainerFullName: trainerProfiles.fullName,
       trainerFirstName: trainerProfiles.firstName,
       trainerLastName: trainerProfiles.lastName,
+      clubName: clubBranches.name,
       hostFirstName: hostUsers.firstName,
       hostLastName: hostUsers.lastName,
     })
     .from(conversations)
     .leftJoin(trainerProfiles, eq(trainerProfiles.id, conversations.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, conversations.clubProfileId))
     .leftJoin(hostUsers, eq(hostUsers.id, conversations.hostUserId))
     .innerJoin(users, eq(users.id, conversations.userId))
     .where(viewFilter);
@@ -1299,6 +1415,7 @@ async function conversationIdsByPerson(
       || [row.trainerFirstName, row.trainerLastName].filter(Boolean).join(" ");
     return messagePersonMatches(query, [row.userFirstName, row.userLastName])
       || messagePersonMatches(query, [trainerName])
+      || messagePersonMatches(query, [row.clubName])
       || messagePersonMatches(query, [row.hostFirstName, row.hostLastName]);
   }).map((row) => row.id);
 }
@@ -1368,6 +1485,7 @@ export async function listConversations(
       OR coalesce(${trainerProfiles.fullName}, '') ILIKE ${pattern} ESCAPE '\\'
       OR coalesce(${trainerProfiles.firstName}, '') ILIKE ${pattern} ESCAPE '\\'
       OR coalesce(${trainerProfiles.lastName}, '') ILIKE ${pattern} ESCAPE '\\'
+      OR coalesce(${clubBranches.name}, '') ILIKE ${pattern} ESCAPE '\\'
       OR coalesce(${hostUsers.firstName}, '') ILIKE ${pattern} ESCAPE '\\'
       OR (${hostUsers.firstName} || ' ' || coalesce(${hostUsers.lastName}, '')) ILIKE ${pattern} ESCAPE '\\'
       OR ${instagramPattern
@@ -1385,7 +1503,7 @@ export async function listConversations(
               CASE
                 WHEN ${conversations.userId} = ${actor.id}::uuid THEN ${conversations.userDeletedAt}
                 WHEN ${conversations.userId} <> ${actor.id}::uuid
-                  AND (${trainerProfiles.ownerUserId} = ${actor.id}::uuid OR ${conversations.hostUserId} = ${actor.id}::uuid)
+                  AND (${trainerProfiles.ownerUserId} = ${actor.id}::uuid OR ${conversations.hostUserId} = ${actor.id}::uuid OR ${clubOwnedBy(actor.id)})
                 THEN ${conversations.peerDeletedAt}
                 ELSE NULL
               END,
@@ -1407,7 +1525,16 @@ export async function listConversations(
       trainerLastName: trainerProfiles.lastName,
       trainerAvatar: trainerProfiles.avatarPath,
       trainerStatus: trainerProfiles.status,
-      ownerUserId: trainerProfiles.ownerUserId,
+      clubName: clubBranches.name,
+      clubSlug: catalogProfiles.slug,
+      clubLogo: clubBranches.logoPath,
+      clubStatus: catalogProfiles.status,
+      ownerUserId: sql<string | null>`coalesce(${trainerProfiles.ownerUserId}, (
+        SELECT cm.user_id FROM club_memberships cm
+        WHERE cm.profile_id = ${conversations.clubProfileId}
+          AND cm.role = 'owner' AND cm.status = 'active'
+        LIMIT 1
+      ))`,
       hostUserId: conversations.hostUserId,
       hostAvatar: hostUsers.avatarPath,
       userFirstName: users.firstName,
@@ -1417,6 +1544,8 @@ export async function listConversations(
     })
     .from(conversations)
     .leftJoin(trainerProfiles, eq(trainerProfiles.id, conversations.trainerProfileId))
+    .leftJoin(catalogProfiles, eq(catalogProfiles.id, conversations.clubProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, conversations.clubProfileId))
     .leftJoin(hostUsers, eq(hostUsers.id, conversations.hostUserId))
     .innerJoin(users, eq(users.id, conversations.userId))
     .where(filters.length > 0 ? and(...filters) : undefined)
@@ -1506,7 +1635,11 @@ export async function listConversations(
     const clientName = personName(row.userFirstName, row.userLastName, row.userEmail);
     const trainer = listedTrainer(row);
     const face = faces.get(row.userId);
-    const trainerHref = publicTrainerHref(trainer.slug, row.trainerStatus ?? "");
+    const trainerHref = publicCardHref(
+      trainer.slug,
+      trainer.kind === "club" ? (row.clubStatus ?? "") : (row.trainerStatus ?? ""),
+      trainer.kind,
+    );
     const counterpart = getCounterparty({
       viewerId: actor.id,
       conversationUserId: row.userId,
@@ -1634,7 +1767,7 @@ export async function listMessages(
     .where(eq(users.id, loaded.conversation.userId))
     .limit(1);
   const face = (await facesByOwner([loaded.conversation.userId])).get(loaded.conversation.userId);
-  const trainerHref = publicTrainerHref(loaded.profile.slug, loaded.profile.status);
+  const trainerHref = publicCardHref(loaded.profile.slug, loaded.profile.status, loaded.profile.kind);
   const oldest = page[page.length - 1];
   const messageIds = page.map((row) => asNumber(row.id));
   const replyIds = page.flatMap((row) => row.replyToId == null ? [] : [asNumber(row.replyToId)]);
@@ -1662,6 +1795,8 @@ export async function listMessages(
     conversationId: loaded.conversation.id,
     status: loaded.conversation.status,
     trainerName: trainerLabel(loaded.profile.fullName, loaded.profile.firstName, loaded.profile.lastName),
+    trainerFirstName: loaded.profile.firstName,
+    trainerLastName: loaded.profile.lastName,
     trainerSlug: loaded.profile.slug,
     trainerHref,
     counterpart: getCounterparty({
@@ -2044,7 +2179,7 @@ export async function unreadSummary(userId: string): Promise<MessagingSummary> {
         INNER JOIN conversations c ON c.id = m.conversation_id
         LEFT JOIN trainer_profiles p ON p.id = c.trainer_profile_id
         LEFT JOIN conversation_reads r ON r.conversation_id = c.id AND r.user_id = ${userId}::uuid
-        WHERE (p.owner_user_id = ${userId}::uuid OR c.host_user_id = ${userId}::uuid)
+        WHERE (p.owner_user_id = ${userId}::uuid OR c.host_user_id = ${userId}::uuid OR ${clubOwnerOnAlias(userId)})
           AND c.user_id <> ${userId}::uuid
           AND m.deleted_at IS NULL
           AND m.sender_id <> ${userId}::uuid
@@ -2052,7 +2187,14 @@ export async function unreadSummary(userId: string): Promise<MessagingSummary> {
           AND (r.last_read_message_id IS NULL OR m.id > r.last_read_message_id)
       ) AS inbox,
       COALESCE((
-        SELECT array_agg(slug) FROM trainer_profiles WHERE owner_user_id = ${userId}::uuid
+        SELECT array_agg(slug) FROM (
+          SELECT slug FROM trainer_profiles WHERE owner_user_id = ${userId}::uuid
+          UNION
+          SELECT cp.slug
+          FROM club_memberships m
+          INNER JOIN catalog_profiles cp ON cp.id = m.profile_id
+          WHERE m.user_id = ${userId}::uuid AND m.role = 'owner' AND m.status = 'active'
+        ) owned_cards
       ), ARRAY[]::varchar[]) AS owned
   `);
   const own = asNumber(row?.own ?? 0);
@@ -2068,6 +2210,15 @@ export async function unreadSummary(userId: string): Promise<MessagingSummary> {
       m.conversation_id,
       CASE
         WHEN c.host_user_id IS NOT NULL AND m.sender_id = c.host_user_id THEN 'Trenioby'
+        WHEN EXISTS (
+          SELECT 1 FROM club_memberships cm
+          WHERE cm.profile_id = c.club_profile_id
+            AND cm.role = 'owner'
+            AND cm.status = 'active'
+            AND cm.user_id = m.sender_id
+        ) THEN COALESCE((
+          SELECT NULLIF(btrim(cb.name), '') FROM club_branches cb WHERE cb.profile_id = c.club_profile_id
+        ), 'Клуб')
         WHEN p.owner_user_id IS NOT NULL AND m.sender_id = p.owner_user_id THEN
           COALESCE(
             NULLIF(btrim(p.full_name), ''),
@@ -2104,7 +2255,7 @@ export async function unreadSummary(userId: string): Promise<MessagingSummary> {
       AND (
         c.user_id = ${userId}::uuid
         OR (
-          (p.owner_user_id = ${userId}::uuid OR c.host_user_id = ${userId}::uuid)
+          (p.owner_user_id = ${userId}::uuid OR c.host_user_id = ${userId}::uuid OR ${clubOwnerOnAlias(userId)})
           AND c.user_id <> ${userId}::uuid
         )
       )

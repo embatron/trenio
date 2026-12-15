@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { AuthStyles } from "@/components/auth-styles";
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
+import { constrainClubPhoneInput } from "@/lib/clubs/rules";
 import { CabinetNotice, CabinetStyles } from "@/components/cabinet";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { SportEntityInput } from "@/components/sport-entity-input";
@@ -93,8 +94,7 @@ function JoinClubPage() {
               event.preventDefault();
               if (name.trim().length < 2) return setError("Укажите название клуба.");
               if (!city.trim()) return setError("Выберите город.");
-              const place = places[0];
-              if (!place?.address.trim()) return setError("Укажите адрес клуба.");
+              if (!places.some((item) => item.address.trim())) return setError("Укажите адрес клуба.");
               if (sportSlugs.length === 0) return setError("Выберите хотя бы одно направление.");
               if (
                 contactValue.trim().length < 3 ||
@@ -112,12 +112,8 @@ function JoinClubPage() {
                       brandName,
                       about: "",
                       city,
-                      district: place.district,
-                      address: place.address,
-                      addressLat: place.lat,
-                      addressLng: place.lng,
-                      geocodeStatus: place.geocodeStatus,
                       onlineOnly: false,
+                      places,
                       sportSlugs,
                       audiences: [],
                       formats: [],
@@ -125,8 +121,11 @@ function JoinClubPage() {
                       hours: "",
                       priceFrom: price.trim() ? Number(price) : null,
                       priceLabel: "разовое занятие",
-                      contactKind,
-                      contactValue,
+                      phones: contactKind === "phone" ? [contactValue] : [],
+                      website: contactKind === "website" ? contactValue : "",
+                      telegram: contactKind === "telegram" ? contactValue : "",
+                      instagram: contactKind === "instagram" ? contactValue : "",
+                      email: contactKind === "email" ? contactValue : "",
                     },
                   }),
                 async (result) => {
@@ -207,7 +206,11 @@ function JoinClubPage() {
               <label className="auth-field">
                 <span className="auth-field__label">Контакт</span>
                 {contactKind === "phone" ? (
-                  <BelarusPhoneInput value={contactValue} onValue={setContactValue} />
+                  <BelarusPhoneInput
+                    value={contactValue}
+                    onValue={setContactValue}
+                    constrain={constrainClubPhoneInput}
+                  />
                 ) : (
                   <input
                     required

@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { catalogProfiles } from "./catalog-profiles";
 import { trainerProfiles } from "./trainer-profiles";
 import { users } from "./users";
 
@@ -29,9 +30,11 @@ export const conversations = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Set for a thread with a trainer or club card. Empty when the other party is the portal admin. */
+    /** Set for a thread with a trainer card. Empty for a club card and for the portal admin. */
     trainerProfileId: uuid("trainer_profile_id").references(() => trainerProfiles.id, { onDelete: "cascade" }),
-    /** Portal admin who writes the welcome. Set only when there is no trainer card. */
+    /** Set for a thread with a club card. Empty for a trainer card and for the portal admin. */
+    clubProfileId: uuid("club_profile_id").references(() => catalogProfiles.id, { onDelete: "cascade" }),
+    /** Portal admin who writes the welcome. Set only when there is no trainer or club card. */
     hostUserId: uuid("host_user_id").references(() => users.id, { onDelete: "cascade" }),
     status: conversationStatusEnum("status").notNull().default("open"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -54,11 +57,21 @@ export const conversations = pgTable(
     uniqueIndex("conversations_open_portal_unique")
       .on(table.userId, table.hostUserId)
       .where(sql`${table.status} = 'open' AND ${table.hostUserId} IS NOT NULL`),
+    uniqueIndex("conversations_open_club_unique")
+      .on(table.userId, table.clubProfileId)
+      .where(sql`${table.status} = 'open' AND ${table.clubProfileId} IS NOT NULL`),
     index("conversations_user_activity_idx").on(table.userId, table.lastMessageAt.desc()),
     index("conversations_trainer_activity_idx").on(table.trainerProfileId, table.lastMessageAt.desc()),
+    index("conversations_club_activity_idx").on(table.clubProfileId, table.lastMessageAt.desc()),
     check(
       "conversations_party",
-      sql`(${table.trainerProfileId} IS NOT NULL AND ${table.hostUserId} IS NULL) OR (${table.trainerProfileId} IS NULL AND ${table.hostUserId} IS NOT NULL)`,
+      sql`(
+        ${table.trainerProfileId} IS NOT NULL AND ${table.clubProfileId} IS NULL AND ${table.hostUserId} IS NULL
+      ) OR (
+        ${table.trainerProfileId} IS NULL AND ${table.clubProfileId} IS NOT NULL AND ${table.hostUserId} IS NULL
+      ) OR (
+        ${table.trainerProfileId} IS NULL AND ${table.clubProfileId} IS NULL AND ${table.hostUserId} IS NOT NULL
+      )`,
     ),
   ],
 );

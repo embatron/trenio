@@ -88,7 +88,7 @@ export function CatalogMiss({
         </section>
         <section className="miss-search layout-container" aria-labelledby="miss-search">
           <h2 id="miss-search">Найти тренера</h2>
-          <CatalogSearchForm variant="hero" />
+          <CatalogSearchForm variant="hero" showModeTabs={false} />
         </section>
       </main>
       <SiteFooter />

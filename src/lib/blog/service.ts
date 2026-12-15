@@ -17,8 +17,12 @@ import {
   blogTags,
   blogVotes,
 } from "@/db/schema/blog";
+import { catalogProfiles } from "@/db/schema/catalog-profiles";
+import { clubBranches } from "@/db/schema/club-branches";
+import { clubMemberships } from "@/db/schema/club-memberships";
 import { trainerProfiles } from "@/db/schema/trainer-profiles";
 import { users } from "@/db/schema/users";
+import { alias } from "drizzle-orm/pg-core";
 import { assertStaff } from "@/lib/admin/access";
 import { AuthError } from "@/lib/auth/errors";
 import { displayAccountLogin } from "@/lib/auth/login-name";
@@ -108,6 +112,7 @@ export type BlogTile = {
   authorKey: string;
   authorPath: string;
   trainerSlug: string;
+  clubSlug: string;
   usefulCount: number;
   likeCount: number;
   commentCount: number;
@@ -149,6 +154,7 @@ export type BlogAuthorCard = {
   nick: string;
   label: string;
   trainerSlug: string;
+  clubSlug: string;
   postCount: number;
   practice: string;
   mentionNick: string;
@@ -206,6 +212,27 @@ export type BlogArticle = BlogTile & {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const clubAuthor = alias(catalogProfiles, "club_author");
+
+let clubBlogReady = false;
+
+/** A club article points at the club. The trainer column stays for a trainer article. */
+async function ensureClubBlogAuthor() {
+  if (clubBlogReady) return;
+  const db = getDb();
+  await db.execute(sql`ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS club_profile_id uuid REFERENCES catalog_profiles(id) ON DELETE CASCADE`);
+  await db.execute(sql`ALTER TABLE blog_posts ALTER COLUMN trainer_profile_id DROP NOT NULL`);
+  await db.execute(sql`
+    DO $$ BEGIN
+      ALTER TABLE blog_posts ADD CONSTRAINT blog_posts_one_author CHECK (
+        (trainer_profile_id IS NOT NULL AND club_profile_id IS NULL)
+        OR (trainer_profile_id IS NULL AND club_profile_id IS NOT NULL)
+      );
+    EXCEPTION WHEN duplicate_object THEN NULL;
+    END $$
+  `);
+  clubBlogReady = true;
+}
 const CATEGORY = /^[a-z0-9-]{1,40}$/;
 
 function iso(value: Date | null) {
@@ -308,10 +335,11 @@ type JoinedPost = {
   lastName: string;
   trainerSlug: string;
   trainerStatus: string;
+  clubSlug: string;
   handle: string;
   moderationNote: string;
   trainerAvatar: string;
-  trainerPhotos: string[];
+  trainerPhotos: string[] | null;
   accountAvatar: string;
 };
 
@@ -352,9 +380,9 @@ function articleAuthor(row: {
   lastName: string;
   trainerSlug: string;
   bio: string;
-  about: string[];
+  about: string[] | null;
   avatarPath: string;
-  photos: string[];
+  photos: string[] | null;
   accountAvatar: string;
 }): BlogAuthorFace {
   const author = blogAuthorKey({
@@ -364,7 +392,7 @@ function articleAuthor(row: {
     trainerSlug: row.trainerSlug,
   });
   const photo = (
-    row.photos.find((item) => item.trim()) ||
+    (row.photos ?? []).find((item) => item.trim()) ||
     row.avatarPath ||
     row.accountAvatar ||
     ""
@@ -373,7 +401,7 @@ function articleAuthor(row: {
     firstName: row.firstName.trim(),
     lastName: row.lastName.trim(),
     nick: author.mentionNick,
-    about: aboutSnippet(row.bio, row.about),
+    about: aboutSnippet(row.bio ?? "", row.about ?? []),
     avatarPath: photo,
   };
 }
@@ -401,10 +429,11 @@ function tileFrom(row: JoinedPost, counts: CountRow, assigned?: AuthorRow): Blog
     createdAt: row.createdAt.toISOString(),
     authorNick: assigned?.label || author.label,
     authorAvatar: cleanPhoto(row.accountAvatar),
-    trainerPhoto: cleanPhoto(row.trainerPhotos.find((item) => item.trim()) || row.trainerAvatar),
+    trainerPhoto: cleanPhoto((row.trainerPhotos ?? []).find((item) => item.trim()) || row.trainerAvatar),
     authorKey: nick,
     authorPath: blogAuthorPath(nick),
-    trainerSlug: row.trainerStatus === "published" ? row.trainerSlug : "",
+    trainerSlug: row.trainerSlug && row.trainerStatus === "published" && !row.clubSlug ? row.trainerSlug : "",
+    clubSlug: row.clubSlug && row.trainerStatus === "published" ? row.clubSlug : "",
     usefulCount: counts.useful,
     likeCount: counts.like,
     commentCount: counts.comments,
@@ -429,13 +458,14 @@ const postSelect = {
   authorUserId: blogPosts.authorUserId,
   email: users.email,
   phone: users.phone,
-  firstName: trainerProfiles.firstName,
-  lastName: trainerProfiles.lastName,
-  trainerSlug: trainerProfiles.slug,
-  trainerStatus: trainerProfiles.status,
-  handle: trainerProfiles.instagramHandle,
+  firstName: sql<string>`coalesce(${trainerProfiles.firstName}, ${clubBranches.name}, '')`,
+  lastName: sql<string>`coalesce(${trainerProfiles.lastName}, '')`,
+  trainerSlug: sql<string>`coalesce(${trainerProfiles.slug}, '')`,
+  trainerStatus: sql<string>`coalesce(${trainerProfiles.status}::text, ${clubAuthor.status}::text, '')`,
+  clubSlug: sql<string>`coalesce(${clubAuthor.slug}, '')`,
+  handle: sql<string>`coalesce(${trainerProfiles.instagramHandle}, '')`,
   moderationNote: blogPosts.moderationNote,
-  trainerAvatar: trainerProfiles.avatarPath,
+  trainerAvatar: sql<string>`coalesce(${trainerProfiles.avatarPath}, ${clubBranches.logoPath}, '')`,
   trainerPhotos: trainerProfiles.photos,
   accountAvatar: users.avatarPath,
 };
@@ -463,13 +493,41 @@ async function ownedProfile(userId: string) {
       lastName: trainerProfiles.lastName,
     })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId));
+    .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")));
   return rows.find((row) => row.status === "published") ?? rows[0] ?? null;
 }
 
+async function ownedClub(userId: string) {
+  const rows = await getDb()
+    .select({
+      id: clubBranches.profileId,
+      slug: catalogProfiles.slug,
+      status: catalogProfiles.status,
+      name: clubBranches.name,
+      sports: clubBranches.sports,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubBranches, eq(clubBranches.profileId, clubMemberships.profileId))
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .where(and(
+      eq(clubMemberships.userId, userId),
+      eq(clubMemberships.status, "active"),
+      inArray(clubMemberships.role, ["owner", "manager"]),
+    ));
+  return rows.find((row) => row.status === "published") ?? rows[0] ?? null;
+}
+
+async function authorPage(userId: string) {
+  const trainer = await ownedProfile(userId);
+  if (trainer) return { status: trainer.status, sports: trainer.sports };
+  const club = await ownedClub(userId);
+  if (!club) return null;
+  return { status: club.status, sports: club.sports };
+}
+
 function assertTrainer(user: SessionUser) {
-  if (!hasAnyRole(user.roles, ["trainer"])) {
-    throw new AuthError("Блог доступен тренеру.", "FORBIDDEN");
+  if (!hasAnyRole(user.roles, ["trainer", "club"])) {
+    throw new AuthError("Блог доступен тренеру и клубу.", "FORBIDDEN");
   }
 }
 
@@ -512,12 +570,15 @@ function mediaFile(postId: string, stored: string) {
 
 export async function createOwnBlogDraft(user: SessionUser) {
   assertTrainer(user);
-  const profile = await ownedProfile(user.id);
-  if (!profile) throw new AuthError("Сначала создайте страницу тренера.", "VALIDATION");
+  await ensureClubBlogAuthor();
+  const trainer = await ownedProfile(user.id);
+  const club = trainer ? null : await ownedClub(user.id);
+  if (!trainer && !club) throw new AuthError("Сначала создайте страницу.", "VALIDATION");
   const id = randomUUID();
   await getDb().insert(blogPosts).values({
     id,
-    trainerProfileId: profile.id,
+    trainerProfileId: trainer?.id ?? null,
+    clubProfileId: club?.id ?? null,
     authorUserId: user.id,
     body: EMPTY_BLOG_DOCUMENT,
   });
@@ -528,10 +589,13 @@ export async function listOwnBlogPosts(
   user: SessionUser,
 ): Promise<{ tiles: BlogTile[]; authorNick: string }> {
   assertTrainer(user);
+  await ensureClubBlogAuthor();
   const rows = await getDb()
     .select({ ...postSelect, submission: blogPosts.submission })
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(eq(blogPosts.authorUserId, user.id))
     .orderBy(desc(blogPosts.updatedAt));
@@ -561,11 +625,16 @@ export async function listOwnBlogPosts(
   let authorNick = assigned?.nick || tiles.find((tile) => tile.authorKey)?.authorKey || "";
   if (!authorNick) {
     const profile = await ownedProfile(user.id);
-    if (profile) {
+    const club = profile ? null : await ownedClub(user.id);
+    const personName = profile
+      ? joinTrainerName(profile.firstName, profile.lastName)
+      : club?.name ?? "";
+    const pageSlug = profile?.slug || club?.slug || "";
+    if (personName || pageSlug) {
       authorNick = blogAuthorKey({
         email: user.email,
-        personName: joinTrainerName(profile.firstName, profile.lastName),
-        trainerSlug: profile.slug,
+        personName,
+        trainerSlug: pageSlug,
       }).nick;
     }
   }
@@ -577,8 +646,9 @@ export async function getOwnBlogPost(
   postId: string,
 ): Promise<OwnBlogPost | null> {
   assertTrainer(user);
+  await ensureClubBlogAuthor();
   if (!UUID.test(postId)) return null;
-  const profile = await ownedProfile(user.id);
+  const profile = await authorPage(user.id);
   const row = await ownRow(user.id, postId);
   if (!row || !profile) return null;
   const working = row.status === "published" ? readBlogSubmission(row.submission, row.id) : null;
@@ -627,19 +697,12 @@ export type BlogPreview = {
   tags: BlogTagChoice[];
   authorFace: BlogAuthorFace;
   trainerSlug: string;
+  clubSlug: string;
   publishedAt: string | null;
   note: string;
 };
 
-/** The author's current text, including a working copy, for a private preview. */
-export async function getOwnBlogPreview(
-  user: SessionUser,
-  postId: string,
-): Promise<BlogPreview | null> {
-  if (!hasAnyRole(user.roles, ["trainer"]) || !UUID.test(postId)) return null;
-  const row = await ownRow(user.id, postId);
-  if (!row) return null;
-  const working = row.status === "published" ? readBlogSubmission(row.submission, row.id) : null;
+async function trainerPreviewFace(authorUserId: string, profileId: string) {
   const [face] = await getDb()
     .select({
       email: users.email,
@@ -655,9 +718,60 @@ export async function getOwnBlogPreview(
       accountAvatar: users.avatarPath,
     })
     .from(trainerProfiles)
-    .innerJoin(users, eq(users.id, row.authorUserId))
-    .where(eq(trainerProfiles.id, row.trainerProfileId))
+    .innerJoin(users, eq(users.id, authorUserId))
+    .where(eq(trainerProfiles.id, profileId))
     .limit(1);
+  return face ? { ...face, kind: "trainer" as const } : null;
+}
+
+async function clubPreviewFace(authorUserId: string, profileId: string) {
+  const [club] = await getDb()
+    .select({
+      email: users.email,
+      name: clubBranches.name,
+      slug: catalogProfiles.slug,
+      status: catalogProfiles.status,
+      about: clubBranches.about,
+      logoPath: clubBranches.logoPath,
+      accountAvatar: users.avatarPath,
+    })
+    .from(clubBranches)
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .innerJoin(users, eq(users.id, authorUserId))
+    .where(eq(clubBranches.profileId, profileId))
+    .limit(1);
+  if (!club) return null;
+  return {
+    kind: "club" as const,
+    email: club.email,
+    handle: "",
+    firstName: club.name,
+    lastName: "",
+    trainerSlug: club.slug,
+    trainerStatus: club.status,
+    bio: club.about,
+    about: [] as string[],
+    avatarPath: club.logoPath,
+    photos: club.logoPath ? [club.logoPath] : [],
+    accountAvatar: club.accountAvatar,
+  };
+}
+
+/** The author's current text, including a working copy, for a private preview. */
+export async function getOwnBlogPreview(
+  user: SessionUser,
+  postId: string,
+): Promise<BlogPreview | null> {
+  if (!hasAnyRole(user.roles, ["trainer", "club"]) || !UUID.test(postId)) return null;
+  const row = await ownRow(user.id, postId);
+  if (!row) return null;
+  await ensureClubBlogAuthor();
+  const working = row.status === "published" ? readBlogSubmission(row.submission, row.id) : null;
+  const face = row.trainerProfileId
+    ? await trainerPreviewFace(row.authorUserId, row.trainerProfileId)
+    : row.clubProfileId
+      ? await clubPreviewFace(row.authorUserId, row.clubProfileId)
+      : null;
   if (!face) return null;
   const categorySlug = working?.categorySlug || row.categorySlug;
   const categoryLabel = blogSportLabel(categorySlug) || "";
@@ -679,7 +793,8 @@ export async function getOwnBlogPreview(
     mentions: await mentionFaces(documentMentionNicks(document)),
     tags,
     authorFace: articleAuthor(face),
-    trainerSlug: face.trainerStatus === "published" ? face.trainerSlug : "",
+    trainerSlug: face.kind === "trainer" && face.trainerStatus === "published" ? face.trainerSlug : "",
+    clubSlug: face.kind === "club" && face.trainerStatus === "published" ? face.trainerSlug : "",
     publishedAt: iso(row.publishedAt),
     note: blogPreviewNote(row.status, working?.state ?? ""),
   };
@@ -700,8 +815,9 @@ export async function saveOwnBlogPost(
   },
 ) {
   assertTrainer(user);
+  await ensureClubBlogAuthor();
   if (!UUID.test(input.id)) throw new AuthError("Статья не найдена.", "VALIDATION");
-  const profile = await ownedProfile(user.id);
+  const profile = await authorPage(user.id);
   const row = await ownRow(user.id, input.id);
   if (!row || !profile) throw new AuthError("Статья не найдена.", "VALIDATION");
   const working = row.status === "published" ? readBlogSubmission(row.submission, row.id) : null;
@@ -883,6 +999,7 @@ export async function storeBlogImage(user: SessionUser, postId: string, image: s
 }
 
 export async function listPublicBlogTiles(tag = ""): Promise<BlogTile[]> {
+  await ensureClubBlogAuthor();
   const theme = tag.trim().toLowerCase();
   const db = getDb();
   const themed = /^[a-z0-9-]{1,60}$/.test(theme)
@@ -902,7 +1019,9 @@ export async function listPublicBlogTiles(tag = ""): Promise<BlogTile[]> {
   const rows = await db
     .select(postSelect)
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(
       themed ? and(eq(blogPosts.status, "published"), themed) : eq(blogPosts.status, "published"),
@@ -914,11 +1033,14 @@ export async function listPublicBlogTiles(tag = ""): Promise<BlogTile[]> {
 
 /** Newest published articles for the homepage and article ribbons. Local fixture ids stay on /blog. */
 export async function listHomeBlogTiles(exceptId = ""): Promise<BlogTile[]> {
+  await ensureClubBlogAuthor();
   const skip = /^[0-9a-f-]{36}$/i.test(exceptId) ? ne(blogPosts.id, exceptId) : undefined;
   const rows = await getDb()
     .select(postSelect)
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(and(eq(blogPosts.status, "published"), sql`${blogPosts.id}::text not like 'c0ffee00-%'`, skip))
     .orderBy(sql`${blogPosts.publishedAt} desc nulls last`)
@@ -1044,13 +1166,76 @@ export async function getTrainerPublicBlog(slug: string): Promise<TrainerPublicB
   };
 }
 
+/** Published articles written by this club. Empty when the club has no blog yet. */
+export async function getClubPublicBlog(slug: string): Promise<TrainerPublicBlog | null> {
+  const key = slug.trim().toLowerCase();
+  if (!/^[a-z0-9-]{1,80}$/.test(key)) return null;
+  await ensureClubBlogAuthor();
+  const [club] = await getDb()
+    .select({
+      id: catalogProfiles.id,
+      name: clubBranches.name,
+      email: users.email,
+      status: catalogProfiles.status,
+    })
+    .from(catalogProfiles)
+    .innerJoin(clubBranches, eq(clubBranches.profileId, catalogProfiles.id))
+    .innerJoin(clubMemberships, and(
+      eq(clubMemberships.profileId, catalogProfiles.id),
+      eq(clubMemberships.status, "active"),
+      eq(clubMemberships.role, "owner"),
+    ))
+    .innerJoin(users, eq(users.id, clubMemberships.userId))
+    .where(and(eq(catalogProfiles.slug, key), eq(catalogProfiles.kind, "club_branch")))
+    .limit(1);
+  if (!club || club.status !== "published") return null;
+  const rows = await getDb()
+    .select({
+      id: blogPosts.id,
+      title: blogPosts.title,
+      coverPath: blogPosts.coverPath,
+      coverFocus: blogPosts.coverFocus,
+      categorySlug: blogPosts.categorySlug,
+      slug: blogPosts.slug,
+      publishedAt: blogPosts.publishedAt,
+    })
+    .from(blogPosts)
+    .where(and(eq(blogPosts.clubProfileId, club.id), eq(blogPosts.status, "published")))
+    .orderBy(desc(blogPosts.publishedAt));
+  if (rows.length === 0) return null;
+  const nick = blogAuthorKey({ email: club.email, personName: club.name, trainerSlug: key }).nick;
+  if (!nick) return null;
+  const counts = await countsFor(rows.map((row) => row.id));
+  return {
+    nick,
+    posts: rows.map((row) => {
+      const count = counts.get(row.id);
+      return {
+        id: row.id,
+        title: row.title || "Без названия",
+        coverPath: row.coverPath,
+        coverFocus: row.coverFocus || "50 50",
+        categorySlug: row.categorySlug,
+        slug: row.slug,
+        publishedAt: iso(row.publishedAt),
+        viewCount: count?.views ?? 0,
+        commentCount: count?.comments ?? 0,
+        likeCount: (count?.like ?? 0) + (count?.useful ?? 0),
+      };
+    }),
+  };
+}
+
 export async function listCategoryBlogTiles(category: string): Promise<BlogTile[] | null> {
+  await ensureClubBlogAuthor();
   const slug = category.trim().toLowerCase();
   if (!CATEGORY.test(slug) || !blogSportLabel(slug)) return null;
   const rows = await getDb()
     .select(postSelect)
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(and(eq(blogPosts.status, "published"), eq(blogPosts.categorySlug, slug)))
     .orderBy(desc(blogPosts.publishedAt))
@@ -1064,6 +1249,7 @@ export async function getPublicBlogArticle(
   viewer: SessionUser | null,
   review = false,
 ): Promise<BlogArticle | null> {
+  await ensureClubBlogAuthor();
   const categorySlug = category.trim().toLowerCase();
   const postSlug = slug.trim().toLowerCase();
   const root = categorySlug === "";
@@ -1081,7 +1267,7 @@ export async function getPublicBlogArticle(
       ...postSelect,
       body: blogPosts.body,
       submission: blogPosts.submission,
-      bio: trainerProfiles.bio,
+      bio: sql<string>`coalesce(${trainerProfiles.bio}, ${clubBranches.about}, '')`,
       about: trainerProfiles.about,
       avatarPath: trainerProfiles.avatarPath,
       photos: trainerProfiles.photos,
@@ -1091,7 +1277,9 @@ export async function getPublicBlogArticle(
       phoneVerifiedAt: users.phoneVerifiedAt,
     })
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(
       and(
@@ -1179,18 +1367,31 @@ export async function getPublicBlogArticle(
         viewerVote: votes.mine.get(comment.id) ?? null,
       };
     }),
-    authorFace: articleAuthor(row),
+    authorFace: articleAuthor({
+      email: row.email,
+      handle: row.handle,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      trainerSlug: row.trainerSlug || row.clubSlug,
+      bio: row.bio,
+      about: row.about ?? [],
+      avatarPath: row.avatarPath ?? "",
+      photos: row.photos ?? [],
+      accountAvatar: row.accountAvatar,
+    }),
     viewerUseful: false,
     viewerLike: mine.length > 0,
     viewerStaff: staff,
     viewerOwner: viewer?.id === row.authorUserId,
     signedIn: Boolean(viewer),
     tags: preview ? preview.tags : await listPostTags(row.id, row.categorySlug),
-    authorTrusted: trainerAccountReady({
-      verified: row.verified,
-      emailVerifiedAt: row.emailVerifiedAt,
-      phoneVerifiedAt: row.phoneVerifiedAt,
-    }),
+    authorTrusted: row.clubSlug
+      ? row.emailVerifiedAt != null || row.phoneVerifiedAt != null
+      : trainerAccountReady({
+          verified: row.verified === true,
+          emailVerifiedAt: row.emailVerifiedAt,
+          phoneVerifiedAt: row.phoneVerifiedAt,
+        }),
   };
 }
 
@@ -1480,7 +1681,9 @@ export async function reportBlogComment(
     })
     .from(blogComments)
     .innerJoin(blogPosts, eq(blogPosts.id, blogComments.postId))
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .where(eq(blogComments.id, commentId))
     .limit(1);
   if (!comment || comment.status !== "published" || comment.postStatus !== "published") {
@@ -1502,7 +1705,7 @@ export async function reportBlogComment(
     return { ok: true as const, duplicate: true };
   }
   const trainerName =
-    comment.trainerName.trim() ||
+    (comment.trainerName ?? "").trim() ||
     [comment.trainerFirst, comment.trainerLast].filter(Boolean).join(" ") ||
     "Тренер";
   try {
@@ -1623,7 +1826,9 @@ export async function setBlogPostHidden(user: SessionUser, postId: string, hidde
       pageStatus: trainerProfiles.status,
     })
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .where(eq(blogPosts.id, postId))
     .limit(1);
   if (!row || row.status === "draft") throw new AuthError("Статья не найдена.", "VALIDATION");
@@ -1648,6 +1853,9 @@ type AuthorRow = {
   mentionNick: string;
   aliases: string[];
   trainerSlug: string;
+  clubSlug: string;
+  clubPhoto: string;
+  clubAbout: string;
   userId: string;
 };
 
@@ -1655,6 +1863,7 @@ let authorCache: { at: number; rows: AuthorRow[] } | null = null;
 
 async function loadAuthors(): Promise<AuthorRow[]> {
   if (authorCache && Date.now() - authorCache.at < 60_000) return authorCache.rows;
+  await ensureClubBlogAuthor();
   const rows = await getDb()
     .select({
       userId: users.id,
@@ -1707,6 +1916,48 @@ async function loadAuthors(): Promise<AuthorRow[]> {
       mentionNick: published ? key.mentionNick : "",
       aliases,
       trainerSlug: published ? row.slug : "",
+      clubSlug: "",
+      clubPhoto: "",
+      clubAbout: "",
+      userId: row.userId,
+    });
+  }
+  const clubs = await getDb()
+    .select({
+      userId: users.id,
+      email: users.email,
+      name: clubBranches.name,
+      slug: catalogProfiles.slug,
+      status: catalogProfiles.status,
+      about: clubBranches.about,
+      logoPath: clubBranches.logoPath,
+    })
+    .from(blogPosts)
+    .innerJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .innerJoin(users, eq(users.id, blogPosts.authorUserId))
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .where(eq(blogPosts.status, "published"));
+  for (const row of clubs) {
+    if (list.some((item) => item.userId === row.userId && item.clubSlug === row.slug)) continue;
+    const key = blogAuthorKey({
+      email: row.email,
+      personName: row.name,
+      trainerSlug: row.slug,
+    });
+    let nick = key.nick;
+    if (!nick || taken.has(nick)) nick = key.aliases.find((alias) => !taken.has(alias)) ?? "";
+    if (!nick) continue;
+    taken.add(nick);
+    list.push({
+      nick,
+      label: key.label,
+      mention: row.status === "published" && key.mention,
+      mentionNick: row.status === "published" ? key.mentionNick : "",
+      aliases: key.aliases.filter((alias) => alias !== nick && !taken.has(alias)),
+      trainerSlug: "",
+      clubSlug: row.status === "published" ? row.slug : "",
+      clubPhoto: row.logoPath,
+      clubAbout: row.about,
       userId: row.userId,
     });
   }
@@ -1802,6 +2053,7 @@ export async function listBlogAuthors(): Promise<BlogAuthorCard[]> {
     .where(inArray(trainerProfiles.ownerUserId, ids));
   const face = new Map<string, (typeof profiles)[number]>();
   for (const row of profiles) {
+    if (!row.ownerUserId) continue;
     const current = face.get(row.ownerUserId);
     if (!current || (current.status !== "published" && row.status === "published")) {
       face.set(row.ownerUserId, row);
@@ -1820,13 +2072,14 @@ export async function listBlogAuthors(): Promise<BlogAuthorCard[]> {
           nick: author.nick,
           label: name,
           trainerSlug: author.trainerSlug,
+          clubSlug: author.clubSlug,
           postCount,
           practice: card ? card.headline.trim() || practiceLine(card.sports) : "",
           mentionNick: author.mention ? author.mentionNick : "",
           city: card?.city.trim() ?? "",
-          about: card ? aboutSnippet(card.bio, card.about) : "",
+          about: card ? aboutSnippet(card.bio, card.about) : aboutSnippet(author.clubAbout, []),
           photo: cleanPhoto(
-            card?.photos.find((item) => item.trim()) || card?.avatarPath || card?.accountAvatar,
+            card?.photos.find((item) => item.trim()) || card?.avatarPath || card?.accountAvatar || author.clubPhoto,
           ),
           trusted: card
             ? trainerAccountReady({
@@ -1867,7 +2120,9 @@ export async function getBlogAuthor(nick: string, tag = "") {
   const rows = await db
     .select(postSelect)
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(
       and(eq(blogPosts.authorUserId, author.userId), eq(blogPosts.status, "published"), themed),
@@ -1893,13 +2148,14 @@ export async function getBlogAuthor(nick: string, tag = "") {
     .where(and(eq(blogPosts.authorUserId, author.userId), eq(blogPosts.status, "published")))
     .limit(1);
   const photo = cleanPhoto(
-    card?.photos.find((item) => item.trim()) || card?.avatarPath || card?.accountAvatar,
+    card?.photos.find((item) => item.trim()) || card?.avatarPath || card?.accountAvatar || author.clubPhoto,
   );
   const catalog = await listAuthorBlogThemes(author.userId);
   return {
     nick: author.nick,
     label: author.label,
     trainerSlug: author.trainerSlug,
+    clubSlug: author.clubSlug,
     tiles: await tilesFrom(rows),
     themes: catalog.themes,
     total: catalog.total,
@@ -1907,7 +2163,7 @@ export async function getBlogAuthor(nick: string, tag = "") {
       name: card ? joinTrainerName(card.firstName, card.lastName) || author.label : author.label,
       practice: card ? card.headline.trim() || practiceLine(card.sports) : "",
       nick: author.mention ? author.mentionNick : "",
-      about: card ? aboutSnippet(card.bio, card.about) : "",
+      about: card ? aboutSnippet(card.bio, card.about) : aboutSnippet(author.clubAbout, []),
       city: card?.city.trim() ?? "",
       photo,
     },
@@ -1937,7 +2193,9 @@ export async function recordBlogPostView(
       ownerUserId: trainerProfiles.ownerUserId,
     })
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .where(and(eq(blogPosts.id, postId), eq(blogPosts.status, "published")))
     .limit(1);
   if (!post || blogViewSkipped(actor, post.authorUserId, post.ownerUserId)) return;
@@ -1975,10 +2233,13 @@ export type BlogSubmission = BlogTile & {
 };
 
 export async function listBlogSubmissions(): Promise<BlogSubmission[]> {
+  await ensureClubBlogAuthor();
   const rows = await getDb()
     .select({ ...postSelect, submission: blogPosts.submission })
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .orderBy(desc(blogPosts.updatedAt));
   const tiles = await tilesFrom(rows);
@@ -1995,7 +2256,7 @@ export async function listBlogSubmissions(): Promise<BlogSubmission[]> {
       coverFocus: preview?.coverFocus || tile.coverFocus,
       review: copy?.state ?? "",
       authorLogin: displayAccountLogin(row.email, row.phone),
-      trainerName: joinTrainerName(row.firstName, row.lastName) || tile.authorNick,
+      trainerName: joinTrainerName(row.firstName ?? "", row.lastName ?? "") || tile.authorNick,
       moderationNote: row.moderationNote,
       updatedAt: row.updatedAt.toISOString(),
       pageSlug: row.trainerSlug,
@@ -2035,7 +2296,9 @@ export async function moderateBlogPost(
       emailVerifiedAt: users.emailVerifiedAt,
     })
     .from(blogPosts)
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, blogPosts.trainerProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, blogPosts.clubProfileId))
+    .leftJoin(clubAuthor, eq(clubAuthor.id, blogPosts.clubProfileId))
     .innerJoin(users, eq(users.id, blogPosts.authorUserId))
     .where(eq(blogPosts.id, postId))
     .limit(1);

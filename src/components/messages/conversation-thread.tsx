@@ -531,7 +531,9 @@ export function ConversationThread({
                 )}
                 {trainerCardHref ? (
                   <OpenProfile className="direct-thread__trainer" href={trainerCardHref}>
-                    Тренер: {thread.trainerName}
+                    {trainerCardHref.includes("/clubs/") ? "Клуб" : "Тренер"}
+                    {": "}
+                    <TrainerName firstName={thread.trainerFirstName} lastName={thread.trainerLastName} empty={thread.trainerName} />
                   </OpenProfile>
                 ) : null}
                 {typing ? <p className="direct-thread__typing" aria-live="polite">печатает…</p> : null}

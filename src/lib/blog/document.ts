@@ -926,9 +926,9 @@ export function publishBlockReason(input: {
   title: string;
   document: BlogDocument;
 }) {
-  if (!input.isTrainer) return "Блог доступен тренеру.";
+  if (!input.isTrainer) return "Блог доступен тренеру и клубу.";
   if (!input.confirmed) return "Сначала подтвердите почту или телефон.";
-  if (!input.pagePublished) return "Сначала опубликуйте страницу тренера.";
+  if (!input.pagePublished) return "Сначала опубликуйте страницу.";
   if (!sanitizeBlogTitle(input.title)) return "Добавьте заголовок.";
   if (!blogHasBody(input.document)) return "Напишите текст или добавьте фото.";
   return null;

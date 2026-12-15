@@ -97,6 +97,11 @@ export type SessionUser = {
   totpEnabled: boolean;
 };
 
+/** The person's own card. A trainer the club created shares the login and stays off the account face. */
+function accountTrainer(userId: string) {
+  return and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created"));
+}
+
 /** Face and public nick for the header. The nick is the Instagram handle. */
 export async function trainerHeaderFace(
   userId: string,
@@ -109,7 +114,7 @@ export async function trainerHeaderFace(
       photos: trainerProfiles.photos,
     })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId))
+    .where(accountTrainer(userId))
     .limit(1);
   if (!row) return null;
   const photo = (row.photos[0] || row.avatarPath || "").split("?")[0];
@@ -211,7 +216,7 @@ export async function findUserByLogin(value: string): Promise<User | null> {
   const [profile] = await getDb()
     .select({ ownerUserId: trainerProfiles.ownerUserId })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.slug, nick))
+    .where(and(eq(trainerProfiles.slug, nick), ne(trainerProfiles.createdSource, "branch_created")))
     .limit(1);
   if (!profile?.ownerUserId) return null;
   return findUserById(profile.ownerUserId);
@@ -849,7 +854,7 @@ export async function requestAccountEmailCode(userId: string, emailRaw: string, 
     await db
       .update(trainerProfiles)
       .set({ email, emailVerifiedAt: user.emailVerifiedAt, updatedAt: new Date() })
-      .where(eq(trainerProfiles.ownerUserId, userId));
+      .where(accountTrainer(userId));
     return { ok: true as const, already: true, message: "Почта уже подтверждена." };
   }
 
@@ -978,7 +983,7 @@ export async function confirmAccountEmailCode(
   await db
     .update(trainerProfiles)
     .set({ email, emailVerifiedAt: now, updatedAt: now })
-    .where(eq(trainerProfiles.ownerUserId, userId));
+    .where(accountTrainer(userId));
   await grantTrainerVerification(userId, "email-code", { subject: email });
   await revokeOtherUserSessions(userId, currentToken);
   if (previous) {
@@ -1084,7 +1089,7 @@ export async function confirmAccountPhoneCode(
   await db
     .update(trainerProfiles)
     .set({ phone: stored, updatedAt: now })
-    .where(eq(trainerProfiles.ownerUserId, userId));
+    .where(accountTrainer(userId));
   await grantTrainerVerification(userId, proof?.via ?? "sms", {
     actorUserId: proof?.actorUserId,
     subject: proof?.subject,
@@ -1128,7 +1133,7 @@ async function markMatchingTrainerTelegram(userId: string, username: string | nu
   const [profile] = await db
     .select({ id: trainerProfiles.id, telegram: trainerProfiles.telegram, telegramVerifiedAt: trainerProfiles.telegramVerifiedAt })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId))
+    .where(accountTrainer(userId))
     .limit(1);
   const saved = profile ? parseTelegramHandle(profile.telegram) : null;
   if (!profile || !saved || saved.toLowerCase() !== handle.toLowerCase()) return false;
@@ -1269,7 +1274,7 @@ async function storeVerifiedTrainerPhone(
   await db
     .update(trainerProfiles)
     .set({ phone: stored, updatedAt: now })
-    .where(eq(trainerProfiles.ownerUserId, userId));
+    .where(accountTrainer(userId));
   await grantTrainerVerification(userId, "telegram");
   const changed = !previous?.phoneVerifiedAt || normalizeBelarusMobile(previous.phone ?? "") !== digits;
   if (changed) {
@@ -1320,7 +1325,7 @@ async function confirmTrainerTelegramIdentity(
       phone: trainerProfiles.phone,
     })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId))
+    .where(accountTrainer(userId))
     .limit(1);
   if (!profile) throw new AuthError("Сначала сохраните профиль.", "VALIDATION");
   const [account] = await db
@@ -1474,7 +1479,7 @@ export async function confirmTrainerPhoneFromTelegram(
   const [profile] = await db
     .select({ phone: trainerProfiles.phone })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId))
+    .where(accountTrainer(userId))
     .limit(1);
   const plan = planTrainerPhoneOnly({
     currentPhone: account?.phone || profile?.phone || "",
@@ -1520,7 +1525,7 @@ export async function updateAccountName(userId: string, firstName: string, lastN
       fullName: joinTrainerName(given, family),
       updatedAt: now,
     })
-    .where(eq(trainerProfiles.ownerUserId, userId));
+    .where(accountTrainer(userId));
 }
 
 export async function updateMailPreference(userId: string, kind: MailKind, enabled: boolean) {

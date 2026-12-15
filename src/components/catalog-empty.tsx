@@ -30,7 +30,15 @@ const CSS = `
 `;
 
 /** Same empty catalog block as a search with no trainers: invite line and the join button. */
-export function CatalogEmpty({ title }: { title: string }) {
+export function CatalogEmpty({
+  title,
+  note = TRAINER_INVITE_LINE,
+  action = { to: "/join/trainer", label: "Стать первым тренером" },
+}: {
+  title: string;
+  note?: string;
+  action?: { to: "/join/trainer" | "/join/club"; label: string };
+}) {
   return (
     <div className="catalog-empty">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
@@ -42,10 +50,10 @@ export function CatalogEmpty({ title }: { title: string }) {
         </svg>
       </div>
       <h3>{title}</h3>
-      <p>{TRAINER_INVITE_LINE}</p>
+      <p>{note}</p>
       <div className="catalog-empty__actions">
-        <Link to="/join/trainer" className="catalog-empty__btn catalog-empty__btn--primary">
-          Стать первым тренером
+        <Link to={action.to} className="catalog-empty__btn catalog-empty__btn--primary">
+          {action.label}
         </Link>
       </div>
     </div>

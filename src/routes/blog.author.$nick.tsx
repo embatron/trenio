@@ -42,13 +42,18 @@ export const Route = createFileRoute("/blog/author/$nick")({
 function BlogAuthorPage() {
   const { author, tag } = Route.useLoaderData();
   const profile = author.profile;
-  const trainer = author.trainerSlug
+  const trainer = author.clubSlug
     ? {
-        to: "/trainers/$slug" as const,
-        params: { slug: author.trainerSlug },
-        search: { src: "blog" as const },
+        to: "/clubs/$slug" as const,
+        params: { slug: author.clubSlug },
       }
-    : null;
+    : author.trainerSlug
+      ? {
+          to: "/trainers/$slug" as const,
+          params: { slug: author.trainerSlug },
+          search: { src: "blog" as const },
+        }
+      : null;
   const showNick =
     Boolean(profile.nick) &&
     profile.nick.toLowerCase() !== profile.name.replace(/^@/, "").toLowerCase();

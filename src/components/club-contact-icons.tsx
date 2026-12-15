@@ -1,6 +1,14 @@
 import { useState, type MouseEvent } from "react";
 
-import { InstagramIcon, TelegramIcon } from "@/components/brand-icons";
+import {
+  A1Icon,
+  CityPhoneIcon,
+  InstagramIcon,
+  LifeIcon,
+  MtsIcon,
+  TelegramIcon,
+  WebLinkIcon,
+} from "@/components/brand-icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,22 +19,37 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { formatBelarusPhone } from "@/lib/auth/phone";
 import type { ClubContact } from "@/lib/clubs/model";
+import { recordClubContactClick } from "@/lib/clubs/pulse-client";
+import type { ClubContactKind } from "@/lib/clubs/pulse";
+import {
+  BELARUS_OPERATOR_LABEL,
+  clubPhoneMark,
+  storedClubPhone,
+  type BelarusOperator,
+} from "@/lib/clubs/rules";
 
 const PHONE_PATH =
   "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-8-6A19.5 19.5 0 0 1 2.1 4.2 2.1 2.1 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.5 2.7.2.9-.2 1.7-.8 2.3L8 9.6a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.5 2.7.7a2 2 0 0 1 1.8 2.3z";
 
-type PendingContact = { label: string; href: string; newTab: boolean } | null;
+function operatorIcon(operator: BelarusOperator) {
+  if (operator === "a1") return <A1Icon />;
+  if (operator === "mts") return <MtsIcon />;
+  return <LifeIcon />;
+}
+
+type PendingContact = { label: string; href: string; newTab: boolean; kind: ClubContactKind } | null;
 
 export function ClubContactIcons({
   contacts,
   clubName,
   heading,
+  slug,
 }: {
   contacts: ClubContact[];
   clubName: string;
   heading?: string;
+  slug?: string;
 }) {
   const [pending, setPending] = useState<PendingContact>(null);
   const ask = (event: MouseEvent<HTMLAnchorElement>, contact: NonNullable<PendingContact>) => {
@@ -36,56 +59,79 @@ export function ClubContactIcons({
   const items = contacts
     .map((contact) => {
       if (contact.kind === "phone") {
-        const phone = formatBelarusPhone(contact.value);
-        return phone
-          ? {
-              key: contact.value,
-              label: "Телефон",
-              href: `tel:+${phone.replace(/\D/g, "")}`,
-              newTab: false,
-              icon: (
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={PHONE_PATH} />
-                </svg>
-              ),
-            }
-          : null;
+        const phone = storedClubPhone(contact.value);
+        const mark = clubPhoneMark(contact.value);
+        if (!phone || !mark) return null;
+        const operator = mark === "city" || mark === "handset" ? null : mark;
+        const kind: ClubContactKind = "phone";
+        const operatorName = operator ? BELARUS_OPERATOR_LABEL[operator] : "";
+        const tip = mark === "city" ? "Городской" : operatorName || "Телефон";
+        return {
+          key: contact.value,
+          kind,
+          tip,
+          label:
+            mark === "city"
+              ? `Городской, ${phone}`
+              : operatorName
+                ? `Телефон ${operatorName}, ${phone}`
+                : `Телефон, ${phone}`,
+          href: `tel:+${phone.replace(/\D/g, "")}`,
+          newTab: false,
+          line: !operator,
+          icon: operator ? (
+            operatorIcon(operator)
+          ) : mark === "city" ? (
+            <CityPhoneIcon />
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={PHONE_PATH} />
+            </svg>
+          ),
+        };
       }
       if (contact.kind === "telegram")
         return {
           key: contact.value,
+          kind: "telegram" as const,
+          tip: "Telegram",
           label: "Telegram",
           href: contact.value,
           newTab: true,
+          line: false,
           icon: <TelegramIcon />,
         };
       if (contact.kind === "instagram")
         return {
           key: contact.value,
+          kind: "instagram" as const,
+          tip: "Instagram",
           label: "Instagram",
           href: contact.value,
           newTab: true,
+          line: false,
           icon: <InstagramIcon />,
         };
       if (contact.kind === "website")
         return {
           key: contact.value,
-          label: "Сайт клуба",
+          kind: "website" as const,
+          tip: "Сайт",
+          label: "Сайт",
           href: contact.value,
           newTab: true,
-          icon: (
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
-            </svg>
-          ),
+          line: false,
+          icon: <WebLinkIcon />,
         };
       if (contact.kind === "email")
         return {
           key: contact.value,
+          kind: "email" as const,
+          tip: "Почта",
           label: "E-mail",
           href: `mailto:${contact.value}`,
           newTab: false,
+          line: true,
           icon: (
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -103,15 +149,15 @@ export function ClubContactIcons({
         {items.map((item) => (
           <a
             key={item.key}
-            className="trainer-contacts__link"
+            className={item.line ? "trainer-contacts__link trainer-contacts__link--line" : "trainer-contacts__link"}
             href={item.href}
             target={item.newTab ? "_blank" : undefined}
             rel={item.newTab ? "ugc noopener noreferrer" : undefined}
             aria-label={item.label}
-            title={item.label}
             onClick={(event) => ask(event, item)}
           >
             {item.icon}
+            <span className="trainer-contacts__tip" aria-hidden="true">{item.tip}</span>
           </a>
         ))}
       </div>
@@ -156,6 +202,9 @@ export function ClubContactIcons({
                   target={pending.newTab ? "_blank" : undefined}
                   rel={pending.newTab ? "ugc noopener noreferrer" : undefined}
                   className="min-h-11 rounded-full bg-[var(--primary)] px-5 text-white hover:bg-[var(--primary-dark)]"
+                  onClick={() => {
+                    if (slug) recordClubContactClick(slug, pending.kind);
+                  }}
                 >
                   Открыть {pending.label}
                 </a>

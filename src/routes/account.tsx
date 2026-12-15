@@ -1,9 +1,9 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { CabinetShell, type AccountSectionPath, type CabinetIcon } from "@/components/cabinet";
 import { useCabinetLive } from "@/components/cabinet-live";
-import { useFavorites } from "@/components/favorites-store";
+import { favoriteBadgeCount, useOptionalFavorites } from "@/components/favorites-store";
 import { useMessaging } from "@/components/messages/messages-live";
 import { logoutFn } from "@/lib/auth/functions";
 import { logoutWithShell } from "@/lib/native/shell";
@@ -48,7 +48,8 @@ function AccountLayout() {
   const { cabinet } = Route.useLoaderData();
   const messaging = useMessaging();
   const live = useCabinetLive();
-  const { keys, ready } = useFavorites();
+  const favorites = useOptionalFavorites();
+  const { favoriteKeys } = useRouteContext({ from: "__root__" });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [pending, setPending] = useState(false);
   const logout = useAuthServerFn(logoutFn);
@@ -65,7 +66,7 @@ function AccountLayout() {
     if (item.id === "messages") return { ...item, badge: messaging.total };
     if (item.id === "reviews") return { ...item, badge: live ? live.accountReviews : cabinet.reviews.length };
     if (item.id === "bookings") return { ...item, badge: 0 };
-    if (item.id === "favorites") return { ...item, badge: ready ? keys.length : undefined };
+    if (item.id === "favorites") return { ...item, badge: favoriteBadgeCount(favorites, favoriteKeys) };
     return item;
   });
 

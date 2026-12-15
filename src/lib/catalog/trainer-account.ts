@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import { ensureAuthSchema } from "@/auth/auth-schema";
 import { getDb } from "@/db";
@@ -128,7 +128,7 @@ export async function openManualTrainerAccount(
   const [owned] = await db
     .select({ id: trainerProfiles.id, createdSource: trainerProfiles.createdSource })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, user.id))
+    .where(and(eq(trainerProfiles.ownerUserId, user.id), ne(trainerProfiles.createdSource, "branch_created")))
     .limit(1);
   if (!owned) {
     const firstName = user.firstName.trim() || "Тренер";

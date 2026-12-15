@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { useLayoutEffect, useState } from "react";
 
 import { AccountProfileForm } from "@/components/account-profile-form";
 import { CabinetShell } from "@/components/cabinet";
-import { useFavorites } from "@/components/favorites-store";
+import { favoriteBadgeCount, useOptionalFavorites } from "@/components/favorites-store";
 import { useMessaging } from "@/components/messages/messages-live";
 import { TRAINER_PROFILE_SECTIONS } from "@/components/trainer-card-fields";
 import { TrainerProfileForm } from "@/components/trainer-profile-form";
@@ -56,7 +56,8 @@ function TrainerCabinetPage() {
   const { tab: requestedTab } = Route.useSearch();
   const { user } = Route.useRouteContext();
   const messaging = useMessaging();
-  const { keys, ready } = useFavorites();
+  const favorites = useOptionalFavorites();
+  const { favoriteKeys } = useRouteContext({ from: "__root__" });
   const [tab, setTab] = useState<TrainerTab>(requestedTab === "card" && !trainer ? "overview" : requestedTab ?? "overview");
   const [enterCard, setEnterCard] = useState(false);
   const [pending, setPending] = useState(false);
@@ -90,7 +91,7 @@ function TrainerCabinetPage() {
         ...(trainer ? TABS : TABS.filter((item) => item.id !== "card")).map((item) => (
           item.id === "reviews" ? { ...item, badge: reviews.length } : item
         )),
-        { id: "favorites", label: "Избранное", icon: "favorites" as const, to: "/account/favorites" as const, badge: ready ? keys.length : undefined },
+        { id: "favorites", label: "Избранное", icon: "favorites" as const, to: "/account/favorites" as const, badge: favoriteBadgeCount(favorites, favoriteKeys) },
         { id: "messages", label: "Мои сообщения", icon: "messages" as const, to: "/trainer-admin/messages" as const, badge: messaging.total },
       ]}
       active={tab}

@@ -60,6 +60,18 @@ function AuthorLink({
   label?: string;
   children: ReactNode;
 }) {
+  if (article.clubSlug) {
+    return (
+      <Link
+        className={className}
+        to="/clubs/$slug"
+        params={{ slug: article.clubSlug }}
+        aria-label={label}
+      >
+        {children}
+      </Link>
+    );
+  }
   if (article.trainerSlug) {
     return (
       <Link

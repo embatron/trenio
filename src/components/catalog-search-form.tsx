@@ -123,7 +123,7 @@ export function CatalogSearchForm({
   audience = "adult",
   format = "individual",
   mode = "trainer",
-  showModeTabs = true,
+  showModeTabs = false,
 }: {
   variant: "hero" | "header";
   sport?: string;

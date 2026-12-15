@@ -14,13 +14,10 @@ import {
 } from "@/lib/catalog/sport-taxonomy";
 import { categoryAbout } from "@/lib/catalog/category-copy";
 import { TRAINER_INVITE_LINE } from "@/lib/catalog/trainer-welcome";
-import { CatalogSearchForm } from "@/components/catalog-search-form";
-import { CatalogSeekSwitch } from "@/components/catalog-seek-switch";
 import { CatalogTrainerCard } from "@/components/catalog-trainer-card";
 import { ClubCatalogCard } from "@/components/club-catalog-card";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { listCatalogTrainersFn } from "@/lib/catalog/catalog-trainers";
-import { readCatalogSeek, writeCatalogSeek, type CatalogSeek } from "@/lib/catalog/catalog-seek";
 import { listCatalogClubs } from "@/lib/clubs/functions";
 import type { ClubRecord } from "@/lib/clubs/model";
 import { matchesCatalogAudience, TRAINER_FORMAT_OPTIONS, trainersMatchingCategory, type PublishedTrainer } from "@/lib/catalog/published-trainers";
@@ -1075,11 +1072,7 @@ export function CategoryCatalogPage({
   const [formats, setFormats] = useState<Array<"individual" | "group">>([]);
   const [minExperience, setMinExperience] = useState<number | null>(null);
   const [sort, setSort] = useState<CatalogFilterMemory["sort"]>("popular");
-  const [seek, setSeek] = useState<CatalogSeek>("trainer");
-  const chooseSeek = (mode: CatalogSeek) => {
-    setSeek(mode);
-    writeCatalogSeek(mode);
-  };
+  const seek: "trainer" | "club" = "trainer";
   const filtersRef = useRef<CatalogFilterMemory>(emptyCatalogFilters);
   const rememberFilters = (patch: Partial<CatalogFilterMemory>) => {
     const next = { ...filtersRef.current, ...patch };
@@ -1093,7 +1086,6 @@ export function CategoryCatalogPage({
     setFormats(saved.formats);
     setMinExperience(saved.experience);
     setSort(saved.sort);
-    setSeek(readCatalogSeek());
   }, []);
   const priceBounds = useMemo(() => {
     if (!allTrainers.length) return { min: 0, max: 100 };
@@ -1448,7 +1440,6 @@ export function CategoryCatalogPage({
     setPlaceNote(null);
   };
 
-  const headerSport = pageSport?.label ?? (selectedSports.length === 1 ? selectedSports[0].label : "");
   const mapSports = selectedSports.map((sport) => sport.id).join(",") || undefined;
   const mapDirection = parentCategory?.slug
     ?? (!cityCatalog && category ? category.slug : undefined)
@@ -1460,17 +1451,7 @@ export function CategoryCatalogPage({
   return (
     <div className="page-shell cat-page">
       <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
-      <SiteHeader
-        middleSlot={
-          <CatalogSearchForm
-            key={`${cityCatalog?.slug ?? category?.slug ?? "catalog"}:${selectedCities.join("|")}:${pageSport?.id ?? selectedSports.map((sport) => sport.id).join("|")}`}
-            variant="header"
-            sport={headerSport || (parentCategory ? category?.title : (topLevelCategory?.label ?? category?.title ?? ""))}
-            location={selectedCities[0]}
-            mode={seek}
-          />
-        }
-      />
+      <SiteHeader />
 
       <main>
         <section className="cat-hero">
@@ -2009,7 +1990,6 @@ export function CategoryCatalogPage({
           </div>
 
           <div>
-            <CatalogSeekSwitch mode={seek} onChange={chooseSeek} />
             <div className="cat-results__head">
               <div className="cat-results__count">
                 {seek === "club" ? (

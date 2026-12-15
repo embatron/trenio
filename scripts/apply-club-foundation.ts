@@ -95,6 +95,20 @@ const STATEMENTS = [
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
   "CREATE UNIQUE INDEX IF NOT EXISTS contact_points_profile_kind_value_unique ON contact_points (profile_id, kind, value)",
+  "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS places jsonb NOT NULL DEFAULT '[]'::jsonb",
+  `UPDATE club_branches AS branch
+   SET places = jsonb_build_array(jsonb_build_object(
+     'city', profile.city,
+     'district', branch.district,
+     'address', branch.address,
+     'lat', branch.address_lat,
+     'lng', branch.address_lng,
+     'geocodeStatus', branch.geocode_status
+   ))
+   FROM catalog_profiles AS profile
+   WHERE profile.id = branch.profile_id
+     AND branch.places = '[]'::jsonb
+     AND btrim(branch.address) <> ''`,
 ];
 
 async function main() {

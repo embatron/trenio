@@ -1,4 +1,4 @@
-import { count, eq } from "drizzle-orm";
+import { and, count, eq, ne } from "drizzle-orm";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -77,7 +77,7 @@ export const getCabinetLiveFn = createServerFn({ method: "POST" })
           ? db
               .select({ slug: trainerProfiles.slug })
               .from(trainerProfiles)
-              .where(eq(trainerProfiles.ownerUserId, userId))
+              .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")))
               .limit(1)
           : Promise.resolve([]),
         trainer ? loadTrainerMenuCounts(userId) : Promise.resolve({ reviews: 0, likes: 0 }),

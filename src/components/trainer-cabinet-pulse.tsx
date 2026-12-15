@@ -756,11 +756,18 @@ export function TrainerOwnStats({
   ratings,
   mode,
   onMode,
+  ready = false,
+  contactLabel,
 }: PulseProps & {
   mode: PulseMode;
   onMode: (mode: PulseMode) => void;
+  /** A club card has no trainer profile. The numbers still belong on the page. */
+  ready?: boolean;
+  /** The fourth contact. A trainer says Threads. A club says the site and mail. */
+  contactLabel?: string;
 }) {
   const { hasProfile } = usePulseScore(trainer, views, ratings);
+  const shown = Boolean(views) && (ready || hasProfile);
   const copy = PERIOD_COPY[mode];
   const attempts = views ? contactAttempts(views.contacts, mode) : { current: 0, previous: 0 };
   const story = views ? pulseStory(mode, views.impressions[mode], views.visits[mode], attempts) : [];
@@ -780,7 +787,7 @@ export function TrainerOwnStats({
 
   return (
     <>
-      {hasProfile && views ? (
+      {shown && views ? (
         <div id="cabinet-stats" className="cabinet-stats cabinet-stats--pulse">
           <div className="cabinet-stat cabinet-stat--story">
             <StatMark>
@@ -896,7 +903,7 @@ export function TrainerOwnStats({
             />
             <Figure
               value={views.contacts.threads[mode].current}
-              label={copy.threads}
+              label={contactLabel ?? copy.threads}
               period={views.contacts.threads[mode]}
               same={copy.same}
               against={copy.against}
@@ -915,5 +922,55 @@ export function TrainerOwnStats({
         <p className="cabinet-empty">Карточка ещё не привязана, поэтому статистики нет.</p>
       )}
     </>
+  );
+}
+
+/** The same visit, show, save, like, and contact figures, for a club or a trainer the club keeps. */
+export function EntityPulse({
+  views,
+  contactLabel,
+}: {
+  views: TrainerCabinetPulse;
+  contactLabel?: string;
+}) {
+  const [mode, setMode] = useState<PulseMode>("week");
+  const span = PERIOD_SPAN[mode];
+  const likes = views.likes[mode].current;
+  const visits = views.visits[mode].current;
+  const saves = views.favorites[mode].current;
+  const messages = views.contacts.message[mode].current;
+  const tiles = [
+    ["Лайкосы", likes, `${pluralRu(likes, "лайкос", "лайкоса", "лайкосов")} за ${span}`, "likes", "coral"],
+    ["Посещения", visits, `${pluralRu(visits, "открытие", "открытия", "открытий")} страницы за ${span}`, "stats", "aqua"],
+    ["Сохранения", saves, `${pluralRu(saves, "сохранение", "сохранения", "сохранений")} карточки за ${span}`, "favorites", "gold"],
+    ["Сообщения", messages, `${pluralRu(messages, "переход", "перехода", "переходов")} в сообщения за ${span}`, "messages", "green"],
+  ] as const;
+  return (
+    <section className="cabinet-overview" aria-label="Статистика">
+      <div className="cabinet-period">
+        <PeriodSwitch value={mode} label="Срок статистики" onChange={setMode} />
+      </div>
+      <div className="cabinet-overview-tiles">
+        {tiles.map(([title, value, detail, icon, tone]) => (
+          <article key={title} className={`cabinet-overview-tile is-${tone}`}>
+            <span className="cabinet-overview-tile__top">
+              <span>{title}</span>
+              <CabinetMark icon={icon} />
+            </span>
+            <strong>{value}</strong>
+            <span className="cabinet-overview-tile__detail">{detail}</span>
+          </article>
+        ))}
+      </div>
+      <TrainerOwnStats
+        trainer={null}
+        views={views}
+        ratings={{}}
+        mode={mode}
+        onMode={setMode}
+        ready
+        contactLabel={contactLabel}
+      />
+    </section>
   );
 }

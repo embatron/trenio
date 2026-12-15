@@ -61,6 +61,7 @@ import { ShareProfileButton } from "@/components/share-profile";
 import { TrainerAddressMap } from "@/components/trainer-address-map";
 import { TrainerBlogTile } from "@/components/blog/blog-public";
 import { getTrainerPublicBlogFn } from "@/lib/blog/functions";
+import { listTrainerClubsFn, type TrainerClubCard } from "@/lib/clubs/trainers";
 import { TrainerContactIcons } from "@/components/messages/trainer-contact-icons";
 import {
   getPublicTrainerContactsFn,
@@ -351,6 +352,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       contacts,
       catalog,
       blog,
+      clubs,
     ] = await Promise.all([
       listTrainerReviewsFn({ data: { slug: published.slug } }),
       listTrainerRatingSummariesFn(),
@@ -360,6 +362,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       getPublicTrainerContactsFn({ data: { slug: published.slug } }),
       listCatalogTrainersFn(),
       getTrainerPublicBlogFn({ data: { slug: published.slug } }),
+      listTrainerClubsFn({ data: { slug: published.slug } }).catch(() => []),
     ]);
     const trainer = toTrainer(
       published,
@@ -384,6 +387,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       photos: media.photos,
       contacts,
       blog,
+      clubs,
       access,
       editor: doorDraft && doorDraft.slug === published.slug ? doorDraft : null,
     };
@@ -646,7 +650,8 @@ a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: va
 .profile-reach .trainer-contacts__link--send:focus-visible svg { transform: none; }
 
 .profile-spotlight { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb),0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb),0.05); }
-.profile-spotlight__logo { width: 56px; height: 56px; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); display: grid; place-items: center; font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.04em; }
+.profile-spotlight__logo { width: 56px; height: 56px; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); display: grid; place-items: center; overflow: hidden; font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.04em; }
+.profile-spotlight__logo img { width: 100%; height: 100%; object-fit: cover; }
 .profile-spotlight__title { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px; color: var(--dark); font-size: 16px; font-weight: var(--fw-title); text-decoration: none; }
 .profile-spotlight__title:hover { color: var(--primary-dark); }
 .profile-spotlight__meta { margin: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
@@ -1088,6 +1093,7 @@ function TrainerPage() {
     photos: storedPhotos,
     contacts,
     blog,
+    clubs,
     access,
     editor,
   } = Route.useLoaderData() as {
@@ -1095,6 +1101,7 @@ function TrainerPage() {
     isOwner: boolean;
     photos: string[];
     contacts: PublicTrainerContacts;
+    clubs: TrainerClubCard[];
     blog: {
       nick: string;
       posts: Array<{
@@ -1732,37 +1739,40 @@ function TrainerPage() {
 
                 {t.places.length > 0 ? <TrainerAddressMap places={t.places} /> : null}
 
-                {t.club.slug ? (
+                {clubs.length > 0 ? (
                   <section className="profile-block">
-                    <h2 className="profile-heading">Место</h2>
-                    <div className="profile-spotlight">
-                      <span className="profile-spotlight__logo" aria-hidden="true">
-                        {t.club.logo}
-                      </span>
-                      <div>
+                    <h2 className="profile-heading">{clubs.length > 1 ? "Клубы" : "Клуб"}</h2>
+                    {clubs.map((club) => (
+                      <div key={club.slug} className="profile-spotlight">
+                        <span className="profile-spotlight__logo" aria-hidden="true">
+                          {club.logoPath ? (
+                            <img src={club.logoPath} alt="" />
+                          ) : (
+                            club.name.slice(0, 1).toLocaleUpperCase("ru")
+                          )}
+                        </span>
+                        <div>
+                          <Link
+                            className="profile-spotlight__title"
+                            to="/clubs/$slug"
+                            params={{ slug: club.slug }}
+                          >
+                            {club.name}
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M9 6l6 6-6 6" />
+                            </svg>
+                          </Link>
+                          {club.city ? <p className="profile-spotlight__meta">{club.city}</p> : null}
+                        </div>
                         <Link
-                          className="profile-spotlight__title"
+                          className="profile-spotlight__action"
                           to="/clubs/$slug"
-                          params={{ slug: t.club.slug }}
+                          params={{ slug: club.slug }}
                         >
-                          {t.club.name}
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 6l6 6-6 6" />
-                          </svg>
+                          Страница клуба
                         </Link>
-                        <p className="profile-spotlight__meta">{t.club.meta}</p>
                       </div>
-                      <Link
-                        className="profile-spotlight__action"
-                        to="/clubs/$slug"
-                        params={{ slug: t.club.slug }}
-                      >
-                        Страница клуба
-                      </Link>
-                    </div>
-                    <p className="profile-note">
-                      Занятия проходят в клубе — адрес и расписание уточняйте у тренера.
-                    </p>
+                    ))}
                   </section>
                 ) : null}
 

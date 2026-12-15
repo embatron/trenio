@@ -100,3 +100,13 @@ export function useFavorites() {
   if (!value) throw new Error("Избранное доступно только внутри кабинета сайта.");
   return value;
 }
+
+/** The route shell can render before the root provider. The loader list is that same count. */
+export function useOptionalFavorites() {
+  return useContext(FavoritesContext);
+}
+
+export function favoriteBadgeCount(live: FavoritesState | null, loaded: string[] | null) {
+  if (live) return live.ready ? live.keys.length : undefined;
+  return loaded ? loaded.length : undefined;
+}

@@ -153,6 +153,18 @@ const STATEMENTS = [
      sent_at timestamptz NOT NULL DEFAULT now()
    )`,
   "COMMENT ON TABLE message_phone_sms IS 'One message SMS per phone login, card owner or client. sent_on is the Europe/Minsk day.'",
+  "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS club_profile_id uuid REFERENCES catalog_profiles(id) ON DELETE CASCADE",
+  "ALTER TABLE conversations DROP CONSTRAINT IF EXISTS conversations_party",
+  `ALTER TABLE conversations ADD CONSTRAINT conversations_party CHECK (
+     (trainer_profile_id IS NOT NULL AND club_profile_id IS NULL AND host_user_id IS NULL)
+     OR (trainer_profile_id IS NULL AND club_profile_id IS NOT NULL AND host_user_id IS NULL)
+     OR (trainer_profile_id IS NULL AND club_profile_id IS NULL AND host_user_id IS NOT NULL)
+   )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS conversations_open_club_unique
+   ON conversations (user_id, club_profile_id)
+   WHERE status = 'open' AND club_profile_id IS NOT NULL`,
+  "CREATE INDEX IF NOT EXISTS conversations_club_activity_idx ON conversations (club_profile_id, last_message_at DESC)",
+  "COMMENT ON COLUMN conversations.club_profile_id IS 'Карточка клуба. Пусто у диалога с тренером и у приветствия портала.'",
 ];
 
 async function main() {

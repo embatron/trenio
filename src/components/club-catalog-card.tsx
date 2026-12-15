@@ -1,8 +1,11 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 
+import { ClubLikeButton } from "@/components/club-like-button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { CLUB_TYPE_LABEL, type ClubRecord } from "@/lib/clubs/model";
 import { clubCover } from "@/lib/clubs/cover";
+import { noteClubCardImpression } from "@/lib/clubs/pulse-client";
 
 const CSS = `
 .club-real-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(var(--dark-rgb), 0.06); border-radius: var(--card-radius); background: var(--white); color: inherit; text-decoration: none; box-shadow: 0 6px 24px rgba(var(--dark-rgb), 0.04); transition: transform 0.18s ease, box-shadow 0.18s ease; }
@@ -11,7 +14,7 @@ const CSS = `
 .club-real-card__cover { position: relative; aspect-ratio: 16/10; overflow: hidden; background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.13), rgba(var(--dark-rgb), 0.06)); }
 .club-real-card__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .club-real-card__type { position: absolute; top: 12px; left: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.94); color: var(--primary); font-size: 12px; font-weight: var(--fw-title); }
-.club-real-card__favorite { position: absolute; z-index: 2; top: 8px; right: 8px; }
+.club-real-card__actions { position: absolute; z-index: 2; top: 4px; right: 4px; display: flex; flex-direction: column; }
 .club-real-card__logo { position: absolute; bottom: -20px; left: 16px; display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 3px solid var(--white); border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 16px; font-weight: var(--fw-heading); }
 .club-real-card__logo img { width: 100%; height: 100%; object-fit: cover; }
 .club-real-card__body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 28px 16px 16px; }
@@ -37,10 +40,17 @@ function initials(name: string) {
   );
 }
 
-export function ClubCatalogCard({ club }: { club: ClubRecord }) {
+export function ClubCatalogCard({ club, countImpression = false }: { club: ClubRecord; countImpression?: boolean }) {
+  const cardRef = useRef<HTMLElement>(null);
   const meta = club.onlineOnly ? "Онлайн" : [club.city, club.district].filter(Boolean).join(" · ");
+  useEffect(() => {
+    if (!countImpression) return;
+    const node = cardRef.current;
+    if (node && getComputedStyle(node).display === "none") return;
+    noteClubCardImpression(club.slug);
+  }, [club.slug, countImpression]);
   return (
-    <article className="club-real-card">
+    <article className="club-real-card" ref={cardRef}>
       <style>{CSS}</style>
       <Link
         className="club-real-card__hit"
@@ -54,10 +64,13 @@ export function ClubCatalogCard({ club }: { club: ClubRecord }) {
         <span className="club-real-card__logo">
           {club.logoPath ? <img src={club.logoPath} alt="" /> : initials(club.name)}
         </span>
-        <FavoriteButton
-          target={{ type: "club", slug: club.slug }}
-          className="club-real-card__favorite"
-        />
+        <div className="club-real-card__actions">
+          <ClubLikeButton slug={club.slug} className="trainer-card__like" />
+          <FavoriteButton
+            target={{ type: "club", slug: club.slug }}
+            className="trainer-card__save"
+          />
+        </div>
       </div>
       <div className="club-real-card__body">
         <h2 className="club-real-card__name">{club.name}</h2>

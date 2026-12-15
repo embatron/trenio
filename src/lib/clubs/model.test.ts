@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   canOwnerPublishClub,
+  ownerMayChangeClubStatus,
   clubRequiredIssues,
   clubSlug,
   clubSlugBase,
@@ -16,6 +17,8 @@ test("club slug is readable, deterministic and suffixed by the stable id", () =>
   assert.equal(clubSlug("Сила", "Минск", id), "sila-minsk-12345678");
   assert.equal(clubSlug("Сила", "Минск", id), "sila-minsk-12345678");
   assert.equal(clubSlug("Йога и растяжка", "Гродно", id), "ioga-i-rastyazhka-grodno-12345678");
+  assert.equal(clubSlug("<script>Сила</script>", "Минск", id).includes("<"), false);
+  assert.equal(clubSlug("Ёлка & Co", "Минск", id).startsWith("elka"), true);
 });
 
 test("club identity is normalized for duplicate matching", () => {
@@ -74,4 +77,7 @@ test("owner publishing needs a verified public channel and public catalog needs 
   assert.equal(isPublishedClub({ status: "published" }), true);
   assert.equal(isPublishedClub({ status: "draft" }), false);
   assert.equal(isPublishedClub({ status: "hidden" }), false);
+  assert.equal(ownerMayChangeClubStatus("draft"), true);
+  assert.equal(ownerMayChangeClubStatus("published"), true);
+  assert.equal(ownerMayChangeClubStatus("declined"), false);
 });

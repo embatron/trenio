@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { trainerProfiles, users } from "@/db/schema";
@@ -47,7 +47,7 @@ export async function rememberOAuthNames(
   const cards = await db
     .select({ id: trainerProfiles.id, firstName: trainerProfiles.firstName, lastName: trainerProfiles.lastName })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId));
+    .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")));
   for (const card of cards) {
     const cardPatch = oauthNamePatch(card, incomingName);
     if (!cardPatch.firstName && !cardPatch.lastName) continue;
@@ -107,7 +107,7 @@ export async function applyExternalPortrait(userId: string, avatarUrl: string | 
     const cards = await db
       .select({ avatarPath: trainerProfiles.avatarPath, photos: trainerProfiles.photos })
       .from(trainerProfiles)
-      .where(eq(trainerProfiles.ownerUserId, userId));
+      .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")));
     const cardPaths = cards.flatMap((card) => [card.avatarPath, ...(card.photos ?? [])]);
     if (keepsOwnPortrait(user.avatarPath, cardPaths)) return;
     const response = await fetch(avatarUrl, { redirect: "follow", signal: AbortSignal.timeout(8_000) });

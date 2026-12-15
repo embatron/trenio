@@ -81,6 +81,18 @@ function AuthorLink({
   label?: string;
   children: ReactNode;
 }) {
+  if (article.clubSlug) {
+    return (
+      <Link
+        className={className}
+        to="/clubs/$slug"
+        params={{ slug: article.clubSlug }}
+        aria-label={label}
+      >
+        {children}
+      </Link>
+    );
+  }
   if (article.trainerSlug) {
     return (
       <Link
@@ -201,7 +213,9 @@ export function BlogArticleScreen({
             ) : null}
           </div>
         </aside>
-        {article.trainerSlug ? (
+        {article.clubSlug ? (
+          <ProfileDirectButton slug={article.clubSlug} track="club" locked={!article.authorTrusted} />
+        ) : article.trainerSlug ? (
           <ProfileDirectButton slug={article.trainerSlug} locked={!article.authorTrusted} />
         ) : null}
         <BlogTalk article={article} />

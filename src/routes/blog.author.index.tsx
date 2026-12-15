@@ -31,13 +31,18 @@ function BlogAuthorsPage() {
               author.mentionNick.replace(/^@/, "").toLowerCase() !== author.label.toLowerCase()
                 ? `@${author.mentionNick.replace(/^@/, "")}`
                 : "";
-            const trainer = author.trainerSlug
+            const trainer = author.clubSlug
               ? ({
-                  to: "/trainers/$slug" as const,
-                  params: { slug: author.trainerSlug },
-                  search: { src: "blog" as const },
+                  to: "/clubs/$slug" as const,
+                  params: { slug: author.clubSlug },
                 })
-              : null;
+              : author.trainerSlug
+                ? ({
+                    to: "/trainers/$slug" as const,
+                    params: { slug: author.trainerSlug },
+                    search: { src: "blog" as const },
+                  })
+                : null;
             return (
               <li key={author.nick} className="blog-author-card">
                 <Link
@@ -84,7 +89,9 @@ function BlogAuthorsPage() {
                 </div>
                 <div className="blog-author-card__actions">
                   <p className="blog-author-card__posts">{countRu(author.postCount, "статья", "статьи", "статей")}</p>
-                  {trainer ? (
+                  {author.clubSlug ? (
+                    <ProfileDirectButton slug={author.clubSlug} track="club" locked={!author.trusted} />
+                  ) : author.trainerSlug ? (
                     <ProfileDirectButton slug={author.trainerSlug} locked={!author.trusted} />
                   ) : null}
                 </div>

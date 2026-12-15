@@ -22,7 +22,13 @@ function hasPoint(place: TrainerProfilePlace) {
   return place.lat != null && place.lng != null && Number.isFinite(place.lat) && Number.isFinite(place.lng);
 }
 
-export function TrainerAddressMap({ places }: { places: TrainerProfilePlace[] }) {
+export function TrainerAddressMap({
+  places,
+  heading = "Где я тренирую:",
+}: {
+  places: TrainerProfilePlace[];
+  heading?: string;
+}) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const listed = places.filter((place) => placeLine(place));
   const points: TrainerMapPoint[] = listed.flatMap((place) => (
@@ -67,7 +73,7 @@ export function TrainerAddressMap({ places }: { places: TrainerProfilePlace[] })
 
   return (
     <section className="profile-block trainer-address">
-      <h2 className="profile-heading">Где я тренирую:</h2>
+      <h2 className="profile-heading">{heading}</h2>
       <ol className="trainer-places">
         {listed.map((place, index) => (
           <li key={`${placeLine(place)}-${index}`}>

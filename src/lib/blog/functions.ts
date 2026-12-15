@@ -25,6 +25,7 @@ import {
   getOwnBlogPost,
   getOwnBlogPreview,
   getPublicBlogArticle,
+  getClubPublicBlog,
   getTrainerPublicBlog,
   listBlogAuthors,
   listBlogMentionNicks,
@@ -686,6 +687,18 @@ export const listBlogAuthorsFn = createServerFn({ method: "GET" }).handler(async
     return [];
   }
 });
+
+export const getClubPublicBlogFn = createServerFn({ method: "GET" })
+  .validator(z.object({ slug: z.string().trim().max(80) }))
+  .handler(async ({ data }) => {
+    try {
+      return await getClubPublicBlog(data.slug);
+    } catch (error) {
+      if (missingTable(error)) return null;
+      logCaught("catalog", "blog.trainer", error, { target: data.slug, route: "/clubs" });
+      return null;
+    }
+  });
 
 export const getTrainerPublicBlogFn = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().trim().max(60) }))

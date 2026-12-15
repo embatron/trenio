@@ -1,7 +1,7 @@
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouteContext } from "@tanstack/react-router";
 
 import { FavoriteCards } from "@/components/favorite-cards";
-import { useFavorites } from "@/components/favorites-store";
+import { useOptionalFavorites } from "@/components/favorites-store";
 
 const meRoute = getRouteApi("/me");
 
@@ -18,7 +18,10 @@ export const Route = createFileRoute("/me/favorites")({
 
 function MeFavoritesPage() {
   const { ratings, prices } = meRoute.useLoaderData();
-  const { keys, ready } = useFavorites();
+  const favorites = useOptionalFavorites();
+  const { favoriteKeys } = useRouteContext({ from: "__root__" });
+  const ready = favorites ? favorites.ready : favoriteKeys !== null;
+  const keys = favorites?.ready ? favorites.keys : (favoriteKeys ?? []);
   if (!ready) {
     return (
       <article className="cabinet-card">

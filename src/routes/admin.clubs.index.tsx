@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
+import { ClubPhotoCaptions } from "@/components/club-photo-captions";
 import { AuthAlert, useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { authErrorText } from "@/lib/auth/errors";
 import { listAdminClubsFn, setAdminClubStatusFn } from "@/lib/clubs/functions";
@@ -8,7 +9,7 @@ import { CLUB_STATUS_LABEL, type ClubRecord } from "@/lib/clubs/model";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 export const Route = createFileRoute("/admin/clubs/")({
-  loader: () => listAdminClubsFn(),
+  loader: async () => ({ clubs: await listAdminClubsFn() }),
   head: () => ({ meta: [{ title: "Клубы · кабинет администратора · trenio.by" }, NOINDEX_FOLLOW] }),
   component: AdminClubsPage,
 });
@@ -21,6 +22,7 @@ function AdminClubsPage() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captionsFor, setCaptionsFor] = useState<string | null>(null);
 
   function change(slug: string, status: ClubRecord["status"]) {
     setPending(true);
@@ -33,15 +35,10 @@ function AdminClubsPage() {
 
   return (
     <section className="cabinet-card">
-      <div className="cabinet-card__head">
-        <div>
-          <h1>Клубы</h1>
-          <p className="cabinet-note">
-            Реальные клубы и секции каталога: владелец, статус и предпросмотр.
-          </p>
-        </div>
-        <span>{clubs.length}</span>
-      </div>
+      <h2>Клубы</h2>
+      <p className="cabinet-note cabinet-note--lede">
+        Реальные клубы и секции каталога: владелец, статус и предпросмотр. {clubs.length}
+      </p>
       <AuthAlert message={error} />
       <div className="cabinet-table-wrap">
         <table className="cabinet-table">
@@ -49,7 +46,6 @@ function AdminClubsPage() {
             <tr>
               <th>Клуб</th>
               <th>Город</th>
-              <th>Направления</th>
               <th>Владелец</th>
               <th>Статус</th>
               <th>Действия</th>
@@ -57,48 +53,101 @@ function AdminClubsPage() {
           </thead>
           <tbody>
             {clubs.map((club) => (
-              <tr key={club.slug}>
+              <Fragment key={club.slug}>
+              <tr>
                 <td>
-                  <Link to="/clubs/$slug" params={{ slug: club.slug }} target="_blank">
-                    {club.name}
-                  </Link>
+                  <div className="cabinet-person">
+                    <div className="cabinet-person__text">
+                      <strong>
+                        <Link to="/clubs/$slug" params={{ slug: club.slug }} target="_blank">
+                          {club.name}
+                        </Link>
+                      </strong>
+                      <span className="cabinet-person__meta">
+                        {club.sports.map((sport) => sport.label).join(", ") || "направление не указано"}
+                      </span>
+                    </div>
+                  </div>
                 </td>
                 <td>{club.city}</td>
-                <td>{club.sports.map((sport) => sport.label).join(", ")}</td>
                 <td>{club.ownerEmail ?? "—"}</td>
-                <td>{CLUB_STATUS_LABEL[club.status]}</td>
                 <td>
-                  {club.status !== "published" ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => change(club.slug, "published")}
-                    >
-                      Опубликовать
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => change(club.slug, "hidden")}
-                    >
-                      Скрыть
-                    </button>
-                  )}
-                  {club.status !== "archived" ? (
-                    <>
-                      {" · "}
+                  <span className={`cabinet-status cabinet-status--${club.status}`}>
+                    {CLUB_STATUS_LABEL[club.status]}
+                  </span>
+                </td>
+                <td>
+                  <div className="cabinet-actions">
+                    {club.status !== "published" ? (
                       <button
                         type="button"
+                        className="cabinet-form__submit"
+                        disabled={pending}
+                        onClick={() => change(club.slug, "published")}
+                      >
+                        Опубликовать
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cabinet-form__ghost"
+                        disabled={pending}
+                        onClick={() => change(club.slug, "hidden")}
+                      >
+                        Скрыть
+                      </button>
+                    )}
+                    {club.status !== "archived" ? (
+                      <button
+                        type="button"
+                        className="cabinet-form__ghost"
                         disabled={pending}
                         onClick={() => change(club.slug, "archived")}
                       >
                         В архив
                       </button>
-                    </>
-                  ) : null}
+                    ) : null}
+                    {club.status !== "declined" ? (
+                      <button
+                        type="button"
+                        className="cabinet-form__ghost"
+                        disabled={pending}
+                        onClick={() => change(club.slug, "declined")}
+                      >
+                        Отклонить
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cabinet-form__ghost"
+                        disabled={pending}
+                        onClick={() => change(club.slug, "draft")}
+                      >
+                        Вернуть в черновики
+                      </button>
+                    )}
+                    <Link className="cabinet-form__ghost" to="/admin/clubs/$slug" params={{ slug: club.slug }}>
+                      Изменить
+                    </Link>
+                    <button
+                      type="button"
+                      className="cabinet-form__ghost"
+                      aria-expanded={captionsFor === club.slug}
+                      onClick={() => setCaptionsFor((current) => (current === club.slug ? null : club.slug))}
+                    >
+                      Подписи
+                    </button>
+                  </div>
                 </td>
               </tr>
+              {captionsFor === club.slug ? (
+                <tr>
+                  <td colSpan={5}>
+                    <ClubPhotoCaptions slug={club.slug} photos={club.photos} />
+                  </td>
+                </tr>
+              ) : null}
+              </Fragment>
             ))}
           </tbody>
         </table>

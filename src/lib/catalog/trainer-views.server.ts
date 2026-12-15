@@ -145,7 +145,7 @@ export async function loadTrainerMenuCounts(userId: string): Promise<{ reviews: 
   const [profile] = await db
     .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId))
+    .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")))
     .limit(1);
   if (!profile) return { reviews: 0, likes: 0 };
   const [reviewRow] = await db
@@ -189,7 +189,7 @@ export async function loadOwnTrainerPulse(userId: string): Promise<TrainerCabine
   const [profile] = await db
     .select({ id: trainerProfiles.id, slug: trainerProfiles.slug, ownerUserId: trainerProfiles.ownerUserId })
     .from(trainerProfiles)
-    .where(eq(trainerProfiles.ownerUserId, userId))
+    .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")))
     .limit(1);
   if (!profile) return emptyPulse;
   return loadProfilePulse(profile, userId);

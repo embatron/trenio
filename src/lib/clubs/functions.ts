@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import path from "node:path";
 
 import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
@@ -7,7 +8,7 @@ import { z } from "zod";
 import { consumeRateLimit, RATE_LIMITED_MESSAGE } from "@/auth/rate-limit";
 import { normalizeEmail } from "@/auth/password";
 import { optionalAuthMiddleware, requireAuthMiddleware } from "@/auth/middleware";
-import { formatBelarusPhone, storedBelarusPhone } from "@/lib/auth/phone";
+import { formatBelarusPhone } from "@/lib/auth/phone";
 import { AuthError } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
 import { assertStaff } from "@/lib/admin/access";
@@ -24,9 +25,14 @@ import type { CatalogProfileStatus } from "@/db/schema/catalog-profiles";
 import { assertBelarusCity } from "@/lib/catalog/belarus-city.server";
 import { cityCatalogByName } from "@/lib/catalog/city-pages";
 import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
+import { mirrorTrainingPlace, resolveTrainingPlaces } from "@/lib/geo/resolve";
+import { placesFromProfile, placesShape, type TrainerPlace } from "@/lib/geo/schemas";
+import { readBlogImage } from "@/lib/blog/document";
+import { writeImageSet } from "@/lib/images/store";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import {
   canOwnerPublishClub,
+  ownerMayChangeClubStatus,
   clubRequiredIssues,
   clubSlug,
   normalizeClubPart,
@@ -34,19 +40,27 @@ import {
   type ClubRecord,
   type OwnClubRecord,
 } from "./model";
+import {
+  CLUB_GALLERY_LIMIT,
+  CLUB_PASS_LIMIT,
+  CLUB_PHOTO_CAPTION_MAX,
+  clubGalleryPhotos,
+  clubPasses,
+  clubPromotions,
+  publicClubContacts,
+  type ClubPhoto,
+  type PublicClubContact,
+} from "./rules";
 
 const clubInputSchema = z.object({
   name: z.string().trim().min(2, "Укажите название клуба.").max(160),
+  headline: z.string().trim().max(160).default(""),
   type: z.enum(["club", "studio", "section", "gym", "school", "pool", "shared_space"]),
   brandName: z.string().trim().max(160).default(""),
   about: z.string().trim().max(8000).default(""),
   city: z.string().trim().min(1, "Выберите город.").max(120),
-  district: z.string().trim().max(120).default(""),
-  address: z.string().trim().max(240).default(""),
-  addressLat: z.number().min(-90).max(90).nullable().default(null),
-  addressLng: z.number().min(-180).max(180).nullable().default(null),
-  geocodeStatus: z.enum(["ok", "not_found", "pending"]).nullable().default(null),
   onlineOnly: z.boolean().default(false),
+  places: placesShape.places.default([]),
   sportSlugs: z
     .array(z.string().trim().min(1).max(40))
     .min(1, "Выберите хотя бы одно направление.")
@@ -63,8 +77,13 @@ const clubInputSchema = z.object({
   hours: z.string().trim().max(500).default(""),
   priceFrom: z.number().int().min(1).max(1_000_000).nullable().default(null),
   priceLabel: z.string().trim().max(160).default("разовое занятие"),
-  contactKind: z.enum(["phone", "telegram", "instagram", "website", "email"]),
-  contactValue: z.string().trim().min(3, "Добавьте публичный контакт.").max(320),
+  phones: z.array(z.string().trim().max(40)).max(3).default([]),
+  website: z.string().trim().max(320).default(""),
+  telegram: z.string().trim().max(320).default(""),
+  instagram: z.string().trim().max(320).default(""),
+  email: z.string().trim().max(320).default(""),
+  promotions: z.array(z.unknown()).max(6).default([]),
+  passes: z.array(z.unknown()).max(CLUB_PASS_LIMIT).default([]),
 });
 
 type ClubInput = z.infer<typeof clubInputSchema>;
@@ -93,6 +112,7 @@ function clubFromRow(row: ClubRow, contacts: ClubContact[] = []): ClubRecord {
     slug: row.slug,
     status: row.status as CatalogProfileStatus,
     name: row.name,
+    headline: row.headline.trim(),
     type: row.type as ClubRecord["type"],
     brandName: row.brandName,
     about: row.about,
@@ -103,6 +123,7 @@ function clubFromRow(row: ClubRow, contacts: ClubContact[] = []): ClubRecord {
     addressLat: row.addressLat,
     addressLng: row.addressLng,
     geocodeStatus: row.geocodeStatus,
+    places: clubPlaces(row),
     onlineOnly: row.onlineOnly,
     sports: row.sports ?? [],
     audiences: row.audiences ?? [],
@@ -111,7 +132,9 @@ function clubFromRow(row: ClubRow, contacts: ClubContact[] = []): ClubRecord {
     hours: row.hours,
     priceFrom: row.priceFrom,
     priceLabel: row.priceLabel,
-    photos: row.photos ?? [],
+    promotions: clubPromotions(row.promotions, row.slug),
+    passes: clubPasses(row.passes),
+    photos: clubGalleryPhotos(row.photos),
     logoPath: row.logoPath,
     createdSource: row.createdSource,
     createdAt: row.createdAt.toISOString(),
@@ -129,7 +152,19 @@ function flattenClubRow(row: JoinedClubRow): ClubRow {
   return { ...row.club_branches, ...row.catalog_profiles };
 }
 
+let clubOffersReady = false;
+
+async function ensureClubOffers() {
+  if (clubOffersReady) return;
+  const db = getDb();
+  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotions jsonb NOT NULL DEFAULT '[]'::jsonb`);
+  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS passes jsonb NOT NULL DEFAULT '[]'::jsonb`);
+  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS headline varchar(160) NOT NULL DEFAULT ''`);
+  clubOffersReady = true;
+}
+
 async function clubRowBySlug(slug: string) {
+  await ensureClubOffers();
   const [row] = await getDb()
     .select()
     .from(clubBranches)
@@ -137,6 +172,22 @@ async function clubRowBySlug(slug: string) {
     .where(eq(catalogProfiles.slug, slug))
     .limit(1);
   return row ? flattenClubRow(row) : undefined;
+}
+
+async function clubAccountReady(profileId: string) {
+  const [owner] = await getDb()
+    .select({ emailVerifiedAt: users.emailVerifiedAt, phoneVerifiedAt: users.phoneVerifiedAt })
+    .from(clubMemberships)
+    .innerJoin(users, eq(users.id, clubMemberships.userId))
+    .where(
+      and(
+        eq(clubMemberships.profileId, profileId),
+        eq(clubMemberships.role, "owner"),
+        eq(clubMemberships.status, "active"),
+      ),
+    )
+    .limit(1);
+  return Boolean(owner?.emailVerifiedAt || owner?.phoneVerifiedAt);
 }
 
 async function membership(profileId: string, userId: string) {
@@ -165,94 +216,110 @@ async function assertClubRead(
   return { role: access.role };
 }
 
-function validatedContact(
-  input: Pick<ClubInput, "contactKind" | "contactValue">,
-  account: typeof users.$inferSelect,
-) {
-  const raw = input.contactValue.trim();
-  if (input.contactKind === "phone") {
-    const value = storedBelarusPhone(raw);
-    if (!value) throw new AuthError("Укажите мобильный номер РБ: +375 25/29/33/44 …", "VALIDATION");
-    const accountPhone = formatBelarusPhone(account.phone);
-    const verified = account.phoneVerifiedAt != null && value === accountPhone;
-    return { value, verifiedAt: verified ? new Date() : null };
-  }
-  if (input.contactKind === "email") {
-    const value = normalizeEmail(raw);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-      throw new AuthError("Введите корректный e-mail.", "VALIDATION");
-    const verified = account.emailVerifiedAt != null && value === normalizeEmail(account.email);
-    return { value, verifiedAt: verified ? new Date() : null };
-  }
-  if (input.contactKind === "telegram") {
-    const handle = raw.replace(/^@/, "");
-    if (!/^(https:\/\/(t\.me|telegram\.me)\/)?[A-Za-z0-9_]{4,32}$/.test(handle)) {
-      throw new AuthError("Укажите Telegram как @имя или ссылку t.me/…", "VALIDATION");
-    }
-    return {
-      value: handle.startsWith("https://") ? handle : `https://t.me/${handle}`,
-      verifiedAt: null,
-    };
-  }
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw new AuthError("Добавьте полную ссылку, начинающуюся с https://", "VALIDATION");
-  }
-  if (url.protocol !== "https:")
-    throw new AuthError("Ссылка должна начинаться с https://", "VALIDATION");
-  if (input.contactKind === "instagram" && !/(^|\.)instagram\.com$/i.test(url.hostname)) {
-    throw new AuthError("Добавьте ссылку на профиль Instagram.", "VALIDATION");
-  }
-  return { value: url.toString(), verifiedAt: null };
+function requirePublicContacts(input: ClubInput): PublicClubContact[] {
+  const result = publicClubContacts(input);
+  if (result.error) throw new AuthError(result.error, "VALIDATION");
+  return result.contacts;
 }
 
-async function insertPublicContact(
+function verifiedAtFor(
+  contact: PublicClubContact,
+  account: typeof users.$inferSelect,
+): Date | null {
+  if (contact.kind === "phone") {
+    const accountPhone = formatBelarusPhone(account.phone);
+    return account.phoneVerifiedAt != null && contact.value === accountPhone ? new Date() : null;
+  }
+  if (contact.kind === "email") {
+    return account.emailVerifiedAt != null && contact.value === normalizeEmail(account.email)
+      ? new Date()
+      : null;
+  }
+  return null;
+}
+
+async function insertPublicContacts(
   profileId: string,
   input: ClubInput,
   account: typeof users.$inferSelect,
   tx: unknown,
 ) {
-  const contact = validatedContact(input, account);
+  const contacts = requirePublicContacts(input);
   const database = tx as ReturnType<typeof getDb>;
   await database
     .update(contactPoints)
     .set({ visibility: "hidden", updatedAt: new Date() })
     .where(and(eq(contactPoints.profileId, profileId), eq(contactPoints.visibility, "public")));
-  await database
-    .insert(contactPoints)
-    .values({
-      profileId,
-      kind: input.contactKind,
-      value: contact.value,
-      purpose: "public",
-      visibility: "public",
-      verifiedAt: contact.verifiedAt,
-    })
-    .onConflictDoUpdate({
-      target: [contactPoints.profileId, contactPoints.kind, contactPoints.value],
-      set: {
+  for (const contact of contacts) {
+    await database
+      .insert(contactPoints)
+      .values({
+        profileId,
+        kind: contact.kind,
+        value: contact.value,
         purpose: "public",
         visibility: "public",
-        verifiedAt: contact.verifiedAt,
-        updatedAt: new Date(),
-      },
-    });
+        verifiedAt: verifiedAtFor(contact, account),
+      })
+      .onConflictDoUpdate({
+        target: [contactPoints.profileId, contactPoints.kind, contactPoints.value],
+        set: {
+          purpose: "public",
+          visibility: "public",
+          verifiedAt: verifiedAtFor(contact, account),
+          updatedAt: new Date(),
+        },
+      });
+  }
 }
 
-function valuesForClub(input: ClubInput) {
-  const citySlug = cityCatalogByName(input.city)?.slug ?? "";
+function clubPlaces(row: {
+  places?: unknown;
+  city: string;
+  district: string;
+  address: string;
+  addressLat: number | null;
+  addressLng: number | null;
+  geocodeStatus: string | null;
+}): TrainerPlace[] {
+  return placesFromProfile({
+    trainingPlaces: row.places,
+    address: row.address,
+    addressLat: row.addressLat,
+    addressLng: row.addressLng,
+    geocodeStatus: row.geocodeStatus,
+  }).map((place) => ({ ...place, city: place.city || row.city }));
+}
+
+function branchPlace(places: TrainerPlace[]) {
+  const mirror = mirrorTrainingPlace(places);
+  const first = places.find((place) => place.geocodeStatus === "ok" && place.lat != null) ?? places[0];
+  return {
+    places,
+    district: first?.district ?? "",
+    address: first?.address ?? "",
+    addressLat: mirror.addressLat,
+    addressLng: mirror.addressLng,
+    geocodeStatus: mirror.geocodeStatus,
+  };
+}
+
+async function resolvedClubPlaces(input: ClubInput, existing: TrainerPlace[]) {
+  if (input.onlineOnly) return [];
+  return resolveTrainingPlaces(
+    input.places.map((place) => ({ ...place, city: place.city || input.city })),
+    existing,
+  );
+}
+
+function valuesForClub(input: ClubInput & { slug?: string }, places: TrainerPlace[]) {
   return {
     name: input.name,
+    headline: input.headline,
     type: input.type,
     brandName: input.brandName,
     about: input.about,
-    district: input.district,
-    address: input.address,
-    addressLat: input.addressLat,
-    addressLng: input.addressLng,
-    geocodeStatus: input.geocodeStatus,
+    ...branchPlace(places),
     onlineOnly: input.onlineOnly,
     sports: trainerSportsFromSlugs(input.sportSlugs).sports,
     audiences: input.audiences,
@@ -261,15 +328,16 @@ function valuesForClub(input: ClubInput) {
     hours: input.hours,
     priceFrom: input.priceFrom,
     priceLabel: input.priceLabel,
+    promotions: clubPromotions(input.promotions, input.slug ?? ""),
+    passes: clubPasses(input.passes),
     updatedAt: new Date(),
-    citySlug,
   };
 }
 
 async function findDuplicate(input: ClubInput) {
   const name = normalizeClubPart(input.name);
   const city = normalizeClubPart(input.city);
-  const address = normalizeClubPart(input.address);
+  const address = normalizeClubPart(input.places.find((place) => place.address.trim())?.address ?? "");
   if (!input.onlineOnly && address) {
     const [row] = await getDb()
       .select({ slug: catalogProfiles.slug })
@@ -283,8 +351,9 @@ async function findDuplicate(input: ClubInput) {
       .limit(1);
     if (row) return row.slug;
   }
-  if (input.contactKind === "phone") {
-    const phone = storedBelarusPhone(input.contactValue);
+  const phones = publicClubContacts(input).contacts.filter((contact) => contact.kind === "phone");
+  for (const contact of phones) {
+    const phone = contact.value;
     if (phone) {
       const [row] = await getDb()
         .select({ slug: catalogProfiles.slug })
@@ -304,7 +373,9 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const limit = await consumeRateLimit(`club:create:${context.user.id}`, 60 * 60_000, 10);
     if (!limit.ok) throw new AuthError(RATE_LIMITED_MESSAGE, "RATE_LIMITED");
+    await ensureClubOffers();
     await assertBelarusCity(data.city);
+    requirePublicContacts(data);
     const duplicate = await findDuplicate(data);
     if (duplicate)
       throw new AuthError(
@@ -320,7 +391,9 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
     if (!account) throw new AuthError("Аккаунт не найден.", "VALIDATION");
     const id = randomUUID();
     const slug = clubSlug(data.name, data.city, id);
-    const values = valuesForClub(data);
+    const places = await resolvedClubPlaces(data, []);
+    const values = valuesForClub(data, places);
+    const citySlug = cityCatalogByName(data.city)?.slug ?? "";
     try {
       await getDb().transaction(async (tx) => {
         await tx.insert(catalogProfiles).values({
@@ -329,7 +402,7 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
           slug,
           status: "draft",
           city: data.city,
-          citySlug: values.citySlug,
+          citySlug,
         });
         await tx.insert(clubBranches).values({
           profileId: id,
@@ -342,7 +415,7 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
           role: "owner",
           status: "active",
         });
-        await insertPublicContact(id, data, account, tx);
+        await insertPublicContacts(id, data, account, tx);
         await tx
           .insert(userRoles)
           .values({ userId: context.user.id, role: "club" })
@@ -378,6 +451,7 @@ export async function listCatalogClubs(): Promise<ClubRecord[]> {
 export const listPublicClubsFn = createServerFn({ method: "GET" }).handler(
   async (): Promise<ClubRecord[]> => {
     try {
+      await ensureClubOffers();
       const rows = await getDb()
         .select()
         .from(clubBranches)
@@ -405,16 +479,26 @@ export const getClubPageFn = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<ClubRecord | null> => {
     const row = await clubRowBySlug(data.slug);
     if (!row) return null;
-    if (row.status !== "published") await assertClubRead(row.profileId, context.user);
+    if (row.status !== "published") {
+      try {
+        await assertClubRead(row.profileId, context.user);
+      } catch (error) {
+        if (error instanceof AuthError) return null;
+        throw error;
+      }
+    }
     const contacts = await publicContacts(row.profileId);
-    return clubFromRow(
-      row,
-      contacts.map((contact) => ({
-        kind: contact.kind,
-        value: contact.value,
-        verified: contact.verifiedAt != null,
-      })),
-    );
+    return {
+      ...clubFromRow(
+        row,
+        contacts.map((contact) => ({
+          kind: contact.kind,
+          value: contact.value,
+          verified: contact.verifiedAt != null,
+        })),
+      ),
+      trusted: await clubAccountReady(row.profileId),
+    };
   });
 
 export const listOwnClubsFn = createServerFn({ method: "GET" })
@@ -479,6 +563,7 @@ export const saveOwnClubFn = createServerFn({ method: "POST" })
       throw new AuthError("Недостаточно прав для редактирования клуба.", "FORBIDDEN");
     }
     await assertBelarusCity(data.city);
+    requirePublicContacts(data);
     const duplicate = await findDuplicate(data);
     if (duplicate && duplicate !== data.slug) {
       throw new AuthError(
@@ -486,21 +571,34 @@ export const saveOwnClubFn = createServerFn({ method: "POST" })
         "VALIDATION",
       );
     }
+    const [owner] = await getDb()
+      .select({ userId: clubMemberships.userId })
+      .from(clubMemberships)
+      .where(
+        and(
+          eq(clubMemberships.profileId, row.profileId),
+          eq(clubMemberships.role, "owner"),
+          eq(clubMemberships.status, "active"),
+        ),
+      )
+      .limit(1);
     const account = await getDb()
       .select()
       .from(users)
-      .where(eq(users.id, context.user.id))
+      .where(eq(users.id, owner?.userId ?? context.user.id))
       .limit(1)
       .then((rows) => rows[0]);
     if (!account) throw new AuthError("Аккаунт не найден.", "VALIDATION");
-    const values = valuesForClub(data);
+    const places = await resolvedClubPlaces(data, clubPlaces(row));
+    const values = valuesForClub(data, places);
+    const citySlug = cityCatalogByName(data.city)?.slug ?? "";
     await getDb().transaction(async (tx) => {
       await tx.update(clubBranches).set(values).where(eq(clubBranches.profileId, row.profileId));
       await tx
         .update(catalogProfiles)
-        .set({ city: data.city, citySlug: values.citySlug, updatedAt: new Date() })
+        .set({ city: data.city, citySlug, updatedAt: new Date() })
         .where(eq(catalogProfiles.id, row.profileId));
-      await insertPublicContact(row.profileId, data, account, tx);
+      await insertPublicContacts(row.profileId, data, account, tx);
     });
     void writeLog({
       level: "info",
@@ -532,6 +630,9 @@ export const setOwnClubStatusFn = createServerFn({ method: "POST" })
     const access = await membership(row.profileId, context.user.id);
     if (!access || access.role !== "owner")
       throw new AuthError("Только владелец клуба может менять публикацию.", "FORBIDDEN");
+    if (!ownerMayChangeClubStatus(row.status)) {
+      throw new AuthError("Этот клуб отклонён. Статус меняет сотрудник.", "FORBIDDEN");
+    }
     const contacts = await publicContacts(row.profileId);
     const club = clubFromRow(
       row,
@@ -579,6 +680,7 @@ export const listAdminClubsFn = createServerFn({ method: "GET" })
         createdAt: catalogProfiles.createdAt,
         name: clubBranches.name,
         sports: clubBranches.sports,
+        photos: clubBranches.photos,
         ownerEmail: users.email,
       })
       .from(clubBranches)
@@ -593,7 +695,281 @@ export const listAdminClubsFn = createServerFn({ method: "GET" })
       )
       .leftJoin(users, eq(users.id, clubMemberships.userId))
       .orderBy(desc(catalogProfiles.createdAt));
-    return rows.map((row) => ({ ...row, status: row.status as CatalogProfileStatus }));
+    return rows.map((row) => ({
+      ...row,
+      status: row.status as CatalogProfileStatus,
+      photos: clubGalleryPhotos(row.photos),
+    }));
+  });
+
+export const storeClubPromotionImageFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]{1,80}$/),
+      image: z.string().trim().min(20).max(4_000_000),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const row = await clubRowBySlug(data.slug);
+    if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
+    await assertClubRead(row.profileId, context.user);
+    const parsed = readBlogImage(data.image);
+    if (!parsed.ok) {
+      throw new AuthError(
+        parsed.reason === "size" ? "Фото больше 2 МБ." : "Нужен файл изображения.",
+        "VALIDATION",
+      );
+    }
+    const name = randomBytes(6).toString("hex");
+    const stored = `/images/clubs/${data.slug}/promos/${name}.jpg`;
+    try {
+      await writeImageSet(
+        Buffer.from(parsed.bytes),
+        path.join(process.cwd(), "public", stored),
+        "attention",
+        "later",
+      );
+    } catch (error) {
+      logCaught("form", "club.promotion", error, { actorUserId: context.user.id, target: data.slug });
+      throw new AuthError("Этот файл не открывается как фото.", "VALIDATION");
+    }
+    return { path: stored };
+  });
+
+export const saveClubPhotoCaptionFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]{1,80}$/),
+      index: z.number().int().min(0).max(CLUB_GALLERY_LIMIT - 1),
+      caption: z.string().trim().max(CLUB_PHOTO_CAPTION_MAX),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const row = await clubRowBySlug(data.slug);
+    if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
+    const staff = isStaff(context.user.roles);
+    if (!staff) {
+      const access = await assertClubRead(row.profileId, context.user);
+      if (access.role !== "owner" && access.role !== "manager" && access.role !== "editor") {
+        throw new AuthError("Недостаточно прав для редактирования клуба.", "FORBIDDEN");
+      }
+    }
+    const photos: ClubPhoto[] = clubGalleryPhotos(row.photos);
+    if (!photos[data.index]) throw new AuthError("Фото не найдено.", "VALIDATION");
+    photos[data.index] = { path: photos[data.index].path, caption: data.caption };
+    await getDb()
+      .update(clubBranches)
+      .set({ photos, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.photo_caption",
+      outcome: "success",
+      message: "Подпись к фото клуба сохранена.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { ok: true as const };
+  });
+
+async function assertClubEditor(
+  profileId: string,
+  user: { id: string; roles: Parameters<typeof isStaff>[0] },
+) {
+  if (isStaff(user.roles)) return true;
+  const access = await assertClubRead(profileId, user);
+  if (access.role !== "owner" && access.role !== "manager" && access.role !== "editor") {
+    throw new AuthError("Недостаточно прав для редактирования клуба.", "FORBIDDEN");
+  }
+  return false;
+}
+
+async function clubEditorRow(slug: string, user: { id: string; roles: Parameters<typeof isStaff>[0] }) {
+  const row = await clubRowBySlug(slug);
+  if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
+  const staff = await assertClubEditor(row.profileId, user);
+  return { row, staff };
+}
+
+function storedClubImage(slug: string, folder: string, bytes: Buffer) {
+  const name = randomBytes(6).toString("hex");
+  const stored = `/images/clubs/${slug}/${folder}/${name}.jpg`;
+  return { stored, file: path.join(process.cwd(), "public", stored), bytes };
+}
+
+export const addClubPhotoFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z.string().trim().regex(/^[a-z0-9-]{1,80}$/),
+      image: z.string().trim().min(20).max(4_000_000),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { row, staff } = await clubEditorRow(data.slug, context.user);
+    const photos = clubGalleryPhotos(row.photos);
+    if (photos.length >= CLUB_GALLERY_LIMIT) {
+      throw new AuthError("В галерее уже 30 фото.", "VALIDATION");
+    }
+    const parsed = readBlogImage(data.image);
+    if (!parsed.ok) {
+      throw new AuthError(parsed.reason === "size" ? "Фото больше 2 МБ." : "Нужен файл изображения.", "VALIDATION");
+    }
+    const image = storedClubImage(data.slug, "gallery", Buffer.from(parsed.bytes));
+    try {
+      await writeImageSet(image.bytes, image.file, "attention", "later");
+    } catch (error) {
+      logCaught("form", "club.photo", error, { actorUserId: context.user.id, target: data.slug });
+      throw new AuthError("Этот файл не открывается как фото.", "VALIDATION");
+    }
+    photos.push({ path: image.stored, caption: "" });
+    await getDb()
+      .update(clubBranches)
+      .set({ photos, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.photo_add",
+      outcome: "success",
+      message: "Фото клуба добавлено.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { photos };
+  });
+
+export const removeClubPhotoFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z.string().trim().regex(/^[a-z0-9-]{1,80}$/),
+      index: z.number().int().min(0).max(CLUB_GALLERY_LIMIT - 1),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { row, staff } = await clubEditorRow(data.slug, context.user);
+    const photos = clubGalleryPhotos(row.photos);
+    if (!photos[data.index]) throw new AuthError("Фото не найдено.", "VALIDATION");
+    photos.splice(data.index, 1);
+    await getDb()
+      .update(clubBranches)
+      .set({ photos, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.photo_remove",
+      outcome: "success",
+      message: "Фото клуба убрано.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { photos };
+  });
+
+export const coverClubPhotoFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z.string().trim().regex(/^[a-z0-9-]{1,80}$/),
+      index: z.number().int().min(0).max(CLUB_GALLERY_LIMIT - 1),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { row, staff } = await clubEditorRow(data.slug, context.user);
+    const photos = clubGalleryPhotos(row.photos);
+    const chosen = photos[data.index];
+    if (!chosen) throw new AuthError("Фото не найдено.", "VALIDATION");
+    photos.splice(data.index, 1);
+    photos.unshift(chosen);
+    await getDb()
+      .update(clubBranches)
+      .set({ photos, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.photo_cover",
+      outcome: "success",
+      message: "Шапка клуба сменена.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { photos };
+  });
+
+export const storeClubLogoFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z.string().trim().regex(/^[a-z0-9-]{1,80}$/),
+      image: z.string().trim().min(20).max(4_000_000),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { row, staff } = await clubEditorRow(data.slug, context.user);
+    const parsed = readBlogImage(data.image);
+    if (!parsed.ok) {
+      throw new AuthError(parsed.reason === "size" ? "Фото больше 2 МБ." : "Нужен файл изображения.", "VALIDATION");
+    }
+    const image = storedClubImage(data.slug, "logo", Buffer.from(parsed.bytes));
+    try {
+      await writeImageSet(image.bytes, image.file, "attention", "later");
+    } catch (error) {
+      logCaught("form", "club.logo", error, { actorUserId: context.user.id, target: data.slug });
+      throw new AuthError("Этот файл не открывается как фото.", "VALIDATION");
+    }
+    await getDb()
+      .update(clubBranches)
+      .set({ logoPath: image.stored, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.logo",
+      outcome: "success",
+      message: "Логотип клуба сохранён.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { path: image.stored };
+  });
+
+export const clearClubLogoFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: z.string().trim().regex(/^[a-z0-9-]{1,80}$/) }))
+  .handler(async ({ data, context }) => {
+    const { row, staff } = await clubEditorRow(data.slug, context.user);
+    await getDb()
+      .update(clubBranches)
+      .set({ logoPath: "", updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.logo_clear",
+      outcome: "success",
+      message: "Логотип клуба убран.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { ok: true as const };
   });
 
 export const setAdminClubStatusFn = createServerFn({ method: "POST" })
@@ -658,6 +1034,7 @@ export const listPublicClubsBySlugsFn = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ClubRecord[]> => {
     const slugs = [...new Set(data.slugs)];
     if (slugs.length === 0) return [];
+    await ensureClubOffers();
     const rows = await getDb()
       .select()
       .from(clubBranches)

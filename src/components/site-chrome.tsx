@@ -1,8 +1,8 @@
 import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { useFavorites } from "@/components/favorites-store";
+import { favoriteBadgeCount, useOptionalFavorites } from "@/components/favorites-store";
 import { useMessaging } from "@/components/messages/messages-live";
 import { getAdminShellFn } from "@/lib/admin/shell";
 import { useCabinetLive } from "@/components/cabinet-live";
@@ -16,7 +16,6 @@ import type { UserRole } from "@/lib/auth/types";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pages";
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
-import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
 import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
 import { HeaderBell } from "@/components/notices/header-bell";
@@ -58,7 +57,7 @@ body.is-search-docked .site-header.is-menu-open {
 
 .site-header__inner {
   width: 100%; max-width: var(--layout-max); margin: 0 auto; padding: 24px var(--layout-gutter);
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 28px;
+  display: flex; align-items: center; justify-content: space-between; column-gap: 28px;
 }
 .site-header__search {
   min-width: 0; max-width: none; max-height: none; overflow: hidden; opacity: 0; visibility: hidden; pointer-events: none;
@@ -741,14 +740,22 @@ const ADMIN_MENU: HeaderMenuItem[] = [
   { id: "site", label: "Сайт", icon: "site", kind: "admin", to: "/admin/site" },
 ];
 
+function withoutMine(label: string) {
+  const next = label.replace(/^(Мой|Мои|Моя)\s+/u, "");
+  return next.charAt(0).toLocaleUpperCase("ru") + next.slice(1);
+}
+
 function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[] {
   if (isStaff(roles)) return ADMIN_MENU;
   if (hasAnyRole(roles, ["trainer", "club"])) {
-    return trainerMenu(ownedSlugs).filter((item) => {
-      if (item.id === "clubs") return hasAnyRole(roles, ["club"]);
-      if (item.id === "blog") return hasAnyRole(roles, ["trainer"]);
-      return true;
-    });
+    const clubOnly = hasAnyRole(roles, ["club"]) && !hasAnyRole(roles, ["trainer"]);
+    return trainerMenu(ownedSlugs)
+      .filter((item) => {
+        if (item.id === "clubs") return hasAnyRole(roles, ["club"]);
+        if (item.id === "blog") return hasAnyRole(roles, ["trainer", "club"]);
+        return true;
+      })
+      .map((item) => (clubOnly ? { ...item, label: withoutMine(item.label) } : item));
   }
   return ACCOUNT_MENU;
 }
@@ -1132,7 +1139,7 @@ function MegaCityLinks({ cities, onClose }: { cities: CityCatalogPage[]; onClose
 }
 
 function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => void }) {
-  const { user } = useRouteContext({ from: "__root__" });
+  const { user, favoriteKeys } = useRouteContext({ from: "__root__" });
   const staffCounts = useStaffMenuCounts(Boolean(user && isStaff(user.roles)));
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -1147,7 +1154,7 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
     Boolean(user && !isStaff(user.roles) && !hasAnyRole(user.roles, ["trainer", "club"])),
     open,
   );
-  const { keys, ready } = useFavorites();
+  const favorites = useOptionalFavorites();
   const face = useLiveAvatar(user?.id, user?.avatarPath);
   useEffect(() => {
     if (!menuOpen) setOpen(false);
@@ -1161,7 +1168,7 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
     user.roles,
     messaging.own,
     messaging.inbox,
-    ready ? keys.length : undefined,
+    favoriteBadgeCount(favorites, favoriteKeys),
     cabinetCounts.staff ?? staffCounts,
     cabinetCounts.trainer ?? trainerCounts,
     cabinetCounts.account ?? accountCounts,
@@ -1539,7 +1546,7 @@ function MapLink() {
   );
 }
 
-export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
+export function SiteHeader() {
   const { user } = useRouteContext({ from: "__root__" });
   const messaging = useMessaging();
   const noticed = personalNotice(user?.roles, messaging.total);
@@ -1552,19 +1559,11 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
     const el = headerRef.current;
     if (!el) return;
     let frame = 0;
-    let docked = document.body.classList.contains("is-search-docked");
     const measure = () => {
       frame = 0;
-      const sentinel = document.getElementById("search-dock-sentinel");
       const y = window.scrollY;
-      if (sentinel) {
-        const top = sentinel.getBoundingClientRect().top;
-        docked = docked ? top < 128 : top < 72;
-      } else {
-        docked = docked ? y > 48 : y > 96;
-      }
       el.classList.toggle("is-scrolled", y > 8);
-      document.body.classList.toggle("is-search-docked", docked);
+      document.body.classList.remove("is-search-docked");
       const height = Math.ceil(el.getBoundingClientRect().height);
       if (el.style.getPropertyValue("--header-h") !== `${height}px`) {
         el.style.setProperty("--header-h", `${height}px`);
@@ -1604,9 +1603,6 @@ export function SiteHeader({ middleSlot }: { middleSlot?: ReactNode }) {
         <MessagePush />
         <div className="site-header__inner">
           <Logo />
-          <div className="site-header__search">
-            {middleSlot ?? <CatalogSearchForm variant="header" />}
-          </div>
           <nav className="site-header__nav" aria-label="Основное меню">
             <MapLink />
             <MessageCount />

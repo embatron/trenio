@@ -1,0 +1,169 @@
+import { useState } from "react";
+
+import { CatalogTrainerCard, type CatalogTrainerCardData } from "@/components/catalog-trainer-card";
+import { ClubScroller } from "@/components/club-scroller";
+import { UserAvatar } from "@/components/user-avatar";
+import { authErrorMessage } from "@/lib/auth/errors";
+import {
+  addClubTrainerFn,
+  removeClubTrainerFn,
+  searchClubTrainersFn,
+  type ClubTrainerCard,
+} from "@/lib/clubs/trainers";
+
+export const CLUB_TRAINER_CSS = `
+.club-trainer-rail { width: 100%; scroll-snap-type: x mandatory; }
+.club-trainer-rail > .trainer-card { flex: 0 0 260px; width: 260px; min-width: 260px; scroll-snap-align: start; }
+.club-trainer-edit { display: grid; gap: 12px; }
+.club-trainer-edit__find { display: flex; flex-wrap: wrap; gap: 8px; }
+.club-trainer-edit__find input { flex: 1 1 180px; min-width: 0; }
+.club-trainer-edit__list, .club-trainer-edit__hits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.club-trainer-edit__row { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.club-trainer-edit__row span { min-width: 0; }
+.club-trainer-edit__row strong { display: block; color: var(--dark); font-size: 15px; }
+.club-trainer-edit__row small { display: block; color: var(--muted); font-size: 13px; }
+.club-trainer-edit__row .cabinet-form__ghost, .club-trainer-edit__row .cabinet-form__submit { margin-left: auto; flex: 0 0 auto; }
+.club-trainer-edit button { transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease; }
+.club-trainer-edit button:hover:not(:disabled) { transform: translateY(-1px); }
+.club-trainer-edit button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  .club-trainer-edit button { transition: none; }
+  .club-trainer-edit button:hover, .club-trainer-edit button:active { transform: none; }
+}
+`;
+
+export function ClubTrainerList({ name, trainers }: { name: string; trainers: CatalogTrainerCardData[] }) {
+  if (trainers.length === 0) return null;
+  const title = `Тренеры ${name} (${trainers.length})`;
+  return (
+    <section className="club-panel">
+      <h2>{title}</h2>
+      <ClubScroller label={title} className="club-trainer-rail">
+        {trainers.map((trainer) => (
+          <CatalogTrainerCard key={trainer.slug} trainer={trainer} countImpression={false} photoSizes="260px" />
+        ))}
+      </ClubScroller>
+    </section>
+  );
+}
+
+export function ClubTrainerEditor({
+  slug,
+  trainers,
+}: {
+  slug: string;
+  trainers: ClubTrainerCard[];
+}) {
+  const [current, setCurrent] = useState(trainers);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<ClubTrainerCard[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  function search() {
+    const text = query.trim();
+    if (text.length < 2) {
+      setHits(null);
+      setError("Введите хотя бы 2 буквы.");
+      return;
+    }
+    setPending(true);
+    setError(null);
+    void searchClubTrainersFn({ data: { slug, query: text } })
+      .then((rows) => setHits(rows))
+      .catch((err: unknown) => setError(authErrorMessage(err)))
+      .finally(() => setPending(false));
+  }
+
+  function add(trainer: ClubTrainerCard) {
+    setPending(true);
+    setError(null);
+    void addClubTrainerFn({ data: { slug, trainerSlug: trainer.slug } })
+      .then(() => {
+        setCurrent((rows) => (rows.some((row) => row.id === trainer.id) ? rows : [...rows, trainer]));
+        setHits((rows) => rows?.filter((row) => row.id !== trainer.id) ?? null);
+      })
+      .catch((err: unknown) => setError(authErrorMessage(err)))
+      .finally(() => setPending(false));
+  }
+
+  function remove(trainer: ClubTrainerCard) {
+    setPending(true);
+    setError(null);
+    void removeClubTrainerFn({ data: { slug, trainerSlug: trainer.slug } })
+      .then(() => setCurrent((rows) => rows.filter((row) => row.id !== trainer.id)))
+      .catch((err: unknown) => setError(authErrorMessage(err)))
+      .finally(() => setPending(false));
+  }
+
+  return (
+    <div className="club-trainer-edit">
+      <p className="cabinet-note">
+        На странице клуба видны опубликованные тренеры. Карточка тренера остаётся его.
+      </p>
+      {current.length === 0 ? (
+        <p className="cabinet-note">Пока никого нет.</p>
+      ) : (
+        <ul className="club-trainer-edit__list">
+          {current.map((trainer) => (
+            <li key={trainer.id} className="club-trainer-edit__row">
+              <UserAvatar name={trainer.name} src={trainer.avatarPath} size={44} />
+              <span>
+                <strong>{trainer.name}</strong>
+                <small>{trainer.sports || trainer.headline || trainer.city}</small>
+              </span>
+              <button
+                type="button"
+                className="cabinet-form__ghost"
+                disabled={pending}
+                onClick={() => remove(trainer)}
+              >
+                Убрать
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="club-trainer-edit__find">
+        <input
+          value={query}
+          placeholder="Имя или ник тренера"
+          aria-label="Найти тренера"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              search();
+            }
+          }}
+        />
+        <button type="button" className="cabinet-form__submit" disabled={pending} onClick={search}>
+          {pending ? "Ищем…" : "Найти"}
+        </button>
+      </div>
+      {error ? <p className="cabinet-note">{error}</p> : null}
+      {hits && hits.length === 0 ? <p className="cabinet-note">Никого не нашли.</p> : null}
+      {hits && hits.length > 0 ? (
+        <ul className="club-trainer-edit__hits">
+          {hits.map((trainer) => (
+            <li key={trainer.id} className="club-trainer-edit__row">
+              <UserAvatar name={trainer.name} src={trainer.avatarPath} size={44} />
+              <span>
+                <strong>{trainer.name}</strong>
+                <small>{trainer.sports || trainer.headline || trainer.city}</small>
+              </span>
+              <button
+                type="button"
+                className="cabinet-form__submit"
+                disabled={pending}
+                onClick={() => add(trainer)}
+              >
+                Добавить
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
