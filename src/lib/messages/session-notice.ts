@@ -26,9 +26,9 @@ export function cabinetChannel(input: {
   return null;
 }
 
-/** The sentence the client receives when the trainer confirms and the client has a phone. */
-export function clientTrainingConfirmedSms(label: string): string {
-  return `Отлично! Ваша тренировка на ${label} подтверждена тренером!`;
+/** The sentence the client receives when the card confirms and the client has a phone. */
+export function clientTrainingConfirmedSms(label: string, party: "trainer" | "club" = "trainer"): string {
+  return `Отлично! Ваша тренировка на ${label} подтверждена ${party === "club" ? "клубом" : "тренером"}!`;
 }
 
 /** A short SMS for a trainer whose cabinet was confirmed by phone. Null for an ordinary chat line. */
@@ -58,7 +58,11 @@ export function sessionLetterCopy(quote: string): { title: string; subject: stri
 }
 
 /** Immediate confirmation SMS. A missing phone, an unconfirmed phone, or a switched-off «Сообщения» stays quiet. */
-export async function sendClientTrainingSms(userId: string, label: string): Promise<void> {
+export async function sendClientTrainingSms(
+  userId: string,
+  label: string,
+  party: "trainer" | "club" = "trainer",
+): Promise<void> {
   try {
     const [row] = await getDb()
       .select({
@@ -81,7 +85,7 @@ export async function sendClientTrainingSms(userId: string, label: string): Prom
       });
       return;
     }
-    await sendQuickSms(mobile, clientTrainingConfirmedSms(label));
+    await sendQuickSms(mobile, clientTrainingConfirmedSms(label, party));
   } catch (error) {
     logCaught("sms", "sms.send", error);
   }

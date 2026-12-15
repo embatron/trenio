@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { consumeRateLimit, RATE_LIMITED_MESSAGE } from "@/auth/rate-limit";
 import { clientIpFromHeaders } from "@/auth/request-meta";
 import { optionalAuthMiddleware } from "@/auth/middleware";
 import { getDb } from "@/db";
-import { trainerProfiles, users } from "@/db/schema";
+import { catalogProfiles, clubBranches, clubMemberships, trainerProfiles, users } from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
 import { isPendingSignupEmail } from "@/lib/auth/pending-email";
 import { formatBelarusPhone } from "@/lib/auth/phone";
@@ -78,10 +78,44 @@ export const sendUnconfirmedContactFn = createServerFn({ method: "POST" })
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
       .where(eq(trainerProfiles.slug, data.slug))
       .limit(1);
-    if (!row) throw new AuthError("Профиль не найден.", "VALIDATION");
-    if (trainerAccountReady(row)) {
-      throw new AuthError("Аккаунт уже подтверждён. Напишите тренеру напрямую.", "VALIDATION");
-    }
+    const [club] = row
+      ? []
+      : await getDb()
+          .select({
+            slug: catalogProfiles.slug,
+            name: clubBranches.name,
+            emailVerifiedAt: users.emailVerifiedAt,
+            phoneVerifiedAt: users.phoneVerifiedAt,
+          })
+          .from(catalogProfiles)
+          .innerJoin(clubBranches, eq(clubBranches.profileId, catalogProfiles.id))
+          .leftJoin(clubMemberships, and(
+            eq(clubMemberships.profileId, catalogProfiles.id),
+            eq(clubMemberships.role, "owner"),
+            eq(clubMemberships.status, "active"),
+          ))
+          .leftJoin(users, eq(users.id, clubMemberships.userId))
+          .where(and(eq(catalogProfiles.slug, data.slug), eq(catalogProfiles.kind, "club_branch")))
+          .limit(1);
+    if (!row && !club) throw new AuthError("Профиль не найден.", "VALIDATION");
+    const card = row
+      ? {
+          slug: row.slug,
+          name: joinTrainerName(row.firstName, row.lastName) || row.fullName || row.slug,
+          role: "Тренер",
+          path: "trainers",
+          ready: trainerAccountReady(row),
+          readyMessage: "Аккаунт уже подтверждён. Напишите тренеру напрямую.",
+        }
+      : {
+          slug: club!.slug,
+          name: club!.name || club!.slug,
+          role: "Клуб",
+          path: "clubs",
+          ready: Boolean(club!.emailVerifiedAt || club!.phoneVerifiedAt),
+          readyMessage: "Аккаунт уже подтверждён. Напишите клубу напрямую.",
+        };
+    if (card.ready) throw new AuthError(card.readyMessage, "VALIDATION");
 
     const accountMail = user && user.emailVerified && !isPendingSignupEmail(user.email) ? user.email : "";
     let accountPhone = "";
@@ -109,31 +143,30 @@ export const sendUnconfirmedContactFn = createServerFn({ method: "POST" })
         message: RATE_LIMITED_MESSAGE,
         actorUserId: user?.id,
         subject: journalSubject(accountMail || accountPhone || reply),
-        target: row.slug,
+        target: card.slug,
       });
       throw new AuthError(RATE_LIMITED_MESSAGE, "RATE_LIMITED");
     }
 
-    const name = joinTrainerName(row.firstName, row.lastName) || row.fullName || row.slug;
     const who = user
       ? joinTrainerName(user.firstName, user.lastName) || accountMail || "Посетитель"
       : "Посетитель";
     const letter = renderLetter({
       title: "Сообщение по неподтверждённому профилю",
-      lead: "Посетитель просит разыскать тренера",
+      lead: card.role === "Клуб" ? "Посетитель просит разыскать клуб" : "Посетитель просит разыскать тренера",
       service: true,
       lines: [
         `Кто: ${who}`,
         `Ответить: ${reach}`,
-        `Тренер: ${name}`,
-        `Страница: ${mailAppUrl()}/trainers/${row.slug}`,
+        `${card.role}: ${card.name}`,
+        `Страница: ${mailAppUrl()}/${card.path}/${card.slug}`,
       ],
       quote: message,
     });
     try {
       const sent = await sendMail({
         to: [SITE_EMAIL],
-        subject: `Неподтверждённый профиль: ${row.slug}`,
+        subject: `Неподтверждённый профиль: ${card.slug}`,
         text: letter.text,
         html: letter.html,
       });
@@ -146,7 +179,7 @@ export const sendUnconfirmedContactFn = createServerFn({ method: "POST" })
           message: "Сообщение по неподтверждённому профилю не отправилось.",
           actorUserId: user?.id,
           subject: journalSubject(accountMail || accountPhone || reply),
-          target: row.slug,
+          target: card.slug,
           context: { chars },
         });
         const failure = new AuthError("Не удалось отправить сообщение. Попробуйте ещё раз.", "VALIDATION");
@@ -158,7 +191,7 @@ export const sendUnconfirmedContactFn = createServerFn({ method: "POST" })
       logCaught("form", "form.unconfirmed_contact", error, {
         actorUserId: user?.id,
         subject: journalSubject(accountMail || accountPhone || reply),
-        target: row.slug,
+        target: card.slug,
       });
       const failure = new AuthError("Не удалось отправить сообщение. Попробуйте ещё раз.", "VALIDATION");
       markLogged(failure);
@@ -172,7 +205,7 @@ export const sendUnconfirmedContactFn = createServerFn({ method: "POST" })
       message: "Сообщение по неподтверждённому профилю отправлено.",
       actorUserId: user?.id,
       subject: journalSubject(accountMail || accountPhone || reply),
-      target: row.slug,
+      target: card.slug,
       context: { chars },
     });
     return { ok: true as const };

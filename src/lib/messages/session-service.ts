@@ -1,9 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import { desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, isNotNull, or } from "drizzle-orm";
 
 import { getDb } from "@/db";
-import { conversations, sessionRequests, trainerProfiles, users } from "@/db/schema";
+import {
+  catalogProfiles,
+  clubBranches,
+  clubMemberships,
+  conversations,
+  sessionRequests,
+  trainerProfiles,
+  users,
+} from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
 import { storedGivenName } from "@/lib/auth/login-name";
 import { messageNoticePath } from "@/lib/notices/logic";
@@ -21,8 +29,8 @@ import {
   sessionCard,
   sessionParagraph,
   sessionSide,
-  sessionWaitLabel,
   type SessionCardDto,
+  type SessionParty,
   type SessionStatus,
 } from "@/lib/messages/sessions";
 
@@ -63,8 +71,9 @@ export async function proposeSession(
   }
   const loaded = await requireConversation(actor, conversationId, "write");
   const side = sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId);
-  if (!side || !loaded.conversation.trainerProfileId || !loaded.profile.ownerUserId) {
-    throw new AuthError("Запись доступна в диалоге с тренером.", "VALIDATION");
+  const cardId = loaded.conversation.trainerProfileId || loaded.conversation.clubProfileId;
+  if (!side || !cardId || !loaded.profile.ownerUserId) {
+    throw new AuthError("Запись доступна в диалоге с тренером или клубом.", "VALIDATION");
   }
   const offer = openSession(side, slots.value);
   if (!offer.awaiting) throw new AuthError("Не удалось отправить запрос.", "VALIDATION");
@@ -123,7 +132,9 @@ export type SessionListItem = {
   clientName: string;
   trainerName: string;
   trainerSlug: string;
-  /** City, district, and street of the trainer card. */
+  /** The public card this request belongs to. */
+  cardKind: SessionParty;
+  /** City, district, and street of the card. */
   place: string;
   /** `in` is a request to this account's card. `out` is a request this account sent. */
   direction: "in" | "out";
@@ -151,19 +162,42 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       trainerCity: trainerProfiles.city,
       trainerDistrict: trainerProfiles.district,
       trainerAddress: trainerProfiles.address,
+      clubOwnerId: clubMemberships.userId,
+      clubName: clubBranches.name,
+      clubSlug: catalogProfiles.slug,
+      clubCity: catalogProfiles.city,
+      clubDistrict: clubBranches.district,
+      clubAddress: clubBranches.address,
       clientFirst: users.firstName,
       clientLast: users.lastName,
       clientEmail: users.email,
     })
     .from(sessionRequests)
     .innerJoin(conversations, eq(conversations.id, sessionRequests.conversationId))
-    .innerJoin(trainerProfiles, eq(trainerProfiles.id, conversations.trainerProfileId))
+    .leftJoin(trainerProfiles, eq(trainerProfiles.id, conversations.trainerProfileId))
+    .leftJoin(catalogProfiles, eq(catalogProfiles.id, conversations.clubProfileId))
+    .leftJoin(clubBranches, eq(clubBranches.profileId, conversations.clubProfileId))
+    .leftJoin(clubMemberships, and(
+      eq(clubMemberships.profileId, conversations.clubProfileId),
+      eq(clubMemberships.role, "owner"),
+      eq(clubMemberships.status, "active"),
+    ))
     .innerJoin(users, eq(users.id, conversations.userId))
-    .where(or(eq(conversations.userId, actor.id), eq(trainerProfiles.ownerUserId, actor.id)))
+    .where(and(
+      or(isNotNull(conversations.trainerProfileId), isNotNull(conversations.clubProfileId)),
+      or(
+        eq(conversations.userId, actor.id),
+        eq(trainerProfiles.ownerUserId, actor.id),
+        eq(clubMemberships.userId, actor.id),
+      ),
+    ))
     .orderBy(desc(sessionRequests.updatedAt))
     .limit(50);
   return rows.map((row) => {
-    const viewer = sessionSide(actor.id, row.userId, row.ownerId);
+    const club = Boolean(row.clubSlug);
+    const ownerId = club ? row.clubOwnerId : row.ownerId;
+    const party: SessionParty = club ? "club" : "trainer";
+    const viewer = sessionSide(actor.id, row.userId, ownerId);
     const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
     const slots = asSlots(row.slots);
     const card = sessionCard({
@@ -173,22 +207,25 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       slots,
       chosen: row.chosenStart ? row.chosenStart.toISOString() : null,
       lines: readOfferLines(row.offerLines, slots, awaiting),
-    }, viewer);
+    }, viewer, party);
     const clientName = personName(row.clientFirst, row.clientLast, row.clientEmail);
-    const trainerName = personName(row.trainerFirst, row.trainerLast, null);
+    const trainerName = club ? (row.clubName || "Клуб") : personName(row.trainerFirst, row.trainerLast, null);
     const who = viewer === "trainer" ? clientName : trainerName;
     return {
       id: row.id,
       status: card.status,
-      waitLabel: card.yours ? "Ваш ответ" : sessionWaitLabel(card.status, card.awaiting, false),
+      waitLabel: card.waitLabel,
       yours: card.yours,
       slots: card.slots,
       chosenLabel: card.chosenLabel,
       who,
       clientName,
       trainerName,
-      trainerSlug: row.trainerSlug,
-      place: trainingPlace(row.trainerCity, row.trainerDistrict, row.trainerAddress),
+      trainerSlug: club ? (row.clubSlug ?? "") : (row.trainerSlug ?? ""),
+      cardKind: party,
+      place: club
+        ? trainingPlace(row.clubCity ?? "", row.clubDistrict ?? "", row.clubAddress)
+        : trainingPlace(row.trainerCity ?? "", row.trainerDistrict ?? "", row.trainerAddress),
       direction: viewer === "trainer" ? "in" : "out",
       href: messageNoticePath(actor.roles, row.conversationId),
       updatedAt: row.updatedAt.toISOString(),

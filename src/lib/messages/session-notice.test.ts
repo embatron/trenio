@@ -34,6 +34,7 @@ test("the cabinet channel is the one that was confirmed first", () => {
 test("the client confirmation names the date, and the trainer texts stay one SMS", () => {
   const label = formatSlotLabel("2026-12-16T15:00:00.000Z");
   assert.equal(clientTrainingConfirmedSms(label), `Отлично! Ваша тренировка на ${label} подтверждена тренером!`);
+  assert.equal(clientTrainingConfirmedSms(label, "club"), `Отлично! Ваша тренировка на ${label} подтверждена клубом!`);
   for (const quote of [
     "Подтверждаю тренировку: 16 декабря, ср, 18:00",
     "Хочу записаться: 16 декабря, ср, 18:00",

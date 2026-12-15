@@ -23,7 +23,7 @@ function timesOf(item: SessionListItem) {
 function relation(item: SessionListItem) {
   const where = item.place ? `, ${item.place}` : "";
   if (item.direction === "in") return `К вам${where}`;
-  return `К тренеру${where}`;
+  return item.cardKind === "club" ? `К клубу${where}` : `К тренеру${where}`;
 }
 
 function Rows({ items, empty }: { items: SessionListItem[]; empty: string }) {
@@ -33,7 +33,19 @@ function Rows({ items, empty }: { items: SessionListItem[]; empty: string }) {
       {items.map((item) => (
         <div className="cabinet-row" key={item.id}>
           <div>
-            {item.direction === "out" && item.trainerSlug ? (
+            {item.direction === "out" && item.trainerSlug && item.cardKind === "club" ? (
+              <Link
+                className="cabinet-id__line"
+                to="/clubs/$slug"
+                params={{ slug: item.trainerSlug }}
+                target="_blank"
+                rel="noreferrer"
+                title="Открыть страницу клуба"
+              >
+                <strong>{item.trainerName}</strong>
+                <CabinetOpenMark />
+              </Link>
+            ) : item.direction === "out" && item.trainerSlug ? (
               <Link
                 className="cabinet-id__line"
                 to="/trainers/$slug"
@@ -84,18 +96,18 @@ export function SessionList({ heading, tabs = false }: { heading: string; tabs?:
             <span className="cabinet-tab__count">{incoming.length}</span>
           </button>
           <button type="button" role="tab" aria-selected={openTab === "out"} onClick={() => setTab("out")}>
-            Мои записи к тренерам
+            Мои записи к тренерам и клубам
             <span className="cabinet-tab__count">{outgoing.length}</span>
           </button>
         </div>
       ) : null}
       {query.isPending && !items ? <p className="cabinet-empty" role="status">Загрузка…</p> : null}
       {query.isError ? <p className="cabinet-empty">Не удалось загрузить записи.</p> : null}
-      {items && !tabs ? <Rows items={items} empty="Вы ещё не записывались к тренерам." /> : null}
+      {items && !tabs ? <Rows items={items} empty="Вы ещё не записывались к тренерам и клубам." /> : null}
       {items && tabs ? (
         <Rows
           items={shown}
-          empty={openTab === "in" ? "Пока к вам никто не записывался." : "Вы ещё не записывались к другим тренерам."}
+          empty={openTab === "in" ? "Пока к вам никто не записывался." : "Вы ещё не записывались к другим тренерам и клубам."}
         />
       ) : null}
     </article>

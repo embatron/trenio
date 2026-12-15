@@ -30,8 +30,12 @@ export const clubBranches = pgTable("club_branches", {
     .primaryKey()
     .references(() => catalogProfiles.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 160 }).notNull(),
-  /** Short line under the name on the public plaque. */
+  /** Short heading on the public plaque, such as «клуб единоборств». */
   headline: varchar("headline", { length: 160 }).notNull().default(""),
+  /** Extra name on the plaque, such as «зал бокса». */
+  alias: varchar("alias", { length: 80 }).notNull().default(""),
+  /** Second line at the bottom of the plaque, a bit more about the classes. */
+  sheetLine: varchar("sheet_line", { length: 240 }).notNull().default(""),
   type: varchar("type", { length: 24 }).notNull().default("club"),
   brandName: varchar("brand_name", { length: 160 }).notNull().default(""),
   about: text("about").notNull().default(""),

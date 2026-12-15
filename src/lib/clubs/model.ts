@@ -17,6 +17,8 @@ export type ClubRecord = {
   status: CatalogProfileStatus;
   name: string;
   headline: string;
+  alias: string;
+  sheetLine: string;
   type: ClubBranchType;
   brandName: string;
   about: string;

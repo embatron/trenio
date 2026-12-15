@@ -8,20 +8,29 @@ import { directMessageHref } from "@/lib/auth/roles";
 import { newMessageClientId } from "@/lib/messages/attachments";
 import { proposeSessionFn } from "@/lib/messages/functions";
 
-function bookKey(slug: string) {
-  return `trenio-book:${slug}`;
+function bookKey(home: "trainer" | "club", slug: string) {
+  return `trenio-book:${home}:${slug}`;
 }
 
-/** «Записаться» on a public trainer page. The same gate as «Написать». */
+/** «Записаться» on a public trainer or club page. The same gate as «Написать». */
 export function ProfileBookButton({
   slug,
   locked = false,
   compact = false,
+  home = "trainer",
+  label = "Записаться",
+  variant,
 }: {
   slug: string;
   locked?: boolean;
   /** Smaller pill in the contact row. Same gate and the same gray when the account is unconfirmed. */
   compact?: boolean;
+  /** Where the guest returns, and which public card the request belongs to. */
+  home?: "trainer" | "club";
+  /** Visible label. The plaque and a group row both say «Записаться». */
+  label?: string;
+  /** Group-row pill. It does not stretch to the plaque width. */
+  variant?: "group";
 }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
   const propose = useServerFn(proposeSessionFn);
@@ -32,25 +41,31 @@ export function ProfileBookButton({
 
   useEffect(() => {
     if (!user || locked || owned) return;
-    if (sessionStorage.getItem(bookKey(slug)) !== "1") return;
-    sessionStorage.removeItem(bookKey(slug));
+    if (sessionStorage.getItem(bookKey(home, slug)) !== "1") return;
+    sessionStorage.removeItem(bookKey(home, slug));
     setOpen(true);
-  }, [user, locked, owned, slug]);
+  }, [user, locked, owned, home, slug]);
 
   if (owned) return null;
-  const className = compact ? "contact-mini contact-mini--book" : "profile-book-cta";
+  const className = variant === "group"
+    ? "club-group-book"
+    : compact
+      ? "contact-mini contact-mini--book"
+      : home === "club"
+        ? "club-book"
+        : "profile-book-cta";
   if (locked) {
     return (
       <>
         <button
           type="button"
           className={`${className} is-quiet`}
-          aria-label="Записаться. Аккаунт не подтверждён"
+          aria-label={`${label}. Аккаунт не подтверждён`}
           title="Аккаунт не подтверждён"
           onClick={() => setAsk(true)}
         >
           <CalendarMark />
-          <span>Записаться</span>
+          <span>{label}</span>
         </button>
         <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} />
       </>
@@ -59,8 +74,10 @@ export function ProfileBookButton({
 
   function begin() {
     if (!user) {
-      sessionStorage.setItem(bookKey(slug), "1");
-      const back = `/trainers/${encodeURIComponent(slug)}`;
+      sessionStorage.setItem(bookKey(home, slug), "1");
+      const back = home === "club"
+        ? `/clubs/${encodeURIComponent(slug)}`
+        : `/trainers/${encodeURIComponent(slug)}`;
       window.location.href = `/auth/login?redirect=${encodeURIComponent(back)}`;
       return;
     }
@@ -74,19 +91,21 @@ export function ProfileBookButton({
     <>
       <button type="button" className={className} onClick={begin}>
         <CalendarMark />
-        <span>Записаться</span>
+        <span>{label}</span>
       </button>
-      <SessionPicker
-        open={open}
-        onOpenChange={setOpen}
-        title="Записаться"
-        submitLabel="Отправить запрос"
-        onSubmit={async (slots) => {
-          await propose({ data: { trainerProfileSlug: slug, slots, clientId: newMessageClientId() } });
-          setSentHref(thread);
-        }}
-      />
-      {sentHref && !compact ? (
+      {open ? (
+        <SessionPicker
+          open={open}
+          onOpenChange={setOpen}
+          title="Записаться"
+          submitLabel="Отправить запрос"
+          onSubmit={async (slots) => {
+            await propose({ data: { trainerProfileSlug: slug, slots, clientId: newMessageClientId() } });
+            setSentHref(thread);
+          }}
+        />
+      ) : null}
+      {sentHref && !compact && variant !== "group" ? (
         <p className="profile-book-note">
           Запрос отправлен в диалог. <a href={sentHref}>Открыть переписку</a>
         </p>

@@ -55,6 +55,8 @@ import {
 const clubInputSchema = z.object({
   name: z.string().trim().min(2, "Укажите название клуба.").max(160),
   headline: z.string().trim().max(160).default(""),
+  alias: z.string().trim().max(80).default(""),
+  sheetLine: z.string().trim().max(240).default(""),
   type: z.enum(["club", "studio", "section", "gym", "school", "pool", "shared_space"]),
   brandName: z.string().trim().max(160).default(""),
   about: z.string().trim().max(8000).default(""),
@@ -64,7 +66,7 @@ const clubInputSchema = z.object({
   sportSlugs: z
     .array(z.string().trim().min(1).max(40))
     .min(1, "Выберите хотя бы одно направление.")
-    .max(5),
+    .max(12),
   audiences: z
     .array(z.enum(["adult", "teen", "kid"]))
     .max(3)
@@ -113,6 +115,8 @@ function clubFromRow(row: ClubRow, contacts: ClubContact[] = []): ClubRecord {
     status: row.status as CatalogProfileStatus,
     name: row.name,
     headline: row.headline.trim(),
+    alias: row.alias.trim(),
+    sheetLine: row.sheetLine.trim(),
     type: row.type as ClubRecord["type"],
     brandName: row.brandName,
     about: row.about,
@@ -160,6 +164,8 @@ async function ensureClubOffers() {
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotions jsonb NOT NULL DEFAULT '[]'::jsonb`);
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS passes jsonb NOT NULL DEFAULT '[]'::jsonb`);
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS headline varchar(160) NOT NULL DEFAULT ''`);
+  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS sheet_line varchar(240) NOT NULL DEFAULT ''`);
+  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS alias varchar(80) NOT NULL DEFAULT ''`);
   clubOffersReady = true;
 }
 
@@ -316,6 +322,8 @@ function valuesForClub(input: ClubInput & { slug?: string }, places: TrainerPlac
   return {
     name: input.name,
     headline: input.headline,
+    alias: input.alias,
+    sheetLine: input.sheetLine,
     type: input.type,
     brandName: input.brandName,
     about: input.about,

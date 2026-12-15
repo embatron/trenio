@@ -942,7 +942,7 @@ function slotList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string");
 }
 
-async function sessionCardsFor(ids: number[], viewer: SessionSide | null) {
+async function sessionCardsFor(ids: number[], viewer: SessionSide | null, party: "trainer" | "club" = "trainer") {
   const map = new Map<number, SessionCardDto>();
   if (ids.length === 0) return map;
   const rows = await getDb().select().from(sessionRequests).where(inArray(sessionRequests.messageId, ids));
@@ -957,7 +957,7 @@ async function sessionCardsFor(ids: number[], viewer: SessionSide | null) {
       slots,
       chosen: row.chosenStart ? iso(row.chosenStart) : null,
       lines: readOfferLines(row.offerLines, slots, awaiting),
-    }, viewer));
+    }, viewer, party));
   }
   return map;
 }
@@ -1270,8 +1270,9 @@ export async function sendMessage(
   const loaded = await requireConversation(actor, conversationId, "write");
   let sessionOffer: { awaiting: SessionSide; slots: string[] } | null = null;
   if (input.attachSession) {
-    if (!loaded.conversation.trainerProfileId || !loaded.profile.ownerUserId) {
-      throw new AuthError("Запись доступна в диалоге с тренером.", "VALIDATION");
+    const cardId = loaded.conversation.trainerProfileId || loaded.conversation.clubProfileId;
+    if (!cardId || !loaded.profile.ownerUserId) {
+      throw new AuthError("Запись доступна в диалоге с тренером или клубом.", "VALIDATION");
     }
     const side = sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId);
     if (!side) throw new AuthError("Запись доступна участникам диалога.", "FORBIDDEN");
@@ -1446,7 +1447,11 @@ export async function sendMessage(
         : (input.noticeDetail ?? "Новое сообщение");
       await recordMessageNotice(conversationId, actor.id, recipientId, true, detail);
       if (confirmedForClient && input.sessionDecision?.slot) {
-        await sendClientTrainingSms(recipientId, formatSlotLabel(input.sessionDecision.slot));
+        await sendClientTrainingSms(
+          recipientId,
+          formatSlotLabel(input.sessionDecision.slot),
+          loaded.profile.kind === "club" ? "club" : "trainer",
+        );
       }
     }
     notifyThread(loaded);
@@ -1471,6 +1476,7 @@ export async function sendMessage(
       (await sessionCardsFor(
         [asNumber(saved.row.id)],
         sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId),
+        loaded.profile.kind === "club" ? "club" : "trainer",
       )).get(asNumber(saved.row.id)) ?? null,
     ),
     duplicate: saved.duplicate,
@@ -2007,7 +2013,7 @@ export async function listMessages(
     presenceDetailFor(seenIds),
     reactionMarks(messageIds, actor.id),
     peerReactionMarks(messageIds, actor.id),
-    sessionCardsFor(messageIds, viewerSide),
+    sessionCardsFor(messageIds, viewerSide, loaded.profile.kind === "club" ? "club" : "trainer"),
   ]);
   return {
     conversationId: loaded.conversation.id,
@@ -2037,7 +2043,7 @@ export async function listMessages(
       ? trainerSeenMark(states.get(otherId) ?? { presence: "offline", lastSeenAt: null })
       : null,
     canBook: canWrite
-      && Boolean(loaded.conversation.trainerProfileId)
+      && Boolean(loaded.conversation.trainerProfileId || loaded.conversation.clubProfileId)
       && Boolean(loaded.profile.ownerUserId)
       && viewerSide != null,
     canWrite,

@@ -22,7 +22,7 @@ const PICKER_CSS = `
 .session-picker-dialog[data-state="open"] { background: #fff; opacity: 1; animation: none; }
 .session-picker-dialog {
   display: flex; flex-direction: column; overflow: hidden; min-width: 0;
-  width: calc(100vw - 2 * var(--layout-gutter)); max-width: 440px;
+  width: min(440px, calc(100% - 2 * var(--layout-gutter))); max-width: 440px;
   max-height: min(92dvh, 920px); padding: 0; box-sizing: border-box;
 }
 .session-picker-dialog > button { z-index: 5; }

@@ -71,6 +71,8 @@ export function ClubEditor({
   const [notice, setNotice] = useState<string | null>(null);
   const [name, setName] = useState(club.name);
   const [headline, setHeadline] = useState(club.headline);
+  const [alias, setAlias] = useState(club.alias);
+  const [sheetLine, setSheetLine] = useState(club.sheetLine);
   const [type, setType] = useState(club.type);
   const [brandName, setBrandName] = useState(club.brandName);
   const [about, setAbout] = useState(club.about);
@@ -124,6 +126,8 @@ export function ClubEditor({
       slug: club.slug,
       name,
       headline,
+      alias,
+      sheetLine,
       type,
       brandName,
       about,
@@ -259,7 +263,7 @@ export function ClubEditor({
         <AuthAlert message={error} />
         <div className="cabinet-section">
           <h3>Название</h3>
-          <p className="cabinet-note">Название и заголовок стоят в белой плашке на фото. Тип и бренд на странице не пишутся.</p>
+          <p className="cabinet-note">На плашке — название, заголовок и дополнительное название. Внизу вторая строка про занятия. Направления стоят в одной строке с отзывами. Тип и бренд на странице не пишутся.</p>
         <label>
           <span>Название</span>
           <input required value={name} onChange={(event) => setName(event.target.value)} />
@@ -269,8 +273,26 @@ export function ClubEditor({
           <input
             value={headline}
             maxLength={160}
-            placeholder="Короткая строка под названием"
+            placeholder="Клуб единоборств, тренажёрный зал, зал бокса"
             onChange={(event) => setHeadline(event.target.value)}
+          />
+        </label>
+        <label>
+          <span>Дополнительное название</span>
+          <input
+            value={alias}
+            maxLength={80}
+            placeholder="Зал бокса, тренажёрный зал"
+            onChange={(event) => setAlias(event.target.value)}
+          />
+        </label>
+        <label>
+          <span>Строка на плашке</span>
+          <input
+            value={sheetLine}
+            maxLength={240}
+            placeholder="Чуть подробнее про занятия"
+            onChange={(event) => setSheetLine(event.target.value)}
           />
         </label>
         <div className="cabinet-form__row">
@@ -295,7 +317,7 @@ export function ClubEditor({
         </div>
         <div className="cabinet-section">
           <h3>Что здесь проходит</h3>
-          <p className="cabinet-note">Первая вкладка на странице клуба: для кого, формат и цена.</p>
+          <p className="cabinet-note">Группы из этого блока подписаны под таблицей на вкладке «Расписание групп». Формат и цена остаются в каталоге.</p>
         <div>
           <span className="cabinet-media__label">Для кого</span>
           <div className="cabinet-choices" role="group" aria-label="Для кого">
@@ -373,12 +395,12 @@ export function ClubEditor({
         </div>
         <div className="cabinet-section">
           <h3>Направления</h3>
-          <p className="cabinet-note">Вторая вкладка. Те же направления стоят в колонке «Как записаться».</p>
-          <SportEntityInput value={sportSlugs} onChange={setSportSlugs} />
+          <p className="cabinet-note">Одна строка на плашке, рядом с отзывами. До двенадцати.</p>
+          <SportEntityInput value={sportSlugs} onChange={setSportSlugs} max={12} />
         </div>
         <div className="cabinet-section">
           <h3>О клубе</h3>
-          <p className="cabinet-note">Третья вкладка. Пустой текст эту вкладку скрывает.</p>
+          <p className="cabinet-note">Вкладка «О клубе». Пустой текст эту вкладку скрывает.</p>
         <label>
           <span>Текст</span>
           <textarea
@@ -414,6 +436,7 @@ export function ClubEditor({
           </div>
           <label>
             <span>Время работы</span>
+            <span className="cabinet-note">Из этих строк собирается таблица на вкладке «Расписание групп».</span>
             <textarea
               rows={3}
               value={hours}
@@ -424,7 +447,7 @@ export function ClubEditor({
         </div>
         <div className="cabinet-section">
           <h3>Акции</h3>
-          <p className="cabinet-note">Карточки внизу колонки «Как записаться».</p>
+          <p className="cabinet-note">Сохраняются с карточкой. На публичной странице не выводятся.</p>
           {promotions.map((item, index) => (
             <div key={item.id} className="cabinet-form__row">
               <label>

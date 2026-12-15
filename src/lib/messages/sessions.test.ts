@@ -90,6 +90,20 @@ test("the ball moves to the other side, and only that side can close the offer",
   assert.equal(waiting.yours, false);
   assert.equal(waiting.waitLabel, "Ожидает ответа тренера");
   assert.equal(waiting.headline, "Клиент запросил тренировку:");
+  const waitingClub = sessionCard(
+    { id: "1", status: "open", awaiting: "trainer", slots, chosen: null, lines: open.lines },
+    "client",
+    "club",
+  );
+  assert.equal(waitingClub.waitLabel, "Ожидает ответа клуба");
+  assert.equal(waitingClub.headline, "Клиент запросил тренировку:");
+  const clubOffer = sessionCard(
+    { id: "1", status: "open", awaiting: "client", slots: [slots[0]], chosen: null },
+    "client",
+    "club",
+  );
+  assert.equal(clubOffer.headline, "Клуб предложил тренировку:");
+  assert.equal(clubOffer.waitLabel, "Ваш ответ");
   const one = answerSession(open, "trainer", "decline", slots[0], null);
   assert.equal(one.ok, true);
   if (one.ok) {

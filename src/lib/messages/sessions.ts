@@ -51,6 +51,8 @@ export function sessionWindowEnd(now = Date.now()): MinskParts | null {
 }
 
 export type SessionSide = "client" | "trainer";
+/** The card that owns the trainer side of a request. A club owner is still `trainer` in `awaiting`. */
+export type SessionParty = "trainer" | "club";
 export type SessionStatus = "open" | "confirmed" | "declined";
 
 /** One time on the card. A struck line can keep the replacement nested under it. */
@@ -344,26 +346,40 @@ function nestReplacement(
   return [...kept.slice(0, index + 1), ...added, ...kept.slice(index + 1)];
 }
 
-export function sessionWaitLabel(status: SessionStatus, awaiting: SessionSide | null, yours: boolean): string {
+export function sessionWaitLabel(
+  status: SessionStatus,
+  awaiting: SessionSide | null,
+  yours: boolean,
+  party: SessionParty = "trainer",
+): string {
   if (status === "confirmed") return "Подтверждено";
   if (status === "declined") return "Отклонено";
   if (yours) return "Ваш ответ";
-  if (awaiting === "trainer") return "Ожидает ответа тренера";
+  if (awaiting === "trainer") return party === "club" ? "Ожидает ответа клуба" : "Ожидает ответа тренера";
   if (awaiting === "client") return "Ожидает ответа клиента";
   return "Ожидает ответа";
 }
 
+function cardOwnerWord(party: SessionParty): string {
+  return party === "club" ? "Клуб" : "Тренер";
+}
+
 /** The line above the times in the dialog. The bookings list keeps `waitLabel`. */
-export function sessionHeadline(status: SessionStatus, lines: readonly OfferLine[]): string {
+export function sessionHeadline(
+  status: SessionStatus,
+  lines: readonly OfferLine[],
+  party: SessionParty = "trainer",
+): string {
   if (status === "confirmed") return "Подтверждено";
   if (status === "declined") return "Отклонено";
+  const owner = cardOwnerWord(party);
   const live = lines.filter((line) => !line.struck);
   const originals = live.filter((line) => !line.nest);
   const side = (originals[0] ?? live[0])?.for;
   if (originals.length > 0) {
-    return side === "client" ? "Тренер предложил тренировку:" : "Клиент запросил тренировку:";
+    return side === "client" ? `${owner} предложил тренировку:` : "Клиент запросил тренировку:";
   }
-  return side === "client" ? "Тренер предложил другое время:" : "Клиент предложил другое время:";
+  return side === "client" ? `${owner} предложил другое время:` : "Клиент предложил другое время:";
 }
 
 export function sessionCard(
@@ -376,6 +392,7 @@ export function sessionCard(
     lines?: readonly OfferLine[];
   },
   viewer: SessionSide | null,
+  party: SessionParty = "trainer",
 ): SessionCardDto {
   const lines = row.lines && row.lines.length > 0 ? row.lines : linesFromSlots(row.slots, row.awaiting);
   const view: SessionLine[] = row.status === "confirmed" && row.chosen
@@ -396,8 +413,8 @@ export function sessionCard(
     chosen: row.chosen,
     chosenLabel: row.chosen ? formatSlotLabel(row.chosen) : null,
     yours,
-    waitLabel: sessionWaitLabel(row.status, row.awaiting, yours),
-    headline: sessionHeadline(row.status, lines),
+    waitLabel: sessionWaitLabel(row.status, row.awaiting, yours, party),
+    headline: sessionHeadline(row.status, lines, party),
     lines: view,
   };
 }
