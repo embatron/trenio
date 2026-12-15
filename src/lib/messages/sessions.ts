@@ -1,8 +1,8 @@
 /** Training-slot offers inside a direct thread. Pure rules, no database. */
 
-export const SESSION_MAX_SLOTS = 12;
+export const SESSION_MAX_SLOTS = 8;
 export const SESSION_HORIZON_DAYS = 30;
-export const SESSION_STEP_MIN = 30;
+export const SESSION_STEP_MIN = 15;
 /** 07:00 Europe/Minsk. */
 export const SESSION_DAY_START_MIN = 7 * 60;
 /** 21:30 Europe/Minsk. */
@@ -168,8 +168,8 @@ export function normalizeSlots(raw: readonly string[], now = Date.now()): Ok<str
     const parts = minskParts(at);
     if (!parts) return { ok: false, message: "Некорректное время." };
     const rebuilt = minskInstant(parts.year, parts.month, parts.day, parts.hour, parts.minute);
-    if (rebuilt.getTime() !== at.getTime()) return { ok: false, message: "Выберите время с шагом 30 минут." };
-    if (parts.minute % SESSION_STEP_MIN !== 0) return { ok: false, message: "Выберите время с шагом 30 минут." };
+    if (rebuilt.getTime() !== at.getTime()) return { ok: false, message: `Выберите время с шагом ${SESSION_STEP_MIN} минут.` };
+    if (parts.minute % SESSION_STEP_MIN !== 0) return { ok: false, message: `Выберите время с шагом ${SESSION_STEP_MIN} минут.` };
     const minuteOfDay = parts.hour * 60 + parts.minute;
     if (minuteOfDay < SESSION_DAY_START_MIN || minuteOfDay > SESSION_DAY_END_MIN) {
       return { ok: false, message: "Время тренировки — с 07:00 до 21:30." };

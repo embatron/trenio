@@ -100,7 +100,7 @@ Message mutations log `domain: "message"` through `writeLog` in `src/lib/message
 
 Read the rule before editing. The map:
 
-1. `normalizeSlots` refuses an empty set, more than 12 slots, a step other than 30 minutes, a time outside 07:00–21:30 Europe/Minsk, a day outside the next 30 days, and a slot more than 60 seconds in the past.
+1. `normalizeSlots` refuses an empty set, more than 8 slots, a step other than 15 minutes, a time outside 07:00–21:30 Europe/Minsk, a day outside the next 30 days, and a slot more than 60 seconds in the past.
 2. `proposeSession` inserts one open row and the offer message in one transaction. `answerSessionRequest` confirms (`chosen_start`, status `confirmed`), strikes a line, or nests a counter under that line and flips `awaiting`. The message body uses `sessionParagraph`. Do not edit that message with the pencil.
 3. `sessionHeadline` and `sessionWaitLabel` are the only status words. The list row uses `waitLabel` («Ваш ответ», «Ожидает ответа тренера», «Ожидает ответа клиента», «Подтверждено», «Отклонено»). The dialog uses `headline`.
 4. `readOfferLines` rebuilds the white rows from `slots` when `offer_lines` does not match the live starts. A nested replacement stays indented.
