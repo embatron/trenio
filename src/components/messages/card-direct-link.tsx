@@ -17,6 +17,7 @@ function DirectMessageLink({
   ask = false,
   track = "trainer",
   keepForOwner = false,
+  about,
 }: {
   slug: string;
   className: string;
@@ -28,6 +29,8 @@ function DirectMessageLink({
   track?: "trainer" | "club";
   /** The club booking block stays visible to the owner. A self-thread is still refused. */
   keepForOwner?: boolean;
+  /** Club trainer this message is about. The thread is still the club. */
+  about?: string;
 }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
   const [open, setOpen] = useState(false);
@@ -65,9 +68,10 @@ function DirectMessageLink({
     );
   }
   if (!keepForOwner && messaging.ownedSlugs.includes(slug)) return null;
-  const thread = `/account/messages?trainer=${encodeURIComponent(slug)}`;
+  const query = about ? `&about=${encodeURIComponent(about)}` : "";
+  const thread = `/account/messages?trainer=${encodeURIComponent(slug)}${query}`;
   const href = user
-    ? directMessageHref(user.roles, slug)
+    ? directMessageHref(user.roles, slug, about)
     : `/auth/login?redirect=${encodeURIComponent(thread)}`;
   return (
     <a
@@ -115,6 +119,7 @@ export function ProfileDirectButton({
   label = profileDirectLabel(slug),
   track = "trainer",
   keepForOwner = false,
+  about,
 }: {
   slug: string;
   locked?: boolean;
@@ -122,6 +127,7 @@ export function ProfileDirectButton({
   label?: string;
   track?: "trainer" | "club";
   keepForOwner?: boolean;
+  about?: string;
 }) {
   return (
     <DirectMessageLink
@@ -132,6 +138,7 @@ export function ProfileDirectButton({
       ask
       track={track}
       keepForOwner={keepForOwner}
+      about={about}
     >
       <DirectMark />
       <span>{label}</span>

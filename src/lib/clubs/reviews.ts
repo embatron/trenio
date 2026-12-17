@@ -19,7 +19,7 @@ import { storedGivenName } from "@/lib/auth/login-name";
 import { publishedAuthorSlug, type ReviewStatus } from "@/lib/catalog/trainer-reviews";
 import { reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
 import { claimReviewImages, discardReviewImages, reviewImagesByReview } from "@/lib/reviews/attach";
-import { MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
+import { REVIEW_IMAGE_MAX_COUNT } from "@/lib/reviews/images";
 
 const slugSchema = z
   .string()
@@ -226,7 +226,7 @@ export const createClubReviewFn = createServerFn({ method: "POST" })
       slug: slugSchema,
       rating: z.number().int().min(1).max(5),
       text: reviewTextSchema,
-      images: z.array(z.string().uuid()).max(MESSAGE_ATTACHMENT_MAX_COUNT).default([]),
+      images: z.array(z.string().uuid()).max(REVIEW_IMAGE_MAX_COUNT).default([]),
     }),
   )
   .handler(async ({ data, context }) => {

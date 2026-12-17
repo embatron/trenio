@@ -18,6 +18,7 @@ import {
   messageReports,
   messages,
   sessionRequests,
+  trainerBranchLinks,
   trainerProfiles,
   users,
   type Conversation,
@@ -25,6 +26,7 @@ import {
 import { AuthError, isAuthError } from "@/lib/auth/errors";
 import { storedGivenName } from "@/lib/auth/login-name";
 import { reviewPlainText, reviewTextLength, sanitizeReviewHtml } from "@/lib/catalog/review-html";
+import type { TrainerSnippetDto } from "@/lib/messages/schemas";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { instagramAccountNeedle } from "@/lib/instagram/account-query";
 import { collapseMessageHtml } from "@/lib/messages/breaks";
@@ -379,6 +381,66 @@ function personName(firstName: string | null | undefined, lastName: string | nul
 
 function trainerLabel(fullName: string, firstName: string, lastName: string) {
   return fullName.trim() || personName(firstName, lastName) || "Тренер";
+}
+
+/** A published trainer linked to this club. */
+export async function clubTrainerNote(clubProfileId: string, trainerSlug: string): Promise<(TrainerSnippetDto & { id: string }) | null> {
+  const slug = trainerSlug.trim();
+  if (!slug) return null;
+  const [row] = await getDb()
+    .select({
+      id: trainerProfiles.id,
+      slug: trainerProfiles.slug,
+      fullName: trainerProfiles.fullName,
+      firstName: trainerProfiles.firstName,
+      lastName: trainerProfiles.lastName,
+      avatarPath: trainerProfiles.avatarPath,
+      photos: trainerProfiles.photos,
+    })
+    .from(trainerProfiles)
+    .innerJoin(trainerBranchLinks, and(
+      eq(trainerBranchLinks.trainerProfileId, trainerProfiles.id),
+      eq(trainerBranchLinks.clubBranchId, clubProfileId),
+      eq(trainerBranchLinks.status, "active"),
+    ))
+    .where(and(
+      eq(trainerProfiles.slug, slug),
+      eq(trainerProfiles.status, "published"),
+    ))
+    .limit(1);
+  if (!row) return null;
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: trainerLabel(row.fullName, row.firstName, row.lastName),
+    photo: cardPortrait(row.avatarPath, row.photos),
+  };
+}
+
+async function snippetsByTrainerId(ids: string[]): Promise<Map<string, TrainerSnippetDto>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const map = new Map<string, TrainerSnippetDto>();
+  if (unique.length === 0) return map;
+  const rows = await getDb()
+    .select({
+      id: trainerProfiles.id,
+      slug: trainerProfiles.slug,
+      fullName: trainerProfiles.fullName,
+      firstName: trainerProfiles.firstName,
+      lastName: trainerProfiles.lastName,
+      avatarPath: trainerProfiles.avatarPath,
+      photos: trainerProfiles.photos,
+    })
+    .from(trainerProfiles)
+    .where(inArray(trainerProfiles.id, unique));
+  for (const row of rows) {
+    map.set(row.id, {
+      slug: row.slug,
+      name: trainerLabel(row.fullName, row.firstName, row.lastName),
+      photo: cardPortrait(row.avatarPath, row.photos),
+    });
+  }
+  return map;
 }
 
 function listedTrainer(row: {
@@ -972,7 +1034,7 @@ async function toMessageDto(row: {
   editedAt?: Date | string | null;
   deletedAt: Date | string | null;
   replyToId?: number | string | null;
-}, actor: MessageActor, conversationUserId: string, staffSeesBody: boolean, readUpTo: number | null, deliveredUpTo: number | null, files: MessageAttachmentDto[] = [], quote?: MessageQuoteDto | null, liked = false, peerLiked = false, session: SessionCardDto | null = null): Promise<MessageDto> {
+}, actor: MessageActor, conversationUserId: string, staffSeesBody: boolean, readUpTo: number | null, deliveredUpTo: number | null, files: MessageAttachmentDto[] = [], quote?: MessageQuoteDto | null, liked = false, peerLiked = false, session: SessionCardDto | null = null, about: TrainerSnippetDto | null = null): Promise<MessageDto> {
   const deleted = row.deletedAt != null;
   const id = asNumber(row.id);
   const mine = row.senderId === actor.id;
@@ -996,6 +1058,7 @@ async function toMessageDto(row: {
     peerLiked: deleted ? false : peerLiked,
     attachments: deleted && !staffSeesBody ? [] : files,
     session: card,
+    about: deleted && !staffSeesBody ? null : about,
   };
 }
 
@@ -1246,6 +1309,8 @@ export async function sendMessage(
     clientId: string;
     attachmentIds?: string[];
     replyToId?: number;
+    /** Club trainer the message or booking is about. Only a club dialog accepts it. */
+    aboutTrainerSlug?: string;
     /** Training offer stored on this message before anyone is told. */
     attachSession?: { awaiting: SessionSide; slots: string[] };
     /** Confirm, decline, or replace an offer in the same transaction as this message. */
@@ -1326,6 +1391,15 @@ export async function sendMessage(
       await assertDailyTrainerOutreach(actor.id, loaded.conversation.trainerProfileId);
     }
   }
+  let aboutTrainerId: string | null = null;
+  if (input.aboutTrainerSlug) {
+    if (!loaded.conversation.clubProfileId) {
+      throw new AuthError("Тренера можно указать в диалоге с клубом.", "VALIDATION");
+    }
+    const note = await clubTrainerNote(loaded.conversation.clubProfileId, input.aboutTrainerSlug);
+    if (!note) throw new AuthError("Этот тренер не относится к клубу.", "VALIDATION");
+    aboutTrainerId = note.id;
+  }
   let replyToId: number | null = null;
   if (input.replyToId) {
     const [target] = await getDb()
@@ -1374,6 +1448,7 @@ export async function sendMessage(
         body: outgoing,
         clientId: input.clientId,
         replyToId,
+        aboutTrainerId,
       })
       .onConflictDoNothing({ target: [messages.conversationId, messages.clientId] })
       .returning();
@@ -1478,6 +1553,9 @@ export async function sendMessage(
         sessionSide(actor.id, loaded.conversation.userId, loaded.profile.ownerUserId),
         loaded.profile.kind === "club" ? "club" : "trainer",
       )).get(asNumber(saved.row.id)) ?? null,
+      saved.row.aboutTrainerId
+        ? (await snippetsByTrainerId([saved.row.aboutTrainerId])).get(saved.row.aboutTrainerId) ?? null
+        : null,
     ),
     duplicate: saved.duplicate,
   };
@@ -1546,6 +1624,12 @@ export async function editMessage(actor: MessageActor, input: { messageId: numbe
       cursors.delivered,
       files.get(asNumber(saved.id)) ?? [],
       quoted ? { id: quoted.id, preview: quotePreview(quoted.body, quoted.deletedAt != null) } : null,
+      false,
+      false,
+      null,
+      saved.aboutTrainerId
+        ? (await snippetsByTrainerId([saved.aboutTrainerId])).get(saved.aboutTrainerId) ?? null
+        : null,
     ),
   };
 }
@@ -2005,7 +2089,7 @@ export async function listMessages(
       logCaught("message", "message.deliver", error, { target: loaded.conversation.id });
     }
   }
-  const [cursors, viewerReadMessageId, files, quotes, states, likedIds, peerLikedIds, sessions] = await Promise.all([
+  const [cursors, viewerReadMessageId, files, quotes, states, likedIds, peerLikedIds, sessions, notes] = await Promise.all([
     counterpartCursors(actor, loaded.conversation, loaded.profile.ownerUserId),
     viewerReadUpTo(actor.id, loaded.conversation.id),
     attachmentDtos(messageIds),
@@ -2014,6 +2098,7 @@ export async function listMessages(
     reactionMarks(messageIds, actor.id),
     peerReactionMarks(messageIds, actor.id),
     sessionCardsFor(messageIds, viewerSide, loaded.profile.kind === "club" ? "club" : "trainer"),
+    snippetsByTrainerId(page.flatMap((row) => row.aboutTrainerId ? [row.aboutTrainerId] : [])),
   ]);
   return {
     conversationId: loaded.conversation.id,
@@ -2073,6 +2158,7 @@ export async function listMessages(
         likedIds.has(asNumber(row.id)),
         peerLikedIds.has(asNumber(row.id)),
         sessions.get(asNumber(row.id)) ?? null,
+        row.aboutTrainerId ? notes.get(row.aboutTrainerId) ?? null : null,
       );
     })),
     nextCursor: hasMore && oldest

@@ -1179,6 +1179,8 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-section--place h3 { border-bottom-color: rgba(var(--primary-rgb), 0.22); }
 .cabinet-section .places-field { padding: 12px; border-radius: var(--radius-control); background: var(--white); border: 1px solid rgba(var(--primary-rgb), 0.18); }
 .cabinet-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.club-pass-flag { justify-self: start; align-self: end; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); cursor: pointer; }
+.club-pass-flag.is-on { border-color: transparent; background: var(--primary); color: #fff; }
 .cabinet-form__row > label { min-width: 0; }
 .cabinet-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .cabinet-choices button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }

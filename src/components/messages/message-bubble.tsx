@@ -4,7 +4,23 @@ import { createPortal } from "react-dom";
 import { ReceiptMarks } from "@/components/messages/receipt-marks";
 import { ReviewHtml } from "@/components/review-html";
 import { SessionCard } from "@/components/messages/session-card";
+import { passNoteParts, readGroupCard, readPassCard, type GroupCard, type PassCard } from "@/lib/messages/pass-card";
+import { reviewPlainText } from "@/lib/catalog/review-html";
 import type { MessageDto } from "@/lib/messages/schemas";
+
+function MessageBody({ html }: { html: string }) {
+  const pass = readPassCard(html);
+  const group = pass ? null : readGroupCard(html);
+  const rest = pass || group ? html.replace(/<pre>[\s\S]*?<\/pre>/i, "").trim() : html;
+  if (!pass && !group && !rest) return null;
+  return (
+    <>
+      {pass ? <PassPlaque card={pass} /> : null}
+      {group ? <GroupPlaque card={group} /> : null}
+      {rest && reviewPlainText(rest) ? <ReviewHtml className="direct-bubble__text" html={rest} /> : null}
+    </>
+  );
+}
 
 function timeLabel(iso: string) {
   return new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -75,6 +91,33 @@ export function messageImageFrames(message: {
 function cyclePhoto(index: number, delta: number, length: number) {
   if (length < 2) return index;
   return (index + delta + length) % length;
+}
+
+function GroupPlaque({ card }: { card: GroupCard }) {
+  return (
+    <div className="direct-pass">
+      {card.title ? <b>{card.title}</b> : null}
+      {card.days ? <strong>{card.days}</strong> : null}
+      {card.time ? <p>{card.time}</p> : null}
+    </div>
+  );
+}
+
+function PassPlaque({ card }: { card: PassCard }) {
+  const { text, previous } = passNoteParts(card.note);
+  return (
+    <div className={card.featured ? "direct-pass pass-feature" : "direct-pass"}>
+      {card.featured ? <span className="pass-feature__mark" aria-hidden="true" /> : null}
+      {card.price ? (
+        <p className="direct-pass__price">
+          <b>{card.price} BYN</b>
+          {previous ? <s>{previous} BYN</s> : null}
+        </p>
+      ) : null}
+      {card.period ? <strong>{card.period}</strong> : null}
+      {text ? <p>{text}</p> : null}
+    </div>
+  );
 }
 
 function ImageLightbox({
@@ -210,6 +253,15 @@ export function MessageBubble({
           if (spoiler) spoiler.classList.toggle("is-open");
         }}
       >
+        {!message.deleted && message.about ? (
+          <a className="direct-about" href={`/trainers/${message.about.slug}`} target="_blank" rel="noopener noreferrer">
+            {message.about.photo ? <img src={message.about.photo} alt="" /> : <span aria-hidden="true">{message.about.name.slice(0, 1)}</span>}
+            <span>
+              <small>К тренеру</small>
+              <strong>{message.about.name}</strong>
+            </span>
+          </a>
+        ) : null}
         {!message.deleted && message.replyTo ? (
           <button type="button" className="direct-quote" onClick={() => onFocusQuote?.(message.replyTo!.id)} aria-label="Перейти к сообщению">
             <span>{message.replyTo.preview}</span>
@@ -222,7 +274,9 @@ export function MessageBubble({
             onDecline={message.session.yours ? onSessionDecline : undefined}
             onCounter={message.session.yours ? onSessionCounter : undefined}
           />
-        ) : message.body ? <ReviewHtml className="direct-bubble__text" html={message.body} /> : null}
+        ) : (
+          <MessageBody html={message.body} />
+        )}
         {!message.deleted && message.attachments?.length ? (
           <div className="direct-files">
             {message.attachments.map((file) => file.kind === "image" ? (

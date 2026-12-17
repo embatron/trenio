@@ -81,7 +81,6 @@ export async function listClubCatalogTrainers(
           city: trainerProfiles.city,
           citySlug: trainerProfiles.citySlug,
           district: trainerProfiles.district,
-          createdSource: trainerProfiles.createdSource,
           address: trainerProfiles.address,
           trainingPlaces: trainerProfiles.trainingPlaces,
           certificates: trainerProfiles.certificates,

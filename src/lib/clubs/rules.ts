@@ -292,6 +292,8 @@ export type ClubPass = {
   price: string;
   period: string;
   note: string;
+  /** Staff mark «Рекомендуем». The public plaque draws a pale star. */
+  featured: boolean;
 };
 
 function offerText(value: unknown, max: number) {
@@ -368,6 +370,7 @@ export function clubPasses(value: unknown): ClubPass[] {
       price: offerText(row.price, 40),
       period: offerText(row.period, 40),
       note: offerText(row.note, 240),
+      featured: row.featured === true,
     });
     if (rows.length >= CLUB_PASS_LIMIT) break;
   }

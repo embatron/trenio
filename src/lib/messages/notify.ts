@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { conversationReads, conversations, messageNotices, messages, trainerProfiles, userRoles, users } from "@/db/schema";
 import { isPendingSignupEmail } from "@/lib/auth/pending-email";
 import { storedGivenName } from "@/lib/auth/login-name";
-import { reviewPlainText } from "@/lib/catalog/review-html";
+import { messagePreview } from "@/lib/messages/schemas";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { renderLetter } from "@/lib/mail/letter";
 import { canReceiveMailbox, messageTelegramNoticeAllowed, telegramThreadButton } from "@/lib/mail/notice-rules";
@@ -192,7 +192,7 @@ export async function deliverMessageNotice(input: {
     return;
   }
 
-  const quote = reviewPlainText(posted.body).trim() || "В сообщении нет текста, только вложение.";
+  const quote = messagePreview(posted.body, 240).trim() || "В сообщении нет текста, только вложение.";
   const sessionCopy = sessionLetterCopy(quote);
   const letter = renderLetter({
     title: sessionCopy?.title ?? `${writerName} написал вам`,

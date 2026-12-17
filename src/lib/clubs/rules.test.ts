@@ -143,6 +143,9 @@ test("promotions and passes drop empty titles, foreign images, and rows past the
   assert.equal(passes[0]?.title.length, 80);
   assert.equal(passes[0]?.price.length, 40);
   assert.equal(passes[0]?.note.length, 240);
+  assert.equal(passes[0]?.featured, false);
+  assert.equal(clubPasses([{ title: "Утро", featured: true }])[0]?.featured, true);
+  assert.equal(clubPasses([{ title: "Утро", featured: "yes" }])[0]?.featured, false);
 });
 
 test("a promotion keeps only this club's stored JPEG", () => {

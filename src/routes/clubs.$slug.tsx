@@ -1,10 +1,18 @@
 import { createFileRoute, Link, notFound, useRouteContext } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
 
 import type { TrainerMapPoint } from "@/components/trainer-address-map-view";
 import { ClubContactIcons } from "@/components/club-contact-icons";
+import { CabinetModal } from "@/components/cabinet";
 import { ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { ProfileBookButton } from "@/components/messages/book-session";
+import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
+import { authErrorMessage } from "@/lib/auth/errors";
+import { directMessageHref } from "@/lib/auth/roles";
+import { newMessageClientId } from "@/lib/messages/attachments";
+import { sendMessageFn } from "@/lib/messages/functions";
+import { groupCardHtml, passCardHtml, passNoteParts, type GroupCard, type PassCard } from "@/lib/messages/pass-card";
 import { recordClubProfileView } from "@/lib/clubs/pulse-client";
 import { ClubVideo } from "@/components/club-video";
 import { MediaViewer } from "@/components/media-viewer";
@@ -72,13 +80,14 @@ const CSS = `
 .club-gallery__nav svg { width: 28px; height: 28px; stroke: currentColor; stroke-width: var(--icon-stroke); fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .club-gallery__nav:hover, .club-gallery__nav:focus-visible { color: var(--primary); }
 .club-gallery__nav--prev { left: 4px; } .club-gallery__nav--next { right: 4px; }
-.club-sheet { position: relative; z-index: 2; display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px 16px; align-items: center; margin: -28px 20px 0; padding: 16px 18px; border: 1px solid rgba(var(--dark-rgb),0.06); border-radius: var(--card-radius); background: var(--white); box-shadow: 0 4px 18px rgba(var(--dark-rgb), 0.12); }
+.club-sheet { position: relative; z-index: 2; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px 16px; align-items: center; margin: -28px 20px 0; padding: 16px 18px; border: 1px solid rgba(var(--dark-rgb),0.06); border-radius: var(--card-radius); background: var(--white); box-shadow: 0 4px 18px rgba(var(--dark-rgb), 0.12); }
 .club-sheet:not(:has(.club-place)):not(:has(.club-meta)) { align-items: center; }
 .club-sheet > div { min-width: 0; }
-.club-logo { display: grid; place-items: center; width: 68px; height: 68px; overflow: hidden; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 21px; font-weight: var(--fw-heading); }
+.club-logo { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 68px; height: 68px; overflow: hidden; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 21px; font-weight: var(--fw-heading); }
 .club-logo img { width: 100%; height: 100%; object-fit: cover; }
-.club-sheet h1 { margin: 0; color: var(--dark); font-size: var(--fs-page); line-height: 1.15; letter-spacing: var(--tracking-heading); overflow-wrap: anywhere; }
-.club-sheet__headline { margin: 4px 0 0; color: var(--muted); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.35; }
+.club-sheet__titles { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.club-sheet h1 { margin: 0; color: var(--dark); font-size: var(--fs-page); line-height: 1.15; letter-spacing: var(--tracking-heading); text-align: left; overflow-wrap: break-word; }
+.club-sheet__headline { margin: 4px 0 0; color: var(--muted); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.35; text-align: left; overflow-wrap: break-word; }
 .club-panel.club-about p { margin: 0; line-height: 1.65; white-space: pre-line; max-height: calc(1.65em * 6); overflow: hidden; transition: max-height 0.35s ease; }
 .club-panel.club-about p.is-open { max-height: none; }
 .club-sheet__lead { grid-column: 1 / -1; margin: 0; color: var(--text); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.45; }
@@ -87,12 +96,12 @@ const CSS = `
 .club-location { flex: 1 1 12rem; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
 .club-place .trainer-contacts { flex: 1 1 auto; max-width: 100%; min-width: 0; margin-left: 0; justify-content: flex-end; flex-wrap: wrap; }
 .club-place .trainer-contacts__link { margin-block: -12px; }
-.club-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; margin: 0; }
+.club-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; margin: 0; }
 .club-sheet .club-rating { margin: 0; max-width: 100%; }
-.club-sheet-sports { display: contents; }
-.club-sheet-rule { width: 1px; height: 14px; background: var(--line); }
-.club-sheet-sport { color: var(--text); font-size: 14px; font-weight: var(--fw-ui); line-height: 1.35; text-decoration: none; white-space: nowrap; }
-.club-sheet-sport:hover, .club-sheet-sport:focus-visible { color: var(--primary); }
+.club-sheet-sports { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: calc(6px * 0.9); min-width: 0; }
+.club-sheet-sport { display: inline-flex; align-items: center; max-width: 100%; padding: 4px 12px; border: 1px solid transparent; border-radius: 999px; background: var(--light-bg); color: var(--dark); font-size: 13px; font-weight: var(--fw-ui); line-height: 1.25; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease; }
+.club-sheet-sport:hover, .club-sheet-sport:focus-visible { background: var(--primary); border-color: var(--primary); color: #fff; }
+.club-sheet-sport:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
 .club-hours { margin: 0; min-width: 0; color: var(--muted); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .club-preview { grid-column: 1 / -1; width: fit-content; padding: 6px 10px; border-radius: 999px; background: var(--light-bg); color: var(--primary); font-size: 12px; font-weight: var(--fw-title); }
 .club-thumbs { position: relative; width: 100%; min-width: 0; margin-top: 14px; }
@@ -125,13 +134,18 @@ const CSS = `
 .club-about__more:active { transform: translateY(0) scale(0.98); }
 .club-about__more:focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
 .club-program { display: grid; margin: 0; padding: 0; list-style: none; }
-.club-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-top: 1px solid var(--line); }
-.club-group:first-child { border-top: 0; padding-top: 0; }
-.club-group__name { flex: 1 1 7rem; min-width: 7rem; margin: 0; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.3; }
+.club-group { margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.club-group:first-child { border-top: 0; }
+.club-group__open { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; width: 100%; min-height: 56px; margin: 0; padding: 12px; border: 0; border-radius: var(--radius-control); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.22s ease, color 0.22s ease; }
+.club-group__open:hover, .club-group__open:focus-visible { background: var(--primary); color: #fff; }
+.club-group__open:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+.club-group__name { flex: 1 1 7rem; min-width: 7rem; margin: 0; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.3; transition: color 0.22s ease; }
 .club-group__days { display: flex; gap: 4px; }
 .club-day { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #f3f4f6; color: #9aa1ab; font-size: 10px; font-weight: var(--fw-title); line-height: 1; }
 .club-day.is-on { background: #1f9d55; color: #fff; }
-.club-group__time { color: var(--text); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.club-group__time { color: var(--text); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color 0.22s ease; }
+.club-group__open:hover .club-group__name, .club-group__open:focus-visible .club-group__name,
+.club-group__open:hover .club-group__time, .club-group__open:focus-visible .club-group__time { color: #fff; }
 .club-group-book { flex: 0 0 auto; margin-left: auto; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); line-height: 1; white-space: nowrap; cursor: pointer; transition: background 0.18s ease, transform 0.18s ease; }
 .club-group-book:hover, .club-group-book:focus-visible { background: var(--primary-dark); transform: translateY(-1px); }
 .club-group-book:active { transform: translateY(0) scale(0.98); }
@@ -154,12 +168,56 @@ const CSS = `
 .club-passes-rest > .club-passes { min-height: 0; overflow: hidden; }
 .club-passes-rest.is-open > .club-passes { padding-top: 12px; }
 .club-passes li { margin: 0; min-width: 0; }
-.club-pass { display: grid; align-content: start; gap: 6px; width: 100%; margin: 0; padding: 16px; border: 1px solid rgba(var(--dark-rgb), 0.08); border-radius: var(--radius-control); background: var(--white); color: inherit; font: inherit; text-align: left; }
-.club-passes .club-pass-price { margin: 0; }
-.club-passes b { color: var(--primary); font-size: 22px; font-weight: var(--fw-title); line-height: 1.1; }
-.club-passes s { color: var(--muted); font-size: 14px; }
-.club-passes strong { color: var(--dark); font-size: 14px; font-weight: var(--fw-title); line-height: 1.3; }
-.club-passes small { color: var(--muted); font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.club-pass { display: grid; align-content: start; gap: 6px; width: 100%; margin: 0; padding: 16px; border: 1px solid rgba(var(--dark-rgb), 0.08); border-radius: var(--radius-control); background: var(--white); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease; }
+.club-pass:hover, .club-pass:focus-visible { background: var(--primary); border-color: transparent; color: #fff; }
+.club-pass:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+.club-passes .club-pass-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin: 0; }
+.club-passes b { color: var(--primary); font-size: 22px; font-weight: var(--fw-title); line-height: 1.1; transition: color 0.22s ease; }
+.club-passes s { position: relative; display: inline-block; color: var(--muted); font-size: 14px; text-decoration: none; transition: color 0.22s ease; }
+.club-passes s::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; border-radius: 999px; background: var(--primary); transform: translateY(-50%); }
+.club-passes strong { color: var(--dark); font-size: 14px; font-weight: var(--fw-title); line-height: 1.3; transition: color 0.22s ease; }
+.club-passes small { color: var(--muted); font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color 0.22s ease; }
+.club-pass:hover b, .club-pass:focus-visible b, .club-pass:hover strong, .club-pass:focus-visible strong { color: #fff; }
+.club-pass:hover s, .club-pass:focus-visible s, .club-pass:hover small, .club-pass:focus-visible small { color: rgba(255, 255, 255, 0.82); }
+.club-pass:hover s::after, .club-pass:focus-visible s::after { background: #fff; }
+.club-pass.pass-feature { background: var(--primary); border-color: transparent; color: #fff; }
+.club-pass.pass-feature b, .club-pass.pass-feature strong { color: #fff; }
+.club-pass.pass-feature s, .club-pass.pass-feature small { color: rgba(255, 255, 255, 0.82); }
+.club-pass.pass-feature s::after { background: #fff; }
+.club-pass-dialog { position: relative; display: grid; gap: 12px; width: min(440px, calc(100vw - 32px)); margin: auto; padding: 22px 22px 18px; border-radius: var(--card-radius); background: var(--white); color: var(--dark); }
+.club-pass-dialog__close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--dark); font-size: 22px; line-height: 1; cursor: pointer; }
+.club-pass-dialog__close:hover, .club-pass-dialog__close:focus-visible { color: var(--primary); }
+.club-pass-dialog__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px; margin: 0; }
+.club-pass-dialog__price b { color: var(--primary); font-size: 28px; font-weight: var(--fw-title); line-height: 1.1; }
+.club-pass-dialog__price s { position: relative; display: inline-block; color: var(--muted); font-size: 16px; text-decoration: none; }
+.club-pass-dialog__price s::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; border-radius: 999px; background: var(--primary); transform: translateY(-50%); }
+.club-pass-dialog strong { color: var(--dark); font-size: 16px; font-weight: var(--fw-title); line-height: 1.3; }
+.club-pass-dialog__text { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; white-space: pre-line; }
+.club-pass-dialog__text s { color: var(--muted); }
+.club-pass-dialog__go { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; }
+.club-pass-dialog__go:hover, .club-pass-dialog__go:focus-visible { background: var(--primary-dark); }
+.club-pass-dialog__go:disabled { opacity: 0.6; cursor: default; }
+.club-pass-dialog__error { margin: 0; color: var(--primary-dark); font-size: 13px; line-height: 1.4; }
+.club-pass-dialog.pass-feature,
+.club-pass-dialog.pass-feature:hover { background: var(--primary); color: #fff; }
+.club-pass-dialog.pass-feature .club-pass-dialog__price b,
+.club-pass-dialog.pass-feature strong,
+.club-pass-dialog.pass-feature .club-pass-dialog__text { color: #fff; }
+.club-pass-dialog.pass-feature .club-pass-dialog__price s,
+.club-pass-dialog.pass-feature .club-pass-dialog__text s { color: rgba(255, 255, 255, 0.82); }
+.club-pass-dialog.pass-feature .club-pass-dialog__price s::after { background: #fff; }
+.club-pass-dialog.pass-feature .club-pass-dialog__close { color: #fff; }
+.club-pass-dialog.pass-feature .club-pass-dialog__go,
+.club-pass-dialog.pass-feature .club-pass-dialog__go:hover,
+.club-pass-dialog.pass-feature .club-pass-dialog__go:focus-visible { background: #fff; color: var(--primary); }
+.club-pass-dialog.pass-feature:hover .club-pass-dialog__price b,
+.club-pass-dialog.pass-feature:hover strong,
+.club-pass-dialog.pass-feature:hover .club-pass-dialog__text { color: #fff; }
+.club-pass-dialog.pass-feature:hover .club-pass-dialog__price s,
+.club-pass-dialog.pass-feature:hover .club-pass-dialog__text s { color: rgba(255, 255, 255, 0.82); }
+.club-pass-dialog.pass-feature:hover .club-pass-dialog__price s::after { background: #fff; }
+.club-pass-dialog.pass-feature:hover .club-pass-dialog__close { color: #fff; }
+.club-pass-dialog.pass-feature:hover .club-pass-dialog__go { background: #fff; color: var(--primary); }
 .club-passes-rest.is-open .club-passes li { animation: club-pass-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .club-passes-more { display: flex; width: max-content; align-items: center; justify-content: center; min-height: 44px; margin: 14px auto 0; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, max-height 0.35s ease, margin 0.35s ease, padding 0.35s ease, opacity 0.25s ease; }
 .club-passes-more:hover, .club-passes-more:focus-visible { background: var(--primary-dark); color: #fff; box-shadow: 0 10px 22px rgba(var(--primary-rgb), 0.28); transform: translateY(-1px); }
@@ -169,7 +227,25 @@ const CSS = `
 .club-side { display: grid; gap: 18px; align-content: start; position: sticky; top: 96px; }
 .club-contact { position: static; }
 .club-book, .club-contact .profile-message-cta { width: 100%; min-height: 44px; margin: 0; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; cursor: pointer; transition: background 0.18s ease, transform 0.18s ease; }
-.club-book-slot { grid-column: 1 / -1; justify-self: stretch; display: grid; justify-items: stretch; width: 100%; gap: 8px; }
+.club-sheet__actions { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 8px; max-width: 100%; min-width: 0; }
+.club-sheet__actions .club-rating { margin: 0 10px 0 0; gap: 12px; font-size: 18px; white-space: nowrap; }
+.club-sheet__actions .club-rating__count { font-size: 15px; white-space: nowrap; }
+.club-sheet__actions .club-rating__score { gap: 6px; }
+.club-sheet__actions .club-rating__empty, .club-sheet__actions .club-rating__fill { gap: 3px; }
+.club-sheet__actions .club-rating__empty svg, .club-sheet__actions .club-rating__fill svg { width: 22px; height: 22px; }
+.club-sheet__actions .profile-message-cta,
+.club-sheet__actions .contact-mini { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; font: inherit; font-weight: var(--fw-title); line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.club-sheet__actions .profile-message-cta { min-height: 44px; padding: 0 16px; border: 0; background: var(--primary); color: #fff; font-size: 14px; }
+.club-sheet__actions .profile-message-cta:hover,
+.club-sheet__actions .profile-message-cta:focus-visible { background: var(--primary-dark); color: #fff; }
+.club-sheet__actions .contact-mini--book { min-height: 44px; padding: 0 12px; border: 1px solid var(--primary); background: #fff; color: var(--primary); font-size: 13px; }
+.club-sheet__actions .contact-mini--book:hover,
+.club-sheet__actions .contact-mini--book:focus-visible { background: #fff1ee; color: var(--primary-dark); }
+.club-sheet__actions .profile-message-cta svg,
+.club-sheet__actions .contact-mini svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.club-sheet__actions .is-quiet,
+.club-sheet__actions .is-quiet:hover,
+.club-sheet__actions .is-quiet:focus-visible { background: #e6e8ee; color: var(--muted); border-color: transparent; }
 .club-book { width: 100%; justify-self: stretch; }
 .club-book:hover, .club-book:focus-visible, .club-contact .profile-message-cta:hover, .club-contact .profile-message-cta:focus-visible { background: var(--primary-dark); transform: translateY(-1px); }
 .club-book:active, .club-contact .profile-message-cta:active { transform: translateY(0) scale(0.98); }
@@ -222,10 +298,11 @@ ${CLUB_PAGE_MORE_CSS}
 @media (max-width: 1100px) { .club-layout { grid-template-columns: 1fr; } .club-side { position: static; } }
 @media (prefers-reduced-motion: reduce) {
   .club-gallery img, .club-gallery__open img, .club-gallery__nav, .club-thumbs__nav, .club-thumbs__track button, .club-contact .trainer-contacts__link { transition: none; animation: none; }
-  .club-gallery__open:hover img, .club-gallery__nav:hover, .club-gallery__nav:active, .club-thumbs__nav:hover, .club-thumbs__nav:active, .club-thumbs__track button:hover, .club-contact .trainer-contacts__link:hover, .club-contact .trainer-contacts__link:active, .club-contact .profile-message-cta:hover, .club-book:hover, .club-book:active, .club-pass, .club-pass:hover, .club-pass:active, .club-passes-more, .club-passes-more:hover, .club-passes-rest, .club-page-more, .club-page-more:hover, .club-page-rest, .club-page-in, .club-about p, .club-about__more, .club-about__more:hover, .club-about__more:active, .club-story__tabs button, .club-story__tabs button:hover, .club-story__tabs button:active { transition: none; animation: none; transform: none; }
+  .club-gallery__open:hover img, .club-gallery__nav:hover, .club-gallery__nav:active, .club-thumbs__nav:hover, .club-thumbs__nav:active, .club-thumbs__track button:hover, .club-contact .trainer-contacts__link:hover, .club-contact .trainer-contacts__link:active, .club-contact .profile-message-cta:hover, .club-book:hover, .club-book:active, .club-pass, .club-pass:hover, .club-pass:active, .club-sheet-sport, .club-sheet-sport:hover, .club-passes-more, .club-passes-more:hover, .club-passes-rest, .club-page-more, .club-page-more:hover, .club-page-rest, .club-page-in, .club-about p, .club-about__more, .club-about__more:hover, .club-about__more:active, .club-story__tabs button, .club-story__tabs button:hover, .club-story__tabs button:active { transition: none; animation: none; transform: none; }
 }
-@media (max-width: 640px) { .club-gallery { aspect-ratio: 16/11; } .club-sheet { grid-template-columns: auto minmax(0, 1fr); margin: 12px 0 0; padding: 18px 16px; } .club-sheet h1 { overflow-wrap: normal; } .club-logo { width: 56px; height: 56px; } .club-panel, .club-contact { padding: 18px 16px; } .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 360px) { .club-passes { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .club-gallery { aspect-ratio: 16/11; } .club-sheet { margin: 12px 0 0; padding: 18px 16px; } .club-logo { width: 56px; height: 56px; } .club-panel, .club-contact { padding: 18px 16px; } .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .club-passes { grid-template-columns: 1fr; } .club-sheet__actions { grid-column: 1 / -1; grid-row: 3; justify-content: flex-start; } .club-pass-dialog { padding: 20px 16px 16px; } .club-pass-dialog__price { padding-right: 40px; } .club-group__days { flex-wrap: wrap; } .club-day { width: 28px; height: 28px; } }
 `;
 
 const PASS_PREVIEW = 8;
@@ -378,74 +455,334 @@ function clubProgram(club: Pick<ClubRecord, "sports" | "audiences" | "hours" | "
   return rows;
 }
 
+function groupDiscussKey(slug: string) {
+  return `trenio-group:${slug}`;
+}
+
+function groupDays(days: number[]) {
+  return days.map((index) => WEEK[index]?.[1] ?? "").filter(Boolean).join(", ");
+}
+
+function ClubGroupDialog({
+  row,
+  slug,
+  locked,
+  owned,
+  onClose,
+}: {
+  row: GroupRow;
+  slug: string;
+  locked: boolean;
+  owned: boolean;
+  onClose: () => void;
+}) {
+  const { user } = useRouteContext({ from: "__root__" });
+  const send = useServerFn(sendMessageFn);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [ask, setAsk] = useState(false);
+  const card: GroupCard = { title: row.title, days: groupDays(row.days), time: row.time };
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function discuss() {
+    if (owned || busy) return;
+    if (locked) {
+      setAsk(true);
+      return;
+    }
+    if (!user) {
+      sessionStorage.setItem(groupDiscussKey(slug), JSON.stringify(card));
+      const back = `/clubs/${encodeURIComponent(slug)}#club-offer-schedule`;
+      window.location.href = `/auth/login?redirect=${encodeURIComponent(back)}`;
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await send({
+        data: {
+          trainerProfileSlug: slug,
+          body: groupCardHtml(card),
+          clientId: newMessageClientId(),
+        },
+      });
+      sessionStorage.removeItem(groupDiscussKey(slug));
+      window.location.href = directMessageHref(user.roles, slug);
+    } catch (caught) {
+      setBusy(false);
+      setError(authErrorMessage(caught));
+    }
+  }
+
+  return (
+    <>
+      <CabinetModal
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div className="club-pass-dialog" role="dialog" aria-modal="true" aria-labelledby="club-group-title">
+          <button type="button" className="club-pass-dialog__close" aria-label="Закрыть" onClick={onClose}>
+            ×
+          </button>
+          <p className="club-pass-dialog__price" id="club-group-title">
+            <b>{card.title}</b>
+          </p>
+          {card.days ? <strong>{card.days}</strong> : null}
+          {card.time ? <p className="club-pass-dialog__text">{card.time}</p> : null}
+          {owned ? null : (
+            <button type="button" className="club-pass-dialog__go" disabled={busy} onClick={() => void discuss()}>
+              {busy ? "Открываем диалог…" : "Обсудить"}
+            </button>
+          )}
+          {error ? <p className="club-pass-dialog__error">{error}</p> : null}
+        </div>
+      </CabinetModal>
+      <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} />
+    </>
+  );
+}
+
 function ClubGroupSchedule({
   club,
 }: {
   club: Pick<ClubRecord, "slug" | "trusted" | "sports" | "audiences" | "hours" | "formats">;
 }) {
+  const { user, messaging } = useRouteContext({ from: "__root__" });
+  const send = useServerFn(sendMessageFn);
+  const owned = messaging.ownedSlugs.includes(club.slug);
+  const locked = club.trusted === false;
+  const [chosen, setChosen] = useState<GroupRow | null>(null);
+  const started = useRef(false);
   const rows = clubProgram(club);
+  useEffect(() => {
+    if (!user || locked || owned || started.current) return;
+    const raw = sessionStorage.getItem(groupDiscussKey(club.slug));
+    if (!raw) return;
+    started.current = true;
+    let card: GroupCard | null = null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<GroupCard>;
+      if (parsed && typeof parsed.title === "string") {
+        card = {
+          title: parsed.title,
+          days: typeof parsed.days === "string" ? parsed.days : "",
+          time: typeof parsed.time === "string" ? parsed.time : "",
+        };
+      }
+    } catch {
+      card = null;
+    }
+    if (!card) {
+      sessionStorage.removeItem(groupDiscussKey(club.slug));
+      return;
+    }
+    void send({
+      data: { trainerProfileSlug: club.slug, body: groupCardHtml(card), clientId: newMessageClientId() },
+    })
+      .then(() => {
+        sessionStorage.removeItem(groupDiscussKey(club.slug));
+        window.location.href = directMessageHref(user.roles, club.slug);
+      })
+      .catch(() => {
+        started.current = false;
+      });
+  }, [user, locked, owned, club.slug, send]);
   if (rows.length === 0) {
     return <p className="club-schedule__empty">Расписание уточняйте у клуба</p>;
   }
   return (
-    <ul className="club-program">
-      {rows.map((row) => {
-        const selected = SHORT_DAY.filter((_, index) => row.days.includes(index)).join(", ");
-        return (
-          <li className="club-group" key={`${row.title}-${row.time}-${row.days.join("")}`}>
-            <p className="club-group__name">{row.title}</p>
-            <span className="club-group__days" aria-label={selected}>
-              {SHORT_DAY.map((name, index) => (
-                <span
-                  key={name}
-                  className={row.days.includes(index) ? "club-day is-on" : "club-day"}
-                  aria-hidden="true"
-                >
-                  {name}
+    <>
+      <ul className="club-program">
+        {rows.map((row) => {
+          const selected = groupDays(row.days);
+          return (
+            <li className="club-group" key={`${row.title}-${row.time}-${row.days.join("")}`}>
+              <button
+                type="button"
+                className="club-group__open"
+                aria-haspopup="dialog"
+                aria-label={`${row.title}, ${selected}, ${row.time}`}
+                onClick={() => setChosen(row)}
+              >
+                <p className="club-group__name">{row.title}</p>
+                <span className="club-group__days" aria-hidden="true">
+                  {SHORT_DAY.map((name, index) => (
+                    <span key={name} className={row.days.includes(index) ? "club-day is-on" : "club-day"}>
+                      {name}
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </span>
-            <span className="club-group__time">{row.time}</span>
-            <ProfileBookButton
-              slug={club.slug}
-              home="club"
-              locked={club.trusted === false}
-              variant="group"
-            />
-          </li>
-        );
-      })}
-    </ul>
+                <span className="club-group__time">{row.time}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {chosen ? (
+        <ClubGroupDialog
+          row={chosen}
+          slug={club.slug}
+          locked={locked}
+          owned={owned}
+          onClose={() => setChosen(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function passDiscussKey(slug: string) {
+  return `trenio-pass:${slug}`;
+}
+
+function passCardOf(item: ClubRecord["passes"][number]): PassCard {
+  return { price: item.price, period: item.period, note: item.note, featured: item.featured };
+}
+
+function PassCopy({ card }: { card: PassCard }) {
+  const { text, previous } = passNoteParts(card.note);
+  return (
+    <>
+      {card.price ? (
+        <p className="club-pass-price">
+          <b>{card.price} BYN</b>
+          {previous ? <s>{previous} BYN</s> : null}
+        </p>
+      ) : null}
+      {card.period ? <strong>{card.period}</strong> : null}
+      {text ? <small>{text}</small> : null}
+    </>
   );
 }
 
 function ClubPassTile({
   item,
   delay,
+  onOpen,
 }: {
   item: ClubRecord["passes"][number];
   delay?: string;
+  onOpen: (item: ClubRecord["passes"][number]) => void;
 }) {
-  const previous = item.note.match(/Было (\d+) BYN/)?.[1] ?? "";
-  const note = item.note.replace(/\s*Было \d+ BYN\.?/, "").trim();
+  const label = [item.price ? `${item.price} BYN` : "", item.period].filter(Boolean).join(", ");
   return (
     <li style={delay ? { animationDelay: delay } : undefined}>
-      <article className="club-pass">
-        {item.price ? (
-          <p className="club-pass-price">
-            <b>{item.price} BYN</b>
-          </p>
-        ) : null}
-        {item.period ? <strong>{item.period}</strong> : null}
-        {note || previous ? (
-          <small>
-            {note}
-            {note && previous ? " " : null}
-            {previous ? <s>{previous} BYN</s> : null}
-          </small>
-        ) : null}
-      </article>
+      <button
+        type="button"
+        className={item.featured ? "club-pass pass-feature" : "club-pass"}
+        aria-haspopup="dialog"
+        aria-label={label || "Абонемент"}
+        onClick={() => onOpen(item)}
+      >
+        {item.featured ? <span className="pass-feature__mark" aria-hidden="true" /> : null}
+        <PassCopy card={passCardOf(item)} />
+      </button>
     </li>
+  );
+}
+
+function ClubPassDialog({
+  item,
+  slug,
+  locked,
+  owned,
+  onClose,
+}: {
+  item: ClubRecord["passes"][number];
+  slug: string;
+  locked: boolean;
+  owned: boolean;
+  onClose: () => void;
+}) {
+  const { user } = useRouteContext({ from: "__root__" });
+  const send = useServerFn(sendMessageFn);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [ask, setAsk] = useState(false);
+  const card = passCardOf(item);
+  const { text, previous } = passNoteParts(card.note);
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function discuss() {
+    if (owned || busy) return;
+    if (locked) {
+      setAsk(true);
+      return;
+    }
+    if (!user) {
+      sessionStorage.setItem(passDiscussKey(slug), JSON.stringify(card));
+      const back = `/clubs/${encodeURIComponent(slug)}#club-offer-passes`;
+      window.location.href = `/auth/login?redirect=${encodeURIComponent(back)}`;
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await send({
+        data: {
+          trainerProfileSlug: slug,
+          body: passCardHtml(card),
+          clientId: newMessageClientId(),
+        },
+      });
+      sessionStorage.removeItem(passDiscussKey(slug));
+      window.location.href = directMessageHref(user.roles, slug);
+    } catch (caught) {
+      setBusy(false);
+      setError(authErrorMessage(caught));
+    }
+  }
+
+  return (
+    <>
+      <CabinetModal
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div
+          className={card.featured ? "club-pass-dialog pass-feature" : "club-pass-dialog"}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="club-pass-title"
+        >
+          {card.featured ? <span className="pass-feature__mark" aria-hidden="true" /> : null}
+          <button type="button" className="club-pass-dialog__close" aria-label="Закрыть" onClick={onClose}>
+            ×
+          </button>
+          {card.price ? (
+            <p className="club-pass-dialog__price" id="club-pass-title">
+              <b>{card.price} BYN</b>
+              {previous ? <s>{previous} BYN</s> : null}
+            </p>
+          ) : (
+            <strong id="club-pass-title">Абонемент</strong>
+          )}
+          {card.period ? <strong>{card.period}</strong> : null}
+          {text ? <p className="club-pass-dialog__text">{text}</p> : null}
+          {owned ? null : (
+            <button type="button" className="club-pass-dialog__go" disabled={busy} onClick={() => void discuss()}>
+              {busy ? "Открываем диалог…" : "Обсудить"}
+            </button>
+          )}
+          {error ? <p className="club-pass-dialog__error">{error}</p> : null}
+        </div>
+      </CabinetModal>
+      <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} />
+    </>
   );
 }
 
@@ -480,10 +817,57 @@ function ClubAbout({ text }: { text: string }) {
   );
 }
 
-function ClubPasses({ passes }: { passes: ClubRecord["passes"] }) {
+function ClubPasses({
+  passes,
+  slug,
+  locked,
+}: {
+  passes: ClubRecord["passes"];
+  slug: string;
+  locked: boolean;
+}) {
+  const { user, messaging } = useRouteContext({ from: "__root__" });
+  const send = useServerFn(sendMessageFn);
+  const owned = messaging.ownedSlugs.includes(slug);
   const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<ClubRecord["passes"][number] | null>(null);
+  const started = useRef(false);
   const first = passes.slice(0, PASS_PREVIEW);
   const rest = passes.slice(PASS_PREVIEW);
+  useEffect(() => {
+    if (!user || locked || owned || started.current) return;
+    const raw = sessionStorage.getItem(passDiscussKey(slug));
+    if (!raw) return;
+    started.current = true;
+    let card: PassCard | null = null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<PassCard>;
+      if (parsed && typeof parsed.note === "string") {
+        card = {
+          price: typeof parsed.price === "string" ? parsed.price : "",
+          period: typeof parsed.period === "string" ? parsed.period : "",
+          note: parsed.note,
+          featured: parsed.featured === true,
+        };
+      }
+    } catch {
+      card = null;
+    }
+    if (!card) {
+      sessionStorage.removeItem(passDiscussKey(slug));
+      return;
+    }
+    void send({
+      data: { trainerProfileSlug: slug, body: passCardHtml(card), clientId: newMessageClientId() },
+    })
+      .then(() => {
+        sessionStorage.removeItem(passDiscussKey(slug));
+        window.location.href = directMessageHref(user.roles, slug);
+      })
+      .catch(() => {
+        started.current = false;
+      });
+  }, [user, locked, owned, slug, send]);
   if (passes.length === 0) {
     return <p className="club-schedule__empty">Абонементы пока не указаны</p>;
   }
@@ -491,14 +875,14 @@ function ClubPasses({ passes }: { passes: ClubRecord["passes"] }) {
     <>
       <ul className="club-passes">
         {first.map((item) => (
-          <ClubPassTile key={item.id} item={item} />
+          <ClubPassTile key={item.id} item={item} onOpen={setChosen} />
         ))}
       </ul>
       {rest.length > 0 ? (
         <div className={open ? "club-passes-rest is-open" : "club-passes-rest"}>
           <ul className="club-passes" inert={open ? undefined : true}>
             {rest.map((item, index) => (
-              <ClubPassTile key={item.id} item={item} delay={`${Math.min(index, 10) * 45}ms`} />
+              <ClubPassTile key={item.id} item={item} delay={`${Math.min(index, 10) * 45}ms`} onOpen={setChosen} />
             ))}
           </ul>
         </div>
@@ -512,6 +896,15 @@ function ClubPasses({ passes }: { passes: ClubRecord["passes"] }) {
         >
           Показать ещё
         </button>
+      ) : null}
+      {chosen ? (
+        <ClubPassDialog
+          item={chosen}
+          slug={slug}
+          locked={locked}
+          owned={owned}
+          onClose={() => setChosen(null)}
+        />
       ) : null}
     </>
   );
@@ -597,6 +990,9 @@ function ClubPage() {
     { id: "schedule" as const, label: "Группы и расписание" },
   ];
   const [offer, setOffer] = useState(offerTabs[0].id);
+  useEffect(() => {
+    if (window.location.hash === "#club-offer-schedule") setOffer("schedule");
+  }, []);
   function moveOffer(event: KeyboardEvent<HTMLDivElement>) {
     const index = offerTabs.findIndex((tab) => tab.id === offer);
     let next = index;
@@ -706,29 +1102,33 @@ function ClubPage() {
                   club.name.slice(0, 1).toLocaleUpperCase("ru")
                 )}
               </span>
-              <div>
+              <div className="club-sheet__titles">
                 <h1>{club.name}</h1>
                 {club.headline ? <p className="club-sheet__headline">{club.headline}</p> : null}
               </div>
-              <div className="club-book-slot">
-                <ProfileBookButton slug={club.slug} home="club" locked={club.trusted === false} />
+              <div className="club-sheet__actions">
+                {hasRating ? <ClubRating summary={reviews.summary} /> : null}
+                <ProfileDirectButton
+                  slug={club.slug}
+                  label="Написать"
+                  track="club"
+                  locked={club.trusted === false}
+                  keepForOwner
+                />
+                <ProfileBookButton slug={club.slug} home="club" locked={club.trusted === false} compact keepForOwner />
               </div>
-              {hasRating || club.sports.length > 0 ? (
+              {club.sports.length > 0 ? (
                 <div className="club-meta">
-                  {hasRating ? <ClubRating summary={reviews.summary} /> : null}
-                  {hasRating && club.sports.length > 0 ? <span className="club-sheet-rule" aria-hidden="true" /> : null}
-                  {club.sports.length > 0 ? (
-                    <span className="club-sheet-sports">
-                      {club.sports.map((sport) => (
-                        <TrainerSportLink
-                          key={`${sport.parentSlug}-${sport.slug}`}
-                          citySlug={club.citySlug}
-                          sport={sport}
-                          className="club-sheet-sport"
-                        />
-                      ))}
-                    </span>
-                  ) : null}
+                  <span className="club-sheet-sports">
+                    {club.sports.map((sport) => (
+                      <TrainerSportLink
+                        key={`${sport.parentSlug}-${sport.slug}`}
+                        citySlug={club.citySlug}
+                        sport={sport}
+                        className="club-sheet-sport"
+                      />
+                    ))}
+                  </span>
                 </div>
               ) : null}
               {club.sheetLine ? <p className="club-sheet__lead">{club.sheetLine}</p> : null}
@@ -836,10 +1236,14 @@ function ClubPage() {
                   ))}
                 </div>
                 <div role="tabpanel" id="club-offer-panel" aria-labelledby={`club-offer-${offer}`}>
-                  {offer === "passes" ? <ClubPasses passes={club.passes} /> : <ClubGroupSchedule club={club} />}
+                  {offer === "passes" ? (
+                    <ClubPasses passes={club.passes} slug={club.slug} locked={club.trusted === false} />
+                  ) : (
+                    <ClubGroupSchedule club={club} />
+                  )}
                 </div>
               </section>
-              <ClubTrainerList name={club.name} trainers={trainers} />
+              <ClubTrainerList trainers={trainers} clubSlug={club.slug} clubTrusted={club.trusted !== false} />
               {blog ? <TrainerBlogTile nick={blog.nick} posts={blog.posts} /> : null}
               <ClubReviewSection slug={club.slug} state={reviews} signedIn={Boolean(user)} />
               {club.questions.length > 0 ? (
@@ -857,8 +1261,8 @@ function ClubPage() {
               ) : null}
           </div>
             <aside className="club-side">
-              <div className="club-contact" id="club-book" aria-label="Контакты и запись">
-              <h2>Как записаться</h2>
+              <div className="club-contact" id="club-book" aria-label="Адрес и контакты">
+              <h2>Адрес и контакты</h2>
               {club.city || club.address || club.onlineOnly ? (
                 <div className="club-contact__row">
                   <p>Адрес</p>
@@ -912,7 +1316,7 @@ function ClubPage() {
                   locked={club.trusted === false}
                   keepForOwner
                 />
-                <ProfileBookButton slug={club.slug} home="club" locked={club.trusted === false} compact />
+                <ProfileBookButton slug={club.slug} home="club" locked={club.trusted === false} compact keepForOwner />
               </div>
               </div>
             </aside>

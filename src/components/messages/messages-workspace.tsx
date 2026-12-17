@@ -23,6 +23,7 @@ import {
   reportMessageFn,
   answerSessionFn,
   proposeSessionFn,
+  clubTrainerNoteFn,
   sendMessageFn,
   uploadMessageFileFn,
 } from "@/lib/messages/functions";
@@ -107,6 +108,28 @@ export function MessagesWorkspace({
   const listFn = useServerFn(listConversationsFn);
   const messagesFn = useServerFn(listMessagesFn);
   const sendFn = useServerFn(sendMessageFn);
+  const noteFn = useServerFn(clubTrainerNoteFn);
+  const aboutSlug = useRouterState({
+    select: (state) => {
+      const about = (state.location.search as { about?: unknown }).about;
+      return typeof about === "string" ? about.trim().slice(0, 30) : "";
+    },
+  });
+  const [aboutOff, setAboutOff] = useState(false);
+  useEffect(() => setAboutOff(false), [conversationId, aboutSlug]);
+  const liveAbout = aboutOff ? "" : aboutSlug;
+  const aboutNote = useQuery({
+    queryKey: ["club-trainer-note", conversationId, liveAbout],
+    queryFn: () => noteFn({ data: { conversationId: conversationId!, trainerSlug: liveAbout } }),
+    enabled: Boolean(conversationId && liveAbout),
+  });
+  function clearAbout() {
+    setAboutOff(true);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("about")) return;
+    url.searchParams.delete("about");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }
   const proposeFn = useServerFn(proposeSessionFn);
   const answerFn = useServerFn(answerSessionFn);
   const editFn = useServerFn(editMessageFn);
@@ -309,6 +332,7 @@ export function MessagesWorkspace({
       liked: false,
       peerLiked: false,
       session: null,
+      about: aboutNote.data ?? null,
       editedAt: null,
       canEdit: false,
       replyTo: replyToId ? { id: replyToId, preview: "Цитата" } : null,
@@ -328,7 +352,8 @@ export function MessagesWorkspace({
         });
         attachmentIds.push(saved.id);
       }
-      await sendFn({ data: { conversationId, body, clientId: id, attachmentIds, replyToId } });
+      await sendFn({ data: { conversationId, body, clientId: id, attachmentIds, replyToId, aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });
+      if (aboutNote.data) clearAbout();
       const before = itemsRef.current.find((item) => item.id === conversationId)?.unread ?? 0;
       if (before > 0) {
         noteRead(view === "own" ? "own" : "inbox", before);
@@ -488,9 +513,12 @@ export function MessagesWorkspace({
             .finally(() => setLoadingEarlier(false));
         }}
         onSend={(body, files, replyToId) => send(body, files, undefined, replyToId)}
+        about={aboutNote.data ?? null}
+        onClearAbout={clearAbout}
         onPropose={async (slots) => {
           if (!conversationId) return;
-          await proposeFn({ data: { conversationId, slots, clientId: newMessageClientId() } });
+          await proposeFn({ data: { conversationId, slots, clientId: newMessageClientId(), aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });
+          if (aboutNote.data) clearAbout();
           await threadQuery.refetch();
           await listQuery.refetch();
         }}
@@ -580,6 +608,13 @@ export const DIRECT_CSS = `
 .direct-banner--quote { min-height: 36px; margin: 0 12px 4px; padding: 0 0 0 8px; gap: 6px; border-radius: 0; background: transparent; border-left: 2px solid var(--primary); color: var(--muted); font-size: 12px; line-height: 1.3; }
 .direct-banner--quote svg { flex: 0 0 16px; width: 16px; height: 16px; color: var(--primary); }
 .direct-quote { display: block; width: 15em; max-width: 100%; margin: 0 0 2px; padding: 0 0 0 6px; border: 0; border-left: 2px solid rgba(var(--dark-rgb), 0.22); border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; line-height: 1.25; text-align: left; opacity: 0.68; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.direct-about { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 4px 8px 4px 4px; border-radius: 999px; background: rgba(255,255,255,0.72); color: var(--dark); text-decoration: none; }
+.direct-about img, .direct-about > span:first-child { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--light-bg); display: grid; place-items: center; font-size: 13px; font-weight: var(--fw-title); }
+.direct-about small { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; }
+.direct-about strong { display: block; font-size: 13px; line-height: 1.2; }
+.direct-about-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.direct-about-bar .direct-about { flex: 1 1 auto; margin: 0; }
+.direct-about-bar button { flex: 0 0 36px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; }
 .direct-bubble__reply { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease; }
 .direct-bubble__reply:hover, .direct-bubble__reply:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
 .direct-bubble__edit { position: relative; flex: 0 0 auto; width: 22px; height: 22px; margin-right: auto; padding: 0; border: 0; background: transparent; color: inherit; opacity: 0.62; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 0.16s ease, opacity 0.16s ease, transform 0.16s ease; }
@@ -760,6 +795,25 @@ export const DIRECT_CSS = `
 .direct-composer__attach:hover:not(:disabled), .direct-composer__book:hover:not(:disabled), .direct-emoji:hover:not(:disabled),
 .direct-composer__attach:focus-visible:not(:disabled), .direct-composer__book:focus-visible:not(:disabled), .direct-emoji:focus-visible:not(:disabled) { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
 .direct-composer__attach:disabled, .direct-composer__book:disabled, .direct-emoji:disabled { opacity: 0.45; cursor: default; }
+.direct-pass { display: grid; gap: 4px; min-width: min(100%, 200px); padding: 12px; border-radius: 12px; background: var(--white); color: var(--dark); text-align: left; }
+.direct-pass__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.direct-pass b { color: var(--primary); font-size: 18px; font-weight: var(--fw-title); line-height: 1.1; }
+.direct-pass strong { color: var(--dark); font-size: 14px; font-weight: var(--fw-title); line-height: 1.3; }
+.direct-pass p { margin: 0; color: var(--text); font-size: 13px; line-height: 1.45; }
+.direct-pass s { position: relative; display: inline-block; color: var(--muted); text-decoration: none; }
+.direct-pass s::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; border-radius: 999px; background: var(--primary); transform: translateY(-50%); }
+.direct-pass.pass-feature,
+.direct-pass.pass-feature:hover { background: var(--primary); color: #fff; }
+.direct-pass.pass-feature b,
+.direct-pass.pass-feature strong,
+.direct-pass.pass-feature p { color: #fff; }
+.direct-pass.pass-feature s { color: rgba(255, 255, 255, 0.82); }
+.direct-pass.pass-feature s::after { background: #fff; }
+.direct-pass.pass-feature:hover b,
+.direct-pass.pass-feature:hover strong,
+.direct-pass.pass-feature:hover p { color: #fff; }
+.direct-pass.pass-feature:hover s { color: rgba(255, 255, 255, 0.82); }
+.direct-pass.pass-feature:hover s::after { background: #fff; }
 .session-card { display: grid; gap: 8px; min-width: min(100%, 240px); }
 .session-card__state { margin: 0; font-size: 13px; font-weight: var(--fw-title); line-height: 1.3; }
 .session-card.is-yours .session-card__state { color: var(--primary-dark); }

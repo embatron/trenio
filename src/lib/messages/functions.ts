@@ -29,11 +29,13 @@ import { writeLog } from "@/lib/log/logger";
 import { answerSessionRequest, listMySessions, proposeSession } from "@/lib/messages/session-service";
 import {
   blockPair,
+  clubTrainerNote,
   unblockPair,
   closeConversation,
   dismissReport,
   editMessage,
   ensureConversation,
+  requireConversation,
   deleteConversationForViewer,
   hideConversation,
   listConversations,
@@ -121,6 +123,20 @@ export const ensureConversationFn = createServerFn({ method: "POST" })
     }
   });
 
+export const clubTrainerNoteFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({
+    conversationId: z.string().uuid(),
+    trainerSlug: z.string().trim().min(1).max(30),
+  }))
+  .handler(async ({ data, context }) => {
+    const loaded = await requireConversation(context.user, data.conversationId, "read");
+    if (!loaded.conversation.clubProfileId) return null;
+    const note = await clubTrainerNote(loaded.conversation.clubProfileId, data.trainerSlug);
+    if (!note) return null;
+    return { slug: note.slug, name: note.name, photo: note.photo };
+  });
+
 export const sendMessageFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
   .validator(sendMessageSchema)
@@ -132,6 +148,7 @@ export const sendMessageFn = createServerFn({ method: "POST" })
         chars: data.body.length,
         files: data.attachmentIds.length,
         reply: Boolean(data.replyToId),
+        about: Boolean(data.aboutTrainerSlug),
       });
       return result;
     } catch (error) {
@@ -151,6 +168,7 @@ export const proposeSessionFn = createServerFn({ method: "POST" })
       const result = await proposeSession(context.user, data);
       logMessage("message.session", context.user.id, "Запрос времени отправлен.", target, {
         slots: data.slots.length,
+        about: Boolean(data.aboutTrainerSlug),
       });
       return result;
     } catch (error) {

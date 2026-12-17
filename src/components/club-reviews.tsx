@@ -51,7 +51,8 @@ a.club-rating:hover .club-rating__count { text-decoration: underline; }
 .club-reviews__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .club-reviews__meta { margin: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .club-review-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.club-review-list > .review-item { width: auto; min-width: 0; margin: 0; }
+.club-review-list > .review-item { width: auto; min-width: 0; margin: 0; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.club-review-list > .review-item:hover { transform: translateY(-2px); border-color: rgba(var(--primary-rgb), 0.28); box-shadow: 0 16px 36px rgba(var(--primary-rgb), 0.12); }
 @media (max-width: 420px) { .club-review-list { grid-template-columns: 1fr; } }
 .cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(var(--dark-rgb), 0.45); }
 .club-review-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 44px 0 0; }
@@ -60,7 +61,7 @@ a.club-rating:hover .club-rating__count { text-decoration: underline; }
 .club-review-score .club-rating__empty svg, .club-review-score .club-rating__fill svg { width: 32px; height: 32px; }
 .club-review-score strong { color: var(--dark); font-size: 40px; font-weight: var(--fw-title); line-height: 1; }
 .club-review-score__count { color: var(--muted); font-size: 15px; }
-.review-item { position: relative; display: grid; align-content: start; gap: 14px; min-height: 168px; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb), 0.05); }
+.review-item { position: relative; display: grid; align-content: start; gap: 14px; min-height: 168px; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb), 0.05); cursor: pointer; }
 .review-item.is-answered .review-item__who { padding-right: 48px; }
 .review-item__answered { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; }
 .review-item__answered-logo { display: grid; place-items: center; width: 30px; height: 30px; overflow: hidden; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 13px; font-weight: var(--fw-heading); line-height: 1; }
@@ -96,9 +97,11 @@ a.review-item__author:hover { color: var(--primary); }
 .review-reply { display: grid; gap: 4px; padding: 12px; border-radius: var(--radius-control); background: var(--neutral-bg); }
 .review-reply__who { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: var(--fw-title); }
 .review-reply p { margin: 0; font-size: 13px; line-height: 1.55; }
-.review-add, .reviews-more, .review-form__submit, .review-form__cancel, .review-snippet, .review-reply__open, .review-excerpt__more { min-height: 44px; transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease; }
-.review-add:hover, .reviews-more:hover, .review-form__submit:hover, .review-form__cancel:hover, .review-snippet:hover, .review-reply__open:hover, .review-excerpt__more:hover { transform: translateY(-1px); }
-.review-add:active, .reviews-more:active, .review-form__submit:active, .review-form__cancel:active, .review-snippet:active, .review-reply__open:active, .review-excerpt__more:active { transform: translateY(0) scale(0.98); }
+.review-add, .reviews-more, .review-form__submit, .review-form__cancel, .review-snippet, .review-reply__open { min-height: 44px; transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease; }
+.review-add:hover, .reviews-more:hover, .review-form__submit:hover, .review-form__cancel:hover, .review-snippet:hover, .review-reply__open:hover { transform: translateY(-1px); }
+.review-add:active, .reviews-more:active, .review-form__submit:active, .review-form__cancel:active, .review-snippet:active, .review-reply__open:active { transform: translateY(0) scale(0.98); }
+.review-excerpt__more { transition: color 0.16s ease; }
+.review-excerpt__more:hover, .review-excerpt__more:focus-visible { color: var(--primary); }
 .review-reply__open { justify-self: start; align-self: start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--primary-dark); font: inherit; font-size: 14px; font-weight: var(--fw-title); text-align: left; cursor: pointer; }
 .review-reply__open:hover { background: rgba(var(--primary-rgb), 0.08); }
 .review-add { display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(var(--primary-rgb), 0.35); background: var(--white); color: var(--primary-dark); font-size: 14px; font-weight: var(--fw-title); cursor: pointer; text-decoration: none; }
@@ -132,8 +135,8 @@ a.review-item__author:hover { color: var(--primary); }
 .review-form__cancel, .reviews-more { padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--dark); font-size: 14px; cursor: pointer; }
 .reviews-more { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) {
-  .review-add, .reviews-more, .review-form__submit, .review-form__cancel, .review-snippet, .review-reply__open, .review-excerpt__more, .review-stars button, .review-editor .rsw-btn, .review-form { transition: none; animation: none; }
-  .review-add:hover, .reviews-more:hover, .review-form__submit:hover, .review-form__cancel:hover, .review-snippet:hover, .review-reply__open:hover, .review-excerpt__more:hover, .review-stars button:active, .review-editor .rsw-btn:active { transform: none; }
+  .review-add, .reviews-more, .review-form__submit, .review-form__cancel, .review-snippet, .review-reply__open, .review-excerpt__more, .review-stars button, .review-editor .rsw-btn, .review-form, .club-review-list > .review-item { transition: none; animation: none; }
+  .review-add:hover, .reviews-more:hover, .review-form__submit:hover, .review-form__cancel:hover, .review-snippet:hover, .review-reply__open:hover, .review-stars button:active, .review-editor .rsw-btn:active, .club-review-list > .review-item:hover { transform: none; }
 }
 `;
 
@@ -629,6 +632,12 @@ export function ClubReviewSection({
               key={review.id}
               className={clubReply ? "review-item club-page-in is-answered" : "review-item club-page-in"}
               style={delay ? { animationDelay: delay } : undefined}
+              onClick={(event) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                if (target.closest("a, .review-image-strip button")) return;
+                setReader(index);
+              }}
             >
               {clubReply ? <ClubReplyMark name={clubReply.author} logo={clubReply.avatarPath} /> : null}
               <div className="review-item__head">

@@ -466,7 +466,7 @@ export function ClubEditor({
         <p className="cabinet-note" aria-live="polite">{about.length} из 4000</p>
         </div>
         <div className="cabinet-section cabinet-section--place">
-          <h3>Как записаться</h3>
+          <h3>Адрес и контакты</h3>
           <p className="cabinet-note">Колонка справа: адрес, время работы и способы связи.</p>
           <TrainerPlacesField
             city={city}
@@ -721,6 +721,20 @@ export function ClubEditor({
               </label>
               <button
                 type="button"
+                className={item.featured ? "club-pass-flag is-on" : "club-pass-flag"}
+                aria-pressed={item.featured}
+                onClick={() =>
+                  setPasses((rows) =>
+                    rows.map((row, rowIndex) =>
+                      rowIndex === index ? { ...row, featured: !row.featured } : row,
+                    ),
+                  )
+                }
+              >
+                Рекомендуем
+              </button>
+              <button
+                type="button"
                 className="cabinet-form__ghost"
                 onClick={() => setPasses((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
               >
@@ -735,7 +749,7 @@ export function ClubEditor({
               onClick={() =>
                 setPasses((rows) => [
                   ...rows,
-                  { id: crypto.randomUUID(), title: "", price: "", period: "", note: "" },
+                  { id: crypto.randomUUID(), title: "", price: "", period: "", note: "", featured: false },
                 ])
               }
             >
@@ -750,7 +764,7 @@ export function ClubEditor({
         </div>
         <div className="cabinet-section">
           <h3>Способы связи</h3>
-          <p className="cabinet-note">Телефоны, сайт, Telegram, Instagram и почта в колонке «Как записаться».</p>
+          <p className="cabinet-note">Телефоны, сайт, Telegram, Instagram и почта в колонке «Адрес и контакты».</p>
           {phones.map((phone, index) => (
             <label key={index}>
               <span>Телефон {index + 1}</span>

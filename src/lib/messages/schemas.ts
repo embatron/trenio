@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { reviewPlainText, reviewTextLength } from "@/lib/catalog/review-html";
 import { MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
+import { groupCardPreview, passCardPreview, readGroupCard, readPassCard } from "@/lib/messages/pass-card";
 import { SESSION_MAX_SLOTS, type SessionCardDto } from "@/lib/messages/sessions";
 
 export { MESSAGE_ATTACHMENT_MAX_COUNT };
@@ -65,6 +66,7 @@ export const proposeSessionSchema = z
     trainerProfileSlug: slugSchema.optional(),
     slots: z.array(z.string().min(16).max(40)).min(1).max(SESSION_MAX_SLOTS),
     clientId: z.string().uuid("Некорректный идентификатор сообщения."),
+    aboutTrainerSlug: slugSchema.optional(),
   })
   .refine((value) => Boolean(value.conversationId || value.trainerProfileSlug), {
     message: "Не указана переписка.",
@@ -85,6 +87,7 @@ export const sendMessageSchema = z
     clientId: z.string().uuid("Некорректный идентификатор сообщения."),
     attachmentIds: z.array(z.string().uuid()).max(MESSAGE_ATTACHMENT_MAX_COUNT, "Можно прикрепить не больше 9 файлов.").default([]),
     replyToId: z.number().int().positive().optional(),
+    aboutTrainerSlug: slugSchema.optional(),
   })
   .refine((value) => Boolean(value.conversationId || value.trainerProfileSlug), {
     message: "Не указана переписка.",
@@ -191,6 +194,12 @@ export type MessageAttachmentDto = {
   kind: "image" | "file";
 };
 
+export type TrainerSnippetDto = {
+  slug: string;
+  name: string;
+  photo: string;
+};
+
 export type MessageDto = {
   id: number;
   conversationId: string;
@@ -199,6 +208,8 @@ export type MessageDto = {
   clientId: string;
   createdAt: string;
   editedAt: string | null;
+  /** Club trainer this message or booking is about. */
+  about: TrainerSnippetDto | null;
   /** The sender may still change the text. */
   canEdit: boolean;
   replyTo: MessageQuoteDto | null;
@@ -307,7 +318,9 @@ export type ReportRow = {
 };
 
 export function messagePreview(body: string, max = PREVIEW_LENGTH) {
-  const text = reviewPlainText(body).replace(/\s+/g, " ").trim();
+  const pass = readPassCard(body);
+  const group = pass ? null : readGroupCard(body);
+  const text = (pass ? passCardPreview(pass) : group ? groupCardPreview(group) : reviewPlainText(body)).replace(/\s+/g, " ").trim();
   if (text.length <= max) return text;
   return `${text.slice(0, max - 1)}…`;
 }

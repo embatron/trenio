@@ -16,6 +16,7 @@ export function useOpenTrainerThread(
   trainer: string | undefined,
   to: "/me/messages/$conversationId" | "/account/messages/$conversationId",
   conversationId: string | null,
+  about?: string,
 ) {
   const navigate = useNavigate();
   const ensure = useServerFn(ensureConversationFn);
@@ -57,7 +58,7 @@ export function useOpenTrainerThread(
         void navigate({
           to,
           params: { conversationId: result.conversationId },
-          search: {},
+          search: about ? { about } : {},
           replace: !phone,
         });
       })
@@ -66,7 +67,7 @@ export function useOpenTrainerThread(
         setError(authErrorMessage(err));
         setHold(false);
       });
-  }, [trainer, ensure, navigate, to]);
+  }, [trainer, about, ensure, navigate, to]);
 
   useEffect(() => {
     if (hold && targetRef.current && conversationId === targetRef.current) setHold(false);
