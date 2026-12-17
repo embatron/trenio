@@ -476,8 +476,8 @@ export const TOP_LEVEL_SPORT_CATEGORIES: TopLevelSportCategory[] = [
     label: "Йога и растяжка",
     titleGenitive: "йоге, пилатесу и растяжке",
     iconKey: "yogaStretch",
-    description: "Йога, пилатес, растяжка, тайцзи и цигун.",
-    aliases: ["йога", "пилатес", "растяжка"],
+    description: "Йога, пилатес, стретчинг, аэростретчинг, тайцзи и цигун.",
+    aliases: ["йога", "пилатес"],
     count: "",
     bg: "linear-gradient(135deg, #e3f0ff 0%, #a9caff 100%)",
     image: "/images/categories/yoga-pilates-i-rastyazhka-card.webp",
@@ -487,10 +487,17 @@ export const TOP_LEVEL_SPORT_CATEGORIES: TopLevelSportCategory[] = [
       { slug: "pilates", label: "Пилатес", titleGenitive: "пилатесу", titleRole: "Инструктор", aliases: ["Pilates"] },
       {
         slug: "stretching",
-        label: "Растяжка",
-        titleGenitive: "растяжке",
+        label: "Стретчинг (растяжка)",
+        titleGenitive: "стретчингу",
         titleRole: "Инструктор",
-        aliases: ["стретчинг", "stretching", "здоровая спина", "МФР", "миофасциальный релиз", "суставная гимнастика"],
+        aliases: ["растяжка", "стретчинг", "stretching", "здоровая спина", "МФР", "миофасциальный релиз", "суставная гимнастика"],
+      },
+      {
+        slug: "aerostretching",
+        label: "Аэростретчинг",
+        titleGenitive: "аэростретчингу",
+        titleRole: "Инструктор",
+        aliases: ["растяжка в гамаке", "аэро стретчинг", "aero stretching", "aerial stretching"],
       },
       {
         slug: "tajczi-cigun",
@@ -816,8 +823,8 @@ export function trainerSportRoles(sports: Array<{ slug: string; label: string }>
   return sports.slice(0, MAX_TRAINER_SPORTS).map((sport) => {
     const child = getSportTaxonomyChild(sport.slug);
     const section = getTopLevelSportCategory(sport.slug);
-    const onChild = sameSportLabel(sport, child?.label);
-    const onSection = sameSportLabel(sport, section?.label) && child?.label !== section?.label;
+    const onChild = Boolean(child);
+    const onSection = !onChild && sameSportLabel(sport, section?.label);
     const line = (onChild ? child?.titleLine : onSection ? section?.titleLine : "")?.trim() ?? "";
     if (line) return { text: line, po: false, lead: "" };
     const lead = ((onChild ? child?.titleRole : onSection ? section?.titleRole : "") || "Тренер").trim();
@@ -886,6 +893,15 @@ export function trainerByPhrase(datives: string[]): string {
   if (sports.length === 1) return `Тренер по ${sports[0]}`;
   if (sports.length === 2) return `Тренер по ${sports[0]} и ${sports[1]}`;
   return `Тренер по ${sports.slice(0, -1).join(", ")} и ${sports[sports.length - 1]}`;
+}
+
+/** The current taxonomy name for a stored sport. An unknown slug stays as it was. */
+export function withCurrentSportLabel<T extends { slug?: string; parentSlug?: string; label?: string }>(sport: T): T {
+  const slug = sport.slug?.trim() ?? "";
+  if (!slug) return sport;
+  const current = trainerSportsFromSlugs([slug]).sports[0];
+  if (!current) return sport;
+  return { ...sport, slug: current.slug, parentSlug: current.parentSlug, label: current.label };
 }
 
 export function trainerSportsFromSlugs(slugs: string[]) {

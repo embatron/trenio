@@ -33,7 +33,7 @@ import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { publishedAuthorSlug } from "@/lib/catalog/trainer-reviews";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
 import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
-import { trainerSportRoles } from "@/lib/catalog/sport-taxonomy";
+import { trainerSportRoles, withCurrentSportLabel } from "@/lib/catalog/sport-taxonomy";
 import { reviewPlainText, reviewTextLength } from "@/lib/catalog/review-html";
 import { logCaught } from "@/lib/log/logger";
 import { syncCommentNotice, syncPublishedPostMentions } from "@/lib/notices/service";
@@ -348,7 +348,7 @@ function cleanPhoto(path: string | null | undefined) {
 }
 
 function practiceLine(sports: Array<{ slug: string; label: string }>) {
-  const parts = trainerSportRoles(sports)
+  const parts = trainerSportRoles(sports.map((sport) => withCurrentSportLabel(sport)))
     .map((role) => {
       if (!role.lead) return role.text.trim();
       return role.po ? `${role.lead} по ${role.text}` : `${role.lead} ${role.text}`;

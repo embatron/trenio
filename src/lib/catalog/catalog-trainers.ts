@@ -8,7 +8,7 @@ import { cabinetInstagram } from "@/lib/catalog/trainer-contact-cross";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { effectiveAudiences, type PublishedTrainer } from "@/lib/catalog/published-trainers";
-import { MAX_TRAINER_SPORTS } from "@/lib/catalog/sport-taxonomy";
+import { MAX_TRAINER_SPORTS, withCurrentSportLabel } from "@/lib/catalog/sport-taxonomy";
 import { popularityChecklist } from "@/lib/catalog/trainer-popularity";
 import { logCaught } from "@/lib/log/logger";
 import { readVisitorId } from "@/lib/catalog/trainer-visitor";
@@ -65,11 +65,11 @@ export type CatalogTrainerAccount = {
 function sportOf(sport: SportSource) {
   const slug = sport.slug?.trim() ?? "";
   if (!slug) return null;
-  return {
+  return withCurrentSportLabel({
     slug,
     parentSlug: sport.parentSlug?.trim() || slug,
     label: sport.label?.trim() || slug,
-  };
+  });
 }
 
 /** An imported card with no street and no settlement is shown in Minsk. */

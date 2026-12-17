@@ -11,6 +11,7 @@ import { isSilentInstagram } from "@/lib/catalog/instagram-silence";
 import { ensureTrainerDoorSchema } from "@/lib/catalog/trainer-door-schema";
 import { stampTrainerPublished } from "@/lib/catalog/trainer-published";
 import { stampTrainerRevision } from "@/lib/catalog/trainer-revision";
+import { withCurrentSportLabel } from "@/lib/catalog/sport-taxonomy";
 import { logTrainerPresence } from "@/lib/log/trainer-journal";
 import { writeLog } from "@/lib/log/logger";
 
@@ -181,6 +182,19 @@ function storeFiles(handle: string, files: IncomingFile[]) {
   return { ok: true as const, count: written.length };
 }
 
+function storedSports(sports: unknown): typeof trainerProfiles.$inferInsert.sports {
+  if (!Array.isArray(sports)) return [];
+  return sports.flatMap((sport) => {
+    if (!sport || typeof sport !== "object") return [];
+    return [withCurrentSportLabel(sport as { slug?: string; parentSlug?: string; label?: string })];
+  });
+}
+
+function storedPrimarySport(sport: unknown): typeof trainerProfiles.$inferInsert.primarySport {
+  if (!sport || typeof sport !== "object") return null;
+  return withCurrentSportLabel(sport as { slug?: string; parentSlug?: string; label?: string });
+}
+
 function contentValues(card: TrainerCardBody) {
   return {
     slug: card.slug,
@@ -196,8 +210,8 @@ function contentValues(card: TrainerCardBody) {
     sourceBio: card.sourceBio,
     about: card.about,
     pinnedPosts: card.pinnedPosts,
-    sports: card.sports as typeof trainerProfiles.$inferInsert.sports,
-    primarySport: card.primarySport as typeof trainerProfiles.$inferInsert.primarySport,
+    sports: storedSports(card.sports),
+    primarySport: storedPrimarySport(card.primarySport),
     audiences: card.audiences as typeof trainerProfiles.$inferInsert.audiences,
     formats: card.formats as typeof trainerProfiles.$inferInsert.formats,
     city: card.city,

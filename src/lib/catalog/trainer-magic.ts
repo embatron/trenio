@@ -46,7 +46,7 @@ import {
   type TrainerAudience,
   type TrainerFormat,
 } from "@/lib/catalog/published-trainers";
-import { MAX_TRAINER_SPORTS, trainerSportSlugs, trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
+import { MAX_TRAINER_SPORTS, trainerSportSlugs, trainerSportsFromSlugs, withCurrentSportLabel } from "@/lib/catalog/sport-taxonomy";
 import { mirrorTrainingPlace, resolveTrainingPlaces } from "@/lib/geo/resolve";
 import { appOrigin } from "@/lib/app-origin";
 import { placesFromProfile, placesShape, savedWithMapNotice } from "@/lib/geo/schemas";
@@ -105,18 +105,18 @@ function profileToPublished(
   const sports = (row.sports ?? []).flatMap((sport) => {
     const slug = sport?.slug?.trim() ?? "";
     if (!slug) return [];
-    return [{
+    return [withCurrentSportLabel({
       slug,
       parentSlug: sport.parentSlug?.trim() || slug,
       label: sport.label?.trim() || slug,
-    }];
+    })];
   }).slice(0, MAX_TRAINER_SPORTS);
   const primary = row.primarySport?.slug
-    ? {
+    ? withCurrentSportLabel({
         slug: row.primarySport.slug,
         parentSlug: row.primarySport.parentSlug || row.primarySport.slug,
         label: row.primarySport.label || row.primarySport.slug,
-      }
+      })
     : sports[0] ?? { slug: "", parentSlug: "", label: "" };
   const cityLabel = publicTrainerCityLabel(row);
   return {

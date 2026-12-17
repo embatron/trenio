@@ -10,6 +10,7 @@ import { trainerNameParts } from "@/lib/catalog/trainer-name";
 import { mapFrameCities, rankRepresentedCities } from "@/lib/catalog/map-city";
 import { isSpecificAddress, placesFromProfile, SPECIFIC_ADDRESS_SQL } from "@/lib/geo/schemas";
 import { MAP_CLUSTER_CAP, MAP_PAGE_SIZE, MAP_PIN_CAP, MAP_TOOLTIP_CAP, mapClusterStep } from "@/lib/catalog/map-limits";
+import { withCurrentSportLabel } from "@/lib/catalog/sport-taxonomy";
 import { listedTrainer, UNLISTED_TRAINER_SLUG } from "@/lib/catalog/unlisted-trainer";
 
 const SLUG_CAP = 200;
@@ -392,11 +393,11 @@ function toMapTrainer(row: {
   const sports = (row.sports ?? []).flatMap((sport) => {
     const slug = sport?.slug?.trim() ?? "";
     if (!slug) return [];
-    return [{
+    return [withCurrentSportLabel({
       slug,
       parentSlug: sport.parentSlug?.trim() || slug,
       label: sport.label?.trim() || slug,
-    }];
+    })];
   }).slice(0, 4);
   const name = trainerNameParts(row.firstName, row.lastName, row.fullName);
   return {

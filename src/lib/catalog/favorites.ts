@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAuthMiddleware } from "@/auth/middleware";
 import { getDb } from "@/db";
 import { catalogProfiles, clubBranches, trainerProfiles, userFavorites, users } from "@/db/schema";
+import { withCurrentSportLabel } from "@/lib/catalog/sport-taxonomy";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { isUnlistedTrainer, listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { AuthError } from "@/lib/auth/errors";
@@ -153,9 +154,16 @@ export const favoriteTrainerFacesFn = createServerFn({ method: "POST" })
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
       .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), inArray(trainerProfiles.slug, slugs)));
     return rows.map((row) => {
-      const tags = (row.sports ?? [])
-        .map((sport) => sport.label?.trim() || sport.slug)
-        .filter(Boolean);
+      const sports = (row.sports ?? []).flatMap((sport) => {
+        const slug = sport.slug?.trim() ?? "";
+        if (!slug) return [];
+        return [withCurrentSportLabel({
+          slug,
+          parentSlug: sport.parentSlug?.trim() || slug,
+          label: sport.label?.trim() || slug,
+        })];
+      });
+      const tags = sports.map((sport) => sport.label).filter(Boolean);
       const name =
         [row.firstName, row.lastName].filter(Boolean).join(" ") || row.fullName || row.slug;
       return {
@@ -170,12 +178,7 @@ export const favoriteTrainerFacesFn = createServerFn({ method: "POST" })
         citySlug: row.citySlug,
         district: row.district,
         tags,
-        sports: (row.sports ?? []).flatMap((sport) => {
-          const slug = sport.slug?.trim() ?? "";
-          const label = sport.label?.trim() || slug;
-          if (!slug || !label) return [];
-          return [{ slug, parentSlug: sport.parentSlug?.trim() || slug, label }];
-        }),
+        sports,
         experience: row.experienceYears,
         price: row.priceFrom,
         trusted: trainerAccountReady({

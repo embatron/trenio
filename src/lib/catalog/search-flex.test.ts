@@ -163,6 +163,26 @@ test("a section can be stored, and the gym phrase drops по", () => {
   assert.equal(catalogSportByName("exotic pole")?.slug, "pole-dance");
   assert.equal(catalogSportByName("танцы на пилоне")?.slug, "pole-dance");
   assert.equal(catalogSportByName("хай хилс")?.slug, "high-heels");
+  assert.equal(catalogSportByName("растяжка")?.slug, "stretching");
+  assert.equal(catalogSportByName("стретчинг")?.slug, "stretching");
+  assert.equal(catalogSportByName("аэростретчинг")?.slug, "aerostretching");
+  assert.equal(catalogSportByName("растяжка в гамаке")?.slug, "aerostretching");
+  assert.equal(catalogSportByName("aero stretching")?.slug, "aerostretching");
+  assert.equal(trainerSportsFromSlugs(["stretching"]).sports[0]?.label, "Стретчинг (растяжка)");
+  assert.equal(trainerSportsFromSlugs(["aerostretching"]).sports[0]?.label, "Аэростретчинг");
+  assert.equal(trainerSportsFromSlugs(["aerostretching"]).sports[0]?.parentSlug, "yoga");
+  assert.equal(
+    trainerIntroPhrase(trainerSportRoles([{ slug: "stretching", label: "Стретчинг (растяжка)" }])),
+    "Инструктор по стретчингу",
+  );
+  assert.equal(
+    trainerIntroPhrase(trainerSportRoles([{ slug: "stretching", label: "Растяжка" }])),
+    "Инструктор по стретчингу",
+  );
+  assert.equal(
+    trainerIntroPhrase(trainerSportRoles([{ slug: "aerostretching", label: "Аэростретчинг" }])),
+    "Инструктор по аэростретчингу",
+  );
   assert.equal(trainerSportsFromSlugs(["pole-dance"]).sports[0]?.label, "Pole/Exotic Pole Dance");
   assert.equal(trainerSportsFromSlugs(["pole-dance"]).sports[0]?.parentSlug, "tancy");
   assert.deepEqual(
