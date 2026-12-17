@@ -14,6 +14,7 @@ export * from "./trainer-card-impressions";
 export * from "./trainer-contact-clicks";
 export * from "./trainer-reviews";
 export * from "./club-reviews";
+export * from "./review-images";
 export * from "./trainer-branch-links";
 export * from "./club-pulse";
 export * from "./user-favorites";

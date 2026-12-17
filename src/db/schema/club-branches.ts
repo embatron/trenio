@@ -84,9 +84,9 @@ export const clubBranches = pgTable("club_branches", {
     .$type<Array<{ id: string; question: string; answer: string }>>()
     .notNull()
     .default([]),
-  /** Up to 30 public photos. The first one is the cover. A string is a path; an object also carries a caption. */
+  /** Up to 30 public photos and videos. The first photo is the cover. A video object sets kind to video. */
   photos: jsonb("photos")
-    .$type<Array<string | { path: string; caption: string }>>()
+    .$type<Array<string | { path: string; caption: string; kind?: "video" }>>()
     .notNull()
     .default([]),
   logoPath: varchar("logo_path", { length: 300 }).notNull().default(""),

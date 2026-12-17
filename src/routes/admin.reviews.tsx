@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CabinetFilterBar, CabinetModal, REVIEW_STATUS_LABEL, ReviewStatus } from "@/components/cabinet";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { ReviewHtml } from "@/components/review-html";
+import { ReviewImageStrip } from "@/components/review-photos";
 import { UserAvatar } from "@/components/user-avatar";
 import { getAdminReviewsFn, type AdminReview } from "@/lib/admin/reviews";
 import { adminSearchTokens } from "@/lib/instagram/account-query";
@@ -221,7 +222,10 @@ function AdminReviewsPage() {
                     <Link className="cabinet-inline-link" to="/trainers/$slug" params={{ slug: review.trainerSlug }} search={{ src: "catalog" }}>{review.trainerName}</Link>
                   </td>
                   <td>{review.rating} из 5</td>
-                  <td><ReviewHtml html={review.body} /></td>
+                  <td>
+                    <ReviewImageStrip images={review.images} />
+                    <ReviewHtml html={review.body} />
+                  </td>
                   <td className="cabinet-status-cell">
                     <div className="cabinet-status-stack">
                       <ReviewStatus status={review.status} />

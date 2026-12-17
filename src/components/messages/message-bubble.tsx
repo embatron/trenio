@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { ReceiptMarks } from "@/components/messages/receipt-marks";
@@ -55,30 +55,62 @@ function LineIcon({ paths }: { paths: string[] }) {
   );
 }
 
+export function messageImageFrames(message: {
+  attachments?: { id: string; name: string; kind: string }[];
+  localFiles?: { url: string; name: string; kind: string }[];
+}) {
+  if (message.attachments?.length) {
+    return message.attachments
+      .filter((file) => file.kind === "image")
+      .map((file) => ({ src: `/messages/files/${file.id}`, name: file.name }));
+  }
+  if (message.localFiles?.length) {
+    return message.localFiles
+      .filter((file) => file.kind === "image")
+      .map((file) => ({ src: file.url, name: file.name }));
+  }
+  return [];
+}
+
+function cyclePhoto(index: number, delta: number, length: number) {
+  if (length < 2) return index;
+  return (index + delta + length) % length;
+}
+
 function ImageLightbox({
-  zoom,
+  images,
+  index,
+  onIndex,
   onClose,
 }: {
-  zoom: { src: string; name: string };
+  images: { src: string; name: string }[];
+  index: number;
+  onIndex: (index: number) => void;
   onClose: () => void;
 }) {
   const [turn, setTurn] = useState(0);
+  const dragRef = useRef(0);
+  const frame = images[index];
   const sideways = turn % 180 !== 0;
+  useEffect(() => setTurn(0), [index]);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight") onIndex(cyclePhoto(index, 1, images.length));
+      if (event.key === "ArrowLeft") onIndex(cyclePhoto(index, -1, images.length));
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, [images.length, index, onClose, onIndex]);
+  if (!frame) return null;
 
   return createPortal(
-    <div className="direct-lightbox" role="dialog" aria-modal="true" aria-label={zoom.name} onClick={onClose}>
+    <div className="direct-lightbox" role="dialog" aria-modal="true" aria-label={frame.name} onClick={onClose}>
       <div className="direct-lightbox__bar" onClick={(event) => event.stopPropagation()}>
         <button type="button" onClick={() => setTurn((value) => (value + 270) % 360)} aria-label="Повернуть влево">
           <LineIcon paths={["M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", "M3 3v5h5"]} />
@@ -90,13 +122,29 @@ function ImageLightbox({
           <LineIcon paths={["M6 6l12 12", "M18 6L6 18"]} />
         </button>
       </div>
+      {images.length > 1 ? (
+        <button type="button" className="direct-lightbox__nav direct-lightbox__nav--prev" aria-label="Предыдущее фото" onClick={(event) => { event.stopPropagation(); onIndex(cyclePhoto(index, -1, images.length)); }}>
+          <LineIcon paths={["M14 6l-6 6 6 6"]} />
+        </button>
+      ) : null}
       <img
-        src={zoom.src}
-        alt={zoom.name}
+        src={frame.src}
+        alt={frame.name}
         className={sideways ? "is-sideways" : undefined}
         style={{ transform: `rotate(${turn}deg)` }}
         onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => { dragRef.current = event.clientX; }}
+        onPointerUp={(event) => {
+          const delta = event.clientX - dragRef.current;
+          if (delta > 48) onIndex(cyclePhoto(index, -1, images.length));
+          if (delta < -48) onIndex(cyclePhoto(index, 1, images.length));
+        }}
       />
+      {images.length > 1 ? (
+        <button type="button" className="direct-lightbox__nav direct-lightbox__nav--next" aria-label="Следующее фото" onClick={(event) => { event.stopPropagation(); onIndex(cyclePhoto(index, 1, images.length)); }}>
+          <LineIcon paths={["M10 6l6 6-6 6"]} />
+        </button>
+      ) : null}
     </div>,
     document.body,
   );
@@ -112,6 +160,7 @@ export function MessageBubble({
   onFocusQuote,
   quoted,
   likeFlash = false,
+  gallery,
   onSessionConfirm,
   onSessionDecline,
   onSessionCounter,
@@ -131,11 +180,14 @@ export function MessageBubble({
   quoted?: boolean;
   /** The mark just turned on. One quiet blink, then the class goes away. */
   likeFlash?: boolean;
+  /** Photos of the open dialog, in message order. Arrows page this list in a loop. */
+  gallery?: { src: string; name: string }[];
   onSessionConfirm?: (start: string) => Promise<void>;
   onSessionDecline?: (start: string) => Promise<void>;
   onSessionCounter?: (start: string, slots: string[]) => Promise<void>;
 }) {
-  const [zoom, setZoom] = useState<{ src: string; name: string } | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const pictures = gallery ?? messageImageFrames(message);
   const mine = message.mine;
   const failed = message.status === "failed";
   const sending = message.status === "sending" || pending;
@@ -179,7 +231,7 @@ export function MessageBubble({
                 type="button"
                 className="direct-preview"
                 aria-label={`Открыть ${file.name}`}
-                onClick={() => setZoom({ src: `/messages/files/${file.id}`, name: file.name })}
+                onClick={() => setZoom(pictures.findIndex((picture) => picture.src === `/messages/files/${file.id}`))}
               >
                 <img src={`/messages/files/${file.id}?preview=1`} alt="" />
               </button>
@@ -196,7 +248,7 @@ export function MessageBubble({
                 type="button"
                 className="direct-preview"
                 aria-label={`Открыть ${file.name}`}
-                onClick={() => setZoom({ src: file.url, name: file.name })}
+                onClick={() => setZoom(pictures.findIndex((picture) => picture.src === file.url))}
               >
                 <img src={file.url} alt="" />
               </button>
@@ -245,7 +297,9 @@ export function MessageBubble({
         ) : null}
       </div>
       {mine ? null : replyButton}
-      {zoom ? <ImageLightbox key={zoom.src} zoom={zoom} onClose={() => setZoom(null)} /> : null}
+      {zoom != null && pictures[zoom] ? (
+        <ImageLightbox images={pictures} index={zoom} onIndex={setZoom} onClose={() => setZoom(null)} />
+      ) : null}
     </div>
   );
 }

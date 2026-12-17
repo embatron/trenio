@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { ClubVideo } from "@/components/club-video";
+
 export type MediaSlide = {
   key: string;
   src: string;
   caption: string;
   fileHref?: string;
   ext?: string;
+  kind?: "photo" | "video";
 };
 
 function FileMark({ ext }: { ext: string }) {
@@ -72,10 +75,10 @@ export function MediaViewer({
   useEffect(() => {
     if (start == null) return;
     for (const index of [page - 1, page, page + 1]) {
-      const src = slides[index]?.src;
-      if (!src) continue;
+      const slide = slides[index];
+      if (!slide?.src || slide.kind === "video") continue;
       const image = new Image();
-      image.src = src;
+      image.src = slide.src;
     }
   }, [start, page, slides]);
 
@@ -105,7 +108,7 @@ export function MediaViewer({
     }
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (target.closest("img, a, button, .doc-view__frame, figcaption")) return;
+    if (target.closest("img, video, a, button, .club-video, .doc-view__frame, figcaption")) return;
     onClose();
   }
 
@@ -133,6 +136,12 @@ export function MediaViewer({
             <div className="doc-view__frame">
               {!slide.src || broken[slide.src] ? (
                 <FileMark ext={slide.ext || "файл"} />
+              ) : slide.kind === "video" ? (
+                index === page ? (
+                  <ClubVideo src={slide.src} title={slide.caption || "Видео"} active />
+                ) : (
+                  <video src={`${slide.src}#t=0.1`} muted playsInline preload="metadata" aria-label={slide.caption || "Видео"} />
+                )
               ) : (
                 <img
                   src={slide.src}
@@ -184,6 +193,9 @@ const VIEW_CSS = `
 .doc-view__slide { flex: 0 0 100%; width: 100%; height: 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: grid; align-content: center; justify-items: center; gap: 12px; padding: max(68px, calc(env(safe-area-inset-top) + 56px)) max(64px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(64px, env(safe-area-inset-left)); }
 .doc-view__frame { display: grid; place-items: center; min-width: 0; }
 .doc-view__frame img, .doc-view__frame .doc-file { display: block; max-width: min(92vw, 960px); max-height: calc(100dvh - 180px); object-fit: contain; background: var(--white); border-radius: 8px; }
+.doc-view__frame .club-video, .doc-view__frame video { display: block; width: min(92vw, 960px); max-height: calc(100dvh - 180px); background: #111; border-radius: 8px; }
+.doc-view { --media-accent-color: var(--primary); --media-accent-text-color: #fff; }
+.doc-view .media-button { min-width: 44px; min-height: 44px; }
 .doc-view__frame .doc-file { width: min(92vw, 280px); min-height: 220px; align-content: center; }
 .doc-view__frame .doc-file svg { width: 42px; height: 42px; }
 .doc-view figcaption { display: grid; justify-items: center; gap: 4px; max-width: min(92vw, 640px); color: #fff; font-size: 15px; font-weight: var(--fw-ui); line-height: 1.4; text-align: center; }

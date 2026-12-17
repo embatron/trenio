@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { createServerFn } from "@tanstack/react-start";
@@ -45,6 +46,7 @@ import {
   CLUB_GALLERY_LIMIT,
   CLUB_PASS_LIMIT,
   CLUB_PHOTO_CAPTION_MAX,
+  CLUB_VIDEO_MAX,
   clubGalleryPhotos,
   clubPasses,
   clubPromotions,
@@ -61,7 +63,7 @@ const clubInputSchema = z.object({
   sheetLine: z.string().trim().max(240).default(""),
   type: z.enum(["club", "studio", "section", "gym", "school", "pool", "shared_space"]),
   brandName: z.string().trim().max(160).default(""),
-  about: z.string().trim().max(8000).default(""),
+  about: z.string().trim().max(4000, "Текст «О клубе» — не длиннее 4000 символов.").default(""),
   city: z.string().trim().min(1, "Выберите город.").max(120),
   onlineOnly: z.boolean().default(false),
   places: placesShape.places.default([]),
@@ -789,7 +791,11 @@ export const saveClubPhotoCaptionFn = createServerFn({ method: "POST" })
     }
     const photos: ClubPhoto[] = clubGalleryPhotos(row.photos);
     if (!photos[data.index]) throw new AuthError("Фото не найдено.", "VALIDATION");
-    photos[data.index] = { path: photos[data.index].path, caption: data.caption };
+    const current = photos[data.index];
+    photos[data.index] =
+      current.kind === "video"
+        ? { path: current.path, caption: data.caption, kind: "video" }
+        : { path: current.path, caption: data.caption };
     await getDb()
       .update(clubBranches)
       .set({ photos, updatedAt: new Date() })
@@ -875,6 +881,69 @@ export const addClubPhotoFn = createServerFn({ method: "POST" })
     return { photos };
   });
 
+function readClubVideo(value: string): { ok: true; bytes: Buffer; ext: "mp4" | "webm" } | { ok: false; reason: "size" | "type" } {
+  const match = /^data:video\/(mp4|webm);base64,([a-z0-9+/=\s]+)$/i.exec(value.trim());
+  if (!match) return { ok: false, reason: "type" };
+  const bytes = Buffer.from(match[2].replace(/\s/g, ""), "base64");
+  if (bytes.length > CLUB_VIDEO_MAX) return { ok: false, reason: "size" };
+  if (bytes.length < 16) return { ok: false, reason: "type" };
+  const ext = match[1].toLowerCase() === "webm" ? "webm" : "mp4";
+  if (ext === "webm") {
+    if (bytes[0] !== 0x1a || bytes[1] !== 0x45 || bytes[2] !== 0xdf || bytes[3] !== 0xa3) {
+      return { ok: false, reason: "type" };
+    }
+  } else if (bytes.toString("ascii", 4, 8) !== "ftyp") {
+    return { ok: false, reason: "type" };
+  }
+  return { ok: true, bytes, ext };
+}
+
+export const addClubVideoFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z.string().trim().regex(/^[a-z0-9-]{1,80}$/),
+      video: z.string().trim().min(32).max(18_000_000),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { row, staff } = await clubEditorRow(data.slug, context.user);
+    const photos = clubGalleryPhotos(row.photos);
+    if (photos.length >= CLUB_GALLERY_LIMIT) {
+      throw new AuthError("В галерее уже 30 файлов.", "VALIDATION");
+    }
+    const parsed = readClubVideo(data.video);
+    if (!parsed.ok) {
+      throw new AuthError(parsed.reason === "size" ? "Видео больше 12 МБ." : "Нужен файл MP4 или WEBM.", "VALIDATION");
+    }
+    const name = randomBytes(6).toString("hex");
+    const stored = `/videos/clubs/${data.slug}/${name}.${parsed.ext}`;
+    const file = path.join(process.cwd(), "public", stored);
+    try {
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, parsed.bytes);
+    } catch (error) {
+      logCaught("form", "club.video", error, { actorUserId: context.user.id, target: data.slug });
+      throw new AuthError("Не удалось сохранить видео.", "VALIDATION");
+    }
+    photos.push({ path: stored, caption: "", kind: "video" });
+    await getDb()
+      .update(clubBranches)
+      .set({ photos, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.video_add",
+      outcome: "success",
+      message: "Видео клуба добавлено.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { photos };
+  });
+
 export const removeClubPhotoFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
   .validator(
@@ -918,6 +987,7 @@ export const coverClubPhotoFn = createServerFn({ method: "POST" })
     const photos = clubGalleryPhotos(row.photos);
     const chosen = photos[data.index];
     if (!chosen) throw new AuthError("Фото не найдено.", "VALIDATION");
+    if (chosen.kind === "video") throw new AuthError("Видео не ставится шапкой.", "VALIDATION");
     photos.splice(data.index, 1);
     photos.unshift(chosen);
     await getDb()

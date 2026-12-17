@@ -71,6 +71,7 @@ import {
 import { recordTrainerProfileViewFn } from "@/lib/catalog/trainer-views";
 import { VISIT_SOURCES } from "@/lib/catalog/visit-source";
 import { ReviewEditor } from "@/components/review-editor";
+import { ReviewImageStrip, uploadReviewImages, type ReviewDraftImage } from "@/components/review-photos";
 import { ReviewExcerpt, ReviewHtml } from "@/components/review-html";
 import { compactReviewHtml, reviewPlainText } from "@/lib/catalog/review-html";
 import {
@@ -880,6 +881,8 @@ function ReviewForm({
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [text, setText] = useState("");
+  const [images, setImages] = useState<ReviewDraftImage[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [ratingError, setRatingError] = useState<string | null>(null);
   const [textError, setTextError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -918,7 +921,8 @@ function ReviewForm({
         if (nextRatingError || nextTextError) return;
         setPending(true);
         setError(null);
-        void createTrainerReviewFn({ data: { slug, rating, text } })
+        void uploadReviewImages(images)
+          .then((imageIds) => createTrainerReviewFn({ data: { slug, rating, text, images: imageIds } }))
           .then(async () => {
             onSent();
             onClose();
@@ -1016,6 +1020,13 @@ function ReviewForm({
         <ReviewEditor
           value={text}
           invalid={Boolean(textError)}
+          attachment={{
+            files: images,
+            disabled: pending,
+            error: imageError,
+            onChange: setImages,
+            onError: setImageError,
+          }}
           onChange={(value) => {
             setText(value);
             if (textError) setTextError(null);
@@ -1961,6 +1972,7 @@ function TrainerPage() {
                             </span>
                             <span className="review-item__date">{r.date}</span>
                           </div>
+                          <ReviewImageStrip images={r.images} />
                           <ReviewExcerpt className="review-item__text" html={r.text} />
                           {r.messages.map((message, index) => (
                             <div key={`${r.id}-${index}`} className="review-reply">

@@ -4,18 +4,19 @@ import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import {
   addClubPhotoFn,
+  addClubVideoFn,
   clearClubLogoFn,
   coverClubPhotoFn,
   removeClubPhotoFn,
   saveClubPhotoCaptionFn,
   storeClubLogoFn,
 } from "@/lib/clubs/functions";
-import { CLUB_GALLERY_LIMIT, CLUB_PHOTO_CAPTION_MAX, type ClubPhoto } from "@/lib/clubs/rules";
+import { CLUB_GALLERY_LIMIT, CLUB_PHOTO_CAPTION_MAX, CLUB_VIDEO_MAX, type ClubPhoto } from "@/lib/clubs/rules";
 
 const CSS = `
 .club-photo-captions { display: grid; gap: 10px; margin: 0; padding: 8px 0; list-style: none; }
 .club-photo-caption { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 10px; align-items: start; }
-.club-photo-caption img, .club-logo-field img { width: 68px; height: 68px; object-fit: cover; border-radius: var(--radius-tile); background: var(--line); }
+.club-photo-caption img, .club-photo-caption video, .club-logo-field img { width: 68px; height: 68px; object-fit: cover; border-radius: var(--radius-tile); background: var(--line); }
 .club-photo-caption label, .club-logo-field { display: grid; gap: 4px; min-width: 0; }
 .club-photo-caption span, .club-logo-field span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .club-photo-caption input[type="text"], .club-photo-caption input:not([type]) { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 15px; }
@@ -23,6 +24,8 @@ const CSS = `
 .club-photo-caption__actions, .club-logo-field__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .club-photo-captions__status { margin: 0; color: var(--primary-dark); font-size: 13px; }
 .club-photo-captions__file { min-height: 44px; }
+.club-photo-add { display: grid; gap: 10px; }
+.club-photo-add label { display: grid; gap: 4px; }
 `;
 
 function applyPhotos(
@@ -41,6 +44,7 @@ function applyPhotos(
 export function ClubPhotoCaptions({ slug, photos }: { slug: string; photos: ClubPhoto[] }) {
   const save = useAuthServerFn(saveClubPhotoCaptionFn);
   const add = useAuthServerFn(addClubPhotoFn);
+  const addVideo = useAuthServerFn(addClubVideoFn);
   const remove = useAuthServerFn(removeClubPhotoFn);
   const cover = useAuthServerFn(coverClubPhotoFn);
   const [list, setList] = useState(photos);
@@ -66,7 +70,11 @@ export function ClubPhotoCaptions({ slug, photos }: { slug: string; photos: Club
       <ul className="club-photo-captions">
         {list.map((photo, index) => (
           <li key={`${photo.path}-${index}`} className={saved[index] ? "club-photo-caption is-saved" : "club-photo-caption"}>
-            <img src={photo.path} alt="" />
+            {photo.kind === "video" ? (
+              <video src={`${photo.path}#t=0.1`} muted playsInline preload="metadata" aria-label={photo.caption || "Видео"} />
+            ) : (
+              <img src={photo.path} alt="" />
+            )}
             <div>
               <label>
                 <span>{index === 0 ? "Подпись · шапка" : "Подпись"}</span>
@@ -96,7 +104,7 @@ export function ClubPhotoCaptions({ slug, photos }: { slug: string; photos: Club
                 />
               </label>
               <div className="club-photo-caption__actions">
-                {index > 0 ? (
+                {index > 0 && photo.kind !== "video" ? (
                   <button
                     type="button"
                     className="cabinet-form__ghost"
@@ -125,7 +133,7 @@ export function ClubPhotoCaptions({ slug, photos }: { slug: string; photos: Club
                         .finally(() => setBusy(false));
                     }}
                   >
-                    Убрать фото
+                    {photo.kind === "video" ? "Убрать видео" : "Убрать фото"}
                   </button>
                 ) : (
                   <button type="button" className="cabinet-form__ghost" disabled={busy} onClick={() => setConfirm(index)}>
@@ -138,6 +146,7 @@ export function ClubPhotoCaptions({ slug, photos }: { slug: string; photos: Club
         ))}
       </ul>
       {list.length < CLUB_GALLERY_LIMIT ? (
+        <div className="club-photo-add">
         <label>
           <span>Добавить фото</span>
           <input
@@ -166,8 +175,37 @@ export function ClubPhotoCaptions({ slug, photos }: { slug: string; photos: Club
             }}
           />
         </label>
+        <label>
+          <span>Добавить видео</span>
+          <input
+            className="club-photo-captions__file"
+            type="file"
+            accept="video/mp4,video/webm"
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              if (file.size > CLUB_VIDEO_MAX) {
+                setStatus("Видео больше 12 МБ.");
+                return;
+              }
+              const reader = new FileReader();
+              reader.onload = () => {
+                const video = typeof reader.result === "string" ? reader.result : "";
+                setBusy(true);
+                void addVideo({ data: { slug, video } })
+                  .then((result) => remember(result.photos))
+                  .catch((error: unknown) => setStatus(authErrorMessage(error)))
+                  .finally(() => setBusy(false));
+              };
+              reader.readAsDataURL(file);
+            }}
+          />
+        </label>
+        </div>
       ) : (
-        <p className="cabinet-note">В галерее уже 30 фото.</p>
+        <p className="cabinet-note">В галерее уже 30 файлов.</p>
       )}
       {status ? <p className="club-photo-captions__status">{status}</p> : null}
     </>

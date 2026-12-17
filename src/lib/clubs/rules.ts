@@ -8,8 +8,11 @@ import {
 /** A club page lists at most three public phones: Belarus mobiles and city numbers together. */
 export const CLUB_PHONE_LIMIT = 3;
 
-/** Public gallery. The first path is the cover. */
+/** Public gallery. The first photo is the cover. A video is another item in the same list. */
 export const CLUB_GALLERY_LIMIT = 30;
+
+/** An uploaded gallery video, mp4 or webm. */
+export const CLUB_VIDEO_MAX = 12 * 1024 * 1024;
 
 /** Same length as a trainer document caption. */
 export const CLUB_PHOTO_CAPTION_MAX = 80;
@@ -17,6 +20,7 @@ export const CLUB_PHOTO_CAPTION_MAX = 80;
 export type ClubPhoto = {
   path: string;
   caption: string;
+  kind?: "video";
 };
 
 /** Photos in order, at most thirty. A blank path is skipped. The same file may repeat. */
@@ -38,16 +42,25 @@ function clubPhotoPath(value: string) {
   return path;
 }
 
+export function isClubVideo(item: Pick<ClubPhoto, "kind">) {
+  return item.kind === "video";
+}
+
 function clubPhoto(raw: unknown): ClubPhoto | null {
   if (typeof raw === "string") {
     const path = clubPhotoPath(raw);
-    return path ? { path, caption: "" } : null;
+    return path ? clubPhotoItem(path, "") : null;
   }
   if (!raw || typeof raw !== "object" || !("path" in raw)) return null;
   const path = clubPhotoPath(String((raw as { path: unknown }).path ?? ""));
   if (!path) return null;
   const caption = "caption" in raw ? String((raw as { caption: unknown }).caption ?? "") : "";
-  return { path, caption: caption.trim().slice(0, CLUB_PHOTO_CAPTION_MAX) };
+  return clubPhotoItem(path, caption.trim().slice(0, CLUB_PHOTO_CAPTION_MAX));
+}
+
+function clubPhotoItem(path: string, caption: string): ClubPhoto {
+  if (/\.(mp4|webm)$/i.test(path)) return { path, caption, kind: "video" };
+  return { path, caption };
 }
 
 /** Geographic zones. 17 is Minsk and the Minsk region. The rest are the other oblasts. */

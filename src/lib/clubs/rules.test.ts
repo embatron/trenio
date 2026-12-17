@@ -185,4 +185,8 @@ test("a club gallery keeps at most thirty photos, including repeats and captions
       { path: "/a.jpg", caption: "" },
     ],
   );
+  assert.deepEqual(clubGalleryPhotos([{ path: "/videos/clubs/hall.mp4", caption: "Зал" }, "/clip.webm"]), [
+    { path: "/videos/clubs/hall.mp4", caption: "Зал", kind: "video" },
+    { path: "/clip.webm", caption: "", kind: "video" },
+  ]);
 });

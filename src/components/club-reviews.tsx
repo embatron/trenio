@@ -5,6 +5,7 @@ import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { ClubPageMore } from "@/components/club-page-more";
 import { ReviewEditor } from "@/components/review-editor";
 import { ReviewHtml } from "@/components/review-html";
+import { ReviewImageStrip, uploadReviewImages, type ReviewDraftImage } from "@/components/review-photos";
 import { ReviewStars, STAR_PATH } from "@/components/review-stars";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
@@ -49,9 +50,8 @@ a.club-rating:hover .club-rating__count { text-decoration: underline; }
 .club-reviews h2 { margin: 0; color: var(--dark); font-size: 18px; }
 .club-reviews__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .club-reviews__meta { margin: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
-.club-review-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.club-review-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .club-review-list > .review-item { width: auto; min-width: 0; margin: 0; }
-@media (max-width: 720px) { .club-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .club-review-list { grid-template-columns: 1fr; } }
 .cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(var(--dark-rgb), 0.45); }
 .club-review-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 44px 0 0; }
@@ -60,7 +60,13 @@ a.club-rating:hover .club-rating__count { text-decoration: underline; }
 .club-review-score .club-rating__empty svg, .club-review-score .club-rating__fill svg { width: 32px; height: 32px; }
 .club-review-score strong { color: var(--dark); font-size: 40px; font-weight: var(--fw-title); line-height: 1; }
 .club-review-score__count { color: var(--muted); font-size: 15px; }
-.review-item { display: grid; align-content: start; gap: 14px; min-height: 168px; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb), 0.05); }
+.review-item { position: relative; display: grid; align-content: start; gap: 14px; min-height: 168px; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb), 0.05); }
+.review-item.is-answered .review-item__who { padding-right: 48px; }
+.review-item__answered { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; }
+.review-item__answered-logo { display: grid; place-items: center; width: 30px; height: 30px; overflow: hidden; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 13px; font-weight: var(--fw-heading); line-height: 1; }
+.review-item__answered-logo img { width: 100%; height: 100%; object-fit: cover; }
+.review-item__answered-msg { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--white); color: var(--primary); box-shadow: 0 0 0 2px var(--white); }
+.review-item__answered-msg svg { width: 18px; height: 18px; display: block; }
 .review-item__head { display: block; }
 .review-item__who { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 12px; width: 100%; }
 .review-item__pair { display: grid; justify-items: start; gap: 4px; min-width: 0; }
@@ -197,6 +203,8 @@ function ReviewForm({
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [text, setText] = useState("");
+  const [images, setImages] = useState<ReviewDraftImage[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [ratingError, setRatingError] = useState<string | null>(null);
   const [textError, setTextError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +233,8 @@ function ReviewForm({
         if (nextRatingError || nextTextError) return;
         setPending(true);
         setError(null);
-        void createClubReviewFn({ data: { slug, rating, text } })
+        void uploadReviewImages(images)
+          .then((imageIds) => createClubReviewFn({ data: { slug, rating, text, images: imageIds } }))
           .then(async () => {
             onSent();
             onClose();
@@ -292,6 +301,13 @@ function ReviewForm({
         value={text}
         invalid={Boolean(textError)}
         placeholder="Как прошла тренировка"
+        attachment={{
+          files: images,
+          disabled: pending,
+          error: imageError,
+          onChange: setImages,
+          onError: setImageError,
+        }}
         onChange={(value) => {
           setText(value);
           if (textError) setTextError(null);
@@ -391,6 +407,23 @@ function ReviewPreview({ html, onOpen }: { html: string; onOpen: () => void }) {
   );
 }
 
+function ClubReplyMark({ name, logo }: { name: string; logo: string }) {
+  const [failed, setFailed] = useState(false);
+  const letter = name.trim().slice(0, 1).toLocaleUpperCase("ru") || "К";
+  return (
+    <span className="review-item__answered" title="Клуб ответил" aria-label="Клуб ответил">
+      <span className="review-item__answered-logo">
+        {logo && !failed ? <img src={logo} alt="" onError={() => setFailed(true)} /> : letter}
+      </span>
+      <span className="review-item__answered-msg">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="var(--icon-stroke)" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 6h14v9H8l-3 3V6z" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
 function ReviewReader({
   reviews,
   index,
@@ -464,11 +497,12 @@ function ReviewReader({
             </div>
             <ReviewStars rating={review.rating} />
           </div>
+          <ReviewImageStrip images={review.images} />
           <ReviewHtml className="review-item__text" html={compactReviewHtml(review.text)} />
           {review.messages.map((message, messageIndex) => (
             <div key={`${review.id}-${messageIndex}`} className="review-reply">
               <span className="review-reply__who">
-                <UserAvatar name={message.author} src={message.avatarPath} size={28} />
+                <UserAvatar name={message.author} src={message.avatarPath} size={message.role === "club" ? 24 : 28} />
                 <span>{message.role === "club" ? "Ответ клуба" : message.author}</span>
               </span>
               <p>{message.body}</p>
@@ -588,12 +622,15 @@ export function ClubReviewSection({
           items={state.reviews}
           as="ul"
           className="club-review-list"
-          render={(review, index, delay) => (
+          render={(review, index, delay) => {
+            const clubReply = review.messages.find((message) => message.role === "club");
+            return (
             <li
               key={review.id}
-              className="review-item club-page-in"
+              className={clubReply ? "review-item club-page-in is-answered" : "review-item club-page-in"}
               style={delay ? { animationDelay: delay } : undefined}
             >
+              {clubReply ? <ClubReplyMark name={clubReply.author} logo={clubReply.avatarPath} /> : null}
               <div className="review-item__head">
                 <span className="review-item__who">
                   <UserAvatar name={review.author} src={review.avatarPath} />
@@ -615,9 +652,11 @@ export function ClubReviewSection({
                   </span>
                 </span>
               </div>
+              <ReviewImageStrip images={review.images} />
               <ReviewPreview html={review.text} onOpen={() => setReader(index)} />
             </li>
-          )}
+            );
+          }}
         />
       )}
       {reader != null ? (

@@ -34,7 +34,7 @@ Publishing still needs at least one public contact. The owner can publish only w
 
 ## Gallery
 
-A club gallery keeps at most 30 photos (`CLUB_GALLERY_LIMIT`). `clubGalleryPhotos` drops blanks and keeps that order, including a repeated file. Each photo may carry a caption of at most 80 characters. The first photo is the cover. The public page, the thumbs, and the full-screen viewer all use that list. The viewer shows the caption.
+A club gallery keeps at most 30 photos and videos (`CLUB_GALLERY_LIMIT`). `clubGalleryPhotos` drops blanks and keeps that order, including a repeated file. Each item may carry a caption of at most 80 characters. The first photo is the cover. A video is the same row with `kind: "video"` and an `.mp4` or `.webm` path. It is not the cover. The public page plays it with Video.js, and the thumbs and the full-screen viewer use that same list. The viewer shows the caption.
 
 ## Icons
 

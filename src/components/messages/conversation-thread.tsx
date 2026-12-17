@@ -1,7 +1,7 @@
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { MessageBubble } from "@/components/messages/message-bubble";
+import { MessageBubble, messageImageFrames } from "@/components/messages/message-bubble";
 import { MessageComposer, type ComposerFile } from "@/components/messages/message-composer";
 import { PresenceDot } from "@/components/messages/presence-dot";
 import { TrainerName } from "@/components/trainer-name";
@@ -147,6 +147,9 @@ export function ConversationThread({
     (list, note) => patchMessageReaction(list, viewerId, note),
     messages,
   );
+  const photoGallery = shownMessages
+    .filter((message) => !message.deleted)
+    .flatMap((message) => messageImageFrames(message));
   const reactionKey = shownMessages.map((message) => `${message.id}:${message.liked ? 1 : 0}:${message.peerLiked ? 1 : 0}`).join(",");
   const shownRef = useRef(shownMessages);
   shownRef.current = shownMessages;
@@ -804,6 +807,7 @@ export function ConversationThread({
                   {split ? <p className="direct-day">{dayLabel(message.createdAt)}</p> : null}
                   <MessageBubble
                     message={message}
+                    gallery={photoGallery}
                     quoted={quoted}
                     onRetry={onRetry}
                     onLike={canLike ? () => onLike?.(message.id) : undefined}

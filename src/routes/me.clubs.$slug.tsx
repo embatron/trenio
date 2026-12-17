@@ -314,7 +314,7 @@ export function ClubEditor({
         <AuthAlert message={error} />
         <div className="cabinet-section">
           <h3>Название</h3>
-          <p className="cabinet-note">На плашке — название, заголовок и дополнительное название. Внизу вторая строка про занятия. Направления стоят в одной строке с отзывами. Тип и бренд на странице не пишутся.</p>
+          <p className="cabinet-note">На плашке — название и заголовок. Внизу вторая строка про занятия. Направления стоят в одной строке с отзывами. Тип, бренд и дополнительное название на странице не пишутся.</p>
         <label>
           <span>Название</span>
           <input required value={name} onChange={(event) => setName(event.target.value)} />
@@ -368,7 +368,7 @@ export function ClubEditor({
         </div>
         <div className="cabinet-section">
           <h3>Что здесь проходит</h3>
-          <p className="cabinet-note">Группы из этого блока подписаны под таблицей на вкладке «Расписание групп». Формат и цена остаются в каталоге.</p>
+          <p className="cabinet-note">Группы из этого блока подписаны под таблицей на вкладке «Группы и расписание». Формат и цена остаются в каталоге.</p>
         <div>
           <span className="cabinet-media__label">Для кого</span>
           <div className="cabinet-choices" role="group" aria-label="Для кого">
@@ -451,17 +451,19 @@ export function ClubEditor({
         </div>
         <div className="cabinet-section">
           <h3>О клубе</h3>
-          <p className="cabinet-note">Вкладка «О клубе». Пустой текст эту вкладку скрывает.</p>
+          <p className="cabinet-note">Отдельный блок на странице. Пустой текст его скрывает.</p>
         <label>
           <span>Текст</span>
           <textarea
             rows={6}
-            maxLength={8000}
+            maxLength={4000}
+            aria-label="О клубе"
             value={about}
             onChange={(event) => setAbout(event.target.value)}
             placeholder="Чем клуб полезен посетителю, чего ожидать от занятий"
           />
         </label>
+        <p className="cabinet-note" aria-live="polite">{about.length} из 4000</p>
         </div>
         <div className="cabinet-section cabinet-section--place">
           <h3>Как записаться</h3>
@@ -487,7 +489,7 @@ export function ClubEditor({
           </div>
           <label>
             <span>Время работы</span>
-            <span className="cabinet-note">Из этих строк собирается таблица на вкладке «Расписание групп».</span>
+            <span className="cabinet-note">Из этих строк собирается таблица на вкладке «Группы и расписание».</span>
             <textarea
               rows={3}
               value={hours}
@@ -669,34 +671,6 @@ export function ClubEditor({
           {passes.map((item, index) => (
             <div key={item.id} className="cabinet-form__row">
               <label>
-                <span>Название</span>
-                <input
-                  value={item.title}
-                  maxLength={80}
-                  onChange={(event) =>
-                    setPasses((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, title: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label>
-                <span>Срок или визиты</span>
-                <input
-                  value={item.period}
-                  maxLength={40}
-                  onChange={(event) =>
-                    setPasses((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, period: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label>
                 <span>Цена, BYN</span>
                 <input
                   value={item.price}
@@ -711,10 +685,31 @@ export function ClubEditor({
                 />
               </label>
               <label>
-                <span>Уточнение</span>
+                <span>Длительность</span>
+                <input
+                  value={item.period}
+                  maxLength={40}
+                  onChange={(event) =>
+                    setPasses((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index
+                          ? {
+                              ...row,
+                              period: event.target.value,
+                              title: row.title.trim() ? row.title : event.target.value,
+                            }
+                          : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Описание</span>
                 <input
                   value={item.note}
                   maxLength={240}
+                  placeholder="Что входит. Старая цена: Было 240 BYN"
                   onChange={(event) =>
                     setPasses((rows) =>
                       rows.map((row, rowIndex) =>
@@ -812,7 +807,7 @@ export function ClubEditor({
         <div className="cabinet-section">
           <style dangerouslySetInnerHTML={{ __html: CLUB_TRAINER_CSS }} />
           <h3>Тренеры {club.name}</h3>
-          <p className="cabinet-note">Лента под «Абонементы и цены». Статьи этих тренеров попадают на страницу сами, когда статья опубликована.</p>
+          <p className="cabinet-note">Лента под вкладками «Абонементы и цены» и «Группы и расписание». Статьи этих тренеров попадают на страницу сами, когда статья опубликована.</p>
           <ClubTrainerEditor slug={club.slug} trainers={trainers} />
         </div>
       )}

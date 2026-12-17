@@ -18,7 +18,8 @@ import { AuthError } from "@/lib/auth/errors";
 import { storedGivenName } from "@/lib/auth/login-name";
 import { publishedAuthorSlug, type ReviewStatus } from "@/lib/catalog/trainer-reviews";
 import { reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
-import { writeLog } from "@/lib/log/logger";
+import { claimReviewImages, discardReviewImages, reviewImagesByReview } from "@/lib/reviews/attach";
+import { MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
 
 const slugSchema = z
   .string()
@@ -51,6 +52,7 @@ export type PublicClubReview = {
   rating: number;
   text: string;
   messages: PublicClubReviewMessage[];
+  images: { id: string }[];
   isMine: boolean;
 };
 
@@ -180,6 +182,10 @@ export const listClubReviewsFn = createServerFn({ method: "GET" })
               and(inArray(trainerProfiles.ownerUserId, authorIds), eq(trainerProfiles.status, "published")),
             );
     const own = context.user ? rows.find((row) => row.review.userId === context.user?.id) : undefined;
+    const photos = await reviewImagesByReview(
+      "club",
+      published.map((row) => row.review.id),
+    );
     const clubFace = club.logoPath.split("?")[0] ?? "";
     const reviews: PublicClubReview[] = published.map((row) => {
       const avatarPath = row.avatarPath ?? "";
@@ -198,6 +204,7 @@ export const listClubReviewsFn = createServerFn({ method: "GET" })
           body: message.body,
           date: dateFormat.format(new Date(message.at)),
         })),
+        images: photos.get(row.review.id) ?? [],
         isMine: context.user?.id === row.review.userId,
       };
     });
@@ -219,6 +226,7 @@ export const createClubReviewFn = createServerFn({ method: "POST" })
       slug: slugSchema,
       rating: z.number().int().min(1).max(5),
       text: reviewTextSchema,
+      images: z.array(z.string().uuid()).max(MESSAGE_ATTACHMENT_MAX_COUNT).default([]),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -244,7 +252,15 @@ export const createClubReviewFn = createServerFn({ method: "POST" })
       .returning({ id: clubReviews.id });
 
     if (inserted.length === 0) {
+      await discardReviewImages(context.user.id, data.images);
       throw new AuthError("Вы уже оставили отзыв об этом клубе.", "VALIDATION");
+    }
+    try {
+      await claimReviewImages(context.user.id, inserted[0].id, "club", data.images);
+    } catch (error) {
+      await getDb().delete(clubReviews).where(eq(clubReviews.id, inserted[0].id));
+      await discardReviewImages(context.user.id, data.images);
+      throw error;
     }
 
     void writeLog({
@@ -256,7 +272,7 @@ export const createClubReviewFn = createServerFn({ method: "POST" })
       actorUserId: context.user.id,
       subject: context.user.email,
       target: data.slug,
-      context: { rating: data.rating },
+      context: { rating: data.rating, images: data.images.length },
     });
     return { ok: true as const };
   });

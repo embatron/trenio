@@ -12,12 +12,14 @@ import { writeLog } from "@/lib/log/logger";
 import { publishCabinet } from "@/lib/messages/live-hub";
 import { isStaff } from "@/lib/auth/roles";
 import { getPublishedTrainer } from "@/lib/catalog/published-trainers";
+import { reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
 import { joinTrainerName } from "@/lib/catalog/trainer-name";
 import { recordReviewNotices, recordReviewReplyNotice } from "@/lib/notices/service";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { emptyTrainerInterest, loadTrainerInterest } from "@/lib/catalog/trainer-interest";
 import { notifyAuthorAboutReview, notifyReviewReply, notifyStaffAboutReview, notifyTrainerAboutPublishedReview } from "@/lib/catalog/review-mail.server";
-import { reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
+import { claimReviewImages, discardReviewImages, reviewImagesByReview } from "@/lib/reviews/attach";
+import { MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
 import { recentReviewStart, type TrainerRatingSnapshot } from "@/lib/catalog/trainer-popularity";
 
 export const REVIEW_STATUSES = ["pending", "published", "rejected"] as const;
@@ -52,6 +54,7 @@ export type PublicTrainerReview = {
   rating: number;
   text: string;
   messages: PublicReviewMessage[];
+  images: { id: string }[];
   isMine: boolean;
 };
 
@@ -250,6 +253,10 @@ export const listTrainerReviewsFn = createServerFn({ method: "GET" })
               ),
             );
     const own = context.user ? rows.find((row) => row.review.userId === context.user?.id) : undefined;
+    const photos = await reviewImagesByReview(
+      "trainer",
+      published.map((row) => row.review.id),
+    );
     const reviews: PublicTrainerReview[] = published.map((row) => {
       const avatarPath = row.avatarPath ?? "";
       return {
@@ -261,6 +268,7 @@ export const listTrainerReviewsFn = createServerFn({ method: "GET" })
         rating: row.review.rating,
         text: row.review.body,
         messages: publicMessages(row.review, { author: avatarPath, trainer: trainerAvatar }),
+        images: photos.get(row.review.id) ?? [],
         isMine: context.user?.id === row.review.userId,
       };
     });
@@ -283,6 +291,7 @@ export const createTrainerReviewFn = createServerFn({ method: "POST" })
       slug: slugSchema,
       rating: z.number().int().min(1).max(5),
       text: reviewTextSchema,
+      images: z.array(z.string().uuid()).max(MESSAGE_ATTACHMENT_MAX_COUNT).default([]),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -339,7 +348,15 @@ export const createTrainerReviewFn = createServerFn({ method: "POST" })
       .returning({ id: trainerReviews.id });
 
     if (inserted.length === 0) {
+      await discardReviewImages(context.user.id, data.images);
       throw new AuthError("Вы уже оставили отзыв об этом тренере.", "VALIDATION");
+    }
+    try {
+      await claimReviewImages(context.user.id, inserted[0].id, "trainer", data.images);
+    } catch (error) {
+      await getDb().delete(trainerReviews).where(eq(trainerReviews.id, inserted[0].id));
+      await discardReviewImages(context.user.id, data.images);
+      throw error;
     }
     publishCabinet([context.user.id, card?.ownerUserId]);
 
@@ -373,7 +390,7 @@ export const createTrainerReviewFn = createServerFn({ method: "POST" })
       actorUserId: context.user.id,
       subject: context.user.email,
       target: data.slug,
-      context: { rating: data.rating },
+      context: { rating: data.rating, images: data.images.length },
     });
     return { ok: true as const };
   });

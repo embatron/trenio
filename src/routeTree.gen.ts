@@ -101,6 +101,7 @@ import { Route as TrainersPreviewTokenRouteImport } from './routes/trainers.prev
 import { Route as TrainersEditTokenRouteImport } from './routes/trainers.edit.$token'
 import { Route as TrainersClaimTokenRouteImport } from './routes/trainers.claim.$token'
 import { Route as TrainerAdminMessagesConversationIdRouteImport } from './routes/trainer-admin.messages.$conversationId'
+import { Route as ReviewsMediaIdRouteImport } from './routes/reviews.media.$id'
 import { Route as OgTrainersChar123slugChar125DotjpgRouteImport } from './routes/og.trainers.{$slug}[.]jpg'
 import { Route as OgCategoriesChar123slugChar125DotjpgRouteImport } from './routes/og.categories.{$slug}[.]jpg'
 import { Route as MessagesFilesIdRouteImport } from './routes/messages.files.$id'
@@ -594,6 +595,11 @@ const TrainerAdminMessagesConversationIdRoute =
     path: '/$conversationId',
     getParentRoute: () => TrainerAdminMessagesRoute,
   } as any)
+const ReviewsMediaIdRoute = ReviewsMediaIdRouteImport.update({
+  id: '/reviews/media/$id',
+  path: '/reviews/media/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OgTrainersChar123slugChar125DotjpgRoute =
   OgTrainersChar123slugChar125DotjpgRouteImport.update({
     id: '/og/trainers/{$slug}.jpg',
@@ -864,6 +870,7 @@ export interface FileRoutesByFullPath {
   '/messages/files/$id': typeof MessagesFilesIdRoute
   '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
   '/og/trainers/{$slug}.jpg': typeof OgTrainersChar123slugChar125DotjpgRoute
+  '/reviews/media/$id': typeof ReviewsMediaIdRoute
   '/trainer-admin/messages/$conversationId': typeof TrainerAdminMessagesConversationIdRoute
   '/trainers/claim/$token': typeof TrainersClaimTokenRoute
   '/trainers/edit/$token': typeof TrainersEditTokenRoute
@@ -976,6 +983,7 @@ export interface FileRoutesByTo {
   '/messages/files/$id': typeof MessagesFilesIdRoute
   '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
   '/og/trainers/{$slug}.jpg': typeof OgTrainersChar123slugChar125DotjpgRoute
+  '/reviews/media/$id': typeof ReviewsMediaIdRoute
   '/trainer-admin/messages/$conversationId': typeof TrainerAdminMessagesConversationIdRoute
   '/trainers/claim/$token': typeof TrainersClaimTokenRoute
   '/trainers/edit/$token': typeof TrainersEditTokenRoute
@@ -1102,6 +1110,7 @@ export interface FileRoutesById {
   '/messages/files/$id': typeof MessagesFilesIdRoute
   '/og/categories/{$slug}.jpg': typeof OgCategoriesChar123slugChar125DotjpgRoute
   '/og/trainers/{$slug}.jpg': typeof OgTrainersChar123slugChar125DotjpgRoute
+  '/reviews/media/$id': typeof ReviewsMediaIdRoute
   '/trainer-admin/messages/$conversationId': typeof TrainerAdminMessagesConversationIdRoute
   '/trainers/claim/$token': typeof TrainersClaimTokenRoute
   '/trainers/edit/$token': typeof TrainersEditTokenRoute
@@ -1229,6 +1238,7 @@ export interface FileRouteTypes {
     | '/messages/files/$id'
     | '/og/categories/{$slug}.jpg'
     | '/og/trainers/{$slug}.jpg'
+    | '/reviews/media/$id'
     | '/trainer-admin/messages/$conversationId'
     | '/trainers/claim/$token'
     | '/trainers/edit/$token'
@@ -1341,6 +1351,7 @@ export interface FileRouteTypes {
     | '/messages/files/$id'
     | '/og/categories/{$slug}.jpg'
     | '/og/trainers/{$slug}.jpg'
+    | '/reviews/media/$id'
     | '/trainer-admin/messages/$conversationId'
     | '/trainers/claim/$token'
     | '/trainers/edit/$token'
@@ -1466,6 +1477,7 @@ export interface FileRouteTypes {
     | '/messages/files/$id'
     | '/og/categories/{$slug}.jpg'
     | '/og/trainers/{$slug}.jpg'
+    | '/reviews/media/$id'
     | '/trainer-admin/messages/$conversationId'
     | '/trainers/claim/$token'
     | '/trainers/edit/$token'
@@ -1537,6 +1549,7 @@ export interface RootRouteChildren {
   MessagesFilesIdRoute: typeof MessagesFilesIdRoute
   OgCategoriesChar123slugChar125DotjpgRoute: typeof OgCategoriesChar123slugChar125DotjpgRoute
   OgTrainersChar123slugChar125DotjpgRoute: typeof OgTrainersChar123slugChar125DotjpgRoute
+  ReviewsMediaIdRoute: typeof ReviewsMediaIdRoute
   TrainersClaimTokenRoute: typeof TrainersClaimTokenRoute
   TrainersEditTokenRoute: typeof TrainersEditTokenRoute
   TrainersPreviewTokenRoute: typeof TrainersPreviewTokenRoute
@@ -2188,6 +2201,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrainerAdminMessagesConversationIdRouteImport
       parentRoute: typeof TrainerAdminMessagesRoute
     }
+    '/reviews/media/$id': {
+      id: '/reviews/media/$id'
+      path: '/reviews/media/$id'
+      fullPath: '/reviews/media/$id'
+      preLoaderRoute: typeof ReviewsMediaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/og/trainers/{$slug}.jpg': {
       id: '/og/trainers/{$slug}.jpg'
       path: '/og/trainers/{$slug}.jpg'
@@ -2778,6 +2798,7 @@ const rootRouteChildren: RootRouteChildren = {
     OgCategoriesChar123slugChar125DotjpgRoute,
   OgTrainersChar123slugChar125DotjpgRoute:
     OgTrainersChar123slugChar125DotjpgRoute,
+  ReviewsMediaIdRoute: ReviewsMediaIdRoute,
   TrainersClaimTokenRoute: TrainersClaimTokenRoute,
   TrainersEditTokenRoute: TrainersEditTokenRoute,
   TrainersPreviewTokenRoute: TrainersPreviewTokenRoute,

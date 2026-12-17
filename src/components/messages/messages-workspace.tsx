@@ -830,6 +830,10 @@ export const DIRECT_CSS = `
 .direct-lightbox__bar button:hover, .direct-lightbox__bar button:focus-visible,
 .direct-lightbox__close:hover, .direct-lightbox__close:focus-visible { color: var(--primary); transform: scale(1.06); }
 .direct-lightbox__bar svg { width: 20px; height: 20px; display: block; }
+.direct-lightbox__nav { position: absolute; z-index: 1; top: 50%; width: 44px; height: 44px; min-width: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: 999px; background: var(--white); color: var(--dark); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.direct-lightbox__nav svg { width: 20px; height: 20px; display: block; }
+.direct-lightbox__nav--prev { left: max(8px, env(safe-area-inset-left)); }
+.direct-lightbox__nav--next { right: max(8px, env(safe-area-inset-right)); }
 .direct-lightbox img { display: block; max-width: min(92vw, 960px); max-height: calc(100dvh - 140px); object-fit: contain; transition: transform 0.2s ease; }
 .direct-lightbox img.is-sideways { max-width: calc(100dvh - 140px); max-height: min(92vw, 960px); }
 .direct-empty { padding: 16px; }

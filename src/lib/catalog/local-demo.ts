@@ -52,6 +52,7 @@ export function localDemoSummary(slug: string): { rating: string; reviews: numbe
       rating: score,
       text: LINES[(hash + index) % LINES.length] ?? LINES[0],
       messages: [],
+      images: [],
       isMine: false,
     })),
   };

@@ -26,6 +26,7 @@ dist-ssr
 data/geoip/
 data/geoip-tmp/
 data/message-files/
+data/review-files/
 data/telegram-digest-chat.json
 data/send-comments/
 

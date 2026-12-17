@@ -1,11 +1,12 @@
 import { createFileRoute, Link, notFound, useRouteContext } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
 
 import type { TrainerMapPoint } from "@/components/trainer-address-map-view";
 import { ClubContactIcons } from "@/components/club-contact-icons";
 import { ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { ProfileBookButton } from "@/components/messages/book-session";
 import { recordClubProfileView } from "@/lib/clubs/pulse-client";
+import { ClubVideo } from "@/components/club-video";
 import { MediaViewer } from "@/components/media-viewer";
 import { CLUB_PAGE_MORE_CSS } from "@/components/club-page-more";
 import { CLUB_REVIEW_CSS, ClubRating, ClubReviewSection } from "@/components/club-reviews";
@@ -57,6 +58,13 @@ const CSS = `
 .club-gallery { position: relative; overflow: hidden; aspect-ratio: 21/9; border-radius: var(--card-radius); background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.12), rgba(var(--dark-rgb), 0.08)); }
 .club-gallery__open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
 .club-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; animation: club-photo 280ms ease; }
+.club-gallery { --media-accent-color: var(--primary); --media-accent-text-color: #fff; }
+.club-gallery__video { position: absolute; inset: 0; z-index: 1; }
+.club-gallery .media-button { min-width: 44px; min-height: 44px; }
+.club-gallery__video .club-video, .club-gallery__video .club-video__skin { width: 100%; height: 100%; }
+.club-thumbs__track button { position: relative; }
+.club-thumbs__track video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.club-thumb-play { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; stroke: #fff; fill: none; stroke-width: var(--icon-stroke); stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
 .club-gallery__open img { transition: transform 0.45s ease; }
 .club-gallery__open:hover img { transform: scale(1.03); }
 .club-gallery__nav { z-index: 2; }
@@ -71,7 +79,8 @@ const CSS = `
 .club-logo img { width: 100%; height: 100%; object-fit: cover; }
 .club-sheet h1 { margin: 0; color: var(--dark); font-size: var(--fs-page); line-height: 1.15; letter-spacing: var(--tracking-heading); overflow-wrap: anywhere; }
 .club-sheet__headline { margin: 4px 0 0; color: var(--muted); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.35; }
-.club-sheet__alias { margin: 2px 0 0; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.3; }
+.club-panel.club-about p { margin: 0; line-height: 1.65; white-space: pre-line; max-height: calc(1.65em * 6); overflow: hidden; transition: max-height 0.35s ease; }
+.club-panel.club-about p.is-open { max-height: none; }
 .club-sheet__lead { grid-column: 1 / -1; margin: 0; color: var(--text); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.45; }
 .club-sheet:not(:has(.club-place)):not(:has(.club-meta)) h1 { margin: 0; }
 .club-place { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; }
@@ -104,10 +113,17 @@ const CSS = `
 .club-panel, .club-contact { padding: 22px; border: 1px solid rgba(var(--dark-rgb),0.06); border-radius: var(--card-radius); background: var(--white); box-shadow: 0 12px 36px rgba(var(--dark-rgb),0.05); }
 .club-panel h2, .club-contact h2 { margin: 0 0 14px; color: var(--dark); font-size: 18px; }
 .club-story { display: grid; gap: 16px; }
-.club-story__tabs { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
-.club-story__tabs button { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; }
-.club-story__tabs button[aria-selected="true"] { background: rgba(var(--primary-rgb), 0.12); color: var(--primary); }
-.club-story__tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.club-story__tabs { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.club-story__tabs button { flex: 0 0 auto; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease; }
+.club-story__tabs button:hover, .club-story__tabs button:focus-visible { background: var(--primary-dark); color: #fff; box-shadow: 0 10px 22px rgba(var(--primary-rgb), 0.28); transform: translateY(-1px); }
+.club-story__tabs button:active { transform: translateY(0) scale(0.98); }
+.club-story__tabs button:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+.club-story__tabs button[aria-selected="false"] { background: var(--white); color: var(--dark); box-shadow: none; border: 1px solid var(--line); }
+.club-story__tabs button[aria-selected="false"]:hover, .club-story__tabs button[aria-selected="false"]:focus-visible { background: var(--light-bg); color: var(--dark); box-shadow: none; }
+.club-about__more { display: flex; width: max-content; align-items: center; justify-content: center; min-height: 44px; margin: 14px auto 0; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.18s ease; }
+.club-about__more:hover, .club-about__more:focus-visible { background: var(--light-bg); border-color: rgba(var(--dark-rgb), 0.28); color: var(--dark); }
+.club-about__more:active { transform: translateY(0) scale(0.98); }
+.club-about__more:focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
 .club-program { display: grid; margin: 0; padding: 0; list-style: none; }
 .club-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .club-group:first-child { border-top: 0; padding-top: 0; }
@@ -132,30 +148,18 @@ const CSS = `
 .club-faq div { display: grid; gap: 4px; }
 .club-faq dt { color: var(--dark); font-weight: var(--fw-title); }
 .club-faq dd { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; }
-.club-pass-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
-.club-pass-tabs button { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; transition: background 0.18s ease, color 0.18s ease; }
-.club-pass-tabs button[aria-selected="true"] { background: rgba(var(--primary-rgb), 0.12); color: var(--primary); }
-.club-pass-tabs button:hover { color: var(--primary); }
-.club-pass-tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .club-passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .club-passes-rest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
 .club-passes-rest.is-open { grid-template-rows: 1fr; }
 .club-passes-rest > .club-passes { min-height: 0; overflow: hidden; }
 .club-passes-rest.is-open > .club-passes { padding-top: 12px; }
 .club-passes li { margin: 0; min-width: 0; }
-.club-pass { position: relative; display: grid; align-content: start; gap: 6px; width: 100%; min-height: 148px; margin: 0; padding: 16px; border: 1px solid rgba(var(--dark-rgb), 0.08); border-radius: var(--radius-control); background: var(--white); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease; }
-.club-pass:hover, .club-pass:focus-visible { background: var(--primary); border-color: transparent; color: #fff; }
-.club-pass:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
-.club-passes .club-pass-price { display: flex; align-items: baseline; gap: 8px; margin: 0; white-space: normal; }
-.club-passes b { color: var(--primary); font-size: 22px; font-weight: var(--fw-title); line-height: 1.1; transition: color 0.22s ease; }
-.club-passes s { color: var(--muted); font-size: 14px; transition: color 0.22s ease; }
-.club-passes strong { color: var(--dark); font-size: 14px; font-weight: var(--fw-title); line-height: 1.3; transition: color 0.22s ease; }
-.club-passes span, .club-passes small { color: var(--muted); font-size: 13px; line-height: 1.35; transition: color 0.22s ease; }
-.club-passes small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.club-pass:hover b, .club-pass:focus-visible b, .club-pass:hover strong, .club-pass:focus-visible strong { color: #fff; }
-.club-pass:hover s, .club-pass:focus-visible s, .club-pass:hover span, .club-pass:focus-visible span, .club-pass:hover small, .club-pass:focus-visible small { color: rgba(255, 255, 255, 0.82); }
-.club-passes .club-pass__book { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1; display: flex; align-items: center; justify-content: center; width: auto; min-height: 44px; margin: 0; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--primary); font-size: 15px; font-weight: var(--fw-title); line-height: 1; text-align: center; opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease, background 0.18s ease, color 0.18s ease; }
-.club-pass:hover .club-pass__book, .club-pass:focus-visible .club-pass__book { color: var(--primary); background: #fff; opacity: 1; transform: none; }
+.club-pass { display: grid; align-content: start; gap: 6px; width: 100%; margin: 0; padding: 16px; border: 1px solid rgba(var(--dark-rgb), 0.08); border-radius: var(--radius-control); background: var(--white); color: inherit; font: inherit; text-align: left; }
+.club-passes .club-pass-price { margin: 0; }
+.club-passes b { color: var(--primary); font-size: 22px; font-weight: var(--fw-title); line-height: 1.1; }
+.club-passes s { color: var(--muted); font-size: 14px; }
+.club-passes strong { color: var(--dark); font-size: 14px; font-weight: var(--fw-title); line-height: 1.3; }
+.club-passes small { color: var(--muted); font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .club-passes-rest.is-open .club-passes li { animation: club-pass-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .club-passes-more { display: flex; width: max-content; align-items: center; justify-content: center; min-height: 44px; margin: 14px auto 0; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, max-height 0.35s ease, margin 0.35s ease, padding 0.35s ease, opacity 0.25s ease; }
 .club-passes-more:hover, .club-passes-more:focus-visible { background: var(--primary-dark); color: #fff; box-shadow: 0 10px 22px rgba(var(--primary-rgb), 0.28); transform: translateY(-1px); }
@@ -218,17 +222,13 @@ ${CLUB_PAGE_MORE_CSS}
 @media (max-width: 1100px) { .club-layout { grid-template-columns: 1fr; } .club-side { position: static; } }
 @media (prefers-reduced-motion: reduce) {
   .club-gallery img, .club-gallery__open img, .club-gallery__nav, .club-thumbs__nav, .club-thumbs__track button, .club-contact .trainer-contacts__link { transition: none; animation: none; }
-  .club-gallery__open:hover img, .club-gallery__nav:hover, .club-gallery__nav:active, .club-thumbs__nav:hover, .club-thumbs__nav:active, .club-thumbs__track button:hover, .club-contact .trainer-contacts__link:hover, .club-contact .trainer-contacts__link:active, .club-contact .profile-message-cta:hover, .club-book:hover, .club-book:active, .club-pass, .club-pass:hover, .club-pass:active, .club-passes-more, .club-passes-more:hover, .club-passes-rest, .club-page-more, .club-page-more:hover, .club-page-rest, .club-page-in { transition: none; animation: none; transform: none; }
+  .club-gallery__open:hover img, .club-gallery__nav:hover, .club-gallery__nav:active, .club-thumbs__nav:hover, .club-thumbs__nav:active, .club-thumbs__track button:hover, .club-contact .trainer-contacts__link:hover, .club-contact .trainer-contacts__link:active, .club-contact .profile-message-cta:hover, .club-book:hover, .club-book:active, .club-pass, .club-pass:hover, .club-pass:active, .club-passes-more, .club-passes-more:hover, .club-passes-rest, .club-page-more, .club-page-more:hover, .club-page-rest, .club-page-in, .club-about p, .club-about__more, .club-about__more:hover, .club-about__more:active, .club-story__tabs button, .club-story__tabs button:hover, .club-story__tabs button:active { transition: none; animation: none; transform: none; }
 }
 @media (max-width: 640px) { .club-gallery { aspect-ratio: 16/11; } .club-sheet { grid-template-columns: auto minmax(0, 1fr); margin: 12px 0 0; padding: 18px 16px; } .club-sheet h1 { overflow-wrap: normal; } .club-logo { width: 56px; height: 56px; } .club-panel, .club-contact { padding: 18px 16px; } .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 360px) { .club-passes { grid-template-columns: 1fr; } }
 `;
 
 const PASS_PREVIEW = 8;
-
-function passKind(title: string) {
-  return title.split("—")[0]?.trim() || "Другое";
-}
 
 function clubMapPicture(lat: number, lng: number) {
   const ll = `${lng.toFixed(6)},${lat.toFixed(6)}`;
@@ -419,13 +419,6 @@ function ClubGroupSchedule({
   );
 }
 
-function bookClubPass() {
-  const target = document.getElementById("club-book");
-  if (!target) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-}
-
 function ClubPassTile({
   item,
   delay,
@@ -434,58 +427,68 @@ function ClubPassTile({
   delay?: string;
 }) {
   const previous = item.note.match(/Было (\d+) BYN/)?.[1] ?? "";
-  const note = item.note.replace(/\s*Было \d+ BYN\.?/, "");
+  const note = item.note.replace(/\s*Было \d+ BYN\.?/, "").trim();
   return (
     <li style={delay ? { animationDelay: delay } : undefined}>
-      <button
-        type="button"
-        className="club-pass"
-        aria-label={`${item.title}, забронировать`}
-        onClick={bookClubPass}
-      >
-        <p className="club-pass-price">
-          {item.price ? <b>{item.price} BYN</b> : null}
-          {previous ? <s>{previous} BYN</s> : null}
-        </p>
-        <strong>{item.title}</strong>
-        {item.period ? <span>{item.period}</span> : null}
-        {note ? <small>{note}</small> : null}
-        <span className="club-pass__book">забронировать</span>
-      </button>
+      <article className="club-pass">
+        {item.price ? (
+          <p className="club-pass-price">
+            <b>{item.price} BYN</b>
+          </p>
+        ) : null}
+        {item.period ? <strong>{item.period}</strong> : null}
+        {note || previous ? (
+          <small>
+            {note}
+            {note && previous ? " " : null}
+            {previous ? <s>{previous} BYN</s> : null}
+          </small>
+        ) : null}
+      </article>
     </li>
+  );
+}
+
+function ClubAbout({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => {
+      if (open) return;
+      const line = Number.parseFloat(getComputedStyle(node).lineHeight) || 24;
+      setOverflow(node.scrollHeight > node.clientHeight + line / 2);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [text, open]);
+  return (
+    <section className="club-panel club-about">
+      <p ref={ref} className={open ? "is-open" : undefined}>
+        {text}
+      </p>
+      {overflow ? (
+        <button type="button" className="club-about__more" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          {open ? "Свернуть" : "Читать полностью"}
+        </button>
+      ) : null}
+    </section>
   );
 }
 
 function ClubPasses({ passes }: { passes: ClubRecord["passes"] }) {
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState("");
-  const kinds = [...new Set(passes.map((item) => passKind(item.title)))];
-  const shown = kind ? passes.filter((item) => passKind(item.title) === kind) : passes;
-  const first = shown.slice(0, PASS_PREVIEW);
-  const rest = shown.slice(PASS_PREVIEW);
-  function chooseKind(next: string) {
-    setKind(next);
-    setOpen(false);
+  const first = passes.slice(0, PASS_PREVIEW);
+  const rest = passes.slice(PASS_PREVIEW);
+  if (passes.length === 0) {
+    return <p className="club-schedule__empty">Абонементы пока не указаны</p>;
   }
   return (
-    <section className="club-panel">
-      <h2>Абонементы и цены</h2>
-      <div className="club-pass-tabs" role="tablist" aria-label="Тип абонемента">
-        <button type="button" role="tab" aria-selected={kind === ""} onClick={() => chooseKind("")}>
-          Все
-        </button>
-        {kinds.map((label) => (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            aria-selected={kind === label}
-            onClick={() => chooseKind(label)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <>
       <ul className="club-passes">
         {first.map((item) => (
           <ClubPassTile key={item.id} item={item} />
@@ -510,7 +513,7 @@ function ClubPasses({ passes }: { passes: ClubRecord["passes"] }) {
           Показать ещё
         </button>
       ) : null}
-    </section>
+    </>
   );
 }
 
@@ -589,23 +592,23 @@ function ClubPage() {
     track.scrollTo({ left: Math.max(0, left), behavior: thumbMotion() });
   }, [photoIndex]);
   const hasRating = reviews.summary.reviewCount > 0;
-  const storyTabs = [
-    ...(club.about ? [{ id: "about" as const, label: "О клубе" }] : []),
-    { id: "schedule" as const, label: "Расписание групп" },
+  const offerTabs = [
+    { id: "passes" as const, label: "Абонементы и цены" },
+    { id: "schedule" as const, label: "Группы и расписание" },
   ];
-  const [story, setStory] = useState(storyTabs[0].id);
-  function moveStory(event: KeyboardEvent<HTMLDivElement>) {
-    const index = storyTabs.findIndex((tab) => tab.id === story);
+  const [offer, setOffer] = useState(offerTabs[0].id);
+  function moveOffer(event: KeyboardEvent<HTMLDivElement>) {
+    const index = offerTabs.findIndex((tab) => tab.id === offer);
     let next = index;
-    if (event.key === "ArrowRight") next = Math.min(storyTabs.length - 1, index + 1);
+    if (event.key === "ArrowRight") next = Math.min(offerTabs.length - 1, index + 1);
     else if (event.key === "ArrowLeft") next = Math.max(0, index - 1);
     else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = storyTabs.length - 1;
+    else if (event.key === "End") next = offerTabs.length - 1;
     else return;
     event.preventDefault();
-    const tab = storyTabs[next];
-    setStory(tab.id);
-    document.getElementById(`club-story-${tab.id}`)?.focus();
+    const tab = offerTabs[next];
+    setOffer(tab.id);
+    document.getElementById(`club-offer-${tab.id}`)?.focus();
   }
   return (
     <div className="trenio-club-root">
@@ -649,14 +652,25 @@ function ClubPage() {
           <div className="club-main">
           <header className="club-hero">
             <div className="club-gallery">
-              <button
-                type="button"
-                className="club-gallery__open"
-                aria-label={`Открыть фото ${photoIndex + 1}`}
-                onClick={() => setViewer(photoIndex)}
-              >
-                <img key={photoIndex} src={photos[photoIndex].path} alt="" />
-              </button>
+              {photos[photoIndex].kind === "video" ? (
+                <div className="club-gallery__video">
+                  <ClubVideo
+                    src={photos[photoIndex].path}
+                    title={photos[photoIndex].caption || `Видео ${photoIndex + 1}`}
+                    fill
+                    active={viewer == null}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="club-gallery__open"
+                  aria-label={`Открыть фото ${photoIndex + 1}`}
+                  onClick={() => setViewer(photoIndex)}
+                >
+                  <img key={photoIndex} src={photos[photoIndex].path} alt="" />
+                </button>
+              )}
               {photos.length > 1 ? (
                 <>
                   <button
@@ -695,7 +709,6 @@ function ClubPage() {
               <div>
                 <h1>{club.name}</h1>
                 {club.headline ? <p className="club-sheet__headline">{club.headline}</p> : null}
-                {club.alias ? <p className="club-sheet__alias">{club.alias}</p> : null}
               </div>
               <div className="club-book-slot">
                 <ProfileBookButton slug={club.slug} home="club" locked={club.trusted === false} />
@@ -744,10 +757,20 @@ function ClubPage() {
                       key={`${photo.path}-${index}`}
                       type="button"
                       className={index === photoIndex ? "is-active" : undefined}
-                      aria-label={`Фото ${index + 1}`}
+                      aria-label={photo.kind === "video" ? `Видео ${index + 1}` : `Фото ${index + 1}`}
                       onClick={() => setPhotoIndex(index)}
                     >
-                      <img src={photo.path} alt="" />
+                      {photo.kind === "video" ? (
+                        <>
+                          <video src={`${photo.path}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" />
+                          <svg className="club-thumb-play" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="8" />
+                            <path d="M10.5 9.2v5.6L16 12z" />
+                          </svg>
+                        </>
+                      ) : (
+                        <img src={photo.path} alt="" />
+                      )}
                     </button>
                   ))}
                 </div>
@@ -772,6 +795,7 @@ function ClubPage() {
               key: `${photo.path}-${index}`,
               src: photo.path,
               caption: photo.caption,
+              kind: photo.kind === "video" ? "video" : "photo",
             }))}
             start={viewer}
             onClose={() => setViewer(null)}
@@ -779,28 +803,7 @@ function ClubPage() {
             prevLabel="Предыдущее фото"
             nextLabel="Следующее фото"
           />
-              <section className="club-panel club-story">
-                <div className="club-story__tabs" role="tablist" aria-label="Расписание и направления" onKeyDown={moveStory}>
-                  {storyTabs.map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      id={`club-story-${tab.id}`}
-                      aria-selected={story === tab.id}
-                      aria-controls="club-story-panel"
-                      tabIndex={story === tab.id ? 0 : -1}
-                      onClick={() => setStory(tab.id)}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-                <div role="tabpanel" id="club-story-panel" aria-labelledby={`club-story-${story}`}>
-                  {story === "schedule" ? <ClubGroupSchedule club={club} /> : null}
-                  {story === "about" ? <p>{club.about}</p> : null}
-                </div>
-              </section>
+              {club.about ? <ClubAbout text={club.about} /> : null}
 
               {club.promotions.length > 0 ? (
                 <section className="club-panel" aria-labelledby="club-offers-title">
@@ -815,7 +818,27 @@ function ClubPage() {
                   </ul>
                 </section>
               ) : null}
-              {club.passes.length > 0 ? <ClubPasses passes={club.passes} /> : null}
+              <section className="club-panel club-story">
+                <div className="club-story__tabs" role="tablist" aria-label="Цены и расписание" onKeyDown={moveOffer}>
+                  {offerTabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      id={`club-offer-${tab.id}`}
+                      aria-selected={offer === tab.id}
+                      aria-controls="club-offer-panel"
+                      tabIndex={offer === tab.id ? 0 : -1}
+                      onClick={() => setOffer(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <div role="tabpanel" id="club-offer-panel" aria-labelledby={`club-offer-${offer}`}>
+                  {offer === "passes" ? <ClubPasses passes={club.passes} /> : <ClubGroupSchedule club={club} />}
+                </div>
+              </section>
               <ClubTrainerList name={club.name} trainers={trainers} />
               {blog ? <TrainerBlogTile nick={blog.nick} posts={blog.posts} /> : null}
               <ClubReviewSection slug={club.slug} state={reviews} signedIn={Boolean(user)} />

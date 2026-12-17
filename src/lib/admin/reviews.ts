@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireAuthMiddleware } from "@/auth/middleware";
 import { getDb } from "@/db";
 import { trainerProfiles, trainerReviews, users, type TrainerSportRecord } from "@/db/schema";
+import { reviewImagesByReview } from "@/lib/reviews/attach";
 import { assertStaff, hiddenStaffIds } from "@/lib/admin/access";
 import { displayAccountLogin } from "@/lib/auth/login-name";
 import { getPublishedTrainer } from "@/lib/catalog/published-trainers";
@@ -21,6 +22,7 @@ export type AdminReview = {
   authorEmail: string;
   rating: number;
   body: string;
+  images: { id: string }[];
   status: ReviewStatus;
   moderationNote: string | null;
   createdAt: string;
@@ -67,6 +69,10 @@ export const getAdminReviewsFn = createServerFn({ method: "GET" })
     ]);
 
     const profiles = new Map(profileRows.map((row) => [row.slug, row]));
+    const photos = await reviewImagesByReview(
+      "trainer",
+      reviewRows.map((row) => row.id),
+    );
     const hidden = await hiddenStaffIds(context.user.roles);
     const rank = { pending: 0, rejected: 1, published: 2 };
 
@@ -87,6 +93,7 @@ export const getAdminReviewsFn = createServerFn({ method: "GET" })
           authorEmail: displayAccountLogin(row.authorEmail ?? "", row.authorPhone),
           rating: row.rating,
           body: row.body,
+          images: photos.get(row.id) ?? [],
           status: row.status,
           moderationNote: row.moderationNote,
           createdAt: row.createdAt.toISOString(),
