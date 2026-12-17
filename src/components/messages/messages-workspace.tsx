@@ -610,7 +610,7 @@ export const DIRECT_CSS = `
 .direct-quote { display: block; width: 15em; max-width: 100%; margin: 0 0 2px; padding: 0 0 0 6px; border: 0; border-left: 2px solid rgba(var(--dark-rgb), 0.22); border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; line-height: 1.25; text-align: left; opacity: 0.68; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .direct-about { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 4px 8px 4px 4px; border-radius: 999px; background: rgba(255,255,255,0.72); color: var(--dark); text-decoration: none; }
 .direct-about img, .direct-about > span:first-child { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--light-bg); display: grid; place-items: center; font-size: 13px; font-weight: var(--fw-title); }
-.direct-about small { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; }
+.direct-about small, .direct-about em { display: block; color: var(--muted); font-style: normal; font-size: 11px; line-height: 1.2; }
 .direct-about strong { display: block; font-size: 13px; line-height: 1.2; }
 .direct-about-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .direct-about-bar .direct-about { flex: 1 1 auto; margin: 0; }
@@ -802,18 +802,18 @@ export const DIRECT_CSS = `
 .direct-pass p { margin: 0; color: var(--text); font-size: 13px; line-height: 1.45; }
 .direct-pass s { position: relative; display: inline-block; color: var(--muted); text-decoration: none; }
 .direct-pass s::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; border-radius: 999px; background: var(--primary); transform: translateY(-50%); }
-.direct-pass.pass-feature,
-.direct-pass.pass-feature:hover { background: var(--primary); color: #fff; }
+.direct-pass.pass-feature { background: var(--primary); color: #fff; transition: background 0.22s ease, color 0.22s ease; }
 .direct-pass.pass-feature b,
 .direct-pass.pass-feature strong,
 .direct-pass.pass-feature p { color: #fff; }
 .direct-pass.pass-feature s { color: rgba(255, 255, 255, 0.82); }
 .direct-pass.pass-feature s::after { background: #fff; }
-.direct-pass.pass-feature:hover b,
-.direct-pass.pass-feature:hover strong,
-.direct-pass.pass-feature:hover p { color: #fff; }
-.direct-pass.pass-feature:hover s { color: rgba(255, 255, 255, 0.82); }
-.direct-pass.pass-feature:hover s::after { background: #fff; }
+.direct-pass.pass-feature:hover { background: var(--white); color: var(--dark); }
+.direct-pass.pass-feature:hover b { color: var(--primary); }
+.direct-pass.pass-feature:hover strong { color: var(--dark); }
+.direct-pass.pass-feature:hover p { color: var(--text); }
+.direct-pass.pass-feature:hover s { color: var(--muted); }
+.direct-pass.pass-feature:hover s::after { background: var(--primary); }
 .session-card { display: grid; gap: 8px; min-width: min(100%, 240px); }
 .session-card__state { margin: 0; font-size: 13px; font-weight: var(--fw-title); line-height: 1.3; }
 .session-card.is-yours .session-card__state { color: var(--primary-dark); }

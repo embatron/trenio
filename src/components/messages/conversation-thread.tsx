@@ -844,8 +844,9 @@ export function ConversationThread({
               <a className="direct-about" href={`/trainers/${about.slug}`} target="_blank" rel="noopener noreferrer">
                 {about.photo ? <img src={about.photo} alt="" /> : <span aria-hidden="true">{about.name.slice(0, 1)}</span>}
                 <span>
-                  <small>К тренеру</small>
+                  <small>С карточки клуба · в этот диалог</small>
                   <strong>{about.name}</strong>
+                  {about.detail ? <em>{about.detail}</em> : null}
                 </span>
               </a>
               <button type="button" aria-label="Убрать тренера" onClick={onClearAbout}>×</button>

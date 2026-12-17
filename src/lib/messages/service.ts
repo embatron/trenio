@@ -383,6 +383,12 @@ function trainerLabel(fullName: string, firstName: string, lastName: string) {
   return fullName.trim() || personName(firstName, lastName) || "Тренер";
 }
 
+function snippetDetail(sports: Array<{ label?: string }> | null | undefined, city: string | null | undefined) {
+  const names = (sports ?? []).map((sport) => sport.label?.trim() ?? "").filter(Boolean).slice(0, 2);
+  const place = city?.trim() ?? "";
+  return [...names, place].filter(Boolean).join(" · ");
+}
+
 /** A published trainer linked to this club. */
 export async function clubTrainerNote(clubProfileId: string, trainerSlug: string): Promise<(TrainerSnippetDto & { id: string }) | null> {
   const slug = trainerSlug.trim();
@@ -396,6 +402,8 @@ export async function clubTrainerNote(clubProfileId: string, trainerSlug: string
       lastName: trainerProfiles.lastName,
       avatarPath: trainerProfiles.avatarPath,
       photos: trainerProfiles.photos,
+      sports: trainerProfiles.sports,
+      city: trainerProfiles.city,
     })
     .from(trainerProfiles)
     .innerJoin(trainerBranchLinks, and(
@@ -414,6 +422,7 @@ export async function clubTrainerNote(clubProfileId: string, trainerSlug: string
     slug: row.slug,
     name: trainerLabel(row.fullName, row.firstName, row.lastName),
     photo: cardPortrait(row.avatarPath, row.photos),
+    detail: snippetDetail(row.sports, row.city),
   };
 }
 
@@ -430,6 +439,8 @@ async function snippetsByTrainerId(ids: string[]): Promise<Map<string, TrainerSn
       lastName: trainerProfiles.lastName,
       avatarPath: trainerProfiles.avatarPath,
       photos: trainerProfiles.photos,
+      sports: trainerProfiles.sports,
+      city: trainerProfiles.city,
     })
     .from(trainerProfiles)
     .where(inArray(trainerProfiles.id, unique));
@@ -438,6 +449,7 @@ async function snippetsByTrainerId(ids: string[]): Promise<Map<string, TrainerSn
       slug: row.slug,
       name: trainerLabel(row.fullName, row.firstName, row.lastName),
       photo: cardPortrait(row.avatarPath, row.photos),
+      detail: snippetDetail(row.sports, row.city),
     });
   }
   return map;

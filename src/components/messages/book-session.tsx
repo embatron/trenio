@@ -23,6 +23,7 @@ export function ProfileBookButton({
   variant,
   keepForOwner = false,
   about,
+  note,
 }: {
   slug: string;
   locked?: boolean;
@@ -38,6 +39,8 @@ export function ProfileBookButton({
   keepForOwner?: boolean;
   /** Club trainer this booking names. The dialog stays with the club. */
   about?: string;
+  /** The card the visitor clicked: who, which sports, which city. */
+  note?: { name: string; photo: string; detail: string } | null;
 }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
   const propose = useServerFn(proposeSessionFn);
@@ -111,6 +114,7 @@ export function ProfileBookButton({
           onOpenChange={setOpen}
           title="Записаться"
           submitLabel="Отправить запрос"
+          context={note}
           onSubmit={async (slots) => {
             await propose({ data: { trainerProfileSlug: slug, slots, clientId: newMessageClientId(), aboutTrainerSlug: about } });
             setSentHref(thread);

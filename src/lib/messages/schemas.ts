@@ -198,6 +198,8 @@ export type TrainerSnippetDto = {
   slug: string;
   name: string;
   photo: string;
+  /** Sports and city from the club card the visitor clicked. */
+  detail: string;
 };
 
 export type MessageDto = {

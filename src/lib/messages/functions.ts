@@ -134,7 +134,7 @@ export const clubTrainerNoteFn = createServerFn({ method: "GET" })
     if (!loaded.conversation.clubProfileId) return null;
     const note = await clubTrainerNote(loaded.conversation.clubProfileId, data.trainerSlug);
     if (!note) return null;
-    return { slug: note.slug, name: note.name, photo: note.photo };
+    return { slug: note.slug, name: note.name, photo: note.photo, detail: note.detail };
   });
 
 export const sendMessageFn = createServerFn({ method: "POST" })

@@ -257,8 +257,9 @@ export function MessageBubble({
           <a className="direct-about" href={`/trainers/${message.about.slug}`} target="_blank" rel="noopener noreferrer">
             {message.about.photo ? <img src={message.about.photo} alt="" /> : <span aria-hidden="true">{message.about.name.slice(0, 1)}</span>}
             <span>
-              <small>К тренеру</small>
+              <small>С карточки клуба · в этот диалог</small>
               <strong>{message.about.name}</strong>
+              {message.about.detail ? <em>{message.about.detail}</em> : null}
             </span>
           </a>
         ) : null}

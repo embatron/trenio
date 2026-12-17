@@ -107,20 +107,23 @@ const PICKER_CSS = `
 .session-wheel__track { will-change: transform; }
 .session-wheel__pad { height: ${WHEEL_PAD}px; }
 .session-wheel__item {
-  box-sizing: border-box; display: grid; place-items: center; width: 100%; height: ${WHEEL_ITEM}px; margin: 0; padding: 0;
+  box-sizing: border-box; display: grid; place-items: center; width: 100%; height: ${WHEEL_ITEM}px; min-height: 0; margin: 0; padding: 0;
   border: 0; border-radius: 999px; background: transparent; color: var(--dark);
   font: inherit; font-size: 18px; font-weight: var(--fw-title); line-height: 1; cursor: inherit;
   transition: color 160ms ease;
 }
 .session-wheel__item.is-past { color: var(--muted); }
 .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past) { color: #fff; }
-.session-picker .session-wheel__item:hover {
-  background-color: transparent; background-image: none; border-color: transparent; color: var(--dark);
+.session-picker-dialog .session-wheel__item,
+.session-picker-dialog .session-wheel__item:hover,
+.session-picker-dialog .session-wheel__item:focus,
+.session-picker-dialog .session-wheel__item:active {
+  background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; outline: none; color: var(--dark);
 }
-.session-picker .session-wheel__item.is-past:hover { color: var(--muted); }
-.session-picker .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past):hover {
-  background-color: transparent; background-image: none; border-color: transparent; color: #fff;
-}
+.session-picker-dialog .session-wheel__item.is-past,
+.session-picker-dialog .session-wheel__item.is-past:hover { color: var(--muted); }
+.session-picker-dialog .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past),
+.session-picker-dialog .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past):hover { color: #fff; }
 .session-wheels__take {
   width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--white); color: var(--dark); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer;
@@ -136,16 +139,38 @@ const PICKER_CSS = `
 .session-chip { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: none; padding: 0 0 0 10px; border-radius: 999px; background: #fff1ee; color: var(--primary-dark); }
 .session-chip span { min-width: 0; font-size: 13px; line-height: 1.2; }
 .session-chip button {
-  flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0;
-  background: transparent; color: inherit; font: inherit; font-size: 18px; cursor: pointer;
+  flex: 0 0 32px; width: 32px; height: 32px; min-width: 32px; min-height: 32px; margin: 2px;
+  padding: 0; border: 0; border-radius: 50%; appearance: none; -webkit-tap-highlight-color: transparent;
+  background: transparent; background-image: none; color: inherit; cursor: pointer;
+  display: grid; place-items: center;
+}
+.session-chip button svg {
+  width: 14px; height: 14px; display: block; fill: none; stroke: currentColor;
+  stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
+}
+.session-picker-dialog.session-picker-dialog .session-chip button:hover:not(:disabled),
+.session-picker-dialog.session-picker-dialog .session-chip button:focus-visible,
+.session-picker-dialog.session-picker-dialog .session-chip button:active {
+  background-color: rgba(var(--primary-rgb), 0.14); background-image: none; border-color: transparent;
+  border-radius: 50%; box-shadow: none; outline: none; color: var(--primary-dark);
 }
 .session-picker__send {
   box-sizing: border-box; width: 100%; min-height: 48px; border: 0; border-radius: 999px;
   background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer;
 }
 .session-picker__send:disabled { opacity: 0.5; cursor: default; }
+.session-picker__context {
+  display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px; border-radius: 16px; background: #fff1ee; color: var(--dark);
+}
+.session-picker__context img, .session-picker__context > span:first-child {
+  width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #fff; display: grid; place-items: center;
+  font-size: 16px; font-weight: var(--fw-title); flex: 0 0 auto;
+}
+.session-picker__context small, .session-picker__context em { display: block; color: var(--muted); font-style: normal; font-size: 12px; line-height: 1.3; }
+.session-picker__context strong { display: block; font-size: 15px; line-height: 1.25; }
 .session-picker__note, .session-picker__error { margin: 0; font-size: 14px; }
 .session-picker__note { color: var(--muted); }
+.session-picker__note strong { color: var(--dark); font-weight: inherit; }
 .session-picker__error { color: var(--primary-dark); }
 .session-confirm { display: grid; gap: 12px; }
 .session-confirm p { margin: 0; font-size: 14px; color: var(--muted); }
@@ -206,8 +231,6 @@ function wheelMotion() {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-const WHEEL_OVERSCROLL = 48;
-
 function TimeWheel({
   label,
   values,
@@ -224,101 +247,41 @@ function TimeWheel({
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
-  const targetRef = useRef(0);
   const valueRef = useRef(value);
   const valuesRef = useRef(values);
   const onChangeRef = useRef(onChange);
-  const dragRef = useRef<{ y: number; origin: number; pointer: number; samples: Array<{ y: number; t: number }> } | null>(null);
+  const dragRef = useRef<{ y: number; origin: number; pointer: number } | null>(null);
   const movedRef = useRef(false);
   const [dragging, setDragging] = useState(false);
   const readyRef = useRef(false);
   const echoRef = useRef<number | null>(null);
-  const modeRef = useRef<"idle" | "drag" | "chase">("idle");
-  const settledRef = useRef(false);
-  const rafRef = useRef(0);
-  const idleRef = useRef(0);
-  const tickRef = useRef<() => void>(() => {});
   valueRef.current = value;
   valuesRef.current = values;
   onChangeRef.current = onChange;
 
-  function maxOffset() {
-    return (valuesRef.current.length - 1) * WHEEL_ITEM;
+  function maxIndex() {
+    return Math.max(0, valuesRef.current.length - 1);
   }
 
   function indexAt(offset: number) {
-    const list = valuesRef.current;
-    return Math.min(list.length - 1, Math.max(0, Math.round(offset / WHEEL_ITEM)));
+    return Math.min(maxIndex(), Math.max(0, Math.round(offset / WHEEL_ITEM)));
   }
 
-  function shown(offset: number) {
-    const max = maxOffset();
-    const damp = (distance: number) => Math.max(-52, Math.min(52, distance)) * 0.38;
-    if (offset < 0) return damp(offset);
-    if (offset > max) return max + damp(offset - max);
-    return offset;
-  }
-
-  function paint(offset: number) {
+  function place(offset: number, animate: boolean) {
     offsetRef.current = offset;
     const node = trackRef.current;
     if (!node) return;
-    node.style.transform = `translate3d(0, ${WHEEL_PAD - shown(offset)}px, 0)`;
-    const item = valuesRef.current[indexAt(Math.min(maxOffset(), Math.max(0, offset)))];
+    node.style.transition = animate && wheelMotion() ? "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+    node.style.transform = `translate3d(0, ${-offset}px, 0)`;
+  }
+
+  function commitIndex(index: number, animate: boolean) {
+    const next = Math.min(maxIndex(), Math.max(0, index));
+    place(next * WHEEL_ITEM, animate);
+    const item = valuesRef.current[next];
     if (item === undefined || item === valueRef.current) return;
     echoRef.current = item;
     onChangeRef.current(item);
-  }
-
-  function stop() {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = 0;
-  }
-
-  function ensure() {
-    if (rafRef.current) return;
-    const step = () => {
-      rafRef.current = 0;
-      tickRef.current();
-    };
-    rafRef.current = requestAnimationFrame(step);
-  }
-
-  tickRef.current = () => {
-    if (modeRef.current !== "chase") return;
-    const target = targetRef.current;
-    const distance = target - offsetRef.current;
-    const ease = !wheelMotion() ? 1 : Math.abs(distance) < 22 ? 0.58 : 0.32;
-    let next = offsetRef.current + distance * ease;
-    if (Math.abs(target - next) < 0.4) next = target;
-    paint(next);
-    if (next !== target) {
-      ensure();
-      return;
-    }
-    if (!settledRef.current) return;
-    const snapped = indexAt(Math.min(maxOffset(), Math.max(0, next))) * WHEEL_ITEM;
-    if (Math.abs(snapped - next) > 0.4) {
-      targetRef.current = snapped;
-      ensure();
-      return;
-    }
-    modeRef.current = "idle";
-  };
-
-  function aim(next: number, settle: boolean) {
-    const max = maxOffset();
-    targetRef.current = Math.min(max + WHEEL_OVERSCROLL, Math.max(-WHEEL_OVERSCROLL, next));
-    settledRef.current = settle;
-    modeRef.current = "chase";
-    ensure();
-  }
-
-  function park() {
-    if (modeRef.current === "drag") return;
-    const max = maxOffset();
-    const clamped = Math.min(max, Math.max(0, targetRef.current));
-    aim(indexAt(clamped) * WHEEL_ITEM, true);
   }
 
   useLayoutEffect(() => {
@@ -328,104 +291,83 @@ function TimeWheel({
       echoRef.current = null;
       return;
     }
-    const target = index * WHEEL_ITEM;
-    if (!readyRef.current) {
-      readyRef.current = true;
-      targetRef.current = target;
-      modeRef.current = "idle";
-      paint(target);
-      return;
-    }
-    if (modeRef.current === "drag") return;
-    if (Math.abs(offsetRef.current - target) <= 0.5 && Math.abs(targetRef.current - target) <= 0.5) return;
-    aim(target, true);
+    if (dragRef.current) return;
+    const animate = readyRef.current;
+    readyRef.current = true;
+    place(index * WHEEL_ITEM, animate);
   }, [value, values]);
 
   useEffect(() => {
     const node = rootRef.current;
     if (!node) return;
+    let acc = 0;
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || modeRef.current === "drag") return;
+      if (event.ctrlKey || dragRef.current) return;
       event.preventDefault();
-      let delta = event.deltaY;
+      const delta = event.deltaY;
       const notch = event.deltaMode !== 0 || (Math.abs(delta % 1) < 0.01 && Math.abs(delta) >= 40);
+      let steps = 0;
       if (notch) {
-        const steps = Math.max(1, Math.min(3, Math.round(Math.abs(event.deltaMode === 0 ? delta / 100 : delta))));
-        delta = Math.sign(event.deltaY || 1) * steps * WHEEL_ITEM;
+        acc = 0;
+        const raw = event.deltaMode === 0 ? delta / 100 : delta;
+        const count = Math.max(1, Math.min(2, Math.round(Math.abs(raw) || 1)));
+        steps = count * Math.sign(delta || 1);
+      } else {
+        acc += delta;
+        while (acc >= WHEEL_ITEM) {
+          acc -= WHEEL_ITEM;
+          steps += 1;
+        }
+        while (acc <= -WHEEL_ITEM) {
+          acc += WHEEL_ITEM;
+          steps -= 1;
+        }
       }
-      const base = modeRef.current === "chase" ? targetRef.current : offsetRef.current;
-      window.clearTimeout(idleRef.current);
-      idleRef.current = window.setTimeout(park, 120);
-      aim(base + delta, false);
+      if (!steps) return;
+      commitIndex(Math.round(offsetRef.current / WHEEL_ITEM) + steps, true);
     };
     node.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      window.clearTimeout(idleRef.current);
-      node.removeEventListener("wheel", onWheel);
-      stop();
-    };
+    return () => node.removeEventListener("wheel", onWheel);
   }, []);
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
     movedRef.current = false;
-    modeRef.current = "drag";
-    window.clearTimeout(idleRef.current);
-    stop();
-    dragRef.current = {
-      y: event.clientY,
-      origin: offsetRef.current,
-      pointer: event.pointerId,
-      samples: [{ y: event.clientY, t: performance.now() }],
-    };
+    dragRef.current = { y: event.clientY, origin: offsetRef.current, pointer: event.pointerId };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
+    const node = trackRef.current;
+    if (node) node.style.transition = "none";
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     const drag = dragRef.current;
     if (!drag || drag.pointer !== event.pointerId) return;
     const delta = event.clientY - drag.y;
-    if (Math.abs(delta) > 2) movedRef.current = true;
-    drag.samples.push({ y: event.clientY, t: performance.now() });
-    const fresh = drag.samples[drag.samples.length - 1];
-    while (drag.samples.length > 2 && fresh.t - drag.samples[0].t > 90) drag.samples.shift();
-    paint(drag.origin - delta);
+    if (Math.abs(delta) > 3) movedRef.current = true;
+    const max = maxIndex() * WHEEL_ITEM;
+    let next = drag.origin - delta;
+    if (next < 0) next *= 0.28;
+    else if (next > max) next = max + (next - max) * 0.28;
+    place(next, false);
   }
 
   function finishDrag(event: ReactPointerEvent<HTMLDivElement>) {
     const drag = dragRef.current;
     if (!drag || drag.pointer !== event.pointerId) return;
     dragRef.current = null;
-    window.clearTimeout(idleRef.current);
     setDragging(false);
-    if (!movedRef.current && event.target instanceof Element) {
-      const picked = Number(event.target.closest("[data-value]")?.getAttribute("data-value"));
+    if (!movedRef.current) {
+      const hit = document.elementFromPoint(event.clientX, event.clientY);
+      const picked = Number(hit instanceof Element ? hit.closest("[data-value]")?.getAttribute("data-value") : "");
       const pickedIndex = valuesRef.current.indexOf(picked);
       if (pickedIndex >= 0) {
-        if (picked === valueRef.current) aim(pickedIndex * WHEEL_ITEM, true);
-        else {
-          modeRef.current = "idle";
-          onChangeRef.current(picked);
-        }
+        commitIndex(pickedIndex, true);
         return;
       }
     }
-    const now = performance.now();
-    const recent = drag.samples.filter((sample) => now - sample.t < 90);
-    const list = recent.length >= 2 ? recent : drag.samples.slice(-2);
-    let velocity = 0;
-    if (list.length >= 2) {
-      const first = list[0];
-      const last = list[list.length - 1];
-      const dt = Math.max(16, last.t - first.t);
-      velocity = Math.max(-16, Math.min(16, (-(last.y - first.y) / dt) * 16.7));
-    }
-    const glide = wheelMotion() ? Math.max(-WHEEL_ITEM * 3, Math.min(WHEEL_ITEM * 3, velocity * 5.5)) : 0;
-    const max = maxOffset();
-    const dest = Math.min(max, Math.max(0, offsetRef.current + glide));
-    aim(indexAt(dest) * WHEEL_ITEM, true);
+    commitIndex(indexAt(offsetRef.current), true);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -455,16 +397,15 @@ function TimeWheel({
         {values.map((item) => {
           const quiet = past(item);
           return (
-            <button
+            <div
               key={item}
-              type="button"
               role="option"
               aria-selected={item === value}
               data-value={item}
               className={`session-wheel__item${item === value ? " is-on" : ""}${quiet ? " is-past" : ""}`}
             >
               {pad2(item)}
-            </button>
+            </div>
           );
         })}
         <div className="session-wheel__pad" />
@@ -479,12 +420,15 @@ export function SessionPicker({
   title,
   submitLabel,
   onSubmit,
+  context,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   submitLabel: string;
   onSubmit: (slots: string[]) => Promise<void>;
+  /** Trainer card this request came from. The thread stays with the club. */
+  context?: { name: string; photo: string; detail: string } | null;
 }) {
   const [day, setDay] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -648,8 +592,18 @@ export function SessionPicker({
         </DialogHeader>
         <div className="session-picker">
           <div className="session-picker__lead">
+            {context ? (
+              <p className="session-picker__context">
+                {context.photo ? <img src={context.photo} alt="" /> : <span aria-hidden="true">{context.name.slice(0, 1)}</span>}
+                <span>
+                  <small>С карточки клуба · в этот диалог</small>
+                  <strong>{context.name}</strong>
+                  {context.detail ? <em>{context.detail}</em> : null}
+                </span>
+              </p>
+            ) : null}
             <p className="session-picker__note">
-              Выбирайте до {SESSION_MAX_SLOTS} вариантов дат и времени.
+              Выбирайте <strong>до {SESSION_MAX_SLOTS} вариантов</strong> дат и времени.
             </p>
           </div>
           {shownMonth ? (
@@ -724,7 +678,9 @@ export function SessionPicker({
               {picked.map((start) => (
                 <li key={start} className="session-chip">
                   <span>{formatSlotLabel(start)}</span>
-                  <button type="button" aria-label="Убрать время" onClick={() => toggle(start)}>×</button>
+                  <button type="button" aria-label="Убрать время" onClick={() => toggle(start)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  </button>
                 </li>
               ))}
             </ul>

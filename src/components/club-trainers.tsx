@@ -67,6 +67,14 @@ export function ClubTrainerList({
                 writeSlug: clubSlug,
                 bookSlug: clubSlug,
                 about: trainer.slug,
+                note: {
+                  name: trainer.name,
+                  photo: trainer.photo,
+                  detail: [
+                    ...(trainer.sports ?? []).map((sport) => sport.label.trim()).filter(Boolean).slice(0, 2),
+                    trainer.city.trim(),
+                  ].filter(Boolean).join(" · "),
+                },
                 locked: !clubTrusted,
                 home: "club",
                 track: "club",
