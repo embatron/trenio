@@ -69,13 +69,23 @@ function trainerQuery(searchStr: string): string {
   return new URLSearchParams(searchStr.replace(/^\?/, "")).get("trainer")?.trim().slice(0, 30) ?? "";
 }
 
+function aboutQuery(searchStr: string): string {
+  return new URLSearchParams(searchStr.replace(/^\?/, "")).get("about")?.trim().slice(0, 30) ?? "";
+}
+
+function withAbout(path: string, searchStr: string): string {
+  const about = aboutQuery(searchStr);
+  if (!about || !path.includes("?")) return path;
+  return `${path}&about=${encodeURIComponent(about)}`;
+}
+
 /** Trainer cabinet path that keeps the open thread and the `trainer` query. */
 export function accountPathForTrainer(pathname: string, searchStr = ""): string {
   const conversation = pathname.match(/^\/account\/messages\/([0-9a-f-]{36})\/?$/i)?.[1];
   if (conversation) return `/me/messages/${conversation}`;
   if (pathname.startsWith("/account/messages")) {
     const trainer = trainerQuery(searchStr);
-    return trainer ? `/me/messages?trainer=${encodeURIComponent(trainer)}` : "/me/messages";
+    return trainer ? withAbout(`/me/messages?trainer=${encodeURIComponent(trainer)}`, searchStr) : "/me/messages";
   }
   if (pathname.startsWith("/account/bookings")) return "/me/bookings";
   if (pathname.startsWith("/account/reviews")) return "/me/reviews";
@@ -89,18 +99,19 @@ export function staffMessagesTarget(pathname: string, searchStr = ""): string {
   const conversation = pathname.match(/^\/account\/messages\/([0-9a-f-]{36})\/?$/i)?.[1];
   if (conversation) return `/admin/messages?conversation=${conversation}`;
   const trainer = trainerQuery(searchStr);
-  return trainer ? `/admin/messages?trainer=${encodeURIComponent(trainer)}` : "/admin/messages";
+  return trainer ? withAbout(`/admin/messages?trainer=${encodeURIComponent(trainer)}`, searchStr) : "/admin/messages";
 }
 
 /**
  * Where a signed-in role opens a direct message.
  * Staff land on the conversations tab with this trainer, not on the admin overview.
  */
-export function directMessageHref(roles: UserRole[], slug: string): string {
+export function directMessageHref(roles: UserRole[], slug: string, about?: string): string {
   const trainer = encodeURIComponent(slug);
-  if (hasAnyRole(roles, ["trainer", "club"])) return `/me/messages?trainer=${trainer}`;
-  if (isStaff(roles)) return `/admin/messages?trainer=${trainer}`;
-  return `/account/messages?trainer=${trainer}`;
+  const extra = about ? `&about=${encodeURIComponent(about)}` : "";
+  if (hasAnyRole(roles, ["trainer", "club"])) return `/me/messages?trainer=${trainer}${extra}`;
+  if (isStaff(roles)) return `/admin/messages?trainer=${trainer}${extra}`;
+  return `/account/messages?trainer=${trainer}${extra}`;
 }
 
 /**

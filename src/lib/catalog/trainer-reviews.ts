@@ -19,7 +19,7 @@ import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { emptyTrainerInterest, loadTrainerInterest } from "@/lib/catalog/trainer-interest";
 import { notifyAuthorAboutReview, notifyReviewReply, notifyStaffAboutReview, notifyTrainerAboutPublishedReview } from "@/lib/catalog/review-mail.server";
 import { claimReviewImages, discardReviewImages, reviewImagesByReview } from "@/lib/reviews/attach";
-import { MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
+import { REVIEW_IMAGE_MAX_COUNT } from "@/lib/reviews/images";
 import { recentReviewStart, type TrainerRatingSnapshot } from "@/lib/catalog/trainer-popularity";
 
 export const REVIEW_STATUSES = ["pending", "published", "rejected"] as const;
@@ -291,7 +291,7 @@ export const createTrainerReviewFn = createServerFn({ method: "POST" })
       slug: slugSchema,
       rating: z.number().int().min(1).max(5),
       text: reviewTextSchema,
-      images: z.array(z.string().uuid()).max(MESSAGE_ATTACHMENT_MAX_COUNT).default([]),
+      images: z.array(z.string().uuid()).max(REVIEW_IMAGE_MAX_COUNT).default([]),
     }),
   )
   .handler(async ({ data, context }) => {

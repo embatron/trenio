@@ -25,6 +25,7 @@ import {
   editMessageFn,
   ensureConversationFn,
   proposeSessionFn,
+  clubTrainerNoteFn,
   listConversationsFn,
   listMessagesFn,
   listReportsFn,
@@ -48,9 +49,11 @@ export const Route = createFileRoute("/admin/messages")({
     const conversation = typeof search.conversation === "string" && /^[0-9a-f-]{36}$/i.test(search.conversation)
       ? search.conversation
       : "";
+    const about = typeof search.about === "string" ? search.about.trim().slice(0, 30) : "";
     return {
       ...(trainer ? { trainer } : {}),
       ...(conversation ? { conversation } : {}),
+      ...(about ? { about } : {}),
     };
   },
   head: () => ({
@@ -106,7 +109,7 @@ function AdminMessagesPage() {
 }
 
 function StaffThreads() {
-  const { trainer, conversation } = Route.useSearch();
+  const { trainer, conversation, about } = Route.useSearch();
   const navigate = useNavigate();
   const ensure = useServerFn(ensureConversationFn);
   const mobile = useIsMobile();
@@ -114,6 +117,7 @@ function StaffThreads() {
   const messagesFn = useServerFn(listMessagesFn);
   const sendFn = useServerFn(sendMessageFn);
   const proposeFn = useServerFn(proposeSessionFn);
+  const noteFn = useServerFn(clubTrainerNoteFn);
   const answerFn = useServerFn(answerSessionFn);
   const editFn = useServerFn(editMessageFn);
   const uploadFn = useServerFn(uploadMessageFileFn);
@@ -173,6 +177,17 @@ function StaffThreads() {
     queryFn: () => messagesFn({ data: { conversationId: openId! } }),
     enabled: Boolean(openId),
   });
+  const [aboutOff, setAboutOff] = useState(false);
+  useEffect(() => setAboutOff(false), [openId, about]);
+  const liveAbout = aboutOff ? "" : (about ?? "");
+  const aboutNote = useQuery({
+    queryKey: ["club-trainer-note", openId, liveAbout],
+    queryFn: () => noteFn({ data: { conversationId: openId!, trainerSlug: liveAbout } }),
+    enabled: Boolean(openId && liveAbout),
+  });
+  function clearAbout() {
+    setAboutOff(true);
+  }
   const items = useMemo(() => {
     const first = list.data?.items ?? [];
     const seen = new Set(first.map((item) => item.id));
@@ -191,7 +206,7 @@ function StaffThreads() {
         setOpening(false);
         void navigate({
           to: "/admin/messages",
-          search: { conversation: result.conversationId },
+          search: about ? { conversation: result.conversationId, about } : { conversation: result.conversationId },
           replace: true,
         });
       })
@@ -204,7 +219,7 @@ function StaffThreads() {
     return () => {
       cancelled = true;
     };
-  }, [trainer, ensure, navigate]);
+  }, [trainer, about, ensure, navigate]);
   useEffect(() => {
     if (conversation) setOpenId(conversation);
   }, [conversation]);
@@ -292,7 +307,8 @@ function StaffThreads() {
         });
         attachmentIds.push(saved.id);
       }
-      await sendFn({ data: { conversationId: openId, body, clientId, attachmentIds, replyToId } });
+      await sendFn({ data: { conversationId: openId, body, clientId, attachmentIds, replyToId, aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });
+      if (aboutNote.data) clearAbout();
       const before = itemsRef.current.find((item) => item.id === openId)?.unread ?? 0;
       if (before > 0) {
         noteRead(thread.data?.counterpart.kind === "trainer" ? "own" : "inbox", before);
@@ -361,9 +377,12 @@ function StaffThreads() {
         loadingEarlier={false}
         onEarlier={() => undefined}
         onSend={send}
+        about={aboutNote.data ?? null}
+        onClearAbout={clearAbout}
         onPropose={async (slots) => {
           if (!openId) return;
-          await proposeFn({ data: { conversationId: openId, slots, clientId: newMessageClientId() } });
+          await proposeFn({ data: { conversationId: openId, slots, clientId: newMessageClientId(), aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });
+          if (aboutNote.data) clearAbout();
           await thread.refetch();
           await list.refetch();
         }}

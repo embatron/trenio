@@ -9,12 +9,14 @@ const STATEMENTS = [
     ext varchar(8) NOT NULL,
     byte_size integer NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT review_images_size CHECK (byte_size BETWEEN 1 AND 5242880),
+    CONSTRAINT review_images_size CHECK (byte_size BETWEEN 1 AND 2097152),
     CONSTRAINT review_images_ext CHECK (ext IN ('jpg', 'png', 'webp', 'gif')),
     CONSTRAINT review_images_kind CHECK (review_kind IN ('', 'club', 'trainer'))
   )`,
   "CREATE INDEX IF NOT EXISTS review_images_review_idx ON review_images (review_kind, review_id)",
   "CREATE INDEX IF NOT EXISTS review_images_user_idx ON review_images (user_id)",
+  "ALTER TABLE review_images DROP CONSTRAINT IF EXISTS review_images_size",
+  "ALTER TABLE review_images ADD CONSTRAINT review_images_size CHECK (byte_size BETWEEN 1 AND 2097152)",
 ];
 
 async function main() {

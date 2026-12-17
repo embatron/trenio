@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, desc, eq, isNotNull, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { getDb } from "@/db";
 import {
@@ -8,6 +9,7 @@ import {
   clubBranches,
   clubMemberships,
   conversations,
+  messages,
   sessionRequests,
   trainerProfiles,
   users,
@@ -33,6 +35,8 @@ import {
   type SessionParty,
   type SessionStatus,
 } from "@/lib/messages/sessions";
+
+const aboutTrainer = alias(trainerProfiles, "session_about_trainer");
 
 function personName(firstName: string | null, lastName: string | null, email: string | null) {
   const given = storedGivenName(firstName, email);
@@ -60,7 +64,7 @@ function asSlots(value: unknown): string[] {
 /** Opens the thread when needed and posts one offer. The other side answers. */
 export async function proposeSession(
   actor: MessageActor,
-  input: { conversationId?: string; trainerProfileSlug?: string; slots: string[]; clientId: string },
+  input: { conversationId?: string; trainerProfileSlug?: string; slots: string[]; clientId: string; aboutTrainerSlug?: string },
 ) {
   const slots = normalizeSlots(input.slots);
   if (!slots.ok) throw new AuthError(slots.message, "VALIDATION");
@@ -83,6 +87,7 @@ export async function proposeSession(
     body: sessionParagraph(intro, offer.slots),
     clientId: input.clientId,
     attachSession: { awaiting: offer.awaiting, slots: offer.slots },
+    aboutTrainerSlug: input.aboutTrainerSlug,
     letterDelayMs: nextDayNoticeDelayMs(),
     noticeDetail: "Запись на тренировку",
   });
@@ -138,6 +143,8 @@ export type SessionListItem = {
   place: string;
   /** `in` is a request to this account's card. `out` is a request this account sent. */
   direction: "in" | "out";
+  /** Club trainer the booking names. Empty for an ordinary request. */
+  aboutName: string;
   href: string;
   updatedAt: string;
 };
@@ -171,9 +178,14 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       clientFirst: users.firstName,
       clientLast: users.lastName,
       clientEmail: users.email,
+      aboutFull: aboutTrainer.fullName,
+      aboutFirst: aboutTrainer.firstName,
+      aboutLast: aboutTrainer.lastName,
     })
     .from(sessionRequests)
     .innerJoin(conversations, eq(conversations.id, sessionRequests.conversationId))
+    .leftJoin(messages, eq(messages.id, sessionRequests.messageId))
+    .leftJoin(aboutTrainer, eq(aboutTrainer.id, messages.aboutTrainerId))
     .leftJoin(trainerProfiles, eq(trainerProfiles.id, conversations.trainerProfileId))
     .leftJoin(catalogProfiles, eq(catalogProfiles.id, conversations.clubProfileId))
     .leftJoin(clubBranches, eq(clubBranches.profileId, conversations.clubProfileId))
@@ -229,6 +241,7 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       direction: viewer === "trainer" ? "in" : "out",
       href: messageNoticePath(actor.roles, row.conversationId),
       updatedAt: row.updatedAt.toISOString(),
+      aboutName: (row.aboutFull ?? "").trim() || [row.aboutFirst, row.aboutLast].filter(Boolean).join(" "),
     };
   });
 }

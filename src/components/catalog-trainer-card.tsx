@@ -3,7 +3,8 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 import { AccountLikeButton } from "@/components/account-like-button";
 import { FavoriteButton } from "@/components/favorite-button";
-import { CardDirectLink } from "@/components/messages/card-direct-link";
+import { CardDirectLink, ProfileDirectButton } from "@/components/messages/card-direct-link";
+import { ProfileBookButton } from "@/components/messages/book-session";
 import { ShareProfileButton } from "@/components/share-profile";
 import { PhotoImage } from "@/components/photo-image";
 import { AccountSeal } from "@/components/account-seal";
@@ -48,6 +49,16 @@ export type CatalogTrainerCardData = {
   trusted?: boolean;
 };
 
+export type ClubTrainerTalk = {
+  writeSlug: string;
+  bookSlug: string;
+  about?: string;
+  locked: boolean;
+  home: "trainer" | "club";
+  track: "trainer" | "club";
+  keepForOwner?: boolean;
+};
+
 export function CatalogTrainerCard({
   trainer,
   marked = false,
@@ -59,8 +70,11 @@ export function CatalogTrainerCard({
   photoWidth = 480,
   photoHeight = 600,
   photoSizes,
+  talk,
 }: {
   trainer: CatalogTrainerCardData;
+  /** Club page: labeled «Написать» and «Записаться» instead of the plane. */
+  talk?: ClubTrainerTalk;
   marked?: boolean;
   countImpression?: boolean;
   onHover?: (slug: string | null) => void;
@@ -108,7 +122,7 @@ export function CatalogTrainerCard({
         <div className="trainer-card__actions">
           <AccountLikeButton slug={trainer.slug} className="trainer-card__like" />
           <FavoriteButton target={{ type: "trainer", slug: trainer.slug }} className="trainer-card__save" />
-          <CardDirectLink slug={trainer.slug} className="trainer-card__write" locked={!trainer.trusted} />
+          {talk ? null : <CardDirectLink slug={trainer.slug} className="trainer-card__write" locked={!trainer.trusted} />}
           <ShareProfileButton slug={trainer.slug} className="trainer-card__share" />
         </div>
       </div>
@@ -142,6 +156,27 @@ export function CatalogTrainerCard({
             <AccountSeal trusted={shownTrusted} className="trainer-card__seal" />
           </span>
         </div>
+        {talk ? (
+          <div className="club-trainer-talk">
+            <ProfileDirectButton
+              slug={talk.writeSlug}
+              about={talk.about}
+              locked={talk.locked}
+              track={talk.track}
+              keepForOwner={talk.keepForOwner}
+              label="Написать"
+              compact
+            />
+            <ProfileBookButton
+              slug={talk.bookSlug}
+              about={talk.about}
+              locked={talk.locked}
+              home={talk.home}
+              keepForOwner={talk.keepForOwner}
+              compact
+            />
+          </div>
+        ) : null}
       </div>
     </article>
   );

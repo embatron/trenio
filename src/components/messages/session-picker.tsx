@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { authErrorMessage } from "@/lib/auth/errors";
@@ -25,6 +25,7 @@ const PICKER_CSS = `
   width: min(440px, calc(100% - 2 * var(--layout-gutter))); max-width: 440px;
   max-height: min(92dvh, 920px); padding: 0; box-sizing: border-box;
 }
+.session-picker-dialog.is-pinned { translate: -50% 0; animation: none; transition: none; }
 .session-picker-dialog > button { z-index: 5; }
 .session-picker__scroll {
   flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
@@ -86,6 +87,7 @@ const PICKER_CSS = `
 .session-wheels__lens {
   position: absolute; left: 0; right: 0; top: ${WHEEL_PAD}px; height: ${WHEEL_ITEM}px; z-index: 0;
   border-radius: 999px; background: #fff1ee; pointer-events: none;
+  transition: background-color 160ms ease;
 }
 .session-wheels__lens::after {
   content: ":"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%);
@@ -96,17 +98,19 @@ const PICKER_CSS = `
 .session-wheels__frame.is-past .session-wheels__lens { background: var(--light-bg); }
 .session-wheels__frame.is-past .session-wheels__lens::after { color: var(--muted); }
 .session-wheel {
-  position: relative; z-index: 1; height: ${WHEEL_VIEW}px; overflow-y: auto;
-  scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; touch-action: pan-y;
-  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  position: relative; z-index: 1; height: ${WHEEL_VIEW}px; overflow: hidden; touch-action: none;
+  user-select: none; cursor: grab;
   mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%);
 }
-.session-wheel::-webkit-scrollbar { display: none; }
-.session-wheel__pad { height: ${WHEEL_PAD}px; scroll-snap-align: none; }
+.session-wheel.is-dragging, .session-wheel.is-dragging .session-wheel__item { cursor: grabbing; }
+.session-wheel__track, .session-wheel__item { touch-action: none; }
+.session-wheel__track { will-change: transform; }
+.session-wheel__pad { height: ${WHEEL_PAD}px; }
 .session-wheel__item {
   box-sizing: border-box; display: grid; place-items: center; width: 100%; height: ${WHEEL_ITEM}px; margin: 0; padding: 0;
-  scroll-snap-align: center; border: 0; border-radius: 999px; background: transparent; color: var(--dark);
-  font: inherit; font-size: 18px; font-weight: var(--fw-title); line-height: 1; cursor: pointer;
+  border: 0; border-radius: 999px; background: transparent; color: var(--dark);
+  font: inherit; font-size: 18px; font-weight: var(--fw-title); line-height: 1; cursor: inherit;
+  transition: color 160ms ease;
 }
 .session-wheel__item.is-past { color: var(--muted); }
 .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past) { color: #fff; }
@@ -120,6 +124,7 @@ const PICKER_CSS = `
 .session-wheels__take {
   width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--white); color: var(--dark); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 .session-wheels__take.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
 .session-wheels__take:disabled { opacity: 0.45; cursor: default; }
@@ -127,6 +132,7 @@ const PICKER_CSS = `
   background-color: var(--primary); background-image: none; border-color: var(--primary); color: #fff;
 }
 .session-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.session-chip { animation: session-chip-in 160ms ease; }
 .session-chip { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: none; padding: 0 0 0 10px; border-radius: 999px; background: #fff1ee; color: var(--primary-dark); }
 .session-chip span { min-width: 0; font-size: 13px; line-height: 1.2; }
 .session-chip button {
@@ -152,9 +158,10 @@ const PICKER_CSS = `
 .session-confirm__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .session-confirm__back { min-height: 48px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
 @keyframes session-cal-in { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes session-chip-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .session-picker__cal-grid { animation: none; }
-  .session-wheel { scroll-behavior: auto; }
+  .session-picker__cal-grid, .session-chip { animation: none; }
+  .session-wheels__lens, .session-wheel__item, .session-wheels__take, .session-wheel__track { transition: none; }
 }
 `;
 
@@ -195,6 +202,12 @@ function monthCells(year: number, month: number): Array<{ key: string; day: numb
   return cells;
 }
 
+function wheelMotion() {
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+const WHEEL_OVERSCROLL = 48;
+
 function TimeWheel({
   label,
   values,
@@ -208,43 +221,211 @@ function TimeWheel({
   onChange: (next: number) => void;
   past: (item: number) => boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
+  const targetRef = useRef(0);
   const valueRef = useRef(value);
-  const fromWheel = useRef(false);
-  const scrollFrame = useRef(0);
+  const valuesRef = useRef(values);
+  const onChangeRef = useRef(onChange);
+  const dragRef = useRef<{ y: number; origin: number; pointer: number; samples: Array<{ y: number; t: number }> } | null>(null);
+  const movedRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
+  const readyRef = useRef(false);
+  const echoRef = useRef<number | null>(null);
+  const modeRef = useRef<"idle" | "drag" | "chase">("idle");
+  const settledRef = useRef(false);
+  const rafRef = useRef(0);
+  const idleRef = useRef(0);
+  const tickRef = useRef<() => void>(() => {});
   valueRef.current = value;
+  valuesRef.current = values;
+  onChangeRef.current = onChange;
 
-  useLayoutEffect(() => {
-    const node = ref.current;
+  function maxOffset() {
+    return (valuesRef.current.length - 1) * WHEEL_ITEM;
+  }
+
+  function indexAt(offset: number) {
+    const list = valuesRef.current;
+    return Math.min(list.length - 1, Math.max(0, Math.round(offset / WHEEL_ITEM)));
+  }
+
+  function shown(offset: number) {
+    const max = maxOffset();
+    const damp = (distance: number) => Math.max(-52, Math.min(52, distance)) * 0.38;
+    if (offset < 0) return damp(offset);
+    if (offset > max) return max + damp(offset - max);
+    return offset;
+  }
+
+  function paint(offset: number) {
+    offsetRef.current = offset;
+    const node = trackRef.current;
     if (!node) return;
-    const index = values.indexOf(value);
-    if (index < 0) return;
-    if (fromWheel.current) {
-      fromWheel.current = false;
+    node.style.transform = `translate3d(0, ${WHEEL_PAD - shown(offset)}px, 0)`;
+    const item = valuesRef.current[indexAt(Math.min(maxOffset(), Math.max(0, offset)))];
+    if (item === undefined || item === valueRef.current) return;
+    echoRef.current = item;
+    onChangeRef.current(item);
+  }
+
+  function stop() {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = 0;
+  }
+
+  function ensure() {
+    if (rafRef.current) return;
+    const step = () => {
+      rafRef.current = 0;
+      tickRef.current();
+    };
+    rafRef.current = requestAnimationFrame(step);
+  }
+
+  tickRef.current = () => {
+    if (modeRef.current !== "chase") return;
+    const target = targetRef.current;
+    const distance = target - offsetRef.current;
+    const ease = !wheelMotion() ? 1 : Math.abs(distance) < 22 ? 0.58 : 0.32;
+    let next = offsetRef.current + distance * ease;
+    if (Math.abs(target - next) < 0.4) next = target;
+    paint(next);
+    if (next !== target) {
+      ensure();
       return;
     }
-    const top = index * WHEEL_ITEM;
-    const delta = Math.abs(node.scrollTop - top);
-    if (delta < 2) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    node.scrollTo({ top, behavior: !reduce && delta > WHEEL_ITEM ? "smooth" : "auto" });
+    if (!settledRef.current) return;
+    const snapped = indexAt(Math.min(maxOffset(), Math.max(0, next))) * WHEEL_ITEM;
+    if (Math.abs(snapped - next) > 0.4) {
+      targetRef.current = snapped;
+      ensure();
+      return;
+    }
+    modeRef.current = "idle";
+  };
+
+  function aim(next: number, settle: boolean) {
+    const max = maxOffset();
+    targetRef.current = Math.min(max + WHEEL_OVERSCROLL, Math.max(-WHEEL_OVERSCROLL, next));
+    settledRef.current = settle;
+    modeRef.current = "chase";
+    ensure();
+  }
+
+  function park() {
+    if (modeRef.current === "drag") return;
+    const max = maxOffset();
+    const clamped = Math.min(max, Math.max(0, targetRef.current));
+    aim(indexAt(clamped) * WHEEL_ITEM, true);
+  }
+
+  useLayoutEffect(() => {
+    const index = values.indexOf(value);
+    if (index < 0) return;
+    if (echoRef.current === value) {
+      echoRef.current = null;
+      return;
+    }
+    const target = index * WHEEL_ITEM;
+    if (!readyRef.current) {
+      readyRef.current = true;
+      targetRef.current = target;
+      modeRef.current = "idle";
+      paint(target);
+      return;
+    }
+    if (modeRef.current === "drag") return;
+    if (Math.abs(offsetRef.current - target) <= 0.5 && Math.abs(targetRef.current - target) <= 0.5) return;
+    aim(target, true);
   }, [value, values]);
 
   useEffect(() => {
-    return () => cancelAnimationFrame(scrollFrame.current);
+    const node = rootRef.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || modeRef.current === "drag") return;
+      event.preventDefault();
+      let delta = event.deltaY;
+      const notch = event.deltaMode !== 0 || (Math.abs(delta % 1) < 0.01 && Math.abs(delta) >= 40);
+      if (notch) {
+        const steps = Math.max(1, Math.min(3, Math.round(Math.abs(event.deltaMode === 0 ? delta / 100 : delta))));
+        delta = Math.sign(event.deltaY || 1) * steps * WHEEL_ITEM;
+      }
+      const base = modeRef.current === "chase" ? targetRef.current : offsetRef.current;
+      window.clearTimeout(idleRef.current);
+      idleRef.current = window.setTimeout(park, 120);
+      aim(base + delta, false);
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.clearTimeout(idleRef.current);
+      node.removeEventListener("wheel", onWheel);
+      stop();
+    };
   }, []);
 
-  function onScroll() {
-    const node = ref.current;
-    if (!node) return;
-    cancelAnimationFrame(scrollFrame.current);
-    scrollFrame.current = requestAnimationFrame(() => {
-      const index = Math.min(values.length - 1, Math.max(0, Math.round(node.scrollTop / WHEEL_ITEM)));
-      const next = values[index];
-      if (next === undefined || next === valueRef.current) return;
-      fromWheel.current = true;
-      onChange(next);
-    });
+  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    movedRef.current = false;
+    modeRef.current = "drag";
+    window.clearTimeout(idleRef.current);
+    stop();
+    dragRef.current = {
+      y: event.clientY,
+      origin: offsetRef.current,
+      pointer: event.pointerId,
+      samples: [{ y: event.clientY, t: performance.now() }],
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const delta = event.clientY - drag.y;
+    if (Math.abs(delta) > 2) movedRef.current = true;
+    drag.samples.push({ y: event.clientY, t: performance.now() });
+    const fresh = drag.samples[drag.samples.length - 1];
+    while (drag.samples.length > 2 && fresh.t - drag.samples[0].t > 90) drag.samples.shift();
+    paint(drag.origin - delta);
+  }
+
+  function finishDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointer !== event.pointerId) return;
+    dragRef.current = null;
+    window.clearTimeout(idleRef.current);
+    setDragging(false);
+    if (!movedRef.current && event.target instanceof Element) {
+      const picked = Number(event.target.closest("[data-value]")?.getAttribute("data-value"));
+      const pickedIndex = valuesRef.current.indexOf(picked);
+      if (pickedIndex >= 0) {
+        if (picked === valueRef.current) aim(pickedIndex * WHEEL_ITEM, true);
+        else {
+          modeRef.current = "idle";
+          onChangeRef.current(picked);
+        }
+        return;
+      }
+    }
+    const now = performance.now();
+    const recent = drag.samples.filter((sample) => now - sample.t < 90);
+    const list = recent.length >= 2 ? recent : drag.samples.slice(-2);
+    let velocity = 0;
+    if (list.length >= 2) {
+      const first = list[0];
+      const last = list[list.length - 1];
+      const dt = Math.max(16, last.t - first.t);
+      velocity = Math.max(-16, Math.min(16, (-(last.y - first.y) / dt) * 16.7));
+    }
+    const glide = wheelMotion() ? Math.max(-WHEEL_ITEM * 3, Math.min(WHEEL_ITEM * 3, velocity * 5.5)) : 0;
+    const max = maxOffset();
+    const dest = Math.min(max, Math.max(0, offsetRef.current + glide));
+    aim(indexAt(dest) * WHEEL_ITEM, true);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -258,32 +439,36 @@ function TimeWheel({
 
   return (
     <div
-      ref={ref}
-      className="session-wheel"
+      ref={rootRef}
+      className={dragging ? "session-wheel is-dragging" : "session-wheel"}
       role="listbox"
       aria-label={label}
       tabIndex={0}
-      onScroll={onScroll}
       onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
     >
-      <div className="session-wheel__pad" />
-      {values.map((item) => {
-        const quiet = past(item);
-        return (
-          <button
-            key={item}
-            type="button"
-            role="option"
-            aria-selected={item === value}
-            className={`session-wheel__item${item === value ? " is-on" : ""}${quiet ? " is-past" : ""}`}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onChange(item)}
-          >
-            {pad2(item)}
-          </button>
-        );
-      })}
-      <div className="session-wheel__pad" />
+      <div ref={trackRef} className="session-wheel__track">
+        <div className="session-wheel__pad" />
+        {values.map((item) => {
+          const quiet = past(item);
+          return (
+            <button
+              key={item}
+              type="button"
+              role="option"
+              aria-selected={item === value}
+              data-value={item}
+              className={`session-wheel__item${item === value ? " is-on" : ""}${quiet ? " is-past" : ""}`}
+            >
+              {pad2(item)}
+            </button>
+          );
+        })}
+        <div className="session-wheel__pad" />
+      </div>
     </div>
   );
 }
@@ -328,6 +513,28 @@ export function SessionPicker({
   const slot = times.find((item) => item.label === clock);
   const chosen = slot ? picked.includes(slot.start) : false;
   const atLimit = !chosen && picked.length >= SESSION_MAX_SLOTS;
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    let node: HTMLElement | null = null;
+    let frame = 0;
+    const pin = () => {
+      const found = document.querySelector(".session-picker-dialog");
+      if (!(found instanceof HTMLElement) || found.getBoundingClientRect().height < 1) return false;
+      node = found;
+      const top = Math.max(12, Math.round(found.getBoundingClientRect().top));
+      found.style.top = `${top}px`;
+      found.classList.add("is-pinned");
+      return true;
+    };
+    if (!pin()) frame = requestAnimationFrame(() => pin());
+    return () => {
+      cancelAnimationFrame(frame);
+      if (!node) return;
+      node.style.top = "";
+      node.classList.remove("is-pinned");
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

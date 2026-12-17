@@ -11,11 +11,10 @@ import { logCaught } from "@/lib/log/logger";
 import { sniffCommentImage } from "@/lib/blog/comment-image";
 import {
   ATTACHMENT_BAD_TYPE,
-  ATTACHMENT_TOO_MANY,
   ATTACHMENT_UNREADABLE,
   decodeAttachmentDataUrl,
-  MESSAGE_ATTACHMENT_MAX_COUNT,
 } from "@/lib/messages/attachments";
+import { REVIEW_IMAGE_DATA_URL_MAX, REVIEW_IMAGE_MAX_BYTES, REVIEW_IMAGE_MAX_COUNT, REVIEW_IMAGE_TOO_BIG, REVIEW_IMAGE_TOO_MANY } from "@/lib/reviews/images";
 import { imageDecodes } from "@/lib/messages/attachment-store";
 import { removeReviewImage, writeReviewImage } from "@/lib/reviews/image-store";
 
@@ -27,7 +26,7 @@ export const uploadReviewImageFn = createServerFn({ method: "POST" })
     z.object({
       id: z.string().regex(UUID, "Файл не найден. Прикрепите его ещё раз."),
       fileName: z.string().trim().min(1).max(180),
-      dataUrl: z.string().min(1, "Файл не прочитан.").max(7_200_000, "Файл больше 5 МБ."),
+      dataUrl: z.string().min(1, "Файл не прочитан.").max(REVIEW_IMAGE_DATA_URL_MAX, REVIEW_IMAGE_TOO_BIG),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -46,9 +45,10 @@ export const uploadReviewImageFn = createServerFn({ method: "POST" })
       .select({ id: reviewImages.id })
       .from(reviewImages)
       .where(and(eq(reviewImages.userId, context.user.id), isNull(reviewImages.reviewId)));
-    if (open.length >= MESSAGE_ATTACHMENT_MAX_COUNT) throw new AuthError(ATTACHMENT_TOO_MANY, "VALIDATION");
+    if (open.length >= REVIEW_IMAGE_MAX_COUNT) throw new AuthError(REVIEW_IMAGE_TOO_MANY, "VALIDATION");
     const decoded = decodeAttachmentDataUrl(data.dataUrl);
     if (!decoded) throw new AuthError(ATTACHMENT_UNREADABLE, "VALIDATION");
+    if (decoded.bytes.length > REVIEW_IMAGE_MAX_BYTES) throw new AuthError(REVIEW_IMAGE_TOO_BIG, "VALIDATION");
     const sniffed = sniffCommentImage(decoded.bytes, data.fileName, decoded.mime);
     if (!sniffed.ok) throw new AuthError(sniffed.message, "VALIDATION");
     if (!(await imageDecodes(decoded.bytes))) throw new AuthError(ATTACHMENT_BAD_TYPE, "VALIDATION");

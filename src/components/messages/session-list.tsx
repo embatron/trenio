@@ -62,6 +62,7 @@ function Rows({ items, empty }: { items: SessionListItem[]; empty: string }) {
               <strong>{item.direction === "in" ? item.clientName : item.trainerName}</strong>
             )}
             <span>{relation(item)}</span>
+            {item.aboutName ? <span>К тренеру {item.aboutName}</span> : null}
             <span>{timesOf(item)}</span>
             <span className={`session-list__status is-${item.status}${item.yours ? " is-yours" : ""}`}>{item.waitLabel}</span>
             <a className="cabinet-name-link" href={item.href}>Открыть диалог</a>

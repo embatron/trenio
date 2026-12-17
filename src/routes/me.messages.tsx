@@ -6,7 +6,11 @@ import { useOpenTrainerThread } from "@/components/messages/open-trainer-thread"
 export const Route = createFileRoute("/me/messages")({
   validateSearch: (search: Record<string, unknown>) => {
     const trainer = typeof search.trainer === "string" ? search.trainer.trim().slice(0, 30) : "";
-    return trainer ? { trainer } : {};
+    const about = typeof search.about === "string" ? search.about.trim().slice(0, 30) : "";
+    return {
+      ...(trainer ? { trainer } : {}),
+      ...(about ? { about } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -19,11 +23,11 @@ export const Route = createFileRoute("/me/messages")({
 });
 
 function MeMessagesPage() {
-  const { trainer } = Route.useSearch();
+  const { trainer, about } = Route.useSearch();
   const params = useParams({ strict: false });
   const conversationId = typeof params.conversationId === "string" ? params.conversationId : null;
   const validId = conversationId && /^[0-9a-f-]{36}$/i.test(conversationId) ? conversationId : null;
-  const opened = useOpenTrainerThread(trainer, "/me/messages/$conversationId", validId);
+  const opened = useOpenTrainerThread(trainer, "/me/messages/$conversationId", validId, about);
 
   return (
     <>

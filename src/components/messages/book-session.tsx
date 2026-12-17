@@ -2,6 +2,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 
+import { CabinetNotice } from "@/components/cabinet";
 import { CalendarMark, SessionPicker } from "@/components/messages/session-picker";
 import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
 import { directMessageHref } from "@/lib/auth/roles";
@@ -20,6 +21,8 @@ export function ProfileBookButton({
   home = "trainer",
   label = "Записаться",
   variant,
+  keepForOwner = false,
+  about,
 }: {
   slug: string;
   locked?: boolean;
@@ -31,11 +34,16 @@ export function ProfileBookButton({
   label?: string;
   /** Group-row pill. It does not stretch to the plaque width. */
   variant?: "group";
+  /** The club plaque stays visible to the owner. Booking their own club is still refused. */
+  keepForOwner?: boolean;
+  /** Club trainer this booking names. The dialog stays with the club. */
+  about?: string;
 }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
   const propose = useServerFn(proposeSessionFn);
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState(false);
+  const [own, setOwn] = useState(false);
   const [sentHref, setSentHref] = useState<string | null>(null);
   const owned = messaging.ownedSlugs.includes(slug);
 
@@ -46,7 +54,7 @@ export function ProfileBookButton({
     setOpen(true);
   }, [user, locked, owned, home, slug]);
 
-  if (owned) return null;
+  if (owned && !keepForOwner) return null;
   const className = variant === "group"
     ? "club-group-book"
     : compact
@@ -73,6 +81,10 @@ export function ProfileBookButton({
   }
 
   function begin() {
+    if (owned) {
+      setOwn(true);
+      return;
+    }
     if (!user) {
       sessionStorage.setItem(bookKey(home, slug), "1");
       const back = home === "club"
@@ -85,7 +97,7 @@ export function ProfileBookButton({
     setOpen(true);
   }
 
-  const thread = user ? directMessageHref(user.roles, slug) : "";
+  const thread = user ? directMessageHref(user.roles, slug, about) : "";
 
   return (
     <>
@@ -100,7 +112,7 @@ export function ProfileBookButton({
           title="Записаться"
           submitLabel="Отправить запрос"
           onSubmit={async (slots) => {
-            await propose({ data: { trainerProfileSlug: slug, slots, clientId: newMessageClientId() } });
+            await propose({ data: { trainerProfileSlug: slug, slots, clientId: newMessageClientId(), aboutTrainerSlug: about } });
             setSentHref(thread);
           }}
         />
@@ -109,6 +121,13 @@ export function ProfileBookButton({
         <p className="profile-book-note">
           Запрос отправлен в диалог. <a href={sentHref}>Открыть переписку</a>
         </p>
+      ) : null}
+      {own ? (
+        <CabinetNotice
+          title="Это ваш клуб"
+          message="В свой клуб записаться нельзя."
+          onClose={() => setOwn(false)}
+        />
       ) : null}
     </>
   );

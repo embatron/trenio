@@ -85,6 +85,8 @@ export function ConversationThread({
   onPrevious,
   onNext,
   onSeen,
+  about,
+  onClearAbout,
 }: {
   view: "own" | "inbox";
   thread: ThreadResult | null;
@@ -111,6 +113,9 @@ export function ConversationThread({
   onNext?: () => void;
   /** Latest message whose bottom has entered the visible log. */
   onSeen?: (messageId: number) => void;
+  /** Club trainer the next message or booking is about. */
+  about?: { slug: string; name: string; photo: string } | null;
+  onClearAbout?: () => void;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
   const viewerId = user?.id ?? "";
@@ -834,6 +839,18 @@ export function ConversationThread({
             })}
             {thread.deletedByCounterpart ? <p className="direct-cleared">Переписка была удалена пользователем</p> : null}
           </div>
+          {about ? (
+            <div className="direct-about-bar">
+              <a className="direct-about" href={`/trainers/${about.slug}`} target="_blank" rel="noopener noreferrer">
+                {about.photo ? <img src={about.photo} alt="" /> : <span aria-hidden="true">{about.name.slice(0, 1)}</span>}
+                <span>
+                  <small>К тренеру</small>
+                  <strong>{about.name}</strong>
+                </span>
+              </a>
+              <button type="button" aria-label="Убрать тренера" onClick={onClearAbout}>×</button>
+            </div>
+          ) : null}
           <MessageComposer
             key={`${thread.conversationId}:${editing?.id ?? "new"}`}
             limit={thread.composeLimit || 4000}

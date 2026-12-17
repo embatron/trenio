@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { reviewImages } from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
-import { ATTACHMENT_TOO_MANY, MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
+import { REVIEW_IMAGE_MAX_COUNT, REVIEW_IMAGE_TOO_MANY } from "@/lib/reviews/images";
 import { removeReviewImage } from "@/lib/reviews/image-store";
 
 export type ReviewImageKind = "club" | "trainer";
@@ -17,7 +17,7 @@ export async function claimReviewImages(
   ids: string[],
 ) {
   if (ids.length === 0) return;
-  if (ids.length > MESSAGE_ATTACHMENT_MAX_COUNT) throw new AuthError(ATTACHMENT_TOO_MANY, "VALIDATION");
+  if (ids.length > REVIEW_IMAGE_MAX_COUNT) throw new AuthError(REVIEW_IMAGE_TOO_MANY, "VALIDATION");
   const unique = [...new Set(ids)];
   if (unique.length !== ids.length) throw new AuthError(MISSING, "VALIDATION");
   const rows = await getDb()

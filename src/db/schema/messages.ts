@@ -91,6 +91,8 @@ export const messages = pgTable(
     clientId: uuid("client_id").notNull(),
     /** The message this one quotes. Empty when it is not a reply. */
     replyToId: bigint("reply_to_id", { mode: "number" }).references((): AnyPgColumn => messages.id, { onDelete: "set null" }),
+    /** Club trainer this message is about. Empty when the message is not tied to one trainer. */
+    aboutTrainerId: uuid("about_trainer_id").references(() => trainerProfiles.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     editedAt: timestamp("edited_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

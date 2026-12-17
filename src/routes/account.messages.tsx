@@ -14,11 +14,21 @@ export const Route = createFileRoute("/account/messages")({
     if (conversationId) {
       throw redirect({ to: "/me/messages/$conversationId", params: { conversationId } });
     }
-    throw redirect({ to: "/me/messages", search: search.trainer ? { trainer: search.trainer } : {} });
+    throw redirect({
+      to: "/me/messages",
+      search: {
+        ...(search.trainer ? { trainer: search.trainer } : {}),
+        ...(search.about ? { about: search.about } : {}),
+      },
+    });
   },
   validateSearch: (search: Record<string, unknown>) => {
     const trainer = typeof search.trainer === "string" ? search.trainer.trim().slice(0, 30) : "";
-    return trainer ? { trainer } : {};
+    const about = typeof search.about === "string" ? search.about.trim().slice(0, 30) : "";
+    return {
+      ...(trainer ? { trainer } : {}),
+      ...(about ? { about } : {}),
+    };
   },
   loader: () => listRecentViewedTrainersFn(),
   head: () => ({
@@ -34,11 +44,11 @@ export const Route = createFileRoute("/account/messages")({
 function AccountMessagesPage() {
   const recentTrainers = Route.useLoaderData();
   const { ratings, prices } = accountRoute.useLoaderData();
-  const { trainer } = Route.useSearch();
+  const { trainer, about } = Route.useSearch();
   const params = useParams({ strict: false });
   const conversationId = typeof params.conversationId === "string" ? params.conversationId : null;
   const validId = conversationId && /^[0-9a-f-]{36}$/i.test(conversationId) ? conversationId : null;
-  const opened = useOpenTrainerThread(trainer, "/account/messages/$conversationId", validId);
+  const opened = useOpenTrainerThread(trainer, "/account/messages/$conversationId", validId, about);
 
   return (
     <>

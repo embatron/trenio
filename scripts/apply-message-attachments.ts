@@ -200,6 +200,8 @@ const STATEMENTS = [
   "CREATE UNIQUE INDEX IF NOT EXISTS session_requests_one_open ON session_requests (conversation_id) WHERE status = 'open'",
   "ALTER TABLE session_requests ADD COLUMN IF NOT EXISTS offer_lines jsonb NOT NULL DEFAULT '[]'::jsonb",
   "COMMENT ON COLUMN session_requests.offer_lines IS 'Card lines: a struck time stays, and a replacement is nested under it.'",
+  "ALTER TABLE messages ADD COLUMN IF NOT EXISTS about_trainer_id uuid REFERENCES trainer_profiles(id) ON DELETE SET NULL",
+  "COMMENT ON COLUMN messages.about_trainer_id IS 'Club trainer this message or booking is about. Empty for an ordinary message.'",
 ];
 
 async function main() {

@@ -11,6 +11,7 @@ import {
 } from "react-simple-wysiwyg";
 
 import { ReviewImageClip, ReviewImageDraft, appendReviewImages, type ReviewDraftImage } from "@/components/review-photos";
+import { REVIEW_IMAGE_MAX_COUNT } from "@/lib/reviews/images";
 import { pastedReviewHtml } from "@/lib/catalog/review-html";
 
 function insertHtml(field: HTMLElement, html: string) {
@@ -99,7 +100,7 @@ export function ReviewEditor({
             <BtnNumberedList title="Нумерованный список" />
             <BtnClearFormatting title="Убрать оформление" />
             {attachment ? (
-              <ReviewImageClip disabled={attachment.disabled} onFiles={takePictures} />
+              <ReviewImageClip disabled={attachment.disabled || attachment.files.length >= REVIEW_IMAGE_MAX_COUNT} onFiles={takePictures} />
             ) : null}
           </Toolbar>
           {attachment && attachment.files.length > 0 ? (
