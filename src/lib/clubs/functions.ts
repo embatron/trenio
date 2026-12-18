@@ -28,6 +28,7 @@ import { assertBelarusCity } from "@/lib/catalog/belarus-city.server";
 import { cityCatalogByName } from "@/lib/catalog/city-pages";
 import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
 import { mirrorTrainingPlace, resolveTrainingPlaces } from "@/lib/geo/resolve";
+import { reviewPlainText, reviewTextLength, sanitizeReviewHtml } from "@/lib/catalog/review-html";
 import { placesFromProfile, placesShape, type TrainerPlace } from "@/lib/geo/schemas";
 import { readBlogImage } from "@/lib/blog/document";
 import { writeImageSet } from "@/lib/images/store";
@@ -64,7 +65,11 @@ const clubInputSchema = z.object({
   sheetLine: z.string().trim().max(240).default(""),
   type: z.enum(["club", "studio", "section", "gym", "school", "pool", "shared_space"]),
   brandName: z.string().trim().max(160).default(""),
-  about: z.string().trim().max(4000, "Текст «О клубе» — не длиннее 4000 символов.").default(""),
+  about: z
+    .string()
+    .max(24_000)
+    .default("")
+    .refine((value) => reviewTextLength(value) <= 4000, "Текст «О нас» — не длиннее 4000 символов."),
   city: z.string().trim().min(1, "Выберите город.").max(120),
   onlineOnly: z.boolean().default(false),
   places: placesShape.places.default([]),
@@ -343,7 +348,7 @@ function valuesForClub(input: ClubInput & { slug?: string }, places: TrainerPlac
     sheetLine: input.sheetLine,
     type: input.type,
     brandName: input.brandName,
-    about: input.about,
+    about: reviewPlainText(input.about) ? sanitizeReviewHtml(input.about) : "",
     ...branchPlace(places),
     onlineOnly: input.onlineOnly,
     sports: trainerSportsFromSlugs(input.sportSlugs).sports,
@@ -1136,6 +1141,50 @@ export const coverClubPhotoFn = createServerFn({ method: "POST" })
       route: staff ? "/admin/clubs" : "/me/clubs",
     });
     return { photos };
+  });
+
+export const reorderClubPhotosFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z.string().trim().regex(/^[a-z0-9-]{1,80}$/),
+      items: z
+        .array(
+          z.object({
+            path: z.string().trim().min(1).max(240),
+            caption: z.string().trim().max(CLUB_PHOTO_CAPTION_MAX),
+          }),
+        )
+        .max(CLUB_GALLERY_LIMIT),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { row, staff } = await clubEditorRow(data.slug, context.user);
+    const pool = clubGalleryPhotos(row.photos);
+    if (data.items.length !== pool.length) throw new AuthError("Порядок фото не сходится.", "VALIDATION");
+    const next: ClubPhoto[] = [];
+    for (const item of data.items) {
+      let index = pool.findIndex((photo) => photo.path === item.path && photo.caption === item.caption);
+      if (index < 0) index = pool.findIndex((photo) => photo.path === item.path);
+      if (index < 0) throw new AuthError("Порядок фото не сходится.", "VALIDATION");
+      const [photo] = pool.splice(index, 1);
+      next.push(photo);
+    }
+    await getDb()
+      .update(clubBranches)
+      .set({ photos: next, updatedAt: new Date() })
+      .where(eq(clubBranches.profileId, row.profileId));
+    void writeLog({
+      level: "info",
+      domain: staff ? "admin" : "form",
+      action: "club.photo_order",
+      outcome: "success",
+      message: "Порядок фото клуба сохранён.",
+      actorUserId: context.user.id,
+      target: data.slug,
+      route: staff ? "/admin/clubs" : "/me/clubs",
+    });
+    return { photos: next };
   });
 
 export const storeClubLogoFn = createServerFn({ method: "POST" })

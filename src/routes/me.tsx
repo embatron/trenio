@@ -14,9 +14,7 @@ import { deniedCabinetTarget, hasAnyRole, isStaff, ROLE_LABELS } from "@/lib/aut
 import type { ClubWriter } from "@/lib/clubs/entity";
 import {
   CLUB_WORKSPACE_LABEL,
-  clubCardSections,
   clubSlugFromPath,
-  clubWorkspaceLeaf,
   clubWorkspacePages,
   clubWorkspacePath,
 } from "@/lib/clubs/workspace";
@@ -159,7 +157,6 @@ function MeLayout() {
         return { ...named, badge: live ? live.trainerLikes : (views?.likes.total ?? 0) };
       if (named.id === "favorites") return { ...named, badge: favoriteBadgeCount(favorites, favoriteKeys) };
       if (named.id === "clubs" && clubWriter && clubSlug) {
-        const onCard = clubWorkspaceLeaf(pathname) === "card";
         return {
           ...named,
           pages: clubWorkspacePages(clubWriter).map((page) => ({
@@ -168,8 +165,6 @@ function MeLayout() {
             to: clubWorkspacePath("me", page),
             params: { slug: clubSlug },
           })),
-          sections: onCard ? clubCardSections() : undefined,
-          sectionsInline: onCard,
         };
       }
       if (named.id !== "profile") return named;

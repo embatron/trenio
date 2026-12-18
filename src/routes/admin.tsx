@@ -18,9 +18,7 @@ import { loginReturn } from "@/lib/auth/return-path";
 import { deniedCabinetTarget, ROLE_LABELS } from "@/lib/auth/roles";
 import {
   CLUB_WORKSPACE_LABEL,
-  clubCardSections,
   clubSlugFromPath,
-  clubWorkspaceLeaf,
   clubWorkspacePages,
   clubWorkspacePath,
 } from "@/lib/clubs/workspace";
@@ -125,7 +123,6 @@ function AdminLayout() {
           cabinetPathMatches(pathname, item.to),
       )?.id ?? "overview";
   const clubSlug = clubSlugFromPath(pathname, "/admin/clubs");
-  const onClubCard = clubWorkspaceLeaf(pathname) === "card";
   const items = SECTIONS.map((item) => {
     if (item.id === "clubs" && clubSlug) {
       return {
@@ -136,8 +133,6 @@ function AdminLayout() {
           to: clubWorkspacePath("admin", page),
           params: { slug: clubSlug },
         })),
-        sections: onClubCard ? clubCardSections() : undefined,
-        sectionsInline: onClubCard,
       };
     }
     if (item.id === "messages") return { ...item, badge: messaging.total };

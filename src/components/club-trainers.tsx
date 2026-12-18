@@ -15,8 +15,8 @@ import {
 export const CLUB_TRAINER_CSS = `
 .club-trainer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-trainer-grid > .club-page-in { min-width: 0; }
-@media (max-width: 720px) { .club-trainer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 420px) { .club-trainer-grid { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .club-trainer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 359px) { .club-trainer-grid { grid-template-columns: 1fr; } }
 .club-trainer-edit { display: grid; gap: 12px; min-width: 0; padding: 4px 18px 16px; }
 .club-trainer-edit h3 { margin: 8px 0 0; font-size: 15px; font-weight: var(--fw-title); }
 .club-trainer-edit__find { display: flex; flex-wrap: wrap; gap: 8px; }

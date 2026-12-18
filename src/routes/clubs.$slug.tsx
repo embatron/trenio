@@ -31,6 +31,8 @@ import { TrainerBlogTile } from "@/components/blog/blog-public";
 import { TrainerSportLink, type CatalogTrainerCardData } from "@/components/catalog-trainer-card";
 import { UserAvatar } from "@/components/user-avatar";
 import { getClubPublicBlogFn } from "@/lib/blog/functions";
+import { ReviewHtml } from "@/components/review-html";
+import { reviewPlainText } from "@/lib/catalog/review-html";
 import { CLUB_STATUS_LABEL, type ClubRecord } from "@/lib/clubs/model";
 import { clubBreadcrumbs, clubPageHead } from "@/lib/seo/pages";
 
@@ -67,9 +69,9 @@ const CSS = `
 .club-crumbs a { color: var(--muted); text-decoration: none; }
 .club-crumbs li + li::before { content: "/"; margin-right: 8px; }
 .club-hero { position: relative; margin: 0; min-width: 0; }
-.club-gallery { position: relative; overflow: hidden; aspect-ratio: 21/9; border-radius: var(--card-radius); background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.12), rgba(var(--dark-rgb), 0.08)); }
+.club-gallery { position: relative; overflow: hidden; aspect-ratio: 21/9; border-radius: var(--card-radius); background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.12), rgba(var(--dark-rgb), 0.08)); touch-action: pan-y; }
 .club-gallery__open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
-.club-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; animation: club-photo 280ms ease; }
+.club-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; animation: club-photo 280ms ease; -webkit-user-drag: none; user-select: none; }
 .club-gallery { --media-accent-color: var(--primary); --media-accent-text-color: #fff; }
 .club-gallery__video { position: absolute; inset: 0; z-index: 1; }
 .club-gallery .media-button { min-width: 44px; min-height: 44px; }
@@ -93,9 +95,11 @@ const CSS = `
 .club-sheet h1 { margin: 0; color: var(--dark); font-size: var(--fs-page); line-height: 1.15; letter-spacing: var(--tracking-heading); text-align: left; overflow-wrap: break-word; }
 .club-sheet__headline { margin: 4px 0 0; color: var(--muted); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.35; text-align: left; overflow-wrap: break-word; }
 .club-about { display: grid; gap: 18px; }
-.club-about__copy > p { margin: 0; line-height: 1.65; white-space: pre-line; max-height: calc(1.65em * 6); overflow: hidden; transition: max-height 0.35s ease; }
+.club-about__text { margin: 0; line-height: 1.65; max-height: calc(1.65em * 6); overflow: hidden; transition: max-height 0.35s ease; }
+.club-about__text p { margin: 0 0 0.4em; white-space: pre-line; }
+.club-about__text p:last-child { margin-bottom: 0; }
 .club-about__copy .club-about__more { margin-top: 18px; }
-.club-panel.club-about p.is-open { max-height: none; }
+.club-panel.club-about .club-about__text.is-open { max-height: none; }
 .club-sheet__lead { grid-column: 1 / -1; margin: 0; color: var(--text); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.45; }
 .club-sheet:not(:has(.club-place)):not(:has(.club-meta)) h1 { margin: 0; }
 .club-place { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; }
@@ -377,6 +381,13 @@ ${CLUB_PAGE_MORE_CSS}
   .club-gallery__open:hover img, .club-gallery__nav:hover, .club-gallery__nav:active, .club-thumbs__nav:hover, .club-thumbs__nav:active, .club-thumbs__track button:hover, .club-contact .trainer-contacts__link:hover, .club-contact .trainer-contacts__link:active, .club-contact .profile-message-cta:hover, .club-book:hover, .club-book:active, .club-pass, .club-pass:hover, .club-pass:active, .club-sheet-sport, .club-sheet-sport:hover, .club-passes-more, .club-passes-more:hover, .club-passes-rest, .club-page-more, .club-page-more:hover, .club-page-rest, .club-page-in, .club-about p, .club-about__more, .club-about__more:hover, .club-about__more:active, .club-group, .club-group:hover, .club-group__name, .club-group__coach, .club-day, .club-group-book { transition: none; animation: none; transform: none; }
 }
 @media (max-width: 960px) { .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .club-sheet__actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; justify-self: stretch; }
+  .club-sheet__actions .club-rating { grid-column: 1 / -1; margin: 0; }
+  .club-sheet__actions .profile-message-cta,
+  .club-sheet__actions .contact-mini { width: 100%; }
+  .club-actions { grid-template-columns: 1fr 1fr; }
+}
 @media (max-width: 640px) { .club-gallery { aspect-ratio: 16/11; } .club-logo { width: 56px; height: 56px; } .club-panel, .club-contact { padding: 18px 16px; } .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .club-passes { grid-template-columns: 1fr; } .club-pass-dialog { padding: 20px 16px 16px; } .club-pass-dialog__price { padding-right: 40px; } .club-group__days { flex-wrap: wrap; } .club-day { width: 28px; height: 28px; } }
 @media (max-width: 767px) { .review-item__text { font-size: 15px; } }
@@ -882,7 +893,7 @@ function ClubJump({ items }: { items: { id: string; label: string }[] }) {
 }
 
 function ClubAbout({ text }: { text: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [overflow, setOverflow] = useState(false);
   useLayoutEffect(() => {
@@ -900,9 +911,9 @@ function ClubAbout({ text }: { text: string }) {
   }, [text, open]);
   return (
     <>
-      <p ref={ref} className={open ? "is-open" : undefined}>
-        {text}
-      </p>
+      <div ref={ref} className={open ? "club-about__text is-open" : "club-about__text"}>
+        <ReviewHtml html={text} />
+      </div>
       {overflow ? (
         <button type="button" className="club-about__more" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
           {open ? "Свернуть" : "Читать полностью"}
@@ -1019,6 +1030,51 @@ function ClubPage() {
   const addressLabel = addressLine.replace(/(пр-т|пр\.|ул\.|пер\.|б-р|просп\.)\s+/gi, "$1\u00a0");
   const mapPoint = club.addressLat != null && club.addressLng != null && !club.onlineOnly;
   const thumbsRef = useRef<HTMLDivElement>(null);
+  const photoCount = useRef(photos.length);
+  photoCount.current = photos.length;
+  const galleryDrag = useRef<{ x: number; y: number } | null>(null);
+  const gallerySwiped = useRef(false);
+  const unbindGallery = useRef<(() => void) | null>(null);
+  const bindGallery = useRef((node: HTMLDivElement | null) => {
+    unbindGallery.current?.();
+    unbindGallery.current = null;
+    if (!node) return;
+    const down = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest(".club-gallery__nav, .media-button, .vjs-control")) return;
+      galleryDrag.current = { x: event.clientX, y: event.clientY };
+      gallerySwiped.current = false;
+    };
+    const move = (event: PointerEvent) => {
+      const start = galleryDrag.current;
+      if (!start || gallerySwiped.current) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      gallerySwiped.current = true;
+      galleryDrag.current = null;
+      const count = photoCount.current;
+      if (count < 2) return;
+      setPhotoIndex((index) => (index + (dx < 0 ? 1 : -1) + count) % count);
+    };
+    const finish = () => {
+      galleryDrag.current = null;
+    };
+    const blockDrag = (event: Event) => event.preventDefault();
+    node.addEventListener("pointerdown", down, true);
+    node.addEventListener("dragstart", blockDrag);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+    unbindGallery.current = () => {
+      node.removeEventListener("pointerdown", down, true);
+      node.removeEventListener("dragstart", blockDrag);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+    };
+  }).current;
   const [thumbEnds, setThumbEnds] = useState({ overflow: false, start: true, end: true });
   const thumbMotion = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -1137,7 +1193,16 @@ function ClubPage() {
 
         <article className="club-layout">
           <header className="club-hero">
-            <div className="club-gallery">
+            <div
+              ref={bindGallery}
+              className="club-gallery"
+              onClickCapture={(event) => {
+                if (!gallerySwiped.current) return;
+                gallerySwiped.current = false;
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
               {photos[photoIndex].kind === "video" ? (
                 <div className="club-gallery__video">
                   <ClubVideo
@@ -1154,7 +1219,7 @@ function ClubPage() {
                   aria-label={`Открыть фото ${photoIndex + 1}`}
                   onClick={() => setViewer(photoIndex)}
                 >
-                  <img key={photoIndex} src={photos[photoIndex].path} alt="" />
+                  <img key={photoIndex} src={photos[photoIndex].path} alt={photos[photoIndex].caption} draggable={false} />
                 </button>
               )}
               {photos.length > 1 ? (
@@ -1217,7 +1282,7 @@ function ClubPage() {
                           </svg>
                         </>
                       ) : (
-                        <img src={photo.path} alt="" />
+                        <img src={photo.path} alt={photo.caption} />
                       )}
                     </button>
                   ))}
@@ -1282,7 +1347,7 @@ function ClubPage() {
                   <span className="club-preview">Предпросмотр: {CLUB_STATUS_LABEL[club.status]}</span>
                 ) : null}
               </div>
-              {club.about ? (
+              {reviewPlainText(club.about) ? (
                 <div className="club-about__copy">
                   <h2 id="club-about-title">О нас</h2>
                   <ClubAbout text={club.about} />

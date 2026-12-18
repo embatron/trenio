@@ -5,12 +5,6 @@ export type ClubWorkspaceHome = "me" | "admin";
 
 export type ClubWorkspacePageId = "card" | "trainers" | "finance";
 
-export type ClubCardSection = {
-  id: string;
-  label: string;
-  group: string;
-};
-
 /** The three places of one club. The editor does not lead trainers. */
 export function clubWorkspacePages(writer: ClubWriter): ClubWorkspacePageId[] {
   const pages: ClubWorkspacePageId[] = ["card"];
@@ -24,28 +18,6 @@ export const CLUB_WORKSPACE_LABEL: Record<ClubWorkspacePageId, string> = {
   trainers: "Тренеры клуба",
   finance: "Бухгалтерия",
 };
-
-/**
- * Jumps on the club card, in the same order as the form.
- * Groups stay together: the card, the legal face, then the blocks the paid date opens.
- */
-export function clubCardSections(): ClubCardSection[] {
-  return [
-    { id: "club-publish", label: "Публикация", group: "Публикация" },
-    { id: "club-name", label: "Название", group: "Карточка" },
-    { id: "club-activity", label: "Что здесь проходит", group: "Карточка" },
-    { id: "club-sports", label: "Направления", group: "Карточка" },
-    { id: "club-about", label: "О клубе", group: "Карточка" },
-    { id: "club-place", label: "Адрес и время", group: "Карточка" },
-    { id: "club-passes", label: "Абонементы и цены", group: "Карточка" },
-    { id: "club-photos", label: "Фото", group: "Карточка" },
-    { id: "club-contacts", label: "Способы связи", group: "Карточка" },
-    { id: "club-legal", label: "Юрлицо", group: "Юрлицо" },
-    { id: "club-offers", label: "Акции", group: "Платные блоки" },
-    { id: "club-questions", label: "Вопросы и ответы", group: "Платные блоки" },
-    { id: "club-reviews", label: "Отзывы", group: "Отзывы" },
-  ];
-}
 
 export function clubWorkspacePath(
   home: ClubWorkspaceHome,

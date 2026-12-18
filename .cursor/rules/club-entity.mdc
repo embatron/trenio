@@ -9,7 +9,7 @@ The club is one project entity. The contract is `src/lib/clubs/entity.json`. `sr
 
 A field names who may write it: `owner`, `manager`, `editor`, or `staff`. The cabinet shows a control only when that role is in `writers`.
 
-An open club is three places in the sidebar and in the site menu: the card, the trainers, and the books. The card jumps follow `clubCardSections`. The editor does not get the trainers place. The books are this club's paid date, not the empty platform finance page.
+An open club is three places in the sidebar and in the site menu: the card, the trainers, and the books. The card editor has no jump list and no statistics. Its fields sit on the page in the same order as the public card and save when the field is left. Trainer names on that card are tags taken from the trainers place, and «Добавить тренера» opens the new-trainer page. Passes are the same plaques as the public page. A click opens their fields in a popup. The roster table stays on the trainers place. The books are this club's paid date, not the empty platform finance page.
 
 ## Addresses
 

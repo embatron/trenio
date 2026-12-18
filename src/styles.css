@@ -840,6 +840,7 @@ ol.breadcrumbs li + li::before,
 /* Phone trails are one step smaller than the route size. Specificity beats a route font-size. */
 @media (max-width: 767px) {
   ol.breadcrumbs,
+  ol.club-crumbs,
   nav.cat-hero__crumbs,
   nav.about-crumbs,
   nav.map-crumbs,
@@ -853,7 +854,8 @@ ol.breadcrumbs li + li::before,
     line-height: 1.3;
     gap: 6px;
   }
-  ol.breadcrumbs li + li::before { margin-right: 6px; }
+  ol.breadcrumbs li + li::before,
+  ol.club-crumbs li + li::before { margin-right: 6px; }
 }
 form :is(label, .auth-field):has(:is(input, textarea, select):required) > .auth-field__label:not(:has(a)) { justify-content: flex-start; }
 form :is(label, .auth-field):has(:is(input, textarea, select):required) > .auth-field__label:not(:has(a))::after,
@@ -3747,3 +3749,36 @@ a.blog-comment__author:hover { color: var(--primary); }
 .pass-feature > *:not(.pass-feature__mark) { position: relative; z-index: 1; }
 .pass-feature > .club-pass-dialog__close { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .pass-feature::before, .pass-feature::after, .pass-feature__mark { transition: none; } }
+.club-passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
+.club-passes li { margin: 0; min-width: 0; }
+.club-pass { position: relative; display: grid; align-content: start; gap: 6px; width: 100%; margin: 0; padding: 16px; border: 1px solid rgba(var(--dark-rgb), 0.08); border-radius: var(--radius-control); background: var(--white); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease; }
+.club-pass:hover, .club-pass:focus-visible { background: var(--primary); border-color: transparent; color: #fff; }
+.club-pass:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+.club-passes .club-pass-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin: 0; }
+.club-passes b { color: var(--primary); font-size: 22px; font-weight: var(--fw-title); line-height: 1.1; transition: color 0.22s ease; }
+.club-passes s { position: relative; display: inline-block; color: var(--muted); font-size: 14px; text-decoration: none; transition: color 0.22s ease; }
+.club-passes s::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; border-radius: 999px; background: var(--primary); transform: translateY(-50%); }
+.club-passes strong { color: var(--dark); font-size: 14px; font-weight: var(--fw-title); line-height: 1.3; transition: color 0.22s ease; }
+.club-passes small { color: var(--muted); font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color 0.22s ease; }
+.club-pass:hover b, .club-pass:focus-visible b, .club-pass:hover strong, .club-pass:focus-visible strong { color: #fff; }
+.club-pass:hover s, .club-pass:focus-visible s, .club-pass:hover small, .club-pass:focus-visible small { color: rgba(255, 255, 255, 0.82); }
+.club-pass:hover s::after, .club-pass:focus-visible s::after { background: #fff; }
+.club-pass.pass-feature { background: var(--primary); border-color: transparent; color: #fff; }
+.club-pass.pass-feature b, .club-pass.pass-feature strong { color: #fff; }
+.club-pass.pass-feature s, .club-pass.pass-feature small { color: rgba(255, 255, 255, 0.82); }
+.club-pass.pass-feature s::after { background: #fff; }
+.club-pass.pass-feature:hover, .club-pass.pass-feature:focus-visible { background: var(--white); border-color: rgba(var(--dark-rgb), 0.08); color: inherit; }
+.club-pass.pass-feature:hover b, .club-pass.pass-feature:focus-visible b { color: var(--primary); }
+.club-pass.pass-feature:hover strong, .club-pass.pass-feature:focus-visible strong { color: var(--dark); }
+.club-pass.pass-feature:hover s, .club-pass.pass-feature:focus-visible s, .club-pass.pass-feature:hover small, .club-pass.pass-feature:focus-visible small { color: var(--muted); }
+.club-pass.pass-feature:hover s::after, .club-pass.pass-feature:focus-visible s::after { background: var(--primary); }
+.club-pass-editor { position: relative; display: grid; gap: 12px; width: min(440px, calc(100vw - 32px)); margin: auto; padding: 22px 22px 18px; border-radius: var(--card-radius); background: var(--white); color: var(--dark); }
+.club-pass-editor__close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--dark); font-size: 22px; line-height: 1; cursor: pointer; }
+.club-pass-editor__close:hover, .club-pass-editor__close:focus-visible { color: var(--primary); }
+.club-pass-editor label { display: grid; gap: 6px; min-width: 0; }
+.club-pass-editor label span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
+.club-pass-editor input, .club-pass-editor textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 15px; }
+.club-pass-editor textarea { min-height: 96px; resize: vertical; }
+.club-pass-editor__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 960px) { .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .club-passes { grid-template-columns: 1fr; } .club-pass-editor { padding: 20px 16px 16px; } }

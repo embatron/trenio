@@ -916,6 +916,14 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-faq { display: grid; gap: 12px; }
 .cabinet-faq > h2 { margin: 0; font-size: 16px; font-weight: var(--fw-heading); color: var(--dark); }
 .cabinet-card h2 { margin: 0; padding: 16px 18px; border-bottom: 1px solid var(--line); font-size: 16px; color: var(--dark); }
+.club-save-status {
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 400;
+  transform: translateX(-50%); margin: 0; padding: 12px 18px; border-radius: 999px;
+  background: var(--dark); color: #fff; font-size: 14px; font-weight: var(--fw-title); line-height: 1.2;
+  white-space: nowrap; pointer-events: none;
+}
+.club-save-status.is-saved { background: #157a3a; }
+.club-save-status.is-error { background: var(--primary-dark); white-space: normal; max-width: min(420px, calc(100vw - 32px)); text-align: center; }
 .club-list__title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .club-list__title .cabinet-form__submit { width: fit-content; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .club-list__note { margin: 0; padding: 12px 18px 0; }
@@ -953,7 +961,13 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
   .admin-pulse__bar { grid-column: 1 / -1; order: 3; }
 }
 .cabinet-page-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 12px 18px; }
-.cabinet-card .cabinet-page-status h2 { margin: 0; padding: 0; border: 0; }
+.cabinet-card .cabinet-page-status h2,
+.cabinet-card .cabinet-page-status h3 { margin: 0; padding: 0; border: 0; }
+.cabinet-form .cabinet-page-status { padding-inline: 0; }
+.cabinet-form label.publish-pick__option span { color: inherit; font-size: inherit; font-weight: inherit; }
+@media (max-width: 767px) {
+  .cabinet-form .review-editor .rsw-ce { font-size: 16px; }
+}
 .cabinet-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .cabinet-row:last-child { border-bottom: 0; }
 .cabinet-row strong { display: block; color: var(--dark); }
@@ -1249,6 +1263,15 @@ a.cabinet-person:hover img, a.cabinet-person:hover .cabinet-person__mark { box-s
 .cabinet-section--place { background: rgba(var(--primary-rgb), 0.08); border-color: rgba(var(--primary-rgb), 0.35); }
 .cabinet-section--place h3 { border-bottom-color: rgba(var(--primary-rgb), 0.22); }
 .cabinet-section .places-field { padding: 12px; border-radius: var(--radius-control); background: var(--white); border: 1px solid rgba(var(--primary-rgb), 0.18); }
+.club-sheet.cabinet-form { gap: 22px; }
+.club-sheet .cabinet-section { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.club-sheet .cabinet-section h3 { padding-bottom: 0; border-bottom: 0; }
+.club-sheet .cabinet-section .places-field { background: var(--white); border-color: var(--line); }
+.club-trainer-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.club-trainer-tags a,
+.club-trainer-tags span { display: inline-flex; align-items: center; max-width: 100%; min-height: 44px; padding: 4px 12px; border-radius: 999px; background: var(--light-bg); color: var(--dark); font-size: 13px; font-weight: var(--fw-ui); line-height: 1.25; text-decoration: none; }
+.club-trainer-tags a:hover,
+.club-trainer-tags a:focus-visible { background: var(--primary); color: #fff; }
 .cabinet-form__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .club-pass-flag { justify-self: start; align-self: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); cursor: pointer; }
 .club-pass-flag.is-on { border-color: transparent; background: var(--primary); color: #fff; }

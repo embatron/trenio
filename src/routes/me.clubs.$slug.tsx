@@ -1,27 +1,32 @@
-import { createFileRoute, Link, notFound, Outlet, useRouteContext, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  Outlet,
+  useRouteContext,
+  useRouter,
+} from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
 import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
-import { clubAmenityList, clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
-import {
-  CLUB_PASS_LIMIT,
-  CLUB_PROMOTION_LIMIT,
-  CLUB_QUESTION_LIMIT,
-  constrainClubPhoneInput,
-  type ClubPass,
-  type ClubPromotion,
-  type ClubQuestion,
-} from "@/lib/clubs/rules";
-import { CabinetNotice } from "@/components/cabinet";
+import { clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
+import { CLUB_QUESTION_LIMIT, constrainClubPhoneInput, type ClubPass, type ClubQuestion } from "@/lib/clubs/rules";
+import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { ReviewEditor } from "@/components/review-editor";
+import { reviewTextLength } from "@/lib/catalog/review-html";
+import { ClubPassEditor } from "@/components/club-pass-editor";
+import { ClubTrainerAddLink } from "@/components/club-trainer-pages";
 import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
-import { EntityPulse } from "@/components/trainer-cabinet-pulse";
-import { getClubPulseFn } from "@/lib/clubs/pulse";
-import { getOwnClubFn, saveOwnClubFn, setAdminClubStatusFn, setOwnClubStatusFn, storeClubPromotionImageFn } from "@/lib/clubs/functions";
-import { listClubTrainersFn } from "@/lib/clubs/trainers";
-import { CLUB_STATUS_LABEL, canOwnerPublishClub, clubRequiredIssues, type OwnClubRecord } from "@/lib/clubs/model";
-import type { TrainerCabinetPulse } from "@/lib/catalog/trainer-views";
+import {
+  getOwnClubFn,
+  saveOwnClubFn,
+  setAdminClubStatusFn,
+  setOwnClubStatusFn,
+} from "@/lib/clubs/functions";
+import { listClubTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
+import { canOwnerPublishClub, clubRequiredIssues, type OwnClubRecord } from "@/lib/clubs/model";
 import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
 import { isStaff } from "@/lib/auth/roles";
 import { AuthAlert, useAuthServerFn, useAuthSubmit } from "@/lib/auth/use-auth-form";
@@ -29,13 +34,26 @@ import { authErrorText } from "@/lib/auth/errors";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 import type { TrainerPlace } from "@/lib/geo/schemas";
 
+const CLUB_PAGE_BADGE = {
+  draft: "Не опубликована",
+  published: "Опубликована",
+  hidden: "Скрыта",
+  archived: "Снята с публикации",
+  declined: "Отклонён",
+} as const;
+
+const CLUB_PAGE_MODE = {
+  published: "Опубликована",
+  hidden: "Скрыта",
+  archived: "Снята с публикации",
+} as const;
+
 export const Route = createFileRoute("/me/clubs/$slug")({
   loader: async ({ params }) => {
     const club = await getOwnClubFn({ data: { slug: params.slug } });
     if (!club) throw notFound();
     const trainers = await listClubTrainersFn({ data: { slug: params.slug } });
-    const pulse = await getClubPulseFn({ data: { slug: params.slug } });
-    return { club, trainers, pulse };
+    return { club, trainers };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -48,30 +66,28 @@ export const Route = createFileRoute("/me/clubs/$slug")({
 
 export function ClubEditor({
   club,
-  pulse,
+  trainers,
 }: {
   club: OwnClubRecord;
-  pulse: TrainerCabinetPulse;
+  trainers: ClubTrainerCard[];
 }) {
   const { user } = useRouteContext({ from: "__root__" });
   const staff = Boolean(user && isStaff(user.roles));
   const writer: ClubWriter = staff ? "staff" : club.membershipRole;
   const mayPublish = clubMayWrite(writer, "status");
+  const mayOpenTrainers = clubMayWrite(writer, "trainers");
   const save = useAuthServerFn(saveOwnClubFn);
   const setOwnStatus = useAuthServerFn(setOwnClubStatusFn);
   const setStaffStatus = useAuthServerFn(setAdminClubStatusFn);
   const setStatus = staff ? setStaffStatus : setOwnStatus;
   const router = useRouter();
-  const { error, pending, run, setError, redirectTo } = useAuthSubmit();
+  const { error, setError } = useAuthSubmit();
   const [statusPending, setStatusPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [name, setName] = useState(club.name);
   const [headline, setHeadline] = useState(club.headline);
-  const [alias, setAlias] = useState(club.alias);
-  const [sheetLine, setSheetLine] = useState(club.sheetLine);
-  const [type, setType] = useState(club.type);
-  const [brandName, setBrandName] = useState(club.brandName);
   const [about, setAbout] = useState(club.about);
+  const [asked, setAsked] = useState<"published" | "hidden" | "archived" | null>(null);
   const [city, setCity] = useState(club.city);
   const [places, setPlaces] = useState<TrainerPlace[]>(club.onlineOnly ? [] : club.places);
   const [onlineOnly, setOnlineOnly] = useState(club.onlineOnly);
@@ -79,15 +95,11 @@ export function ClubEditor({
   const [audiences, setAudiences] = useState(club.audiences);
   const [formats, setFormats] = useState(club.formats);
   const [hours, setHours] = useState(club.hours);
-  const [amenities, setAmenities] = useState(club.amenities.join("\n"));
-  const [price, setPrice] = useState(club.priceFrom?.toString() ?? "");
-  const [priceLabel, setPriceLabel] = useState(club.priceLabel);
-  const [promotions, setPromotions] = useState<ClubPromotion[]>(club.promotions);
   const [questions, setQuestions] = useState<ClubQuestion[]>(club.questions);
-  const [promoError, setPromoError] = useState("");
-  const storePromotionImage = useAuthServerFn(storeClubPromotionImageFn);
   const [passes, setPasses] = useState<ClubPass[]>(club.passes);
-  const savedPhones = club.contacts.filter((contact) => contact.kind === "phone").map((contact) => contact.value);
+  const savedPhones = club.contacts
+    .filter((contact) => contact.kind === "phone")
+    .map((contact) => contact.value);
   const [phones, setPhones] = useState(
     [0, 1, 2].map((index) => savedPhones[index] ?? BY_PHONE_COUNTRY_PREFIX),
   );
@@ -124,10 +136,10 @@ export function ClubEditor({
       slug: club.slug,
       name,
       headline,
-      alias,
-      sheetLine,
-      type,
-      brandName,
+      alias: club.alias,
+      sheetLine: club.sheetLine,
+      type: club.type,
+      brandName: club.brandName,
       about,
       city,
       onlineOnly,
@@ -135,11 +147,11 @@ export function ClubEditor({
       sportSlugs,
       audiences,
       formats,
-      amenities: clubAmenityList(amenities),
+      amenities: club.amenities,
       hours,
-      priceFrom: price.trim() ? Number(price) : null,
-      priceLabel,
-      promotions,
+      priceFrom: club.priceFrom,
+      priceLabel: club.priceLabel,
+      promotions: club.promotions,
       passes,
       questions,
       phones,
@@ -150,11 +162,65 @@ export function ClubEditor({
     };
   }
 
+  const draftRef = useRef(payload());
+  const savedKey = useRef<string | null>(null);
+  draftRef.current = payload();
+  if (savedKey.current === null) savedKey.current = JSON.stringify(draftRef.current);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const chain = useRef(Promise.resolve());
+  const [tick, setTick] = useState(0);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveNote, setSaveNote] = useState("");
+
+  function touch() {
+    setTick((value) => value + 1);
+  }
+
+  useEffect(() => {
+    if (tick === 0) return;
+    chain.current = chain.current.then(async () => {
+      const data = draftRef.current;
+      const key = JSON.stringify(data);
+      if (key === savedKey.current) return;
+      setSaveState("saving");
+      setSaveNote("Сохраняем…");
+      setError(null);
+      try {
+        await saveRef.current({ data });
+      } catch (reason: unknown) {
+        setSaveState("error");
+        setSaveNote(authErrorText(reason) || "Не сохранилось.");
+        setError(authErrorText(reason));
+        return;
+      }
+      savedKey.current = key;
+      setSaveState("saved");
+      setSaveNote("Сохранено");
+    });
+  }, [setError, tick]);
+
+  useEffect(() => {
+    if (saveState !== "saved") return;
+    const timer = window.setTimeout(() => setSaveState("idle"), 3200);
+    return () => window.clearTimeout(timer);
+  }, [saveState]);
+
+  useEffect(() => {
+    if (!asked) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !statusPending) setAsked(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [asked, statusPending]);
+
   function changeStatus(status: "published" | "hidden" | "archived" | "draft" | "declined") {
     setStatusPending(true);
     setError(null);
     void setStatus({ data: { slug: club.slug, status } })
       .then(async () => {
+        setAsked(null);
         setNotice(
           status === "published"
             ? "Клуб опубликован и появился в каталоге."
@@ -166,34 +232,58 @@ export function ClubEditor({
       .finally(() => setStatusPending(false));
   }
 
+  function askStatus(status: "published" | "hidden" | "archived") {
+    if (statusPending || status === club.status) return;
+    if (status === "published" && (issues.length > 0 || (!staff && !canOwnerPublishClub(club)))) return;
+    setError(null);
+    setAsked(status);
+  }
+
   return (
     <section className="cabinet-card">
       <h2>{club.name}</h2>
+      {saveState === "idle" ? null : (
+        <p
+          className={
+            saveState === "saved"
+              ? "club-save-status is-saved"
+              : saveState === "error"
+                ? "club-save-status is-error"
+                : "club-save-status"
+          }
+          role="status"
+          aria-live="polite"
+        >
+          {saveNote}
+        </p>
+      )}
       {staff ? (
         <p className="cabinet-note">
           <Link to="/admin/clubs">К списку клубов</Link>
         </p>
       ) : null}
-      <EntityPulse views={pulse} contactLabel="Сайт и почта" />
       <form
-        className="cabinet-form"
+        className="cabinet-form club-sheet"
         onSubmit={(event) => {
           event.preventDefault();
-          setError(null);
-          void run(
-            () => save({ data: payload() }),
-            async () => {
-              setNotice("Изменения сохранены.");
-              await router.invalidate();
-              redirectTo(staff ? `/admin/clubs/${club.slug}` : `/me/clubs/${club.slug}`);
-            },
-          );
+          touch();
+        }}
+        onBlur={(event) => {
+          const next = event.relatedTarget;
+          if (next instanceof Node && event.currentTarget.contains(next)) {
+            const field = event.target;
+            if (
+              field instanceof HTMLInputElement ||
+              field instanceof HTMLTextAreaElement ||
+              (field instanceof HTMLElement && field.isContentEditable)
+            ) {
+              touch();
+            }
+            return;
+          }
+          touch();
         }}
       >
-        <p className="cabinet-note">
-          {CLUB_STATUS_LABEL[club.status]}
-          {staff ? " · сотрудник" : ` · роль: ${club.membershipRole}`}
-        </p>
         <Link
           className="cabinet-form__ghost"
           to="/clubs/$slug"
@@ -203,214 +293,267 @@ export function ClubEditor({
           Открыть предпросмотр
         </Link>
         <div id="club-publish" className="cabinet-section">
-          <h3>Публикация</h3>
-        {!mayPublish ? (
-          <p className="cabinet-note">Публикацию меняет владелец клуба.</p>
-        ) : issues.length > 0 ? (
-          <p className="cabinet-note">До публикации: {issues.join(" ")}</p>
-        ) : (
-          <p className="cabinet-note">
-            Обязательные поля заполнены. Для самостоятельной публикации контакт должен совпадать с
-            подтверждённым телефоном или почтой аккаунта.
-          </p>
-        )}
-        {mayPublish && club.status === "declined" && !staff ? (
-          <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
-        ) : mayPublish ? (
-        <div className="cabinet-form__actions">
-          {club.status !== "published" ? (
-            <button
-              type="button"
-              className="cabinet-form__submit"
-              disabled={statusPending || issues.length > 0 || (!staff && !canOwnerPublishClub(club))}
-              onClick={() => changeStatus("published")}
-            >
-              Опубликовать
-            </button>
-          ) : null}
-          {club.status === "published" ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              disabled={statusPending}
-              onClick={() => changeStatus("hidden")}
-            >
-              Скрыть
-            </button>
-          ) : null}
-          {club.status !== "archived" ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              disabled={statusPending}
-              onClick={() => changeStatus("archived")}
-            >
-              Снять с публикации
-            </button>
-          ) : null}
-          {club.status === "archived" || club.status === "hidden" ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              disabled={statusPending}
-              onClick={() => changeStatus("draft")}
-            >
-              Вернуть в черновики
-            </button>
+          <div className="cabinet-page-status">
+            <h3>Публикация</h3>
+            <span className={`cabinet-status cabinet-status--${club.status}`}>{CLUB_PAGE_BADGE[club.status]}</span>
+          </div>
+          {!mayPublish ? (
+            <p className="cabinet-note">Публикацию меняет владелец клуба.</p>
+          ) : club.status === "declined" && !staff ? (
+            <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
+          ) : (
+            <fieldset className="publish-pick" disabled={statusPending}>
+              <legend>Режим страницы</legend>
+              <div className="publish-pick__row" role="group" aria-label="Режим страницы">
+                {(Object.keys(CLUB_PAGE_MODE) as Array<keyof typeof CLUB_PAGE_MODE>).map((mode) => {
+                  const on = club.status === mode;
+                  return (
+                    <label key={mode} className={`publish-pick__option is-${mode}${on ? " is-on" : ""}`}>
+                      <input type="checkbox" checked={on} onChange={() => askStatus(mode)} />
+                      <span className="publish-pick__box" aria-hidden="true" />
+                      <span>{CLUB_PAGE_MODE[mode]}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+          {mayPublish && issues.length > 0 ? <p className="cabinet-note">До публикации: {issues.join(" ")}</p> : null}
+          {mayPublish && !staff && !canOwnerPublishClub(club) ? (
+            <p className="cabinet-note">Чтобы опубликовать, подтвердите хотя бы один контакт.</p>
           ) : null}
           {staff && club.status !== "declined" ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              disabled={statusPending}
-              onClick={() => changeStatus("declined")}
-            >
+            <button type="button" className="cabinet-form__ghost" disabled={statusPending} onClick={() => changeStatus("declined")}>
               Отклонить
             </button>
           ) : null}
-        </div>
-        ) : null}
+          {asked ? (
+            <CabinetModal onClick={() => { if (!statusPending) setAsked(null); }}>
+              <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="club-status-title" onClick={(event) => event.stopPropagation()}>
+                <h2 id="club-status-title">Сохранить статус?</h2>
+                <p>
+                  Страница станет «{CLUB_PAGE_MODE[asked]}». В каталоге она {asked === "published" ? "будет видна" : "не будет видна"}.
+                </p>
+                <div className="cabinet-modal__actions">
+                  <button type="button" onClick={() => changeStatus(asked)} disabled={statusPending}>
+                    {statusPending ? "Сохранение…" : "Сохранить"}
+                  </button>
+                  <button type="button" className="cabinet-form__ghost" onClick={() => setAsked(null)} disabled={statusPending}>
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            </CabinetModal>
+          ) : null}
         </div>
         <AuthAlert message={error} />
+        <div id="club-photos" className="cabinet-section">
+          <h3>Фото</h3>
+          <ClubPhotoCaptions slug={club.slug} photos={club.photos} />
+        </div>
         <div id="club-name" className="cabinet-section">
           <h3>Название</h3>
-          <p className="cabinet-note">На плашке — название и заголовок. Внизу вторая строка про занятия. Направления стоят в одной строке с отзывами.</p>
-        <label>
-          <span>Название</span>
-          <input required value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label>
-          <span>Заголовок</span>
-          <input
-            value={headline}
-            maxLength={160}
-            placeholder="Клуб единоборств, тренажёрный зал, зал бокса"
-            onChange={(event) => setHeadline(event.target.value)}
-          />
-        </label>
-        <label>
-          <span>Строка на плашке</span>
-          <input
-            value={sheetLine}
-            maxLength={240}
-            placeholder="Чуть подробнее про занятия"
-            onChange={(event) => setSheetLine(event.target.value)}
-          />
-        </label>
-        <ClubLogoField slug={club.slug} logoPath={club.logoPath} />
-        </div>
-        <div id="club-activity" className="cabinet-section">
-          <h3>Что здесь проходит</h3>
-          <p className="cabinet-note">Группы из этого блока подписаны под таблицей на вкладке «Группы и расписание». Формат и цена остаются в каталоге.</p>
-        <div>
-          <span className="cabinet-media__label">Для кого</span>
-          <div className="cabinet-choices" role="group" aria-label="Для кого">
-            {(
-              [
-                ["adult", "Взрослые"],
-                ["kid", "Дети"],
-                ["teen", "Подростки"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={audiences.includes(value) ? "is-on" : undefined}
-                aria-pressed={audiences.includes(value)}
-                onClick={() =>
-                  setAudiences((current) =>
-                    current.includes(value)
-                      ? current.filter((item) => item !== value)
-                      : [...current, value],
-                  )
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <span className="cabinet-media__label">Формат</span>
-          <div className="cabinet-choices" role="group" aria-label="Формат занятий">
-            {(
-              [
-                ["individual", "Индивидуально"],
-                ["group", "В группе"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={formats.includes(value) ? "is-on" : undefined}
-                aria-pressed={formats.includes(value)}
-                onClick={() =>
-                  setFormats((current) =>
-                    current.includes(value)
-                      ? current.filter((item) => item !== value)
-                      : [...current, value],
-                  )
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <label>
-          <span>В клубе</span>
-          <span className="cabinet-note">Каждая строка — отдельный пункт. На странице клуба этот список не показывается.</span>
-          <textarea
-            rows={4}
-            value={amenities}
-            onChange={(event) => setAmenities(event.target.value)}
-            placeholder={"Ринг\nРаздевалка\nДуш"}
-          />
-        </label>
-        <div className="cabinet-form__row">
+          <ClubLogoField slug={club.slug} logoPath={club.logoPath} />
           <label>
-            <span>Цена от, BYN</span>
-            <input
-              type="number"
-              min="1"
-              value={price}
-              onChange={(event) => setPrice(event.target.value)}
-            />
+            <span>Название</span>
+            <input required value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <label>
-            <span>Что указано в цене</span>
+            <span>Заголовок</span>
             <input
-              value={priceLabel}
-              onChange={(event) => setPriceLabel(event.target.value)}
-              placeholder="Разовое занятие или абонемент"
+              value={headline}
+              maxLength={160}
+              onChange={(event) => setHeadline(event.target.value)}
             />
           </label>
-        </div>
-        </div>
-        <div id="club-sports" className="cabinet-section">
-          <h3>Направления</h3>
-          <p className="cabinet-note">Одна строка на плашке, рядом с отзывами. До двенадцати.</p>
-          <SportEntityInput value={sportSlugs} onChange={setSportSlugs} max={12} />
+          <div>
+            <span className="cabinet-media__label">Направления</span>
+            <SportEntityInput
+              value={sportSlugs}
+              max={12}
+              onChange={(next) => {
+                setSportSlugs(next);
+                touch();
+              }}
+            />
+          </div>
         </div>
         <div id="club-about" className="cabinet-section">
-          <h3>О клубе</h3>
-          <p className="cabinet-note">Отдельный блок на странице. Пустой текст его скрывает.</p>
-        <label>
-          <span>Текст</span>
-          <textarea
-            rows={6}
-            maxLength={4000}
-            aria-label="О клубе"
+          <h3>О нас</h3>
+          <ReviewEditor
             value={about}
-            onChange={(event) => setAbout(event.target.value)}
-            placeholder="Чем клуб полезен посетителю, чего ожидать от занятий"
+            placeholder="Расскажите о клубе"
+            invalid={reviewTextLength(about) > 4000}
+            onChange={(html) => setAbout(html)}
           />
-        </label>
-        <p className="cabinet-note" aria-live="polite">{about.length} из 4000</p>
+          <p className="cabinet-note" aria-live="polite">
+            {reviewTextLength(about)} из 4000
+          </p>
         </div>
-        <div id="club-place" className="cabinet-section cabinet-section--place">
-          <h3>Адрес и время</h3>
-          <p className="cabinet-note">Колонка справа: адрес, время работы и способы связи.</p>
+        {mayOpenTrainers || trainers.length > 0 ? (
+          <div id="club-trainers" className="cabinet-section">
+            <h3>Наши тренеры</h3>
+            {mayOpenTrainers ? <ClubTrainerAddLink home={staff ? "admin" : "me"} slug={club.slug} /> : null}
+            {trainers.length > 0 ? (
+              <ul className="club-trainer-tags">
+                {trainers.map((trainer) => (
+                  <li key={trainer.id}>
+                    {mayOpenTrainers && staff ? (
+                      <Link
+                        to="/admin/clubs/$slug/trainers/$trainerSlug"
+                        params={{ slug: club.slug, trainerSlug: trainer.slug }}
+                      >
+                        {trainer.name}
+                      </Link>
+                    ) : mayOpenTrainers ? (
+                      <Link
+                        to="/me/clubs/$slug/trainers/$trainerSlug"
+                        params={{ slug: club.slug, trainerSlug: trainer.slug }}
+                      >
+                        {trainer.name}
+                      </Link>
+                    ) : (
+                      <span>{trainer.name}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+        <div id="club-passes" className="cabinet-section">
+          <h3>Абонементы и цены</h3>
+          <ClubPassEditor
+            passes={passes}
+            onChange={setPasses}
+            onCommit={touch}
+          />
+        </div>
+        <div id="club-schedule" className="cabinet-section">
+          <h3>Группы и расписание</h3>
+          <div>
+            <span className="cabinet-media__label">Для кого</span>
+            <div className="cabinet-choices" role="group" aria-label="Для кого">
+              {(
+                [
+                  ["adult", "Взрослые"],
+                  ["kid", "Дети"],
+                  ["teen", "Подростки"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={audiences.includes(value) ? "is-on" : undefined}
+                  aria-pressed={audiences.includes(value)}
+                  onClick={() => {
+                    setAudiences((current) =>
+                      current.includes(value)
+                        ? current.filter((item) => item !== value)
+                        : [...current, value],
+                    );
+                    touch();
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className="cabinet-media__label">Формат</span>
+            <div className="cabinet-choices" role="group" aria-label="Формат занятий">
+              {(
+                [
+                  ["individual", "Индивидуально"],
+                  ["group", "В группе"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={formats.includes(value) ? "is-on" : undefined}
+                  aria-pressed={formats.includes(value)}
+                  onClick={() => {
+                    setFormats((current) =>
+                      current.includes(value)
+                        ? current.filter((item) => item !== value)
+                        : [...current, value],
+                    );
+                    touch();
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div id="club-questions" className="cabinet-section">
+          <h3>Вопросы и ответы</h3>
+          {questions.map((item, index) => (
+            <div key={item.id} className="club-repeat">
+              <label>
+                <span>Вопрос</span>
+                <input
+                  value={item.question}
+                  maxLength={120}
+                  onChange={(event) =>
+                    setQuestions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, question: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Ответ</span>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={item.answer}
+                  onChange={(event) =>
+                    setQuestions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, answer: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <div className="club-repeat__actions">
+                <button
+                  type="button"
+                  className="cabinet-form__ghost"
+                  onClick={() => {
+                    setQuestions((rows) => rows.filter((_, rowIndex) => rowIndex !== index));
+                    touch();
+                  }}
+                >
+                  Убрать
+                </button>
+              </div>
+            </div>
+          ))}
+          {questions.length < CLUB_QUESTION_LIMIT ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              onClick={() => {
+                setQuestions((rows) => [
+                  ...rows,
+                  { id: crypto.randomUUID(), question: "", answer: "" },
+                ]);
+                touch();
+              }}
+            >
+              Добавить вопрос
+            </button>
+          ) : null}
+        </div>
+        <div id="club-place" className="cabinet-section">
+          <h3>Адрес и контакты</h3>
           <TrainerPlacesField
             city={city}
             places={places}
@@ -418,6 +561,8 @@ export function ClubEditor({
             onChange={(next) => {
               if (next.city !== undefined) setCity(next.city);
               if (next.places !== undefined) setPlaces(next.places);
+              if (next.city === "" && next.places === undefined) return;
+              touch();
             }}
           />
           <div className="cabinet-choices" role="group" aria-label="Формат места">
@@ -425,14 +570,16 @@ export function ClubEditor({
               type="button"
               className={onlineOnly ? "is-on" : undefined}
               aria-pressed={onlineOnly}
-              onClick={() => setOnlineOnly((value) => !value)}
+              onClick={() => {
+                setOnlineOnly((value) => !value);
+                touch();
+              }}
             >
               Только онлайн
             </button>
           </div>
           <label>
             <span>Время работы</span>
-            <span className="cabinet-note">Из этих строк собирается таблица на вкладке «Группы и расписание».</span>
             <textarea
               rows={3}
               value={hours}
@@ -440,111 +587,6 @@ export function ClubEditor({
               placeholder="Пн–вс, 7:00–23:00"
             />
           </label>
-        </div>
-        <div id="club-passes" className="cabinet-section">
-          <h3>Абонементы и цены</h3>
-          <p className="cabinet-note">Блок под фотографиями. Пустой список на странице не показывается.</p>
-          {passes.map((item, index) => (
-            <div key={item.id} className="club-repeat">
-              <div className="club-repeat__grid">
-              <label>
-                <span>Цена, BYN</span>
-                <input
-                  value={item.price}
-                  maxLength={40}
-                  onChange={(event) =>
-                    setPasses((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, price: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label>
-                <span>Длительность</span>
-                <input
-                  value={item.period}
-                  maxLength={40}
-                  onChange={(event) =>
-                    setPasses((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index
-                          ? {
-                              ...row,
-                              period: event.target.value,
-                              title: row.title.trim() ? row.title : event.target.value,
-                            }
-                          : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label className="club-repeat__span">
-                <span>Описание</span>
-                <input
-                  value={item.note}
-                  maxLength={240}
-                  placeholder="Что входит. Старая цена: Было 240 BYN"
-                  onChange={(event) =>
-                    setPasses((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, note: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              </div>
-              <div className="club-repeat__actions">
-              <button
-                type="button"
-                className={item.featured ? "club-pass-flag is-on" : "club-pass-flag"}
-                aria-pressed={item.featured}
-                onClick={() =>
-                  setPasses((rows) =>
-                    rows.map((row, rowIndex) =>
-                      rowIndex === index ? { ...row, featured: !row.featured } : row,
-                    ),
-                  )
-                }
-              >
-                Рекомендуем
-              </button>
-              <button
-                type="button"
-                className="cabinet-form__ghost"
-                onClick={() => setPasses((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-              >
-                Убрать
-              </button>
-              </div>
-            </div>
-          ))}
-          {passes.length < CLUB_PASS_LIMIT ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              onClick={() =>
-                setPasses((rows) => [
-                  ...rows,
-                  { id: crypto.randomUUID(), title: "", price: "", period: "", note: "", featured: false },
-                ])
-              }
-            >
-              Добавить абонемент
-            </button>
-          ) : null}
-        </div>
-        <div id="club-photos" className="cabinet-section">
-          <h3>Фото</h3>
-          <p className="cabinet-note">Широкое фото 21:9, лучше 1600×690. Первое становится шапкой страницы. Подпись видна в окне просмотра.</p>
-          <ClubPhotoCaptions slug={club.slug} photos={club.photos} />
-        </div>
-        <div id="club-contacts" className="cabinet-section">
-          <h3>Способы связи</h3>
-          <p className="cabinet-note">Телефоны, сайт, Telegram, Instagram и почта в колонке «Адрес и контакты».</p>
           {phones.map((phone, index) => (
             <label key={index}>
               <span>Телефон {index + 1}</span>
@@ -552,7 +594,9 @@ export function ClubEditor({
                 value={phone}
                 constrain={constrainClubPhoneInput}
                 onValue={(value) =>
-                  setPhones((current) => current.map((item, itemIndex) => (itemIndex === index ? value : item)))
+                  setPhones((current) =>
+                    current.map((item, itemIndex) => (itemIndex === index ? value : item)),
+                  )
                 }
               />
             </label>
@@ -590,221 +634,10 @@ export function ClubEditor({
             />
           </label>
         </div>
-        <div id="club-legal" className="cabinet-section">
-          <h3>Юрлицо</h3>
-          <p className="cabinet-note">Тип, бренд и дополнительное название хранятся у клуба и на публичной плашке не пишутся.</p>
-        <label>
-          <span>Тип</span>
-          <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
-            <option value="club">Клуб</option>
-            <option value="studio">Студия</option>
-            <option value="section">Секция</option>
-            <option value="gym">Зал</option>
-            <option value="school">Школа</option>
-            <option value="pool">Бассейн</option>
-            <option value="shared_space">Общее пространство</option>
-          </select>
-        </label>
-        <label>
-          <span>Бренд</span>
-          <input value={brandName} onChange={(event) => setBrandName(event.target.value)} />
-        </label>
-        <label>
-          <span>Дополнительное название</span>
-          <input
-            value={alias}
-            maxLength={80}
-            placeholder="Зал бокса, тренажёрный зал"
-            onChange={(event) => setAlias(event.target.value)}
-          />
-        </label>
-        </div>
-        <div id="club-offers" className="cabinet-section">
-          <h3>Акции</h3>
-          <p className="cabinet-note">На публичной странице видны, пока оплачено «Продвижение».</p>
-          {promotions.map((item, index) => (
-            <div key={item.id} className="club-repeat">
-              <div className="club-repeat__grid">
-              <label>
-                <span>Название</span>
-                <input
-                  value={item.title}
-                  maxLength={80}
-                  onChange={(event) =>
-                    setPromotions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, title: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label className="club-repeat__span">
-                <span>Текст</span>
-                <input
-                  value={item.text}
-                  maxLength={240}
-                  onChange={(event) =>
-                    setPromotions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, text: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label className="club-repeat__span">
-                <span>Изображение</span>
-                <small className="cabinet-note">Широкое фото 1200×630. На карточке края обрезаются. Файл до 2 МБ.</small>
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt=""
-                    style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 12 }}
-                  />
-                ) : null}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  style={{ minHeight: 44 }}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    if (file.size > 2_000_000) {
-                      setPromoError("Фото больше 2 МБ.");
-                      return;
-                    }
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      const image = typeof reader.result === "string" ? reader.result : "";
-                      setPromoError("");
-                      void storePromotionImage({ data: { slug: club.slug, image } })
-                        .then((stored) => {
-                          setPromotions((rows) =>
-                            rows.map((row, rowIndex) =>
-                              rowIndex === index ? { ...row, image: stored.path } : row,
-                            ),
-                          );
-                        })
-                        .catch((error: unknown) => setPromoError(authErrorText(error)));
-                    };
-                    reader.readAsDataURL(file);
-                  }}
-                />
-              </label>
-              <label className="club-repeat__span">
-                <span>До</span>
-                <input
-                  type="date"
-                  value={item.until}
-                  onChange={(event) =>
-                    setPromotions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, until: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              </div>
-              <div className="club-repeat__actions">
-              <button
-                type="button"
-                className="cabinet-form__ghost"
-                onClick={() => setPromotions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-              >
-                Убрать
-              </button>
-              </div>
-            </div>
-          ))}
-          {promoError ? <p className="cabinet-note">{promoError}</p> : null}
-          {promotions.length < CLUB_PROMOTION_LIMIT ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              onClick={() =>
-                setPromotions((rows) => [
-                  ...rows,
-                  { id: crypto.randomUUID(), title: "", text: "", until: "", image: "" },
-                ])
-              }
-            >
-              Добавить акцию
-            </button>
-          ) : null}
-        </div>
-        <div id="club-questions" className="cabinet-section">
-          <h3>Вопросы и ответы</h3>
-          <p className="cabinet-note">Блок на публичной странице виден, пока оплачено «Продвижение».</p>
-          {questions.map((item, index) => (
-            <div key={item.id} className="club-repeat">
-              <label>
-                <span>Вопрос</span>
-                <input
-                  value={item.question}
-                  maxLength={120}
-                  onChange={(event) =>
-                    setQuestions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, question: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label>
-                <span>Ответ</span>
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={item.answer}
-                  onChange={(event) =>
-                    setQuestions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, answer: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <div className="club-repeat__actions">
-              <button
-                type="button"
-                className="cabinet-form__ghost"
-                onClick={() => setQuestions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-              >
-                Убрать
-              </button>
-              </div>
-            </div>
-          ))}
-          {questions.length < CLUB_QUESTION_LIMIT ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              onClick={() =>
-                setQuestions((rows) => [...rows, { id: crypto.randomUUID(), question: "", answer: "" }])
-              }
-            >
-              Добавить вопрос
-            </button>
-          ) : null}
-        </div>
-        <button className="cabinet-form__submit" type="submit" disabled={pending}>
-          {pending ? "Сохраняем…" : "Сохранить изменения"}
-        </button>
       </form>
       {notice ? (
         <CabinetNotice title="Готово" message={notice} onClose={() => setNotice(null)} />
       ) : null}
-      <div id="club-reviews" className="cabinet-section">
-        <h3>Отзывы</h3>
-        <p className="cabinet-note">
-          Отзывы пишут посетители. Оценка в плашке считается по ним. Сотрудник проверяет текст в разделе «Отзывы».
-        </p>
-      </div>
     </section>
   );
 }

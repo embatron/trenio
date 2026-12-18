@@ -11,6 +11,6 @@ export const Route = createFileRoute("/me/clubs/$slug/")({
 });
 
 function ClubCardPage() {
-  const { club, pulse } = parent.useLoaderData();
-  return <ClubEditor club={club} pulse={pulse} />;
+  const { club, trainers } = parent.useLoaderData();
+  return <ClubEditor club={club} trainers={trainers} />;
 }
