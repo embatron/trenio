@@ -19,6 +19,7 @@ import {
   clubBranches,
   clubMemberships,
   contactPoints,
+  trainerBranchLinks,
   userRoles,
   users,
 } from "@/db/schema";
@@ -359,7 +360,7 @@ function valuesForClub(input: ClubInput & { slug?: string }, places: TrainerPlac
   };
 }
 
-async function findDuplicate(input: ClubInput) {
+async function findDuplicate(input: ClubInput, ignorePhoneSlugs: string[] = []) {
   const name = normalizeClubPart(input.name);
   const city = normalizeClubPart(input.city);
   const address = normalizeClubPart(input.places.find((place) => place.address.trim())?.address ?? "");
@@ -386,10 +387,25 @@ async function findDuplicate(input: ClubInput) {
         .innerJoin(catalogProfiles, eq(catalogProfiles.id, contactPoints.profileId))
         .where(and(eq(contactPoints.kind, "phone"), eq(contactPoints.value, phone)))
         .limit(1);
-      if (row) return row.slug;
+      if (row && !ignorePhoneSlugs.includes(row.slug)) return row.slug;
     }
   }
   return null;
+}
+
+async function ownedClubSlugs(userId: string) {
+  const rows = await getDb()
+    .select({ slug: catalogProfiles.slug })
+    .from(clubMemberships)
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubMemberships.profileId))
+    .where(and(eq(clubMemberships.userId, userId), eq(clubMemberships.status, "active")));
+  return rows.map((row) => row.slug);
+}
+
+function clubCopyName(name: string) {
+  const suffix = " — копия";
+  const base = name.trim().slice(0, 160 - suffix.length).trim() || "Клуб";
+  return `${base}${suffix}`;
 }
 
 export const createClubDraftFn = createServerFn({ method: "POST" })
@@ -461,6 +477,121 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
       logCaught("form", "club.create", error, { actorUserId: context.user.id, target: slug });
       if (error instanceof AuthError) throw error;
       throw new AuthError("Не удалось создать клуб. Попробуйте ещё раз.", "VALIDATION");
+    }
+  });
+
+/** A new draft with the same card, contacts, and trainer list. The paid date stays empty. */
+export const duplicateOwnClubFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]{1,80}$/),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const limit = await consumeRateLimit(`club:copy:${context.user.id}`, 60 * 60_000, 10);
+    if (!limit.ok) throw new AuthError(RATE_LIMITED_MESSAGE, "RATE_LIMITED");
+    const row = await clubRowBySlug(data.slug);
+    if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
+    const access = await assertClubRead(row.profileId, context.user);
+    if (access.role !== "owner" && access.role !== "manager") {
+      throw new AuthError("Копировать клуб может владелец или менеджер.", "FORBIDDEN");
+    }
+    const id = randomUUID();
+    const name = clubCopyName(row.name);
+    const slug = clubSlug(name, row.city, id);
+    const contacts = await publicContacts(row.profileId);
+    const links = await getDb()
+      .select()
+      .from(trainerBranchLinks)
+      .where(and(eq(trainerBranchLinks.clubBranchId, row.profileId), eq(trainerBranchLinks.status, "active")));
+    try {
+      await getDb().transaction(async (tx) => {
+        await tx.insert(catalogProfiles).values({
+          id,
+          kind: "club_branch",
+          slug,
+          status: "draft",
+          city: row.city,
+          citySlug: row.citySlug,
+        });
+        await tx.insert(clubBranches).values({
+          profileId: id,
+          name,
+          headline: row.headline,
+          alias: row.alias,
+          sheetLine: row.sheetLine,
+          type: row.type,
+          brandName: row.brandName,
+          about: row.about,
+          district: row.district,
+          address: row.address,
+          addressLat: row.addressLat,
+          addressLng: row.addressLng,
+          geocodeStatus: row.geocodeStatus,
+          places: row.places ?? [],
+          onlineOnly: row.onlineOnly,
+          sports: row.sports ?? [],
+          audiences: row.audiences ?? [],
+          formats: row.formats ?? [],
+          amenities: row.amenities ?? [],
+          hours: row.hours,
+          priceFrom: row.priceFrom,
+          priceLabel: row.priceLabel,
+          promotions: row.promotions ?? [],
+          passes: row.passes ?? [],
+          promotionUntil: null,
+          questions: row.questions ?? [],
+          photos: row.photos ?? [],
+          logoPath: row.logoPath,
+          createdSource: "self",
+        });
+        await tx.insert(clubMemberships).values({
+          profileId: id,
+          userId: context.user.id,
+          role: "owner",
+          status: "active",
+        });
+        for (const contact of contacts) {
+          await tx.insert(contactPoints).values({
+            profileId: id,
+            kind: contact.kind,
+            value: contact.value,
+            purpose: "public",
+            visibility: "public",
+            verifiedAt: contact.verifiedAt,
+          });
+        }
+        if (links.length > 0) {
+          await tx.insert(trainerBranchLinks).values(
+            links.map((link) => ({
+              trainerProfileId: link.trainerProfileId,
+              clubBranchId: id,
+              status: "active" as const,
+              source: "branch_added" as const,
+              isPrimary: link.isPrimary,
+            })),
+          );
+        }
+      });
+      void writeLog({
+        level: "info",
+        domain: "form",
+        action: "club.duplicate",
+        outcome: "success",
+        message: "Клуб скопирован.",
+        actorUserId: context.user.id,
+        target: slug,
+        route: "/me/clubs",
+      });
+      return { ok: true as const, slug };
+    } catch (error) {
+      logCaught("form", "club.duplicate", error, { actorUserId: context.user.id, target: data.slug });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось скопировать клуб. Попробуйте ещё раз.", "VALIDATION");
     }
   });
 
@@ -591,7 +722,7 @@ export const saveOwnClubFn = createServerFn({ method: "POST" })
     }
     await assertBelarusCity(data.city);
     requirePublicContacts(data);
-    const duplicate = await findDuplicate(data);
+    const duplicate = await findDuplicate(data, await ownedClubSlugs(context.user.id));
     if (duplicate && duplicate !== data.slug) {
       throw new AuthError(
         `Другой клуб уже использует эти данные: /clubs/${duplicate}`,

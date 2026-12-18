@@ -148,8 +148,17 @@ AGENTS.md             # Entry point для агентов
 | `/clubs/$slug`          | `clubs.$slug.tsx`          | Профиль клуба / филиала                                       |
 | `/pricing`              | `pricing.tsx`              | Тарифы клуба: базовый бесплатно, «Продвижение» 49 BYN в месяц. Статус филиала — дата оплаты, её ставит сотрудник |
 | `/me/clubs/$slug`       | `me.clubs.$slug.tsx`       | Редактор клуба: те же блоки, что на публичной странице        |
+| `/me/clubs/$slug/trainers` | `me.clubs.$slug.trainers.tsx` | Тренеры этого клуба: таблица карточек, кто стоит на странице |
+| `/me/clubs/$slug/trainers/new` | `me.clubs.$slug.trainers.new.tsx` | Новая карточка тренера этого клуба |
+| `/me/clubs/$slug/trainers/$trainerSlug` | `me.clubs.$slug.trainers.$trainerSlug.tsx` | Редактирование карточки тренера клуба |
+| `/me/clubs/$slug/finance` | `me.clubs.$slug.finance.tsx` | Бухгалтерия этого клуба |
+| `/me/trainers`          | `me.trainers.index.tsx`    | Все тренеры всех клубов аккаунта. Открывает адреса внутри клуба |
 | `/admin/clubs`          | `admin.clubs.index.tsx`    | Список клубов для сотрудника: статус и «Изменить»             |
 | `/admin/clubs/$slug`    | `admin.clubs.$slug.tsx`    | Те же блоки редактора, что у владельца                         |
+| `/admin/clubs/$slug/trainers` | `admin.clubs.$slug.trainers.tsx` | Те же тренеры клуба, что у владельца |
+| `/admin/clubs/$slug/trainers/new` | `admin.clubs.$slug.trainers.new.tsx` | Новая карточка тренера этого клуба |
+| `/admin/clubs/$slug/trainers/$trainerSlug` | `admin.clubs.$slug.trainers.$trainerSlug.tsx` | Редактирование карточки тренера клуба |
+| `/admin/clubs/$slug/finance` | `admin.clubs.$slug.finance.tsx` | Бухгалтерия этого клуба |
 | `/join/trainer`         | `join.trainer.tsx`         | «Привет!». Instagram, Telegram и телефон РБ. Под полем Instagram — «У меня не Instagram», под «Отправить» и в тексте слева — «создай свой тренерский профиль вручную»; обе ведут на `/join/account`. Сюда ведут «Стать тренером», «Оставить Instagram» и пустой каталог. Текст приглашения один: «Скинь свой Instagram — профиль заполним мы.» Уже известный Instagram тоже остаётся заявкой: письмо уходит на почту сайта, короткая ссылка не открывается и карточка не привязывается. |
 | `/join/account`         | `join.account.tsx`         | «Создать профиль тренера»: имя, необязательная фамилия, почта, пароль и базовый профиль (как представить себя, вид спорта, город, формат, с кем работает). После отправки окно просит открыть письмо и подтвердить аккаунт. Ссылка из письма ведёт в `/me/profile` с уже заполненным черновиком. Страница не индексируется. Сотрудник уходит в `/admin`, тренер в `/me/profile`, клуб в `/me`. |
 | `/auth/login`           | `auth.login.tsx`           | Вход: e-mail, Google, Яндекс, SMS. В оболочке iOS ещё «Войти с Apple». Telegram на форме скрыт |

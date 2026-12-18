@@ -262,7 +262,7 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
         message: "Клуб создал карточку тренера",
         actorUserId: context.user.id,
         target: `${club.slug}/${slug}`,
-        route: "/me/trainers",
+        route: "/me/clubs/$slug/trainers/new",
       });
       return { ok: true as const, slug };
     } catch (error) {
@@ -359,7 +359,7 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
         message: "Клуб сохранил карточку тренера",
         actorUserId: context.user.id,
         target: row.slug,
-        route: "/me/trainers/$slug",
+        route: "/me/clubs/$slug/trainers/$trainerSlug",
       });
       return { ok: true as const };
     } catch (error) {
@@ -401,7 +401,7 @@ export const setClubTrainerStatusFn = createServerFn({ method: "POST" })
           : "Клуб сменил статус карточки тренера",
       actorUserId: context.user.id,
       target: row.slug,
-      route: "/me/trainers/$slug",
+      route: "/me/clubs/$slug/trainers/$trainerSlug",
     });
     return { ok: true as const, status: data.status };
   });

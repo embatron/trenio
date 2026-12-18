@@ -29,6 +29,7 @@ export type ClubTrainerCard = {
   city: string;
   avatarPath: string;
   sports: string;
+  createdSource: string;
 };
 
 function trainerName(row: { fullName: string; firstName: string; lastName: string }): string {
@@ -48,6 +49,7 @@ function cardFrom(row: {
   city: string;
   avatarPath: string;
   sports?: Array<{ label: string }>;
+  createdSource: string;
 }): ClubTrainerCard {
   return {
     id: row.id,
@@ -56,6 +58,7 @@ function cardFrom(row: {
     headline: row.headline.trim(),
     city: row.city.trim(),
     avatarPath: row.avatarPath,
+    createdSource: row.createdSource,
     sports: (row.sports ?? [])
       .map((sport) => sport.label.trim())
       .filter(Boolean)
@@ -131,6 +134,7 @@ const trainerColumns = {
   city: trainerProfiles.city,
   avatarPath: trainerProfiles.avatarPath,
   sports: trainerProfiles.sports,
+  createdSource: trainerProfiles.createdSource,
 };
 
 export type TrainerClubCard = {

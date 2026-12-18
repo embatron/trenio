@@ -1,0 +1,60 @@
+{
+  "entity": "club",
+  "paid": {
+    "stored": "club_branches.promotion_until",
+    "values": ["paid", "unpaid"],
+    "writers": ["staff"],
+    "rule": "The inclusive date is the status. Europe/Minsk today through that date is paid. An empty or past date is unpaid. There is no second flag."
+  },
+  "trainerAffiliation": {
+    "values": [
+      {
+        "id": "club",
+        "label": "Тренер от клуба",
+        "when": "trainer_profiles.created_source is branch_created and trainer_branch_links is active for this club"
+      },
+      {
+        "id": "independent",
+        "label": "Самостоятельный тренер",
+        "when": "any other trainer card"
+      }
+    ],
+    "rule": "The two states follow different logic. On the club page a trainer card still opens the club dialog."
+  },
+  "card": [
+    { "key": "name", "label": "Название", "column": "club_branches.name", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "headline", "label": "Заголовок", "column": "club_branches.headline", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "logoPath", "label": "Логотип", "column": "club_branches.logo_path", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "sheetLine", "label": "Строка на плашке", "column": "club_branches.sheet_line", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "sports", "label": "Направления", "column": "club_branches.sports", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "audiences", "label": "Для кого", "column": "club_branches.audiences", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "formats", "label": "Формат", "column": "club_branches.formats", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "priceFrom", "label": "Цена от", "column": "club_branches.price_from", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "priceLabel", "label": "Что указано в цене", "column": "club_branches.price_label", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "about", "label": "О клубе", "column": "club_branches.about", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "places", "label": "Адрес", "column": "club_branches.places", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "onlineOnly", "label": "Только онлайн", "column": "club_branches.online_only", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "hours", "label": "Время работы", "column": "club_branches.hours", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "amenities", "label": "В клубе", "column": "club_branches.amenities", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "photos", "label": "Фото", "column": "club_branches.photos", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "promotions", "label": "Акции", "column": "club_branches.promotions", "public": true, "paid": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "passes", "label": "Абонементы и цены", "column": "club_branches.passes", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "questions", "label": "Вопросы и ответы", "column": "club_branches.questions", "public": true, "paid": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "phones", "label": "Телефоны", "column": "contact_points.phone", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "website", "label": "Сайт", "column": "contact_points.website", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "telegram", "label": "Telegram", "column": "contact_points.telegram", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "instagram", "label": "Instagram", "column": "contact_points.instagram", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "email", "label": "Почта", "column": "contact_points.email", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "trainers", "label": "Тренеры", "column": "trainer_branch_links", "public": true, "writers": ["owner", "manager", "staff"], "required": false }
+  ],
+  "legal": [
+    { "key": "name", "label": "Название", "column": "club_branches.name", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "type", "label": "Тип", "column": "club_branches.type", "public": false, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "brandName", "label": "Бренд", "column": "club_branches.brand_name", "public": false, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "alias", "label": "Дополнительное название", "column": "club_branches.alias", "public": false, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "city", "label": "Город", "column": "catalog_profiles.city", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "status", "label": "Публикация", "column": "catalog_profiles.status", "public": false, "writers": ["owner", "staff"], "required": true },
+    { "key": "promotionUntil", "label": "Оплачено до", "column": "club_branches.promotion_until", "public": false, "writers": ["staff"], "required": false },
+    { "key": "createdSource", "label": "Откуда создан", "column": "club_branches.created_source", "public": false, "writers": [], "required": false }
+  ]
+}

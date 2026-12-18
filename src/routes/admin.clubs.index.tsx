@@ -41,7 +41,7 @@ function AdminClubsPage() {
       </p>
       <AuthAlert message={error} />
       <div className="cabinet-table-wrap">
-        <table className="cabinet-table">
+        <table className="cabinet-table cabinet-table--club">
           <thead>
             <tr>
               <th>Клуб</th>
@@ -55,7 +55,7 @@ function AdminClubsPage() {
             {clubs.map((club) => (
               <Fragment key={club.slug}>
               <tr>
-                <td>
+                <td data-label="Клуб">
                   <div className="cabinet-person">
                     <div className="cabinet-person__text">
                       <strong>
@@ -69,14 +69,14 @@ function AdminClubsPage() {
                     </div>
                   </div>
                 </td>
-                <td>{club.city}</td>
-                <td>{club.ownerEmail ?? "—"}</td>
-                <td>
+                <td data-label="Город">{club.city}</td>
+                <td data-label="Владелец">{club.ownerEmail ?? "—"}</td>
+                <td data-label="Статус">
                   <span className={`cabinet-status cabinet-status--${club.status}`}>
                     {CLUB_STATUS_LABEL[club.status]}
                   </span>
                 </td>
-                <td>
+                <td data-label="Действия">
                   <div className="cabinet-actions">
                     {club.status !== "published" ? (
                       <button

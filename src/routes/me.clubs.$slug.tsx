@@ -1,9 +1,9 @@
-import { createFileRoute, Link, notFound, useRouteContext, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, Outlet, useRouteContext, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
 import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
-import { clubPlanOf, formatClubPlanDate } from "@/lib/clubs/plan";
+import { clubAmenityList, clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
 import {
   CLUB_PASS_LIMIT,
   CLUB_PROMOTION_LIMIT,
@@ -16,13 +16,11 @@ import {
 import { CabinetNotice } from "@/components/cabinet";
 import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
-import { ClubTrainerEditor, CLUB_TRAINER_CSS } from "@/components/club-trainers";
 import { EntityPulse } from "@/components/trainer-cabinet-pulse";
 import { getClubPulseFn } from "@/lib/clubs/pulse";
-import { getOwnClubFn, saveClubPlanFn, saveOwnClubFn, setAdminClubStatusFn, setOwnClubStatusFn, storeClubPromotionImageFn } from "@/lib/clubs/functions";
+import { getOwnClubFn, saveOwnClubFn, setAdminClubStatusFn, setOwnClubStatusFn, storeClubPromotionImageFn } from "@/lib/clubs/functions";
 import { listClubTrainersFn } from "@/lib/clubs/trainers";
 import { CLUB_STATUS_LABEL, canOwnerPublishClub, clubRequiredIssues, type OwnClubRecord } from "@/lib/clubs/model";
-import type { ClubTrainerCard } from "@/lib/clubs/trainers";
 import type { TrainerCabinetPulse } from "@/lib/catalog/trainer-views";
 import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
 import { isStaff } from "@/lib/auth/roles";
@@ -45,30 +43,24 @@ export const Route = createFileRoute("/me/clubs/$slug")({
       NOINDEX_FOLLOW,
     ],
   }),
-  component: EditClubPage,
+  component: () => <Outlet />,
 });
-
-function EditClubPage() {
-  const data = Route.useLoaderData();
-  return <ClubEditor club={data.club} trainers={data.trainers} pulse={data.pulse} />;
-}
 
 export function ClubEditor({
   club,
-  trainers,
   pulse,
 }: {
   club: OwnClubRecord;
-  trainers: ClubTrainerCard[];
   pulse: TrainerCabinetPulse;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
   const staff = Boolean(user && isStaff(user.roles));
+  const writer: ClubWriter = staff ? "staff" : club.membershipRole;
+  const mayPublish = clubMayWrite(writer, "status");
   const save = useAuthServerFn(saveOwnClubFn);
   const setOwnStatus = useAuthServerFn(setOwnClubStatusFn);
   const setStaffStatus = useAuthServerFn(setAdminClubStatusFn);
   const setStatus = staff ? setStaffStatus : setOwnStatus;
-  const savePlan = useAuthServerFn(saveClubPlanFn);
   const router = useRouter();
   const { error, pending, run, setError, redirectTo } = useAuthSubmit();
   const [statusPending, setStatusPending] = useState(false);
@@ -87,12 +79,11 @@ export function ClubEditor({
   const [audiences, setAudiences] = useState(club.audiences);
   const [formats, setFormats] = useState(club.formats);
   const [hours, setHours] = useState(club.hours);
+  const [amenities, setAmenities] = useState(club.amenities.join("\n"));
   const [price, setPrice] = useState(club.priceFrom?.toString() ?? "");
   const [priceLabel, setPriceLabel] = useState(club.priceLabel);
   const [promotions, setPromotions] = useState<ClubPromotion[]>(club.promotions);
   const [questions, setQuestions] = useState<ClubQuestion[]>(club.questions);
-  const [planUntil, setPlanUntil] = useState(club.promotionUntil ?? "");
-  const [planPending, setPlanPending] = useState(false);
   const [promoError, setPromoError] = useState("");
   const storePromotionImage = useAuthServerFn(storeClubPromotionImageFn);
   const [passes, setPasses] = useState<ClubPass[]>(club.passes);
@@ -144,7 +135,7 @@ export function ClubEditor({
       sportSlugs,
       audiences,
       formats,
-      amenities: club.amenities,
+      amenities: clubAmenityList(amenities),
       hours,
       priceFrom: price.trim() ? Number(price) : null,
       priceLabel,
@@ -159,20 +150,7 @@ export function ClubEditor({
     };
   }
 
-  function storePlan(until: string) {
-    setPlanPending(true);
-    setError(null);
-    void savePlan({ data: { slug: club.slug, until } })
-      .then(async () => {
-        setPlanUntil(until);
-        setNotice(until ? "Тариф «Продвижение» сохранён." : "Тариф «Базовый».");
-        await router.invalidate();
-      })
-      .catch((caught: unknown) => setError(authErrorText(caught)))
-      .finally(() => setPlanPending(false));
-  }
-
-  function changeStatus(status: "published" | "hidden" | "archived" | "draft") {
+  function changeStatus(status: "published" | "hidden" | "archived" | "draft" | "declined") {
     setStatusPending(true);
     setError(null);
     void setStatus({ data: { slug: club.slug, status } })
@@ -224,39 +202,11 @@ export function ClubEditor({
         >
           Открыть предпросмотр
         </Link>
-        <div className="cabinet-section">
-          <h3>Тариф</h3>
-          <p className="cabinet-note">{clubPlanLine(club)}</p>
-          {staff ? (
-            <div className="cabinet-form__row">
-              <label>
-                <span>Оплачено до</span>
-                <input type="date" value={planUntil} onChange={(event) => setPlanUntil(event.target.value)} />
-              </label>
-              <button
-                type="button"
-                className="cabinet-form__submit"
-                disabled={planPending || !/^\d{4}-\d{2}-\d{2}$/.test(planUntil)}
-                onClick={() => storePlan(planUntil)}
-              >
-                Сохранить тариф
-              </button>
-              {club.promotionUntil ? (
-                <button
-                  type="button"
-                  className="cabinet-form__ghost"
-                  disabled={planPending}
-                  onClick={() => storePlan("")}
-                >
-                  Снять оплату
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-        <div className="cabinet-section">
+        <div id="club-publish" className="cabinet-section">
           <h3>Публикация</h3>
-        {issues.length > 0 ? (
+        {!mayPublish ? (
+          <p className="cabinet-note">Публикацию меняет владелец клуба.</p>
+        ) : issues.length > 0 ? (
           <p className="cabinet-note">До публикации: {issues.join(" ")}</p>
         ) : (
           <p className="cabinet-note">
@@ -264,9 +214,9 @@ export function ClubEditor({
             подтверждённым телефоном или почтой аккаунта.
           </p>
         )}
-        {club.status === "declined" && !staff ? (
+        {mayPublish && club.status === "declined" && !staff ? (
           <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
-        ) : (
+        ) : mayPublish ? (
         <div className="cabinet-form__actions">
           {club.status !== "published" ? (
             <button
@@ -308,13 +258,23 @@ export function ClubEditor({
               Вернуть в черновики
             </button>
           ) : null}
+          {staff && club.status !== "declined" ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              disabled={statusPending}
+              onClick={() => changeStatus("declined")}
+            >
+              Отклонить
+            </button>
+          ) : null}
         </div>
-        )}
+        ) : null}
         </div>
         <AuthAlert message={error} />
-        <div className="cabinet-section">
+        <div id="club-name" className="cabinet-section">
           <h3>Название</h3>
-          <p className="cabinet-note">На плашке — название и заголовок. Внизу вторая строка про занятия. Направления стоят в одной строке с отзывами. Тип, бренд и дополнительное название на странице не пишутся.</p>
+          <p className="cabinet-note">На плашке — название и заголовок. Внизу вторая строка про занятия. Направления стоят в одной строке с отзывами.</p>
         <label>
           <span>Название</span>
           <input required value={name} onChange={(event) => setName(event.target.value)} />
@@ -329,15 +289,6 @@ export function ClubEditor({
           />
         </label>
         <label>
-          <span>Дополнительное название</span>
-          <input
-            value={alias}
-            maxLength={80}
-            placeholder="Зал бокса, тренажёрный зал"
-            onChange={(event) => setAlias(event.target.value)}
-          />
-        </label>
-        <label>
           <span>Строка на плашке</span>
           <input
             value={sheetLine}
@@ -346,27 +297,9 @@ export function ClubEditor({
             onChange={(event) => setSheetLine(event.target.value)}
           />
         </label>
-        <div className="cabinet-form__row">
-          <label>
-            <span>Тип</span>
-            <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
-              <option value="club">Клуб</option>
-              <option value="studio">Студия</option>
-              <option value="section">Секция</option>
-              <option value="gym">Зал</option>
-              <option value="school">Школа</option>
-              <option value="pool">Бассейн</option>
-              <option value="shared_space">Общее пространство</option>
-            </select>
-          </label>
-        </div>
-        <label>
-          <span>Бренд</span>
-          <input value={brandName} onChange={(event) => setBrandName(event.target.value)} />
-        </label>
         <ClubLogoField slug={club.slug} logoPath={club.logoPath} />
         </div>
-        <div className="cabinet-section">
+        <div id="club-activity" className="cabinet-section">
           <h3>Что здесь проходит</h3>
           <p className="cabinet-note">Группы из этого блока подписаны под таблицей на вкладке «Группы и расписание». Формат и цена остаются в каталоге.</p>
         <div>
@@ -424,6 +357,16 @@ export function ClubEditor({
             ))}
           </div>
         </div>
+        <label>
+          <span>В клубе</span>
+          <span className="cabinet-note">Каждая строка — отдельный пункт. На странице список виден в колонке «Адрес и контакты».</span>
+          <textarea
+            rows={4}
+            value={amenities}
+            onChange={(event) => setAmenities(event.target.value)}
+            placeholder={"Ринг\nРаздевалка\nДуш"}
+          />
+        </label>
         <div className="cabinet-form__row">
           <label>
             <span>Цена от, BYN</span>
@@ -444,12 +387,12 @@ export function ClubEditor({
           </label>
         </div>
         </div>
-        <div className="cabinet-section">
+        <div id="club-sports" className="cabinet-section">
           <h3>Направления</h3>
           <p className="cabinet-note">Одна строка на плашке, рядом с отзывами. До двенадцати.</p>
           <SportEntityInput value={sportSlugs} onChange={setSportSlugs} max={12} />
         </div>
-        <div className="cabinet-section">
+        <div id="club-about" className="cabinet-section">
           <h3>О клубе</h3>
           <p className="cabinet-note">Отдельный блок на странице. Пустой текст его скрывает.</p>
         <label>
@@ -465,8 +408,8 @@ export function ClubEditor({
         </label>
         <p className="cabinet-note" aria-live="polite">{about.length} из 4000</p>
         </div>
-        <div className="cabinet-section cabinet-section--place">
-          <h3>Адрес и контакты</h3>
+        <div id="club-place" className="cabinet-section cabinet-section--place">
+          <h3>Адрес и время</h3>
           <p className="cabinet-note">Колонка справа: адрес, время работы и способы связи.</p>
           <TrainerPlacesField
             city={city}
@@ -498,178 +441,12 @@ export function ClubEditor({
             />
           </label>
         </div>
-        <div className="cabinet-section">
-          <h3>Акции</h3>
-          <p className="cabinet-note">На публичной странице видны, пока оплачено «Продвижение».</p>
-          {promotions.map((item, index) => (
-            <div key={item.id} className="cabinet-form__row">
-              <label>
-                <span>Название</span>
-                <input
-                  value={item.title}
-                  maxLength={80}
-                  onChange={(event) =>
-                    setPromotions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, title: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label>
-                <span>Текст</span>
-                <input
-                  value={item.text}
-                  maxLength={240}
-                  onChange={(event) =>
-                    setPromotions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, text: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label>
-                <span>Изображение</span>
-                <small className="cabinet-note">Широкое фото 1200×630. На карточке края обрезаются. Файл до 2 МБ.</small>
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt=""
-                    style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 12 }}
-                  />
-                ) : null}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  style={{ minHeight: 44 }}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    if (file.size > 2_000_000) {
-                      setPromoError("Фото больше 2 МБ.");
-                      return;
-                    }
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      const image = typeof reader.result === "string" ? reader.result : "";
-                      setPromoError("");
-                      void storePromotionImage({ data: { slug: club.slug, image } })
-                        .then((stored) => {
-                          setPromotions((rows) =>
-                            rows.map((row, rowIndex) =>
-                              rowIndex === index ? { ...row, image: stored.path } : row,
-                            ),
-                          );
-                        })
-                        .catch((error: unknown) => setPromoError(authErrorText(error)));
-                    };
-                    reader.readAsDataURL(file);
-                  }}
-                />
-              </label>
-              <label>
-                <span>До</span>
-                <input
-                  type="date"
-                  value={item.until}
-                  onChange={(event) =>
-                    setPromotions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, until: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className="cabinet-form__ghost"
-                onClick={() => setPromotions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-              >
-                Убрать
-              </button>
-            </div>
-          ))}
-          {promoError ? <p className="cabinet-note">{promoError}</p> : null}
-          {promotions.length < CLUB_PROMOTION_LIMIT ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              onClick={() =>
-                setPromotions((rows) => [
-                  ...rows,
-                  { id: crypto.randomUUID(), title: "", text: "", until: "", image: "" },
-                ])
-              }
-            >
-              Добавить акцию
-            </button>
-          ) : null}
-        </div>
-        <div className="cabinet-section">
-          <h3>Вопросы и ответы</h3>
-          <p className="cabinet-note">Блок на публичной странице виден, пока оплачено «Продвижение».</p>
-          {questions.map((item, index) => (
-            <div key={item.id} className="cabinet-form__row">
-              <label>
-                <span>Вопрос</span>
-                <input
-                  value={item.question}
-                  maxLength={120}
-                  onChange={(event) =>
-                    setQuestions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, question: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label>
-                <span>Ответ</span>
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={item.answer}
-                  onChange={(event) =>
-                    setQuestions((rows) =>
-                      rows.map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, answer: event.target.value } : row,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className="cabinet-form__ghost"
-                onClick={() => setQuestions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-              >
-                Убрать
-              </button>
-            </div>
-          ))}
-          {questions.length < CLUB_QUESTION_LIMIT ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              onClick={() =>
-                setQuestions((rows) => [...rows, { id: crypto.randomUUID(), question: "", answer: "" }])
-              }
-            >
-              Добавить вопрос
-            </button>
-          ) : null}
-        </div>
-        <div className="cabinet-section">
+        <div id="club-passes" className="cabinet-section">
           <h3>Абонементы и цены</h3>
           <p className="cabinet-note">Блок под фотографиями. Пустой список на странице не показывается.</p>
           {passes.map((item, index) => (
-            <div key={item.id} className="cabinet-form__row">
+            <div key={item.id} className="club-repeat">
+              <div className="club-repeat__grid">
               <label>
                 <span>Цена, BYN</span>
                 <input
@@ -704,7 +481,7 @@ export function ClubEditor({
                   }
                 />
               </label>
-              <label>
+              <label className="club-repeat__span">
                 <span>Описание</span>
                 <input
                   value={item.note}
@@ -719,6 +496,8 @@ export function ClubEditor({
                   }
                 />
               </label>
+              </div>
+              <div className="club-repeat__actions">
               <button
                 type="button"
                 className={item.featured ? "club-pass-flag is-on" : "club-pass-flag"}
@@ -740,6 +519,7 @@ export function ClubEditor({
               >
                 Убрать
               </button>
+              </div>
             </div>
           ))}
           {passes.length < CLUB_PASS_LIMIT ? (
@@ -757,12 +537,12 @@ export function ClubEditor({
             </button>
           ) : null}
         </div>
-        <div className="cabinet-section">
+        <div id="club-photos" className="cabinet-section">
           <h3>Фото</h3>
           <p className="cabinet-note">Широкое фото 21:9, лучше 1600×690. Первое становится шапкой страницы. Подпись видна в окне просмотра.</p>
           <ClubPhotoCaptions slug={club.slug} photos={club.photos} />
         </div>
-        <div className="cabinet-section">
+        <div id="club-contacts" className="cabinet-section">
           <h3>Способы связи</h3>
           <p className="cabinet-note">Телефоны, сайт, Telegram, Instagram и почта в колонке «Адрес и контакты».</p>
           {phones.map((phone, index) => (
@@ -810,6 +590,208 @@ export function ClubEditor({
             />
           </label>
         </div>
+        <div id="club-legal" className="cabinet-section">
+          <h3>Юрлицо</h3>
+          <p className="cabinet-note">Тип, бренд и дополнительное название хранятся у клуба и на публичной плашке не пишутся.</p>
+        <label>
+          <span>Тип</span>
+          <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
+            <option value="club">Клуб</option>
+            <option value="studio">Студия</option>
+            <option value="section">Секция</option>
+            <option value="gym">Зал</option>
+            <option value="school">Школа</option>
+            <option value="pool">Бассейн</option>
+            <option value="shared_space">Общее пространство</option>
+          </select>
+        </label>
+        <label>
+          <span>Бренд</span>
+          <input value={brandName} onChange={(event) => setBrandName(event.target.value)} />
+        </label>
+        <label>
+          <span>Дополнительное название</span>
+          <input
+            value={alias}
+            maxLength={80}
+            placeholder="Зал бокса, тренажёрный зал"
+            onChange={(event) => setAlias(event.target.value)}
+          />
+        </label>
+        </div>
+        <div id="club-offers" className="cabinet-section">
+          <h3>Акции</h3>
+          <p className="cabinet-note">На публичной странице видны, пока оплачено «Продвижение».</p>
+          {promotions.map((item, index) => (
+            <div key={item.id} className="club-repeat">
+              <div className="club-repeat__grid">
+              <label>
+                <span>Название</span>
+                <input
+                  value={item.title}
+                  maxLength={80}
+                  onChange={(event) =>
+                    setPromotions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, title: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label className="club-repeat__span">
+                <span>Текст</span>
+                <input
+                  value={item.text}
+                  maxLength={240}
+                  onChange={(event) =>
+                    setPromotions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, text: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label className="club-repeat__span">
+                <span>Изображение</span>
+                <small className="cabinet-note">Широкое фото 1200×630. На карточке края обрезаются. Файл до 2 МБ.</small>
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt=""
+                    style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 12 }}
+                  />
+                ) : null}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  style={{ minHeight: 44 }}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    if (file.size > 2_000_000) {
+                      setPromoError("Фото больше 2 МБ.");
+                      return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const image = typeof reader.result === "string" ? reader.result : "";
+                      setPromoError("");
+                      void storePromotionImage({ data: { slug: club.slug, image } })
+                        .then((stored) => {
+                          setPromotions((rows) =>
+                            rows.map((row, rowIndex) =>
+                              rowIndex === index ? { ...row, image: stored.path } : row,
+                            ),
+                          );
+                        })
+                        .catch((error: unknown) => setPromoError(authErrorText(error)));
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
+              <label className="club-repeat__span">
+                <span>До</span>
+                <input
+                  type="date"
+                  value={item.until}
+                  onChange={(event) =>
+                    setPromotions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, until: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              </div>
+              <div className="club-repeat__actions">
+              <button
+                type="button"
+                className="cabinet-form__ghost"
+                onClick={() => setPromotions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
+              >
+                Убрать
+              </button>
+              </div>
+            </div>
+          ))}
+          {promoError ? <p className="cabinet-note">{promoError}</p> : null}
+          {promotions.length < CLUB_PROMOTION_LIMIT ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              onClick={() =>
+                setPromotions((rows) => [
+                  ...rows,
+                  { id: crypto.randomUUID(), title: "", text: "", until: "", image: "" },
+                ])
+              }
+            >
+              Добавить акцию
+            </button>
+          ) : null}
+        </div>
+        <div id="club-questions" className="cabinet-section">
+          <h3>Вопросы и ответы</h3>
+          <p className="cabinet-note">Блок на публичной странице виден, пока оплачено «Продвижение».</p>
+          {questions.map((item, index) => (
+            <div key={item.id} className="club-repeat">
+              <label>
+                <span>Вопрос</span>
+                <input
+                  value={item.question}
+                  maxLength={120}
+                  onChange={(event) =>
+                    setQuestions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, question: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>Ответ</span>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={item.answer}
+                  onChange={(event) =>
+                    setQuestions((rows) =>
+                      rows.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, answer: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <div className="club-repeat__actions">
+              <button
+                type="button"
+                className="cabinet-form__ghost"
+                onClick={() => setQuestions((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
+              >
+                Убрать
+              </button>
+              </div>
+            </div>
+          ))}
+          {questions.length < CLUB_QUESTION_LIMIT ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              onClick={() =>
+                setQuestions((rows) => [...rows, { id: crypto.randomUUID(), question: "", answer: "" }])
+              }
+            >
+              Добавить вопрос
+            </button>
+          ) : null}
+        </div>
         <button className="cabinet-form__submit" type="submit" disabled={pending}>
           {pending ? "Сохраняем…" : "Сохранить изменения"}
         </button>
@@ -817,15 +799,7 @@ export function ClubEditor({
       {notice ? (
         <CabinetNotice title="Готово" message={notice} onClose={() => setNotice(null)} />
       ) : null}
-      {club.membershipRole === "editor" ? null : (
-        <div className="cabinet-section">
-          <style dangerouslySetInnerHTML={{ __html: CLUB_TRAINER_CSS }} />
-          <h3>Тренеры {club.name}</h3>
-          <p className="cabinet-note">Лента под вкладками «Абонементы и цены» и «Группы и расписание». Статьи этих тренеров попадают на страницу сами, когда статья опубликована.</p>
-          <ClubTrainerEditor slug={club.slug} trainers={trainers} />
-        </div>
-      )}
-      <div className="cabinet-section">
+      <div id="club-reviews" className="cabinet-section">
         <h3>Отзывы</h3>
         <p className="cabinet-note">
           Отзывы пишут посетители. Оценка в плашке считается по ним. Сотрудник проверяет текст в разделе «Отзывы».
@@ -833,13 +807,4 @@ export function ClubEditor({
       </div>
     </section>
   );
-}
-
-function clubPlanLine(club: OwnClubRecord): string {
-  const until = club.promotionUntil;
-  if (clubPlanOf(until) === "promotion" && until) {
-    return `Тариф «Продвижение», оплачено до ${formatClubPlanDate(until)}.`;
-  }
-  if (until) return `Тариф «Базовый». Оплата до ${formatClubPlanDate(until)} закончилась.`;
-  return "Тариф «Базовый».";
 }

@@ -29,9 +29,11 @@ const STATUS_LABEL = {
 export function ClubOwnedTrainerForm({
   clubs,
   draft,
+  home = "me",
 }: {
   clubs: Array<{ slug: string; name: string }>;
   draft?: ClubTrainerDraft;
+  home?: "me" | "admin";
 }) {
   const router = useRouter();
   const [clubSlug, setClubSlug] = useState(draft?.clubSlug || clubs[0]?.slug || "");
@@ -88,7 +90,13 @@ export function ClubOwnedTrainerForm({
         void save
           .then(async (result) => {
             if (!draft && result && "slug" in result) {
-              await router.navigate({ to: "/me/trainers/$slug", params: { slug: result.slug } });
+              await router.navigate({
+                to:
+                  home === "admin"
+                    ? "/admin/clubs/$slug/trainers/$trainerSlug"
+                    : "/me/clubs/$slug/trainers/$trainerSlug",
+                params: { slug: clubSlug, trainerSlug: result.slug },
+              });
               return;
             }
             setNotice("Карточка сохранена.");

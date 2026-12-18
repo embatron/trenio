@@ -1,0 +1,47 @@
+# Club entity
+
+The club is one project entity. The contract is `src/lib/clubs/entity.json`. `src/lib/clubs/entity.ts` reads it. Product detail stays in `docs/CLUB_IMPLEMENTATION_SPEC.md`.
+
+## Two faces
+
+- `card` is the public page: plaque, about, passes, schedule inputs, gallery, address, contacts, and the trainer list.
+- `legal` is the organization: type, brand, extra name, city, publication, and the paid date. Type, brand, and the extra name stay off the public plaque.
+
+A field names who may write it: `owner`, `manager`, `editor`, or `staff`. The cabinet shows a control only when that role is in `writers`.
+
+An open club is three places in the sidebar and in the site menu: the card, the trainers, and the books. The card jumps follow `clubCardSections`. The editor does not get the trainers place. The books are this club's paid date, not the empty platform finance page.
+
+## Addresses
+
+One club is one path, for the owner and for staff.
+
+- `/me/clubs/{slug}` and `/admin/clubs/{slug}` — the card
+- `…/trainers` — the table of cards this club keeps, and who stands on the page
+- `…/trainers/new` — a new card
+- `…/trainers/{trainerSlug}` — that card
+- `…/finance` — the books
+
+`/me/trainers` lists every club of this account and opens those same paths. `/me/trainers/{slug}` redirects to the club path.
+
+## Paid
+
+`paid` or `unpaid` is `club_branches.promotion_until`. Europe/Minsk today through that date is paid. An empty or past date is unpaid. Staff write the date. The owner does not. Do not store a second flag.
+
+## Trainer affiliation
+
+A trainer is one of two states. They follow different logic.
+
+- `club` («Тренер от клуба»): `created_source` is `branch_created` and the link to this club is active.
+- `independent` («Самостоятельный тренер»): every other card.
+
+On the club page both still open the club dialog. Do not collapse the two states into one rule when their logic splits.
+
+```ts
+// wrong: a second plan column, or one rule for every trainer
+plan = "paid";
+if (trainer) hideFromMap();
+
+// right: the date is the status, and the source chooses the state
+clubPaid(promotionUntil);
+trainerAffiliation(createdSource);
+```

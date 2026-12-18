@@ -164,24 +164,42 @@ export type MeSectionPath =
 export type CabinetSectionLink = {
   id: string;
   label: string;
+  group?: string;
 };
+
+type ClubDeskPath =
+  | "/me/clubs/$slug"
+  | "/me/clubs/$slug/trainers"
+  | "/me/clubs/$slug/finance"
+  | "/admin/clubs/$slug"
+  | "/admin/clubs/$slug/trainers"
+  | "/admin/clubs/$slug/finance";
+
+type StaticCabinetPath = AccountSectionPath | AdminSectionPath | TrainerSectionPath | MeSectionPath;
 
 export type CabinetNavPage = {
   id: string;
   label: string;
-  to: AccountSectionPath | AdminSectionPath | TrainerSectionPath | MeSectionPath;
   badge?: number;
-};
+} & (
+  | { to: StaticCabinetPath; params?: undefined }
+  | { to: ClubDeskPath; params: { slug: string } }
+);
 
-export function cabinetPathMatches(pathname: string, to: string) {
-  if (to === "/admin" || to === "/me" || to === "/account") return pathname === to;
-  return pathname === to || pathname.startsWith(`${to}/`);
+export function cabinetPathMatches(pathname: string, to: string, params?: { slug?: string }) {
+  const concrete = params?.slug ? to.replaceAll("$slug", params.slug) : to;
+  if (concrete === "/admin" || concrete === "/me" || concrete === "/account") return pathname === concrete;
+  if (pathname === concrete) return true;
+  if (concrete.endsWith("/trainers") || concrete.endsWith("/finance")) {
+    return pathname === concrete || pathname.startsWith(`${concrete}/`);
+  }
+  return pathname.startsWith(`${concrete}/`);
 }
 
 export function currentCabinetPage(pathname: string, pages: readonly CabinetNavPage[]) {
   return (
     pages
-      .filter((page) => cabinetPathMatches(pathname, page.to))
+      .filter((page) => cabinetPathMatches(pathname, page.to, page.params))
       .sort((a, b) => b.to.length - a.to.length)[0] ?? null
   );
 }
@@ -194,6 +212,8 @@ export type CabinetNavItem = {
   to?: AccountSectionPath | AdminSectionPath | TrainerSectionPath | MeSectionPath;
   search?: { tab: "overview" | "settings" | "card" | "reviews" };
   sections?: readonly CabinetSectionLink[];
+  /** Draw the jumps under the item, together with its pages. */
+  sectionsInline?: boolean;
   /** In-page sections stay in the wide menu and stay off the phone menu. */
   sectionsMobile?: boolean;
   pages?: readonly CabinetNavPage[];
@@ -246,6 +266,38 @@ function navBadgeClass(id: string, count: number) {
 function navBadgeText(id: string, count: number) {
   if (id === "drafts" || id === "active") return String(count);
   return count > 99 ? "99+" : String(count);
+}
+
+function CabinetNavPageLink({ page, current }: { page: CabinetNavPage; current: boolean }) {
+  const className = current ? "is-current" : undefined;
+  const currentPage = current ? ("page" as const) : undefined;
+  const body = (
+    <>
+      <span className="cabinet-nav__label">{page.label}</span>
+      {typeof page.badge === "number" ? (
+        <span className={navBadgeClass(page.id, page.badge)}>{navBadgeText(page.id, page.badge)}</span>
+      ) : null}
+    </>
+  );
+  if (page.params) {
+    const exact = page.to === "/me/clubs/$slug" || page.to === "/admin/clubs/$slug";
+    return (
+      <Link
+        to={page.to}
+        params={page.params}
+        className={className}
+        aria-current={currentPage}
+        activeOptions={exact ? { exact: true } : undefined}
+      >
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <Link to={page.to} className={className} aria-current={currentPage}>
+      {body}
+    </Link>
+  );
 }
 
 export function CabinetShell({
@@ -529,25 +581,36 @@ export function CabinetShell({
                           {navBadgeText(item.id, item.badge)}
                         </span>
                       ) : null;
+                    const inlineSections =
+                      item.id === active && item.sectionsInline ? (item.sections ?? []) : [];
                     const pages =
-                      item.id === active && item.pages?.length ? (
+                      item.id === active && (item.pages?.length || inlineSections.length) ? (
                         <div className="cabinet-nav__sub" aria-label={item.label}>
-                          {item.pages.map((page) => {
-                            const here = page.id === pageHere?.id;
+                          {item.pages?.map((page) => (
+                            <CabinetNavPageLink key={page.id} page={page} current={page.id === pageHere?.id} />
+                          ))}
+                          {inlineSections.map((section, index) => {
+                            const group =
+                              section.group && section.group !== inlineSections[index - 1]?.group
+                                ? section.group
+                                : "";
                             return (
-                              <Link
-                                key={page.id}
-                                to={page.to}
-                                className={here ? "is-current" : undefined}
-                                aria-current={here ? "page" : undefined}
-                              >
-                                <span className="cabinet-nav__label">{page.label}</span>
-                                {typeof page.badge === "number" ? (
-                                  <span className={navBadgeClass(page.id, page.badge)}>
-                                    {navBadgeText(page.id, page.badge)}
-                                  </span>
-                                ) : null}
-                              </Link>
+                              <Fragment key={section.id}>
+                                {group ? <span className="cabinet-nav__group">{group}</span> : null}
+                                <a
+                                  href={`#${section.id}`}
+                                  className={section.id === currentSection ? "is-current" : undefined}
+                                  aria-current={section.id === currentSection ? "location" : undefined}
+                                  onMouseDown={(event) => event.preventDefault()}
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.currentTarget.focus({ preventScroll: true });
+                                    moveToSection(section.id);
+                                  }}
+                                >
+                                  {section.label}
+                                </a>
+                              </Fragment>
                             );
                           })}
                         </div>
@@ -607,7 +670,7 @@ export function CabinetShell({
                     );
                   })}
                 </div>
-                {sectionKey ? (
+                {sectionKey && !items.find((item) => item.id === active)?.sectionsInline ? (
                   <div
                     className={
                       items.find((item) => item.id === active)?.sectionsMobile === false
@@ -696,6 +759,8 @@ a.cabinet-id__line:hover .trainer-name__line { color: var(--primary); }
 .cabinet-nav .cabinet-nav__toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .cabinet-nav__items { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cabinet-nav__sub { display: grid; gap: 2px; margin: 10px 0 4px 22px; }
+.cabinet-nav__group { margin: 12px 10px 2px; color: var(--muted); font-size: 11px; font-weight: var(--fw-ui); line-height: 1.3; }
+.cabinet-section[id] { scroll-margin-top: calc(var(--cabinet-sticky-top, 96px) + 12px); }
 @media (prefers-reduced-motion: reduce) {
   .cabinet-nav__chevron { transition: none; }
 }
@@ -851,6 +916,9 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-faq { display: grid; gap: 12px; }
 .cabinet-faq > h2 { margin: 0; font-size: 16px; font-weight: var(--fw-heading); color: var(--dark); }
 .cabinet-card h2 { margin: 0; padding: 16px 18px; border-bottom: 1px solid var(--line); font-size: 16px; color: var(--dark); }
+.club-list__title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.club-list__title .cabinet-form__submit { width: fit-content; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.club-list__note { margin: 0; padding: 12px 18px 0; }
 .admin-pulse__body { display: grid; gap: 22px; padding: 16px 18px 18px; }
 .admin-pulse__block { display: grid; gap: 8px; min-width: 0; }
 .admin-pulse__block h3 { margin: 0; font-size: 14px; font-weight: var(--fw-title); color: var(--dark); }
@@ -1089,9 +1157,10 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cabinet-person img, .cabinet-person__mark { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
 .cabinet-person__mark { display: grid; place-items: center; background: rgba(var(--primary-rgb), 0.12); color: var(--primary); font-weight: var(--fw-title); }
-.cabinet-person > div { min-width: 0; }
-.cabinet-person a { color: inherit; text-decoration: none; }
-.cabinet-person a:hover strong { color: var(--primary); }
+.cabinet-person > div, .cabinet-person__text { min-width: 0; }
+.cabinet-person a, a.cabinet-person { color: inherit; text-decoration: none; }
+.cabinet-person a:hover strong, a.cabinet-person:hover strong { color: var(--primary); }
+a.cabinet-person:hover img, a.cabinet-person:hover .cabinet-person__mark { box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.45); }
 .cabinet-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .cabinet-tabs button { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
 .cabinet-tabs button[aria-selected="true"] { background: rgba(var(--primary-rgb), 0.12); color: var(--primary); }
@@ -1128,6 +1197,7 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-actions .cabinet-icon-btn, .cabinet-form .cabinet-icon-btn, .cabinet-modal__card .cabinet-icon-btn { width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--dark); }
 .cabinet-icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .cabinet-icon-btn:hover { background: rgba(var(--dark-rgb), 0.04); }
+.cabinet-table--club .cabinet-icon-btn:hover { background: rgba(var(--primary-rgb), 0.12); color: var(--primary-dark); }
 .cabinet-icon-btn--approve { color: #16a34a; }
 .cabinet-icon-btn--approve:hover { background: rgba(22, 163, 74, 0.12); }
 .cabinet-icon-btn--reject { color: #dc2626; }
@@ -1147,17 +1217,18 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-form > .cabinet-note,
 .cabinet-section > .cabinet-note,
 .cabinet-form label > .cabinet-note,
-.cabinet-card > .cabinet-note { margin-top: 0; }
+.cabinet-card > .cabinet-note { margin-top: 0; padding: 12px 18px 0; }
+.cabinet-card > .cabinet-form__actions { padding: 12px 18px 4px; }
 .cabinet-card > .cabinet-note--lede { padding: 12px 18px 0; }
 .cabinet-card > .cabinet-note--lede a { color: var(--primary); font-weight: var(--fw-title); text-decoration: none; }
 .cabinet-card > .cabinet-note--lede a:hover { text-decoration: underline; }
 .cabinet-facts { display: grid; gap: 8px; margin: 0; padding: 4px 18px 16px; list-style: none; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .cabinet-facts a { color: var(--primary); font-weight: var(--fw-title); text-decoration: none; }
 .cabinet-facts a:hover { text-decoration: underline; }
-.cabinet-form { display: grid; gap: 12px; padding: 16px 18px; }
+.cabinet-form { display: grid; gap: 12px; min-width: 0; padding: 16px 18px; }
 .cabinet-form > h3 { margin: 0; font-size: 16px; font-weight: var(--fw-title); letter-spacing: -0.02em; color: var(--dark); }
 .cabinet-form:has(.cabinet-section) { gap: 18px; }
-.cabinet-section { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--card-radius); background: rgba(var(--dark-rgb), 0.025); scroll-margin-top: calc(var(--cabinet-sticky-top, 96px) + 16px); }
+.cabinet-section { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--card-radius); background: rgba(var(--dark-rgb), 0.025); scroll-margin-top: calc(var(--cabinet-sticky-top, 96px) + 16px); }
 #trainer-name, #trainer-page-status, #trainer-contact-block { scroll-margin-top: calc(var(--cabinet-sticky-top, 96px) + 16px); }
 .cabinet-section h3 { margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: var(--fw-title); letter-spacing: -0.02em; color: var(--dark); }
 .mail-pref { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -1178,9 +1249,24 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-section--place { background: rgba(var(--primary-rgb), 0.08); border-color: rgba(var(--primary-rgb), 0.35); }
 .cabinet-section--place h3 { border-bottom-color: rgba(var(--primary-rgb), 0.22); }
 .cabinet-section .places-field { padding: 12px; border-radius: var(--radius-control); background: var(--white); border: 1px solid rgba(var(--primary-rgb), 0.18); }
-.cabinet-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.club-pass-flag { justify-self: start; align-self: end; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); cursor: pointer; }
+.cabinet-form__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.club-pass-flag { justify-self: start; align-self: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); cursor: pointer; }
 .club-pass-flag.is-on { border-color: transparent; background: var(--primary); color: #fff; }
+.club-repeat { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--white); }
+.club-repeat__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.club-repeat__grid > * { min-width: 0; }
+.club-repeat__span { grid-column: 1 / -1; }
+.club-repeat__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.club-repeat__actions > button, .club-repeat__actions > a { width: auto; }
+.cabinet-table--club { min-width: 0; }
+.cabinet-table--club tbody tr { transition: background 0.16s ease; }
+.cabinet-table--club tbody tr:hover { background: rgba(var(--primary-rgb), 0.05); }
+.cabinet-table--club th, .cabinet-table--club td { min-width: 0; vertical-align: top; overflow-wrap: anywhere; }
+.cabinet-table--club .cabinet-actions { justify-content: flex-start; flex-wrap: nowrap; }
+.cabinet-table--club td:last-child, .cabinet-table--club th:last-child { width: 1%; white-space: nowrap; }
+.cabinet-table--club th:first-child, .cabinet-table--club td:first-child { padding-left: 18px; }
+.cabinet-table--club th:last-child, .cabinet-table--club td:last-child { padding-right: 18px; }
+.cabinet-table--club .cabinet-form__ghost, .cabinet-table--club .cabinet-form__submit { width: auto; }
 .cabinet-form__row > label { min-width: 0; }
 .cabinet-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .cabinet-choices button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
@@ -1211,7 +1297,7 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-review__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cabinet-review__cancel { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
 .cabinet-form + .cabinet-form { border-top: 1px solid var(--line); }
-.cabinet-form label { display: grid; gap: 6px; }
+.cabinet-form label { display: grid; gap: 6px; min-width: 0; }
 .cabinet-form label span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .cabinet-form__label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cabinet-form__label-end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; margin-left: auto; }
@@ -1230,11 +1316,12 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .cabinet-session p { margin: 0; }
 .cabinet-session__face { color: var(--dark); font-weight: var(--fw-title); }
-.cabinet-form__ghost, label.cabinet-form__ghost { position: relative; display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; text-decoration: none; }
+.cabinet-form__ghost, label.cabinet-form__ghost { position: relative; display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; text-decoration: none; transition: border-color 0.16s ease, color 0.16s ease; }
+.cabinet-form__ghost:hover:not(:disabled) { border-color: var(--primary); color: var(--primary-dark); }
 .cabinet-form__ghost:disabled { opacity: 0.6; cursor: default; }
 .cabinet-form__cta { display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; }
 .cabinet-form__cta:disabled { opacity: 0.6; cursor: default; }
-.cabinet-form input, .cabinet-form textarea, .cabinet-form select { width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--text); font: inherit; font-size: 15px; }
+.cabinet-form input, .cabinet-form textarea, .cabinet-form select { width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--text); font: inherit; font-size: 15px; }
 .cabinet-disclose { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; display: grid; place-items: center; }
 .cabinet-disclose svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .cabinet-disclose.is-open svg { transform: rotate(180deg); }
@@ -1287,7 +1374,8 @@ a.cabinet-text-link:hover, button.cabinet-text-link:hover { color: var(--primary
 @media (min-width: 720px) {
   .publish-pick__row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.cabinet-form__submit { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-weight: var(--fw-title); cursor: pointer; }
+.cabinet-form__submit { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-weight: var(--fw-title); cursor: pointer; transition: background 0.16s ease; }
+.cabinet-form__submit:hover:not(:disabled) { background: var(--primary-dark); color: #fff; }
 .cabinet-form__submit:disabled { opacity: 0.6; cursor: default; }
 .cabinet-form__ok { margin: 0; color: #157a3a; font-size: 13px; font-weight: var(--fw-body); line-height: 1.45; }
 .cabinet-form__error { margin: 0; color: var(--primary-dark); font-size: 13px; font-weight: var(--fw-body); line-height: 1.45; }
@@ -1602,6 +1690,17 @@ a.cabinet-icon-btn { text-decoration: none; }
   .cabinet-row { align-items: flex-start; flex-direction: column; }
   .cabinet-status-stack { align-items: center; align-self: flex-start; }
   .cabinet-form__row { grid-template-columns: 1fr; }
+  .club-repeat__grid { grid-template-columns: 1fr; }
+  .club-repeat__span { grid-column: auto; }
+  .cabinet-table--club thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cabinet-table--club, .cabinet-table--club tbody, .cabinet-table--club tr, .cabinet-table--club td { display: block; width: auto; min-width: 0; }
+  .cabinet-table--club tr { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--card-radius); }
+  .cabinet-table--club td { padding: 6px 0; border: 0; }
+  .cabinet-table--club td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: var(--fw-title); }
+  .cabinet-table--club td[colspan]::before { display: none; }
+  .cabinet-table--club td:last-child, .cabinet-table--club th:last-child { width: auto; white-space: normal; padding-right: 0; }
+  .cabinet-table--club th:first-child, .cabinet-table--club td:first-child { padding-left: 0; }
+  .cabinet-table--club .cabinet-actions { flex-wrap: wrap; }
   .cabinet-section { padding: 14px; }
   .mail-pref { align-items: flex-start; gap: 12px; }
 }

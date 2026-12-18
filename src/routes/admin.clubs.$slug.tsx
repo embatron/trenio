@@ -1,6 +1,5 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 
-import { ClubEditor } from "@/routes/me.clubs.$slug";
 import { getClubPulseFn } from "@/lib/clubs/pulse";
 import { getOwnClubFn } from "@/lib/clubs/functions";
 import { listClubTrainersFn } from "@/lib/clubs/trainers";
@@ -20,10 +19,5 @@ export const Route = createFileRoute("/admin/clubs/$slug")({
       NOINDEX_FOLLOW,
     ],
   }),
-  component: AdminClubPage,
+  component: () => <Outlet />,
 });
-
-function AdminClubPage() {
-  const { club, trainers, pulse } = Route.useLoaderData();
-  return <ClubEditor club={club} trainers={trainers} pulse={pulse} />;
-}

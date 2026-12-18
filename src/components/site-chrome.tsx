@@ -16,6 +16,12 @@ import type { UserRole } from "@/lib/auth/types";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pages";
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
+import {
+  CLUB_WORKSPACE_LABEL,
+  clubSlugFromPath,
+  clubWorkspacePages,
+  clubWorkspacePath,
+} from "@/lib/clubs/workspace";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
 import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
@@ -713,10 +719,19 @@ type MeMenuTo =
   | "/me/bookings"
   | "/me/settings";
 
+type ClubDeskMenuTo =
+  | "/me/clubs/$slug"
+  | "/me/clubs/$slug/trainers"
+  | "/me/clubs/$slug/finance"
+  | "/admin/clubs/$slug"
+  | "/admin/clubs/$slug/trainers"
+  | "/admin/clubs/$slug/finance";
+
 type HeaderMenuItem =
   | { id: string; label: string; icon: CabinetIcon; kind: "account"; to: AccountMenuTo }
   | { id: string; label: string; icon: CabinetIcon; kind: "admin"; to: AdminMenuTo }
-  | { id: string; label: string; icon: CabinetIcon; kind: "me"; to: MeMenuTo };
+  | { id: string; label: string; icon: CabinetIcon; kind: "me"; to: MeMenuTo }
+  | { id: string; label: string; icon: CabinetIcon; kind: "club-desk"; to: ClubDeskMenuTo; params: { slug: string } };
 
 const ACCOUNT_MENU: HeaderMenuItem[] = [
   { id: "profile", label: "Профиль", icon: "overview", kind: "account", to: "/account" },
@@ -794,6 +809,25 @@ function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[
   return ACCOUNT_MENU;
 }
 
+/** While a club is open, the site menu shows the same three places as the sidebar. */
+function clubDeskMenu(items: HeaderMenuItem[], pathname: string, staff: boolean): HeaderMenuItem[] {
+  const root = staff ? "/admin/clubs" : "/me/clubs";
+  const slug = clubSlugFromPath(pathname, root);
+  if (!slug) return items;
+  const home = staff ? "admin" : "me";
+  const desk: HeaderMenuItem[] = clubWorkspacePages(staff ? "staff" : "owner").map((page) => ({
+    id: `club-${page}`,
+    label: CLUB_WORKSPACE_LABEL[page],
+    icon: page === "finance" ? "finance" : page === "trainers" ? "trainers" : "edit",
+    kind: "club-desk",
+    to: clubWorkspacePath(home, page),
+    params: { slug },
+  }));
+  const index = items.findIndex((item) => item.id === "clubs");
+  if (index < 0) return [...desk, ...items];
+  return [...items.slice(0, index + 1), ...desk, ...items.slice(index + 1)];
+}
+
 function trainerMenu(ownedSlugs: string[]) {
   const hasCard = ownedSlugs.length > 0;
   return TRAINER_MENU.filter((item) => hasCard || item.id !== "profile");
@@ -862,6 +896,19 @@ function HeaderMenuLink({
       />
     </>
   );
+  if (item.kind === "club-desk") {
+    const exact = item.to === "/me/clubs/$slug" || item.to === "/admin/clubs/$slug";
+    return (
+      <Link
+        to={item.to}
+        params={item.params}
+        activeOptions={exact ? { exact: true } : undefined}
+        {...props}
+      >
+        {body}
+      </Link>
+    );
+  }
   if (item.kind === "me") {
     return (
       <Link to={item.to} activeOptions={item.to === "/me" ? { exact: true } : undefined} {...props}>
@@ -1190,6 +1237,7 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
   );
   const favorites = useOptionalFavorites();
   const face = useLiveAvatar(user?.id, user?.avatarPath);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => {
     if (!menuOpen) setOpen(false);
   }, [menuOpen]);
@@ -1197,7 +1245,7 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
 
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
   const label = user.nick || name || "Кабинет";
-  const items = headerMenuFor(user.roles, messaging.ownedSlugs);
+  const items = clubDeskMenu(headerMenuFor(user.roles, messaging.ownedSlugs), pathname, isStaff(user.roles));
   const counts = menuCounts(
     user.roles,
     messaging.own,

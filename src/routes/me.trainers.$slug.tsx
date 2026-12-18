@@ -1,46 +1,22 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 
-import { ClubOwnedTrainerForm } from "@/components/club-owned-trainer-form";
-import { EntityPulse } from "@/components/trainer-cabinet-pulse";
-import { getClubTrainerFn, getClubTrainerPulseFn } from "@/lib/clubs/owned-trainers";
+import { getClubTrainerFn } from "@/lib/clubs/owned-trainers";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 export const Route = createFileRoute("/me/trainers/$slug")({
   loader: async ({ params }) => {
+    let trainer;
     try {
-      const trainer = await getClubTrainerFn({ data: { slug: params.slug } });
-      const pulse = await getClubTrainerPulseFn({ data: { slug: params.slug } });
-      return { trainer, pulse };
+      trainer = await getClubTrainerFn({ data: { slug: params.slug } });
     } catch {
       throw notFound();
     }
+    if (!trainer.clubSlug) throw notFound();
+    throw redirect({
+      to: "/me/clubs/$slug/trainers/$trainerSlug",
+      params: { slug: trainer.clubSlug, trainerSlug: trainer.slug },
+    });
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: `${loaderData?.trainer.firstName ?? "Тренер"} · мои тренеры · trenio.by` },
-      NOINDEX_FOLLOW,
-    ],
-  }),
-  component: ClubTrainerPage,
+  head: () => ({ meta: [NOINDEX_FOLLOW] }),
+  component: () => null,
 });
-
-function ClubTrainerPage() {
-  const { trainer, pulse } = Route.useLoaderData();
-  return (
-    <section className="cabinet-card">
-      <h2>
-        {trainer.firstName} {trainer.lastName}
-      </h2>
-      <EntityPulse views={pulse} />
-      <div className="cabinet-form__actions">
-        <Link className="cabinet-form__ghost" to="/me/trainers">
-          Все тренеры
-        </Link>
-        <Link className="cabinet-form__ghost" to="/trainers/$slug" params={{ slug: trainer.slug }} target="_blank">
-          Открыть страницу
-        </Link>
-      </div>
-      <ClubOwnedTrainerForm clubs={[{ slug: trainer.clubSlug, name: trainer.clubName }]} draft={trainer} />
-    </section>
-  );
-}
