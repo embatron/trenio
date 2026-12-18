@@ -2,6 +2,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { ClubFold } from "@/components/club-fold";
 import { ClubPageMore } from "@/components/club-page-more";
 import { ReviewEditor } from "@/components/review-editor";
 import { ReviewHtml } from "@/components/review-html";
@@ -48,7 +49,8 @@ a.club-rating { color: inherit; text-decoration: none; }
 a.club-rating:hover .club-rating__count { text-decoration: underline; }
 .club-reviews { display: grid; gap: var(--layout-gap); min-width: 0; scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 16px); }
 .club-reviews h2 { margin: 0; color: var(--dark); font-size: 18px; }
-.club-reviews__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.club-reviews__head, .club-reviews > .club-fold__head--split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.club-reviews .club-fold__inner { display: grid; gap: var(--layout-gap); align-content: start; }
 .club-reviews__meta { margin: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .club-review-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-review-list > .review-item { width: auto; min-width: 0; margin: 0; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
@@ -556,42 +558,69 @@ export function ClubReviewSection({
           : null;
   const label = count === 0 ? "Сделать первый отзыв" : "Добавить отзыв";
 
+  const head =
+    state.ownStatus === "pending" || sent ? (
+      <p className="review-note">
+        Ваш <Link to="/account/reviews">отзыв</Link> на модерации
+        {state.ownComment ? `. ${state.ownComment}` : ""}
+      </p>
+    ) : ownNote ? (
+      <p className="review-note">
+        {ownNote}
+        {state.ownComment ? `. ${state.ownComment}` : ""}
+      </p>
+    ) : state.isOwner ? null : signedIn ? (
+      open ? null : (
+        <button type="button" className="review-add" onClick={() => setOpen(true)}>
+          {label}
+        </button>
+      )
+    ) : (
+      <Link className="review-add" to="/auth/login" search={{ redirect: `/clubs/${slug}#reviews` }}>
+        {label}
+      </Link>
+    );
+
   return (
-    <section className="club-reviews" id="reviews">
-      <div className="club-reviews__head">
-        <h2>Отзывы</h2>
-        {state.ownStatus === "pending" || sent ? (
-          <p className="review-note">
-            Ваш <Link to="/account/reviews">отзыв</Link> на модерации
-            {state.ownComment ? `. ${state.ownComment}` : ""}
-          </p>
-        ) : ownNote ? (
-          <p className="review-note">
-            {ownNote}
-            {state.ownComment ? `. ${state.ownComment}` : ""}
-          </p>
-        ) : state.isOwner ? null : signedIn ? (
-          open ? null : (
-            <button type="button" className="review-add" onClick={() => setOpen(true)}>
-              {label}
-            </button>
-          )
-        ) : (
-          <Link className="review-add" to="/auth/login" search={{ redirect: `/clubs/${slug}#reviews` }}>
-            {label}
-          </Link>
-        )}
-      </div>
-      {open && signedIn && !state.isOwner ? (
-        <ReviewForm
-          slug={slug}
-          onClose={() => setOpen(false)}
-          onSent={() => {
-            setSent(true);
-            setNotice(true);
-          }}
-        />
-      ) : null}
+    <ClubFold
+      id="reviews"
+      titleId="reviews-title"
+      title="Отзывы"
+      className="club-reviews"
+      head={head}
+      lead={
+        open && signedIn && !state.isOwner ? (
+          <ReviewForm
+            slug={slug}
+            onClose={() => setOpen(false)}
+            onSent={() => {
+              setSent(true);
+              setNotice(true);
+            }}
+          />
+        ) : null
+      }
+      after={
+        <>
+          {reader != null ? (
+            <ReviewReader
+              reviews={state.reviews}
+              index={reader}
+              isOwner={state.isOwner}
+              onIndex={setReader}
+              onClose={() => setReader(null)}
+            />
+          ) : null}
+          {notice ? (
+            <CabinetNotice
+              title="Ваш отзыв на модерации"
+              message="Мы сначала проверим ваш отзыв, а потом опубликуем его."
+              onClose={() => setNotice(false)}
+            />
+          ) : null}
+        </>
+      }
+    >
       {count > 0 ? (
         <div className="club-review-score">
           <strong>{state.summary.value}</strong>
@@ -668,22 +697,6 @@ export function ClubReviewSection({
           }}
         />
       )}
-      {reader != null ? (
-        <ReviewReader
-          reviews={state.reviews}
-          index={reader}
-          isOwner={state.isOwner}
-          onIndex={setReader}
-          onClose={() => setReader(null)}
-        />
-      ) : null}
-      {notice ? (
-        <CabinetNotice
-          title="Ваш отзыв на модерации"
-          message="Мы сначала проверим ваш отзыв, а потом опубликуем его."
-          onClose={() => setNotice(false)}
-        />
-      ) : null}
-    </section>
+    </ClubFold>
   );
 }
