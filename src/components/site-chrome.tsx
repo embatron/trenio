@@ -513,6 +513,7 @@ body.is-search-docked .site-header__search {
 }
 @media (min-width: 768px) and (max-width: 999px) {
   body.is-search-docked .site-header__inner {
+    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     row-gap: 8px;
   }
@@ -1641,11 +1642,19 @@ export function SiteHeader({ middleSlot, tone }: { middleSlot?: ReactNode; tone?
     const el = headerRef.current;
     if (!el) return;
     let frame = 0;
+    let docked = document.body.classList.contains("is-search-docked");
     const measure = () => {
       frame = 0;
+      const sentinel = document.getElementById("search-dock-sentinel");
       const y = window.scrollY;
+      if (sentinel) {
+        const top = sentinel.getBoundingClientRect().top;
+        docked = docked ? top < 128 : top < 72;
+      } else {
+        docked = docked ? y > 48 : y > 96;
+      }
       el.classList.toggle("is-scrolled", y > 8);
-      document.body.classList.remove("is-search-docked");
+      document.body.classList.toggle("is-search-docked", docked);
       const height = Math.ceil(el.getBoundingClientRect().height);
       if (el.style.getPropertyValue("--header-h") !== `${height}px`) {
         el.style.setProperty("--header-h", `${height}px`);
