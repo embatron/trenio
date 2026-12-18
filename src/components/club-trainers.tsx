@@ -4,6 +4,7 @@ import { CatalogTrainerCard, type CatalogTrainerCardData } from "@/components/ca
 import { ClubPageMore } from "@/components/club-page-more";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { trainerAffiliation, trainerAffiliationLabel } from "@/lib/clubs/entity";
 import {
   addClubTrainerFn,
   removeClubTrainerFn,
@@ -12,15 +13,17 @@ import {
 } from "@/lib/clubs/trainers";
 
 export const CLUB_TRAINER_CSS = `
-.club-trainer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.club-trainer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-trainer-grid > .club-page-in { min-width: 0; }
 @media (max-width: 720px) { .club-trainer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .club-trainer-grid { grid-template-columns: 1fr; } }
-.club-trainer-edit { display: grid; gap: 12px; }
+.club-trainer-edit { display: grid; gap: 12px; min-width: 0; padding: 4px 18px 16px; }
+.club-trainer-edit h3 { margin: 8px 0 0; font-size: 15px; font-weight: var(--fw-title); }
 .club-trainer-edit__find { display: flex; flex-wrap: wrap; gap: 8px; }
 .club-trainer-edit__find input { flex: 1 1 180px; min-width: 0; }
 .club-trainer-edit__list, .club-trainer-edit__hits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.club-trainer-edit__row { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.club-trainer-edit__row { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 56px; }
+.club-trainer-edit__row strong, .club-trainer-edit__row small { overflow-wrap: anywhere; }
 .club-trainer-edit__row span { min-width: 0; }
 .club-trainer-edit__row strong { display: block; color: var(--dark); font-size: 15px; }
 .club-trainer-edit__row small { display: block; color: var(--muted); font-size: 13px; }
@@ -53,7 +56,7 @@ export function ClubTrainerList({
 }) {
   if (trainers.length === 0) return null;
   return (
-    <section className="club-panel">
+    <section className="club-panel" id="club-trainers">
       <h2>Наши тренеры</h2>
       <ClubPageMore
         items={trainers}
@@ -137,34 +140,42 @@ export function ClubTrainerEditor({
       .finally(() => setPending(false));
   }
 
+  const groups = [
+    current.filter((trainer) => trainerAffiliation(trainer.createdSource) === "club"),
+    current.filter((trainer) => trainerAffiliation(trainer.createdSource) === "independent"),
+  ];
+
   return (
     <div className="club-trainer-edit">
-      <p className="cabinet-note">
-        На странице клуба видны опубликованные тренеры. Карточка тренера остаётся его.
-      </p>
-      {current.length === 0 ? (
-        <p className="cabinet-note">Пока никого нет.</p>
-      ) : (
-        <ul className="club-trainer-edit__list">
-          {current.map((trainer) => (
-            <li key={trainer.id} className="club-trainer-edit__row">
-              <UserAvatar name={trainer.name} src={trainer.avatarPath} size={44} />
-              <span>
-                <strong>{trainer.name}</strong>
-                <small>{trainer.sports || trainer.headline || trainer.city}</small>
-              </span>
-              <button
-                type="button"
-                className="cabinet-form__ghost"
-                disabled={pending}
-                onClick={() => remove(trainer)}
-              >
-                Убрать
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className="cabinet-note">На странице видны опубликованные тренеры. Карточка тренера остаётся его.</p>
+      {groups.map((rows) => (
+        <div key={rows === groups[0] ? "club" : "independent"}>
+          <h3>{rows === groups[0] ? "Тренер от клуба" : "Самостоятельный тренер"}</h3>
+          {rows.length === 0 ? (
+            <p className="cabinet-note">Пока никого нет.</p>
+          ) : (
+            <ul className="club-trainer-edit__list">
+              {rows.map((trainer) => (
+                <li key={trainer.id} className="club-trainer-edit__row">
+                  <UserAvatar name={trainer.name} src={trainer.avatarPath} size={44} />
+                  <span>
+                    <strong>{trainer.name}</strong>
+                    <small>{trainer.sports || trainer.headline || trainer.city}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="cabinet-form__ghost"
+                    disabled={pending}
+                    onClick={() => remove(trainer)}
+                  >
+                    Убрать
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
       <div className="club-trainer-edit__find">
         <input
           value={query}
@@ -191,7 +202,12 @@ export function ClubTrainerEditor({
               <UserAvatar name={trainer.name} src={trainer.avatarPath} size={44} />
               <span>
                 <strong>{trainer.name}</strong>
-                <small>{trainer.sports || trainer.headline || trainer.city}</small>
+                <small>
+                  {trainerAffiliationLabel(trainer.createdSource)}
+                  {trainer.sports || trainer.headline || trainer.city
+                    ? ` · ${trainer.sports || trainer.headline || trainer.city}`
+                    : ""}
+                </small>
               </span>
               <button
                 type="button"

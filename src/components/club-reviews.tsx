@@ -46,17 +46,17 @@ export const CLUB_REVIEW_CSS = `
 a.club-rating { color: inherit; text-decoration: none; }
 .club-rating__count { color: var(--primary-dark); font-weight: var(--fw-ui); }
 a.club-rating:hover .club-rating__count { text-decoration: underline; }
-.club-reviews { display: grid; gap: 12px; min-width: 0; scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 16px); }
+.club-reviews { display: grid; gap: var(--layout-gap); min-width: 0; scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 16px); }
 .club-reviews h2 { margin: 0; color: var(--dark); font-size: 18px; }
 .club-reviews__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .club-reviews__meta { margin: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
-.club-review-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.club-review-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-review-list > .review-item { width: auto; min-width: 0; margin: 0; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
 .club-review-list > .review-item:hover { transform: translateY(-2px); border-color: rgba(var(--primary-rgb), 0.28); box-shadow: 0 16px 36px rgba(var(--primary-rgb), 0.12); }
 @media (max-width: 420px) { .club-review-list { grid-template-columns: 1fr; } }
 .cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(var(--dark-rgb), 0.45); }
-.club-review-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 44px 0 0; }
-.club-reviews > .club-review-list { margin-top: 44px; }
+.club-review-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; }
+.club-reviews > .club-review-list, .club-reviews > .club-page-more { margin-top: 0; }
 .club-review-score .club-rating__empty, .club-review-score .club-rating__fill { gap: 4px; }
 .club-review-score .club-rating__empty svg, .club-review-score .club-rating__fill svg { width: 32px; height: 32px; }
 .club-review-score strong { color: var(--dark); font-size: 40px; font-weight: var(--fw-title); line-height: 1; }
