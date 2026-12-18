@@ -31,14 +31,20 @@ export const CLUB_TRAINER_CSS = `
 .club-trainer-edit button { transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease; }
 .club-trainer-edit button:hover:not(:disabled) { transform: translateY(-1px); }
 .club-trainer-edit button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
-.club-trainer-talk { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; position: relative; z-index: 2; }
-.club-trainer-talk .contact-mini { width: 100%; min-height: 44px; margin: 0; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; cursor: pointer; }
+.club-trainer-talk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; min-width: 0; position: relative; z-index: 2; }
+.club-trainer-talk .contact-mini { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
+@media (max-width: 960px) {
+  .club-trainer-talk .contact-mini { padding: 0 6px; font-size: 12px; gap: 4px; }
+}
 .club-trainer-talk .contact-mini--write { border: 0; background: var(--primary); color: #fff; }
 .club-trainer-talk .contact-mini--write:hover, .club-trainer-talk .contact-mini--write:focus-visible { background: var(--primary-dark); color: #fff; }
 .club-trainer-talk .contact-mini--book { border: 1px solid var(--primary); background: #fff; color: var(--primary); }
 .club-trainer-talk .contact-mini--book:hover, .club-trainer-talk .contact-mini--book:focus-visible { background: #fff1ee; color: var(--primary-dark); }
 .club-trainer-talk .contact-mini.is-quiet { background: #e6e8ee; color: var(--muted); border-color: transparent; }
 .club-trainer-talk svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 960px) {
+  .club-trainer-talk svg { width: 14px; height: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .club-trainer-edit button { transition: none; }
   .club-trainer-edit button:hover, .club-trainer-edit button:active { transform: none; }
