@@ -359,7 +359,7 @@ export function ClubEditor({
         </div>
         <label>
           <span>В клубе</span>
-          <span className="cabinet-note">Каждая строка — отдельный пункт. На странице список виден в колонке «Адрес и контакты».</span>
+          <span className="cabinet-note">Каждая строка — отдельный пункт. На странице клуба этот список не показывается.</span>
           <textarea
             rows={4}
             value={amenities}

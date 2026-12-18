@@ -1392,12 +1392,6 @@ function ClubPage() {
                   <strong>{club.hours}</strong>
                 </div>
               ) : null}
-              {club.amenities.length > 0 ? (
-                <div className="club-contact__row">
-                  <p>В клубе</p>
-                  <strong>{club.amenities.join(", ")}</strong>
-                </div>
-              ) : null}
               <ClubContactIcons contacts={club.contacts} clubName={club.name} slug={club.slug} />
               <div className="club-actions">
                 <ProfileDirectButton

@@ -35,7 +35,7 @@
     { "key": "places", "label": "Адрес", "column": "club_branches.places", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
     { "key": "onlineOnly", "label": "Только онлайн", "column": "club_branches.online_only", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "hours", "label": "Время работы", "column": "club_branches.hours", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
-    { "key": "amenities", "label": "В клубе", "column": "club_branches.amenities", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "amenities", "label": "В клубе", "column": "club_branches.amenities", "public": false, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "photos", "label": "Фото", "column": "club_branches.photos", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "promotions", "label": "Акции", "column": "club_branches.promotions", "public": true, "paid": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "passes", "label": "Абонементы и цены", "column": "club_branches.passes", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
