@@ -1612,11 +1612,26 @@ html.is-photo-drag, html.is-photo-drag * { cursor: grabbing !important; }
 .cabinet-form .cabinet-photo__remove.cabinet-icon-btn {
   position: absolute; top: 0; right: 0; z-index: 2;
   width: 44px; height: 44px; min-height: 44px;
-  background: var(--white); color: var(--dark);
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 4px rgba(var(--dark-rgb), 0.28);
+  background: transparent; color: var(--dark);
+  border: 0;
+  box-shadow: none;
 }
-.cabinet-form .cabinet-photo__remove.cabinet-icon-btn:hover { background: var(--white); }
+.cabinet-form .cabinet-photo__remove.cabinet-icon-btn::before {
+  content: "";
+  position: absolute; top: 7px; right: 7px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(var(--dark-rgb), 0.1);
+  box-shadow: 0 1px 3px rgba(var(--dark-rgb), 0.16);
+}
+.cabinet-form .cabinet-photo__remove.cabinet-icon-btn svg {
+  position: relative; z-index: 1;
+  width: 14px; height: 14px;
+}
+.cabinet-form .cabinet-photo__remove.cabinet-icon-btn:hover,
+.cabinet-form .cabinet-photo__remove.cabinet-icon-btn:focus-visible { background: transparent; }
+.cabinet-form .cabinet-photo__remove.cabinet-icon-btn:hover::before,
+.cabinet-form .cabinet-photo__remove.cabinet-icon-btn:focus-visible::before { background: rgba(255, 255, 255, 0.88); }
 label.cabinet-form__ghost input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
 a.cabinet-icon-btn { text-decoration: none; }
 @media (max-width: 960px) {
