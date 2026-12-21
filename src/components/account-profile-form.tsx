@@ -6,6 +6,7 @@ import { useContactStepUp } from "@/components/auth/step-up-fields";
 import { AvatarCrop } from "@/components/avatar-crop";
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { UserAvatar } from "@/components/user-avatar";
 import { constrainBelarusPhoneInput, BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
 import { authErrorMessage } from "@/lib/auth/errors";
@@ -718,6 +719,7 @@ export function AccountProfileForm({
             aria-labelledby="delete-account-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={deletePending} onClick={() => setDeleteOpen(false)} />
             <h2 id="delete-account-title">Удалить аккаунт</h2>
             <p>
               Аккаунт закроется, и эта сессия закончится. Карточка пропадёт из каталога. Почта, переписка, отзывы и избранное хранятся шесть месяцев. Журнал остаётся. Войти по этой почте можно снова — мы предложим восстановить аккаунт. Через шесть месяцев данные аккаунта удаляются без восстановления.

@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { ReviewStars, STAR_PATH } from "@/components/review-stars";
 import { PhotoImage } from "@/components/photo-image";
 import { UserAvatar } from "@/components/user-avatar";
@@ -1145,6 +1146,7 @@ function CabinetCreatedDialog({ trainer, onClose }: { trainer: Trainer; onClose:
         aria-labelledby="profile-created-title"
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton onClick={onClose} />
         <h2 id="profile-created-title">Ваш аккаунт активирован</h2>
         <p>
           Страница опубликована и уже видна другим пользователям. Вы можете редактировать

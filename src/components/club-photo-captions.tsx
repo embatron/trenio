@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { ClubAddPlusMark, ClubEditorFold, showEditorFold } from "@/components/club-fold";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -402,6 +403,7 @@ export function ClubPhotoCaptions({
             aria-labelledby="club-photo-caption"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={busy} onClick={() => setOpen(null)} />
             <h2 id="club-photo-caption">Подпись</h2>
             <label>
               <span>Подпись</span>
@@ -593,6 +595,7 @@ export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoP
             aria-labelledby="club-logo-remove-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={busy} onClick={() => setConfirm(false)} />
             <h2 id="club-logo-remove-title">Убрать логотип?</h2>
             <p>На странице клуба будет иконка trenio.</p>
             {status ? <p className="club-photo-captions__status">{status}</p> : null}

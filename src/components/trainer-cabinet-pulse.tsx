@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "
 import { Link, useRouter } from "@tanstack/react-router";
 
 import { CabinetMark, CabinetModal, CabinetNotice, type CabinetIcon, type MeSectionPath } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { SiteFaq } from "@/components/site-faq";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -250,6 +251,7 @@ export function PageStatusCard({
       {asked ? (
         <CabinetModal onClick={() => { if (!pending) setAsked(null); }}>
           <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="page-status-title" onClick={(event) => event.stopPropagation()}>
+            <DialogCloseButton disabled={pending} onClick={() => setAsked(null)} />
             <h2 id="page-status-title">{asked === "published" && !trusted ? "Опубликовать аккаунт?" : "Сохранить статус?"}</h2>
             <p>
               {asked === "published" && !trusted
@@ -398,6 +400,7 @@ function RatingDialog({
   return (
     <CabinetModal onClick={onClose}>
       <div className="cabinet-modal__card cabinet-modal__card--rating" role="dialog" aria-modal="true" aria-labelledby="rating-parts-title" aria-describedby="rating-parts-description" onClick={(event) => event.stopPropagation()}>
+        <DialogCloseButton onClick={onClose} />
         <h2 id="rating-parts-title">Как работает рейтинг</h2>
         <p className="cabinet-rating-total">
           <strong>{parts.total}</strong>

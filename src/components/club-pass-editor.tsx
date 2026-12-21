@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { passPriceParts } from "@/lib/messages/pass-card";
 import { CLUB_PASS_LIMIT, clubPassBlank, clubPassIssue, newClubRowId, type ClubPass } from "@/lib/clubs/rules";
@@ -252,6 +253,7 @@ export function ClubPassEditor({
             aria-labelledby="club-pass-remove-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setConfirmRemove(false)} />
             <h2 id="club-pass-remove-title">Убрать абонемент?</h2>
             <p>
               Абонемент «{open.period.trim() || open.price.trim() || "Новый абонемент"}» пропадёт из

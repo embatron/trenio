@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import {
   createOwnBlogDraftFn,
@@ -357,6 +358,7 @@ function MyBlogPage() {
             aria-labelledby="blog-list-delete-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={dropping} onClick={() => setDropId(null)} />
             <h2 id="blog-list-delete-title">Удалить черновик?</h2>
             <p>{drop.title.trim() || "Без названия"}</p>
             <p>Статья и её фото будут удалены. Вернуть их нельзя.</p>

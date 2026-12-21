@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 import { CabinetFilterBar, CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { coverFocusPosition } from "@/lib/blog/document";
@@ -501,6 +502,7 @@ function AdminBlogPage() {
               decide(rejecting.id, "rejected", note);
             }}
           >
+            <DialogCloseButton onClick={() => setRejectingId(null)} />
             <h2 id="reject-post-title">
               {rejecting.review === "pending" ? "Отклонить изменения" : "Отклонить статью"}
             </h2>

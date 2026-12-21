@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { CredentialsRequiredDialog } from "@/components/auth/credentials-required-dialog";
 import { DoorPasswordDialog } from "@/components/auth/door-password-dialog";
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { TrainerName } from "@/components/trainer-name";
 import { UserAvatar } from "@/components/user-avatar";
@@ -107,6 +108,7 @@ export function CabinetNotice({
         aria-labelledby="cabinet-notice-title"
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton onClick={onClose} />
         <h2 id="cabinet-notice-title">{title}</h2>
         <p>{message}</p>
         <button type="button" onClick={onClose}>

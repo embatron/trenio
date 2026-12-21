@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { CabinetModal, ReviewStatus } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { useCabinetLive, useCabinetReload } from "@/components/cabinet-live";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { ReviewHtml } from "@/components/review-html";
@@ -90,6 +91,7 @@ function RejectionDialog({ note, onClose }: { note: string; onClose: () => void 
         aria-labelledby="reject-title"
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton onClick={onClose} />
         <h2 id="reject-title">Почему отзыв отклонён</h2>
         <p>{note}</p>
         <button type="button" onClick={onClose}>Закрыть</button>

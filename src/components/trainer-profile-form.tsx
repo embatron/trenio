@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { useContactStepUp } from "@/components/auth/step-up-fields";
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { TrainerCardFields, type TrainerCardValues } from "@/components/trainer-card-fields";
 import { addAdminTrainerCertificateFn, addAdminTrainerPhotoFn, removeAdminTrainerCertificateFn, removeAdminTrainerPhotoFn, reorderAdminTrainerPhotosFn, updateAdminTrainerCertificateFn } from "@/lib/admin/trainers";
 import type { TrainerCertificate } from "@/lib/catalog/certificate-file";
@@ -217,6 +218,7 @@ function NickSupportDialog({
         aria-labelledby="nick-support-title"
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton onClick={onClose} />
         {sent ? (
           <>
             <h2 id="nick-support-title">Запрос отправлен</h2>

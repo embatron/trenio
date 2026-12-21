@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BlogEmbed } from "@/components/blog/blog-embed";
 import { BlogFigures } from "@/components/blog/blog-figures";
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { BLOG_IMAGE_BYTES, readBlogEmbed, type BlogImage } from "@/lib/blog/document";
 import { uploadBlogImageFn } from "@/lib/blog/functions";
 
@@ -179,6 +180,7 @@ function BlockFrame({
             aria-labelledby="blog-block-delete-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setConfirm(false)} />
             <h2 id="blog-block-delete-title">Удалить блок?</h2>
             <p>Этот блок пропадёт из текста статьи.</p>
             <div className="cabinet-modal__actions">
@@ -423,6 +425,7 @@ function GalleryView({
             aria-labelledby="blog-cell-delete-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setDrop(null)} />
             <h2 id="blog-cell-delete-title">Удалить фото?</h2>
             <p>
               {images.length > 2

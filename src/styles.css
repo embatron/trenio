@@ -238,12 +238,70 @@ body { margin: 0; }
   .blog-gate__go,
   .cabinet-form__submit,
   .blog-link-dialog__actions .is-primary,
-  .cabinet-modal__card > button:not(.cabinet-form__ghost):not(.cabinet-icon-btn)
+  .cabinet-modal__card > button:not(.cabinet-form__ghost):not(.cabinet-icon-btn):not(.dialog-close)
 ):hover:not(:disabled) {
   background-color: var(--primary-dark);
   background-image: none;
   border-color: transparent;
   color: #fff;
+}
+.dialog-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  background-image: none;
+  color: var(--dark);
+  cursor: pointer;
+}
+.dialog-close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dialog-close:hover:not(:disabled),
+.dialog-close:focus-visible {
+  color: var(--primary);
+  background-image: none;
+}
+.cabinet-modal__card,
+.like-gate,
+.blog-gate,
+.avatar-crop-modal__card,
+.profile-created {
+  position: relative;
+}
+.cabinet-modal__card:has(> .dialog-close) h2,
+.like-gate:has(> .dialog-close) h2,
+.blog-gate:has(> .dialog-close) h2,
+.avatar-crop-modal__card:has(> .dialog-close) h2,
+.profile-created:has(> .dialog-close) h2,
+[role="alertdialog"]:has(> .dialog-close) h2 {
+  padding-right: 36px;
+}
+.cabinet-modal__card > button.dialog-close {
+  justify-self: auto;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dark);
 }
 @media (prefers-reduced-motion: reduce) {
   :is(
@@ -256,11 +314,11 @@ body { margin: 0; }
 
 /* Public pages open the same notice card as the cabinet. */
 .cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(var(--dark-rgb), 0.45); }
-.cabinet-modal__card { box-sizing: border-box; width: min(440px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; padding: 20px; border-radius: var(--card-radius); background: var(--white); color: var(--text); }
+.cabinet-modal__card { position: relative; box-sizing: border-box; width: min(440px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; padding: 20px; border-radius: var(--card-radius); background: var(--white); color: var(--text); }
 .cabinet-modal__card h2 { margin: 0; color: var(--dark); font-size: 18px; }
 .cabinet-modal__card p { margin: 0; color: var(--text); line-height: 1.45; }
-.cabinet-modal__card > button { justify-self: start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
-.cabinet-modal__card > button:hover:not(:disabled), .cabinet-modal__card > button:focus-visible:not(:disabled) { background: var(--primary-dark); }
+.cabinet-modal__card > button:not(.dialog-close) { justify-self: start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
+.cabinet-modal__card > button:not(.dialog-close):hover:not(:disabled), .cabinet-modal__card > button:not(.dialog-close):focus-visible:not(:disabled) { background: var(--primary-dark); }
 
 /* ============================================================
    Unified layout utilities — use across all routes
@@ -3225,7 +3283,7 @@ a.blog-comment__author:hover { color: var(--primary); }
 .blog-editor__scheme { position: relative; }
 .blog-editor__bar .blog-editor__scheme-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: grid; min-width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); box-shadow: 0 12px 32px rgba(var(--dark-rgb), 0.08); }
 .blog-editor__bar .blog-editor__scheme-menu button { display: flex; align-items: center; width: 100%; height: auto; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--dark); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.blog-link-dialog { gap: 12px; }
+.blog-link-dialog { gap: 12px; padding-top: 44px; }
 .blog-link-dialog input,
 .blog-link-dialog textarea { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 16px; }
 .blog-link-dialog textarea { min-height: 96px; resize: vertical; line-height: 1.45; }

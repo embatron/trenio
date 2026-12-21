@@ -15,6 +15,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { DialogCloseButton } from "@/components/dialog-close";
 import { DirectMark } from "@/components/messages/direct-mark";
 import { ShareProfileButton } from "@/components/share-profile";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -1282,6 +1283,7 @@ function BlogAuthGate({
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton onClick={onClose} />
         <h2 id={titleId}>{gate.title}</h2>
         <p>{gate.message}</p>
         <div className="blog-gate__actions">

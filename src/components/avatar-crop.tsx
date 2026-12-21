@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { DialogCloseButton } from "@/components/dialog-close";
+
 const FRAME = 240;
 const OUTPUT = 512;
 
@@ -12,6 +14,7 @@ const CSS = `
   background: rgba(var(--dark-rgb), 0.45);
 }
 .avatar-crop-modal__card {
+  position: relative;
   width: min(360px, 100%);
   max-height: min(92vh, 720px);
   overflow: auto;
@@ -184,6 +187,7 @@ export function AvatarCrop({
         aria-labelledby="avatar-crop-title"
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton disabled={pending} onClick={onCancel} />
         <h2 id="avatar-crop-title">Фото</h2>
         <div
           ref={frameRef}

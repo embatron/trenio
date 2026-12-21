@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useAccountLikes } from "@/components/account-likes-store";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { accountLikeLabel, canPlaceAccountLike } from "@/lib/catalog/account-like-rules";
 import { authErrorMessage, isAuthorizationRequired } from "@/lib/auth/errors";
 
@@ -13,13 +14,13 @@ const THUMB_PATHS = [
 
 const GUEST_GATE = {
   title: "Войдите, чтобы поставить лайкос",
-  message: "Лайкос доступен зарегистрированным пользователям и тренерам.",
+  message: "Лайкос доступен зарегистрированным пользователям, тренерам и клубам.",
   login: true,
 };
 
 const ROLE_GATE = {
   title: "Лайкос недоступен",
-  message: "Лайкос доступен зарегистрированным пользователям и тренерам.",
+  message: "Лайкос доступен зарегистрированным пользователям, тренерам и клубам.",
   login: false,
 };
 
@@ -59,7 +60,7 @@ export function AccountLikeButton({ slug, className }: { slug: string; className
   const label = !user
     ? total ? `Войдите, чтобы поставить лайкос, ${total}` : "Войдите, чтобы поставить лайкос"
     : !allowed
-      ? total ? `Лайкос доступен пользователям и тренерам, ${total}` : "Лайкос доступен пользователям и тренерам"
+      ? total ? `Лайкос доступен пользователям, тренерам и клубам, ${total}` : "Лайкос доступен пользователям, тренерам и клубам"
       : liked
         ? total ? `Убрать лайкос, ${total}` : "Убрать лайкос"
         : total ? `Лайкос, ${total}` : "Лайкос";
@@ -144,6 +145,7 @@ function LikeGate({ gate, redirect, onClose }: { gate: Gate; redirect: string; o
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton onClick={onClose} />
         <h2 id={titleId}>{gate.title}</h2>
         <p>{gate.message}</p>
         <div className="like-gate__actions">

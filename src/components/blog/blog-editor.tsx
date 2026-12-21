@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 
 import { InstagramIcon, ThreadsIcon, TiktokIcon, YoutubeIcon } from "@/components/brand-icons";
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { BlogTagField } from "@/components/blog/blog-tag-field";
 import { blogMentionExtension, mentionQuery } from "@/components/blog/blog-mentions";
 import { BlogMentionList, TrainerMention } from "@/components/blog/blog-mention-ui";
@@ -936,6 +937,7 @@ export function BlogEditor({
                 setLinkOpen(false);
               }}
             >
+              <DialogCloseButton onClick={() => setLinkOpen(false)} />
               <input
                 autoFocus
                 value={linkHref}
@@ -991,6 +993,7 @@ export function BlogEditor({
                 setEmbedNote(embed.note);
               }}
             >
+              <DialogCloseButton onClick={() => setEmbedOpen(null)} />
               <textarea
                 autoFocus
                 value={embedText}
@@ -1186,6 +1189,7 @@ export function BlogEditor({
             aria-labelledby="blog-block-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setBlock("")} />
             <h2 id="blog-block-title">Нельзя опубликовать</h2>
             <p>{block}</p>
             <div className="cabinet-modal__actions">
@@ -1209,6 +1213,7 @@ export function BlogEditor({
             aria-labelledby="blog-ask-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={pending} onClick={() => setAsk(null)} />
             <h2 id="blog-ask-title">
               {ask === "save"
                 ? post.status === "published"
@@ -1268,6 +1273,7 @@ export function BlogEditor({
             aria-labelledby="blog-cover-delete-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setCoverAsk(false)} />
             <h2 id="blog-cover-delete-title">Удалить обложку?</h2>
             <p>Картинка над статьёй пропадёт.</p>
             <div className="cabinet-modal__actions">
@@ -1300,6 +1306,7 @@ export function BlogEditor({
             aria-labelledby="blog-draft-delete-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={pending} onClick={() => setDraftAsk(false)} />
             <h2 id="blog-draft-delete-title">Удалить черновик?</h2>
             <p>Статья и её фото будут удалены. Вернуть их нельзя.</p>
             <div className="cabinet-modal__actions">

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 import { CabinetFilterBar, CabinetModal, REVIEW_STATUS_LABEL, ReviewStatus } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { ReviewHtml } from "@/components/review-html";
 import { ReviewImageStrip } from "@/components/review-photos";
@@ -281,6 +282,7 @@ function AdminReviewsPage() {
               changeReview(rejecting.id, "rejected", note);
             }}
           >
+            <DialogCloseButton onClick={() => setRejectingId(null)} />
             <h2 id="reject-review-title">Отклонить отзыв</h2>
             <label>
               <span>Комментарий клиенту</span>

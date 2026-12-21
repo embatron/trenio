@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouteContext } from "@tanstack/react-router";
 
+import { DialogCloseButton } from "@/components/dialog-close";
 import { issueStepUpFn } from "@/lib/auth/functions";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -125,6 +126,7 @@ export function useContactStepUp() {
             aria-labelledby="step-up-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={pending} onClick={cancel} />
             <h2 id="step-up-title">Подтвердите, что это вы</h2>
             <p>Введите текущий пароль. Так мы проверяем, что контакт меняете вы.</p>
             <form

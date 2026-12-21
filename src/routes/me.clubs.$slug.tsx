@@ -29,6 +29,7 @@ import {
 import { clubProgram } from "@/lib/clubs/schedule";
 import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { ReviewEditor } from "@/components/review-editor";
 import { clubAboutHtml, reviewTextLength } from "@/lib/catalog/review-html";
 import { ClubGroupEditor } from "@/components/club-group-editor";
@@ -478,6 +479,7 @@ export function ClubEditor({
                 aria-labelledby="club-status-title"
                 onClick={(event) => event.stopPropagation()}
               >
+                <DialogCloseButton disabled={statusPending} onClick={() => setAsked(null)} />
                 <h2 id="club-status-title">Сохранить статус?</h2>
                 <p>
                   Страница станет «{CLUB_PAGE_MODE[asked]}». В каталоге она{" "}
@@ -837,6 +839,7 @@ export function ClubEditor({
             aria-labelledby="club-question-remove-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setConfirmQuestionId(null)} />
             <h2 id="club-question-remove-title">Убрать вопрос?</h2>
             <p>
               Вопрос «

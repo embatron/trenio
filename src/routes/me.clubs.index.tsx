@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, getRouteApi, Link, useRouter } from "@tanstack/react-router";
 
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { duplicateOwnClubFn } from "@/lib/clubs/functions";
 import { clubLogoSrc } from "@/lib/clubs/cover";
 import { CLUB_STATUS_LABEL, CLUB_TYPE_LABEL, type OwnClubRecord } from "@/lib/clubs/model";
@@ -176,6 +177,7 @@ function OwnClubsPage() {
             aria-labelledby="club-copy-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={copying} onClick={() => setAsk(null)} />
             <h2 id="club-copy-title">Скопировать клуб</h2>
             <p>
               «{ask.name}» станет черновиком. Карточка, контакты и тренеры останутся теми же.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { DialogCloseButton } from "@/components/dialog-close";
 import { authErrorMessage } from "@/lib/auth/errors";
 
 export type PhoneCodeRequest = { message: string; already?: boolean; devCode?: string };
@@ -148,6 +149,7 @@ export function PhoneCodeDialogs({
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton disabled={pending} onClick={phase === "done" ? onCloseDone : onClose} />
         {phase === "code" ? (
           <>
             <h2 id={titleId}>Код из SMS</h2>

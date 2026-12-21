@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { PageStatusCard } from "@/components/trainer-cabinet-pulse";
 import { TrainerContactStatus, TrainerIdentityFields } from "@/components/trainer-contact-status";
 import { TrainerProfileForm } from "@/components/trainer-profile-form";
@@ -44,6 +45,7 @@ function ActivationWelcome() {
         aria-labelledby="profile-created-title"
         onClick={(event) => event.stopPropagation()}
       >
+        <DialogCloseButton onClick={close} />
         <h2 id="profile-created-title">Ваш аккаунт активирован</h2>
         <p>Страница опубликована и уже видна другим пользователям. Вы можете редактировать собственный контент, фотографии, тексты и добавлять контакты.</p>
         <button type="button" onClick={close}>Понятно</button>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { UserAvatar } from "@/components/user-avatar";
 import { CLUB_GROUP_LIMIT, clubGroupBlank, clubGroupIssue, newClubRowId, type ClubGroup } from "@/lib/clubs/rules";
@@ -306,6 +307,7 @@ export function ClubGroupEditor({
             aria-labelledby="club-group-remove-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setConfirmRemove(false)} />
             <h2 id="club-group-remove-title">Убрать группу?</h2>
             <p>Группа «{open.title.trim() || "Новая группа"}» пропадёт из расписания.</p>
             <div className="cabinet-modal__actions">

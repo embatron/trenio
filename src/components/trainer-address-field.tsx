@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { holdFold } from "@/components/club-fold";
 import { CityEntityInput } from "@/components/city-entity-input";
 import { authErrorText, isAuthorizationRequired } from "@/lib/auth/errors";
@@ -497,6 +498,7 @@ export function TrainerPlacesField({
             aria-labelledby="remove-place-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton onClick={() => setConfirmIndex(null)} />
             <h2 id="remove-place-title">Убрать адрес?</h2>
             <p>Строка пропадёт из профиля. Чтобы это сохранилось, нажмите «Сохранить».</p>
             <div className="cabinet-modal__actions">

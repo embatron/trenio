@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 
 import { CabinetModal } from "@/components/cabinet";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { publishUnverifiedTrainerFn } from "@/lib/admin/trainers";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -62,6 +63,7 @@ export function UnverifiedPublish({ slug, published, enabled }: { slug: string; 
             aria-labelledby="unverified-publish-title"
             onClick={(event) => event.stopPropagation()}
           >
+            <DialogCloseButton disabled={pending} onClick={() => setOpen(false)} />
             <h2 id="unverified-publish-title">
               {next ? "Опубликовать без подтверждения?" : "Снять с публикации?"}
             </h2>
