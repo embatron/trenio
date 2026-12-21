@@ -325,14 +325,14 @@ const CSS = `
 .club-contact { position: static; }
 .club-book, .club-contact .profile-message-cta { width: 100%; min-height: 44px; margin: 0; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; cursor: pointer; transition: background 0.18s ease, transform 0.18s ease; }
 .club-sheet__actions { grid-column: 1 / -1; grid-row: auto; justify-self: start; align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 8px; max-width: 100%; min-width: 0; }
-.club-sheet__marks { display: inline-flex; align-items: center; gap: 0; min-width: 0; }
+.club-sheet__marks { display: flex; flex-wrap: wrap; align-items: center; gap: 0; min-width: 0; }
 .club-sheet__marks .club-rating { margin: 0 8px 0 0; gap: 12px; font-size: 18px; white-space: nowrap; }
 .club-sheet__marks .trainer-card__like,
 .club-sheet__marks .trainer-card__save,
-.club-sheet__marks .trainer-card__share { width: 44px; height: 44px; }
+.club-sheet__marks .trainer-card__share { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; }
 .club-sheet__marks .trainer-card__like svg,
 .club-sheet__marks .trainer-card__save svg,
-.club-sheet__marks .trainer-card__share svg { width: 22px; height: 22px; padding: 0; background: none; box-shadow: none; }
+.club-sheet__marks .trainer-card__share svg { width: 16px; height: 16px; padding: 0; background: none; box-shadow: none; }
 .club-sheet__marks .trainer-card__like:hover svg,
 .club-sheet__marks .trainer-card__like:focus-visible svg,
 .club-sheet__marks .trainer-card__save:hover svg,
