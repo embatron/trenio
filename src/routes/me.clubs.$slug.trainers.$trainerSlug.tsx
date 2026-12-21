@@ -7,7 +7,7 @@ import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 export const Route = createFileRoute("/me/clubs/$slug/trainers/$trainerSlug")({
   loader: async ({ params }) => {
     try {
-      const trainer = await getClubTrainerFn({ data: { slug: params.trainerSlug } });
+      const trainer = await getClubTrainerFn({ data: { slug: params.trainerSlug, clubSlug: params.slug } });
       if (trainer.clubSlug !== params.slug) throw notFound();
       const pulse = await getClubTrainerPulseFn({ data: { slug: params.trainerSlug } });
       return { trainer, pulse };

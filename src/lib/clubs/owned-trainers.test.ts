@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { uniqueOwnedTrainers } from "./owned-trainer-rows";
 import { clubTrainerCardSchema } from "./owned-trainers";
 
 const card = {
@@ -27,4 +28,30 @@ test("a club trainer name keeps symbols inside 100 characters and refuses a long
   const tooLong = clubTrainerCardSchema.safeParse({ ...card, firstName: `${given}${"я".repeat(51)}` });
   assert.equal(tooLong.success, false);
   if (!tooLong.success) assert.equal(tooLong.error.issues[0]?.message, "Имя не длиннее 100 символов.");
+});
+
+test("one club trainer card stays one row when it stands on several halls", () => {
+  const rows = uniqueOwnedTrainers([
+    {
+      slug: "mark-probnyi-minsk",
+      name: "Марк Пробный",
+      headline: "Бокс",
+      city: "Минск",
+      status: "draft",
+      clubName: "Зал единоборств BronxGym",
+      clubSlug: "bronxgym_pushkina",
+    },
+    {
+      slug: "mark-probnyi-minsk",
+      name: "Марк Пробный",
+      headline: "Бокс",
+      city: "Минск",
+      status: "draft",
+      clubName: "Зал единоборств BronxGym — копия",
+      clubSlug: "zal-kopiya",
+    },
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.clubSlug, "bronxgym_pushkina");
+  assert.equal(rows[0]?.clubName, "Зал единоборств BronxGym, Зал единоборств BronxGym — копия");
 });

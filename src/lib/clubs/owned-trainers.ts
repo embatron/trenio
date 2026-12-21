@@ -24,7 +24,10 @@ import { placesFromProfile, placesShape, type TrainerPlace } from "@/lib/geo/sch
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { blankTrainerPulse, loadProfilePulse } from "@/lib/catalog/trainer-views.server";
 import { clubSlugBase, CLUB_PATH_SLUG } from "./model";
+import type { ClubOwnedTrainer } from "./owned-trainer-rows";
 import { rememberClubRevision } from "./revision";
+
+export type { ClubOwnedTrainer };
 
 const clubSlugSchema = z
   .string()
@@ -50,16 +53,6 @@ export const clubTrainerCardSchema = z.object({
   formats: z.array(z.enum(["individual", "group"])).max(2).default([]),
   audiences: z.array(z.enum(["adult", "teen", "kid"])).max(3).default([]),
 });
-
-export type ClubOwnedTrainer = {
-  slug: string;
-  name: string;
-  headline: string;
-  city: string;
-  status: string;
-  clubName: string;
-  clubSlug: string;
-};
 
 export type ClubTrainerDraft = z.infer<typeof clubTrainerCardSchema> & {
   slug: string;
@@ -101,6 +94,73 @@ async function manageableClub(userId: string, roles: Parameters<typeof isStaff>[
     throw new AuthError("Добавлять тренеров может владелец клуба.", "FORBIDDEN");
   }
   return club;
+}
+
+type ClubHall = { profileId: string; slug: string; name: string };
+
+async function ownerHalls(profileId: string): Promise<ClubHall[]> {
+  const [owner] = await getDb()
+    .select({ userId: clubMemberships.userId })
+    .from(clubMemberships)
+    .where(
+      and(
+        eq(clubMemberships.profileId, profileId),
+        eq(clubMemberships.role, "owner"),
+        eq(clubMemberships.status, "active"),
+      ),
+    )
+    .limit(1);
+  if (!owner) return [];
+  return getDb()
+    .select({
+      profileId: clubBranches.profileId,
+      slug: catalogProfiles.slug,
+      name: clubBranches.name,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubBranches, eq(clubBranches.profileId, clubMemberships.profileId))
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .where(
+      and(
+        eq(clubMemberships.userId, owner.userId),
+        eq(clubMemberships.role, "owner"),
+        eq(clubMemberships.status, "active"),
+      ),
+    )
+    .orderBy(asc(clubBranches.name));
+}
+
+async function writerHalls(userId: string, roles: Parameters<typeof isStaff>[0]): Promise<ClubHall[]> {
+  const rows = await getDb()
+    .select({
+      profileId: clubBranches.profileId,
+      slug: catalogProfiles.slug,
+      name: clubBranches.name,
+      role: clubMemberships.role,
+    })
+    .from(clubBranches)
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .innerJoin(clubMemberships, eq(clubMemberships.profileId, clubBranches.profileId))
+    .where(and(eq(clubMemberships.userId, userId), eq(clubMemberships.status, "active")))
+    .orderBy(asc(clubBranches.name));
+  return rows
+    .filter((row) => isStaff(roles) || row.role !== "editor")
+    .map((row) => ({ profileId: row.profileId, slug: row.slug, name: row.name }));
+}
+
+async function hallsForNewCard(
+  userId: string,
+  roles: Parameters<typeof isStaff>[0],
+  clubSlug?: string,
+): Promise<ClubHall[]> {
+  if (clubSlug) {
+    const club = await manageableClub(userId, roles, clubSlug);
+    const halls = await ownerHalls(club.profileId);
+    return halls.length > 0 ? halls : [{ profileId: club.profileId, slug: club.slug, name: club.name }];
+  }
+  const halls = await writerHalls(userId, roles);
+  if (halls.length === 0) throw new AuthError("Добавлять тренеров может владелец клуба.", "FORBIDDEN");
+  return halls;
 }
 
 async function ownedTrainer(userId: string, slug: string) {
@@ -183,9 +243,11 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
 
 export const createClubTrainerFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
-  .validator(clubTrainerCardSchema.extend({ clubSlug: clubSlugSchema }))
+  .validator(clubTrainerCardSchema.extend({ clubSlug: clubSlugSchema.optional() }))
   .handler(async ({ data, context }) => {
-    const club = await manageableClub(context.user.id, context.user.roles, data.clubSlug);
+    const halls = await hallsForNewCard(context.user.id, context.user.roles, data.clubSlug);
+    const club = halls.find((hall) => hall.slug === data.clubSlug) ?? halls[0];
+    if (!club) throw new AuthError("Добавлять тренеров может владелец клуба.", "FORBIDDEN");
     const { bio, sports } = cleanCard(data);
     const city = await assertBelarusCity(data.city);
     if (!city) throw new AuthError("Выберите город.", "VALIDATION");
@@ -241,12 +303,15 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
             claimedAt: new Date(),
           })
           .returning({ id: trainerProfiles.id });
-        await tx.insert(trainerBranchLinks).values({
-          trainerProfileId: created.id,
-          clubBranchId: club.profileId,
-          status: "active",
-          source: "branch_added",
-        });
+        await tx.insert(trainerBranchLinks).values(
+          halls.map((hall, index) => ({
+            trainerProfileId: created.id,
+            clubBranchId: hall.profileId,
+            status: "active" as const,
+            source: "branch_added" as const,
+            isPrimary: index === 0,
+          })),
+        );
       });
       const { grantPlainUserLike } = await import("@/lib/catalog/plain-user-like.server");
       const [created] = await getDb()
@@ -255,10 +320,12 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
         .where(eq(trainerProfiles.slug, slug))
         .limit(1);
       if (created) await grantPlainUserLike(created.id);
-      await rememberClubRevision(club.profileId, {
-        actorUserId: context.user.id,
-        source: isStaff(context.user.roles) ? "admin" : "cabinet",
-      });
+      for (const hall of halls) {
+        await rememberClubRevision(hall.profileId, {
+          actorUserId: context.user.id,
+          source: isStaff(context.user.roles) ? "admin" : "cabinet",
+        });
+      }
       await writeLog({
         level: "info",
         domain: "form",
@@ -267,9 +334,9 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
         message: "Клуб создал карточку тренера",
         actorUserId: context.user.id,
         target: `${club.slug}/${slug}`,
-        route: "/me/clubs/$slug/trainers/new",
+        route: data.clubSlug ? "/me/clubs/$slug/trainers/new" : "/me/trainers/new",
       });
-      return { ok: true as const, slug };
+      return { ok: true as const, slug, clubSlug: club.slug };
     } catch (error) {
       logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: club.slug });
       if (error instanceof AuthError) throw error;
@@ -279,18 +346,19 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
 
 export const getClubTrainerFn = createServerFn({ method: "GET" })
   .middleware([requireAuthMiddleware])
-  .validator(z.object({ slug: trainerSlugSchema }))
+  .validator(z.object({ slug: trainerSlugSchema, clubSlug: clubSlugSchema.optional() }))
   .handler(async ({ data, context }): Promise<ClubTrainerDraft> => {
     const row = await ownedTrainer(context.user.id, data.slug);
-    const [link] = await getDb()
+    const links = await getDb()
       .select({ name: clubBranches.name, slug: catalogProfiles.slug })
       .from(trainerBranchLinks)
       .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
       .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
       .where(
         and(eq(trainerBranchLinks.trainerProfileId, row.id), eq(trainerBranchLinks.status, "active")),
-      )
-      .limit(1);
+      );
+    const link = data.clubSlug ? links.find((item) => item.slug === data.clubSlug) : links[0];
+    if (data.clubSlug && !link) throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
     const status = row.status === "published" || row.status === "hidden" || row.status === "archived"
       ? row.status
       : "draft";

@@ -1,13 +1,14 @@
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 
 import { ClubOwnedTrainerTable } from "@/components/club-trainer-pages";
+import { uniqueOwnedTrainers } from "@/lib/clubs/owned-trainer-rows";
 import { listClubOwnedTrainersFn } from "@/lib/clubs/owned-trainers";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 const meRoute = getRouteApi("/me");
 
 export const Route = createFileRoute("/me/trainers/")({
-  loader: () => listClubOwnedTrainersFn(),
+  loader: async () => uniqueOwnedTrainers(await listClubOwnedTrainersFn()),
   head: () => ({ meta: [{ title: "Мои тренеры · личный кабинет · trenio.by" }, NOINDEX_FOLLOW] }),
   component: ClubTrainersPage,
 });
@@ -15,20 +16,18 @@ export const Route = createFileRoute("/me/trainers/")({
 function ClubTrainersPage() {
   const trainers = Route.useLoaderData();
   const { clubs } = meRoute.useLoaderData();
-  const manageable = clubs.filter((club) => club.membershipRole !== "editor");
+  const canAdd = clubs.some((club) => club.membershipRole !== "editor");
   return (
     <section className="cabinet-card">
       <h2>Мои тренеры</h2>
       <p className="cabinet-note">
-        Карточки всех клубов этого аккаунта. Добавление и правка открываются внутри клуба.
+        Одна карточка на все залы этого аккаунта. Её не нужно заводить отдельно для каждого зала.
       </p>
-      {manageable.length > 0 ? (
+      {canAdd ? (
         <div className="cabinet-form__actions">
-          {manageable.map((club) => (
-            <Link key={club.slug} className="cabinet-form__cta" to="/me/clubs/$slug/trainers/new" params={{ slug: club.slug }}>
-              {manageable.length === 1 ? "Добавить тренера" : `Добавить в ${club.name}`}
-            </Link>
-          ))}
+          <Link className="cabinet-form__cta" to="/me/trainers/new">
+            Добавить тренера
+          </Link>
         </div>
       ) : (
         <p className="cabinet-note">Добавлять тренеров может владелец клуба.</p>

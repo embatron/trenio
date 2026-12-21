@@ -36,7 +36,7 @@ export function ClubOwnedTrainerForm({
   home?: "me" | "admin";
 }) {
   const router = useRouter();
-  const [clubSlug, setClubSlug] = useState(draft?.clubSlug || clubs[0]?.slug || "");
+  const clubSlug = draft?.clubSlug || clubs[0]?.slug || "";
   const [firstName, setFirstName] = useState(draft?.firstName ?? "");
   const [lastName, setLastName] = useState(draft?.lastName ?? "");
   const [headline, setHeadline] = useState(draft?.headline ?? "");
@@ -86,17 +86,25 @@ export function ClubOwnedTrainerForm({
         setError(null);
         const save = draft
           ? saveClubTrainerFn({ data: { ...payload(), slug: draft.slug } })
-          : createClubTrainerFn({ data: { ...payload(), clubSlug } });
+          : createClubTrainerFn({ data: clubSlug ? { ...payload(), clubSlug } : payload() });
         void save
           .then(async (result) => {
-            if (!draft && result && "slug" in result) {
-              await router.navigate({
-                to:
-                  home === "admin"
-                    ? "/admin/clubs/$slug/trainers/$trainerSlug"
-                    : "/me/clubs/$slug/trainers/$trainerSlug",
-                params: { slug: clubSlug, trainerSlug: result.slug },
-              });
+            if (!draft && result && "slug" in result && typeof result.slug === "string") {
+              const nextClub =
+                "clubSlug" in result && typeof result.clubSlug === "string" && result.clubSlug
+                  ? result.clubSlug
+                  : clubSlug;
+              if (nextClub) {
+                await router.navigate({
+                  to:
+                    home === "admin"
+                      ? "/admin/clubs/$slug/trainers/$trainerSlug"
+                      : "/me/clubs/$slug/trainers/$trainerSlug",
+                  params: { slug: nextClub, trainerSlug: result.slug },
+                });
+                return;
+              }
+              await router.navigate({ to: "/me/trainers/$slug", params: { slug: result.slug } });
               return;
             }
             setNotice("Карточка сохранена.");
@@ -111,17 +119,6 @@ export function ClubOwnedTrainerForm({
         <p className="cabinet-note">
           {draft.clubName} · {STATUS_LABEL[status]}. Страница тренера ведётся клубом, вход клуба не меняется.
         </p>
-      ) : clubs.length > 1 ? (
-        <label>
-          <span>Клуб</span>
-          <select value={clubSlug} onChange={(event) => setClubSlug(event.target.value)}>
-            {clubs.map((club) => (
-              <option key={club.slug} value={club.slug}>
-                {club.name}
-              </option>
-            ))}
-          </select>
-        </label>
       ) : null}
       <div className="cabinet-form__row">
         <label>

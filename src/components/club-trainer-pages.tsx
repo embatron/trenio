@@ -67,7 +67,7 @@ export function ClubOwnedTrainerTable({
         </thead>
         <tbody>
           {rows.map((trainer) => (
-            <tr key={`${trainer.clubSlug}/${trainer.slug}`}>
+            <tr key={trainer.slug}>
               <td data-label="Тренер">
                 <strong>{trainer.name}</strong>
                 <span className="cabinet-person__meta">{trainer.headline}</span>
@@ -104,13 +104,28 @@ export function ClubTrainerCreatePage({
   return (
     <section className="cabinet-card">
       <h2>Новый тренер</h2>
-      <p className="cabinet-note">Карточка этого клуба. Вход и имя клуба не меняются.</p>
+      <p className="cabinet-note">Одна карточка на все залы этого аккаунта. Вход и имя клуба не меняются.</p>
       <div className="cabinet-form__actions">
         <Link className="cabinet-form__ghost" to={trainersTo(home)} params={{ slug }}>
           Все тренеры
         </Link>
       </div>
       <ClubOwnedTrainerForm home={home} clubs={[{ slug, name }]} />
+    </section>
+  );
+}
+
+export function ClubAccountTrainerCreatePage() {
+  return (
+    <section className="cabinet-card">
+      <h2>Новый тренер</h2>
+      <p className="cabinet-note">Одна карточка на все залы этого аккаунта. Вход и имя клуба не меняются.</p>
+      <div className="cabinet-form__actions">
+        <Link className="cabinet-form__ghost" to="/me/trainers">
+          Все тренеры
+        </Link>
+      </div>
+      <ClubOwnedTrainerForm home="me" clubs={[]} />
     </section>
   );
 }
