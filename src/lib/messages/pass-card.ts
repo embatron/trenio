@@ -3,6 +3,8 @@ import { sanitizeReviewHtml } from "@/lib/catalog/review-html";
 /** A club pass carried into a dialog so both people see what is being discussed. */
 export type PassCard = {
   price: string;
+  /** Previous price. The plaque strikes this value through. */
+  oldPrice?: string;
   period: string;
   note: string;
   /** The plaque was marked «Рекомендуем». */
@@ -27,8 +29,23 @@ export function passNoteParts(note: string) {
   return { text, previous };
 }
 
+/** The struck price is the stored old price, or the legacy note encoding. */
+export function passPriceParts(card: { note: string; oldPrice?: string }) {
+  const parsed = passNoteParts(card.note);
+  return {
+    text: parsed.text,
+    previous: (card.oldPrice ?? "").trim() || parsed.previous,
+  };
+}
+
+function passCardNote(card: PassCard) {
+  const { text, previous } = passPriceParts(card);
+  if (!previous) return text || card.note;
+  return [text, `Было ${previous} BYN`].filter(Boolean).join(" ");
+}
+
 export function passCardHtml(card: PassCard) {
-  const body = [card.featured ? FEATURED_MARK : MARK, card.price, card.period, card.note]
+  const body = [card.featured ? FEATURED_MARK : MARK, card.price, card.period, passCardNote(card)]
     .map(escapeLine)
     .join("\n");
   return sanitizeReviewHtml(`<pre>${body}</pre>`);

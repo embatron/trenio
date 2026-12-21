@@ -74,7 +74,7 @@ export const clubBranches = pgTable("club_branches", {
     .default([]),
   /** Memberships and visit packs. Price and period stay text the club typed. */
   passes: jsonb("passes")
-    .$type<Array<{ id: string; title: string; price: string; period: string; note: string }>>()
+    .$type<Array<{ id: string; title: string; price: string; oldPrice?: string; period: string; note: string }>>()
     .notNull()
     .default([]),
   /** Group rows. Seven start times, Monday first. Empty means the page still builds the program. */

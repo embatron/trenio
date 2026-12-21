@@ -187,7 +187,9 @@ async function clubRevisionSnapshot(profileId: string): Promise<{ slug: string; 
     sports: (card.sports ?? []).map((sport) => sport.label || sport.slug).join(", "),
     hours: card.hours,
     passes: lineList(
-      clubPasses(card.passes).map((item) => [item.title, item.price, item.period, item.note].filter(Boolean).join(" · ")),
+      clubPasses(card.passes).map((item) =>
+        [item.title, item.price, item.oldPrice, item.period, item.note].filter(Boolean).join(" · "),
+      ),
     ),
     groups: lineList(
       clubGroups(card.groups).map((item) =>

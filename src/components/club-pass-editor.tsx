@@ -2,15 +2,15 @@ import { useEffect, useState } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
 import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
-import { passNoteParts } from "@/lib/messages/pass-card";
+import { passPriceParts } from "@/lib/messages/pass-card";
 import { CLUB_PASS_LIMIT, clubPassBlank, clubPassIssue, newClubRowId, type ClubPass } from "@/lib/clubs/rules";
 
 function blankPass(): ClubPass {
-  return { id: newClubRowId(), title: "", price: "", period: "", note: "", featured: false };
+  return { id: newClubRowId(), title: "", price: "", oldPrice: "", period: "", note: "", featured: false };
 }
 
 function PassFace({ item }: { item: ClubPass }) {
-  const { text, previous } = passNoteParts(item.note);
+  const { text, previous } = passPriceParts(item);
   const empty = !item.price && !item.period && !text;
   return (
     <>
@@ -183,6 +183,15 @@ export function ClubPassEditor({
               />
             </label>
             <label>
+              <span>Старая цена</span>
+              <input
+                value={open.oldPrice ?? ""}
+                maxLength={40}
+                onChange={(event) => patch(open.id, { oldPrice: event.target.value })}
+                onBlur={() => commitOpen()}
+              />
+            </label>
+            <label>
               <span>Длительность *</span>
               <input
                 value={open.period}
@@ -198,7 +207,7 @@ export function ClubPassEditor({
                 rows={4}
                 maxLength={240}
                 value={open.note}
-                placeholder="Что входит. Старая цена: Было 240 BYN"
+                placeholder="Что входит"
                 onChange={(event) => patch(open.id, { note: event.target.value })}
                 onBlur={() => commitOpen()}
               />

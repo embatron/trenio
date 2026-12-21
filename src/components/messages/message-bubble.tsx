@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { ReceiptMarks } from "@/components/messages/receipt-marks";
 import { ReviewHtml } from "@/components/review-html";
 import { SessionCard } from "@/components/messages/session-card";
-import { passNoteParts, readGroupCard, readPassCard, type GroupCard, type PassCard } from "@/lib/messages/pass-card";
+import { passPriceParts, readGroupCard, readPassCard, type GroupCard, type PassCard } from "@/lib/messages/pass-card";
 import { reviewPlainText } from "@/lib/catalog/review-html";
 import type { MessageDto } from "@/lib/messages/schemas";
 
@@ -104,7 +104,7 @@ function GroupPlaque({ card }: { card: GroupCard }) {
 }
 
 function PassPlaque({ card }: { card: PassCard }) {
-  const { text, previous } = passNoteParts(card.note);
+  const { text, previous } = passPriceParts(card);
   return (
     <div className={card.featured ? "direct-pass pass-feature" : "direct-pass"}>
       {card.featured ? <span className="pass-feature__mark" aria-hidden="true" /> : null}

@@ -322,6 +322,8 @@ export type ClubPass = {
   id: string;
   title: string;
   price: string;
+  /** Previous price. The plaque strikes this value through. */
+  oldPrice: string;
   period: string;
   note: string;
   /** Staff mark «Рекомендуем». The public plaque draws a pale star. */
@@ -384,6 +386,30 @@ export function clubQuestionBlank(value: unknown) {
   return !draftText(row.question) && !draftText(row.answer);
 }
 
+/** Pause in a club field before the card saves, while the field is still focused. */
+export const CLUB_IDLE_SAVE_MS = 3000;
+
+/** A half-filled question, pass, or group waits. A blank row does not block the save. */
+export function clubDraftsSettled(input: {
+  groups?: unknown;
+  passes?: unknown;
+  questions?: unknown;
+}) {
+  const groups = Array.isArray(input.groups) ? input.groups : [];
+  const passes = Array.isArray(input.passes) ? input.passes : [];
+  const questions = Array.isArray(input.questions) ? input.questions : [];
+  for (const item of groups) {
+    if (!clubGroupBlank(item) && clubGroupIssue(item)) return false;
+  }
+  for (const item of passes) {
+    if (!clubPassBlank(item) && clubPassIssue(item)) return false;
+  }
+  for (const item of questions) {
+    if (!clubQuestionBlank(item) && clubQuestionIssue(item)) return false;
+  }
+  return true;
+}
+
 /** A kept question needs both the question and the answer. */
 export function clubQuestionIssue(value: unknown) {
   if (!value || typeof value !== "object") return "Укажите вопрос.";
@@ -417,11 +443,18 @@ function draftText(value: unknown) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
 
-/** A pass with no price, duration, or description is still blank. */
+/** A pass with no price, old price, duration, or description is still blank. */
 export function clubPassBlank(value: unknown) {
   if (!value || typeof value !== "object") return true;
   const row = value as Record<string, unknown>;
-  return !draftText(row.price) && !draftText(row.period) && !draftText(row.note);
+  return !draftText(row.price) && !draftText(row.oldPrice) && !draftText(row.period) && !draftText(row.note);
+}
+
+/** Lift a stored old price, or the legacy «Было N BYN» still sitting in the note. */
+export function clubPassPrices(note: string, oldPrice: string) {
+  const previous = oldPrice || note.match(/Было (\d+) BYN/)?.[1] || "";
+  const text = previous ? note.replace(/\s*Было \d+ BYN\.?/, "").trim() : note;
+  return { note: text, oldPrice: previous };
 }
 
 /** A kept pass needs a price and a duration. */
@@ -444,12 +477,14 @@ export function clubPasses(value: unknown): ClubPass[] {
     const period = offerText(row.period, 40);
     const title = offerText(row.title, 80) || period;
     if (!title || !price || !period) continue;
+    const lifted = clubPassPrices(offerText(row.note, 240), offerText(row.oldPrice, 40));
     rows.push({
       id: offerId(row.id, `pass-${rows.length + 1}`),
       title,
       price,
+      oldPrice: lifted.oldPrice,
       period,
-      note: offerText(row.note, 240),
+      note: lifted.note,
       featured: row.featured === true,
     });
     if (rows.length >= CLUB_PASS_LIMIT) break;

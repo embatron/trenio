@@ -8,7 +8,9 @@ import {
   clubGroupIssue,
   clubGroups,
   clubPassIssue,
+  clubPassPrices,
   clubPasses,
+  clubDraftsSettled,
   clubQuestionIssue,
   newClubRowId,
   clubPromotionImage,
@@ -159,6 +161,19 @@ test("promotions and passes drop empty titles, foreign images, and rows past the
   assert.equal(clubPasses([{ title: "Утро", featured: true }]).length, 0);
   assert.equal(clubPassIssue({ price: "", period: "месяц" }), "Укажите цену.");
   assert.equal(clubPassIssue({ price: "90", period: "" }), "Укажите длительность.");
+  assert.deepEqual(clubPassPrices("Восемь занятий. Было 240 BYN.", ""), {
+    note: "Восемь занятий.",
+    oldPrice: "240",
+  });
+  assert.equal(clubPasses([{ title: "Утро", price: "90", period: "месяц", oldPrice: "120" }])[0]?.oldPrice, "120");
+  assert.equal(
+    clubPasses([{ title: "Утро", price: "90", period: "месяц", note: "Зал. Было 150 BYN." }])[0]?.oldPrice,
+    "150",
+  );
+  assert.equal(
+    clubPasses([{ title: "Утро", price: "90", period: "месяц", note: "Зал. Было 150 BYN." }])[0]?.note,
+    "Зал.",
+  );
 });
 
 test("a club row id stays a uuid when randomUUID is missing", () => {
@@ -195,6 +210,12 @@ test("groups keep seven clocks and drop a row with no title or no time", () => {
   assert.equal(clubGroupIssue({ title: "Бокс", starts: [""] }), "Укажите время хотя бы в один день.");
   assert.equal(clubGroupIssue({ title: "Бокс", starts: ["19"] }), "Время пишите как 19:00.");
   assert.equal(clubQuestionIssue({ question: "Цена?", answer: "" }), "Укажите ответ.");
+  assert.equal(clubDraftsSettled({ questions: [{ question: "Цена?", answer: "" }] }), false);
+  assert.equal(clubDraftsSettled({ questions: [{ question: "", answer: "" }] }), true);
+  assert.equal(clubDraftsSettled({ questions: [{ question: "Цена?", answer: "90 BYN" }] }), true);
+  assert.equal(clubDraftsSettled({ passes: [{ price: "90", period: "" }] }), false);
+  assert.equal(clubDraftsSettled({ groups: [{ title: "Бокс", starts: [""] }] }), false);
+  assert.equal(clubDraftsSettled({ groups: [{ title: "Бокс", starts: ["19:00"] }] }), true);
 });
 
 test("a promotion keeps only this club's stored JPEG", () => {

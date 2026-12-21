@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { messagePreview } from "@/lib/messages/schemas";
-import { groupCardHtml, passCardHtml, passNoteParts, readGroupCard, readPassCard } from "@/lib/messages/pass-card";
+import { groupCardHtml, passCardHtml, passNoteParts, passPriceParts, readGroupCard, readPassCard } from "@/lib/messages/pass-card";
 
 test("a pass card keeps the price, the term, and the old price", () => {
   const html = passCardHtml({
@@ -17,6 +17,14 @@ test("a pass card keeps the price, the term, and the old price", () => {
   assert.equal(messagePreview(html), "Абонемент, 150 BYN, 30 дней");
   assert.equal(html.includes("trenio-pass"), true);
   assert.equal(card?.featured, false);
+  const stored = passCardHtml({
+    price: "150",
+    oldPrice: "240",
+    period: "30 дней",
+    note: "Восемь занятий.",
+  });
+  assert.equal(passPriceParts(readPassCard(stored) ?? { note: "" }).previous, "240");
+  assert.equal(passNoteParts(readPassCard(stored)?.note ?? "").text, "Восемь занятий.");
 });
 
 test("a recommended pass keeps the star mark", () => {
