@@ -218,20 +218,36 @@ export async function recordClubContactClick(data: { slug: string; kind: ClubCon
 
 /** Public like total. Members of the club are left out, the same as the toggle. */
 export async function clubLikeCount(profileId: string): Promise<number> {
-    if (!(await ensureClubPulseTables())) return 0;
+    const counts = await clubLikeCounts([profileId]);
+    return counts.get(profileId) ?? 0;
+}
+
+/** Public like totals for catalog cards. Members of each club are left out. */
+export async function clubLikeCounts(profileIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (profileIds.length === 0 || !(await ensureClubPulseTables())) return counts;
     try {
-      const members = await memberIds(profileId);
-      const [total] = await getDb()
-        .select({ total: count() })
+      const rows = await getDb()
+        .select({
+          profileId: clubAccountLikes.profileId,
+          total: count(),
+        })
         .from(clubAccountLikes)
         .where(and(
-          eq(clubAccountLikes.profileId, profileId),
-          ...(members.length > 0 ? [notInArray(clubAccountLikes.actorUserId, members)] : []),
-        ));
-      return Number(total?.total ?? 0);
+          inArray(clubAccountLikes.profileId, profileIds),
+          sql`not exists (
+            select 1 from club_memberships
+            where club_memberships.profile_id = ${clubAccountLikes.profileId}
+              and club_memberships.user_id = ${clubAccountLikes.actorUserId}
+              and club_memberships.status = 'active'
+          )`,
+        ))
+        .groupBy(clubAccountLikes.profileId);
+      for (const row of rows) counts.set(row.profileId, Number(row.total ?? 0));
+      return counts;
     } catch (error) {
       logCaught("catalog", "catalog.like", error);
-      return 0;
+      return counts;
     }
 }
 

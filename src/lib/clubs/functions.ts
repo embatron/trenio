@@ -230,6 +230,12 @@ function forPublic(club: ClubRecord): ClubRecord {
   return { ...club, promotionUntil: null, promotions: [], questions: [] };
 }
 
+async function withPublicLikeCounts(clubs: ClubRecord[]): Promise<ClubRecord[]> {
+  const { clubLikeCounts } = await import("./pulse.server");
+  const counts = await clubLikeCounts(clubs.map((club) => club.id));
+  return clubs.map((club) => ({ ...club, likeCount: counts.get(club.id) ?? 0 }));
+}
+
 async function clubRowBySlug(slug: string) {
   await ensureClubOffers();
   const [row] = await getDb()
@@ -366,19 +372,39 @@ async function renameClubNick(row: ClubRow, next: string) {
 }
 
 async function clubAccountReady(profileId: string) {
-  const [owner] = await getDb()
-    .select({ emailVerifiedAt: users.emailVerifiedAt, phoneVerifiedAt: users.phoneVerifiedAt })
+  const ready = await clubReadyIds([profileId]);
+  return ready.has(profileId);
+}
+
+/** Owner confirmed a mailbox or a Belarus mobile. Same either-or rule as a trainer. */
+async function clubReadyIds(profileIds: string[]) {
+  const ids = [...new Set(profileIds.filter(Boolean))];
+  if (ids.length === 0) return new Set<string>();
+  const rows = await getDb()
+    .select({
+      profileId: clubMemberships.profileId,
+      emailVerifiedAt: users.emailVerifiedAt,
+      phoneVerifiedAt: users.phoneVerifiedAt,
+    })
     .from(clubMemberships)
     .innerJoin(users, eq(users.id, clubMemberships.userId))
     .where(
       and(
-        eq(clubMemberships.profileId, profileId),
+        inArray(clubMemberships.profileId, ids),
         eq(clubMemberships.role, "owner"),
         eq(clubMemberships.status, "active"),
       ),
-    )
-    .limit(1);
-  return Boolean(owner?.emailVerifiedAt || owner?.phoneVerifiedAt);
+    );
+  return new Set(
+    rows
+      .filter((row) => row.emailVerifiedAt != null || row.phoneVerifiedAt != null)
+      .map((row) => row.profileId),
+  );
+}
+
+async function withClubTrust(clubs: ClubRecord[]): Promise<ClubRecord[]> {
+  const ready = await clubReadyIds(clubs.map((club) => club.id));
+  return clubs.map((club) => ({ ...club, trusted: ready.has(club.id) }));
 }
 
 async function membership(profileId: string, userId: string) {
@@ -821,7 +847,7 @@ export const listPublicClubsFn = createServerFn({ method: "GET" }).handler(
         .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
         .where(eq(catalogProfiles.status, "published"))
         .orderBy(desc(catalogProfiles.createdAt));
-      return rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))));
+      return withClubTrust(await withPublicLikeCounts(rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))))));
     } catch (error) {
       logCaught("catalog", "club.list", error);
       throw error;
@@ -880,10 +906,12 @@ export const listOwnClubsFn = createServerFn({ method: "GET" })
       .innerJoin(clubBranches, eq(clubBranches.profileId, clubMemberships.profileId))
       .where(and(eq(clubMemberships.userId, context.user.id), eq(clubMemberships.status, "active")))
       .orderBy(desc(clubMemberships.createdAt));
-    return rows.map((row) => ({
+    const clubs = rows.map((row) => ({
       ...clubFromRow(flattenClubRow(row)),
       membershipRole: row.club_memberships.role,
     }));
+    const ready = await clubReadyIds(clubs.map((club) => club.id));
+    return clubs.map((club) => ({ ...club, trusted: ready.has(club.id) }));
   });
 
 export const getOwnClubFn = createServerFn({ method: "GET" })
@@ -911,6 +939,7 @@ export const getOwnClubFn = createServerFn({ method: "GET" })
         })),
       ),
       membershipRole: access.role,
+      trusted: await clubAccountReady(row.profileId),
     };
   });
 
@@ -927,7 +956,7 @@ export const listOwnClubHistoryFn = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const row = await clubRowBySlug(data.slug);
     if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
-    await assertClubEditor(row.profileId, context.user);
+    assertStaff(context.user.roles);
     const [revisions, actions] = await Promise.all([
       listClubRevisionViews(row.profileId),
       listClubActionViews(row.slug, row.profileId),
@@ -1142,6 +1171,8 @@ export const listAdminClubsFn = createServerFn({ method: "GET" })
         sports: clubBranches.sports,
         photos: clubBranches.photos,
         ownerEmail: users.email,
+        emailVerifiedAt: users.emailVerifiedAt,
+        phoneVerifiedAt: users.phoneVerifiedAt,
       })
       .from(clubBranches)
       .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
@@ -1156,9 +1187,16 @@ export const listAdminClubsFn = createServerFn({ method: "GET" })
       .leftJoin(users, eq(users.id, clubMemberships.userId))
       .orderBy(desc(catalogProfiles.createdAt));
     return rows.map((row) => ({
-      ...row,
+      slug: row.slug,
       status: clubCabinetStatus(row.status as CatalogProfileStatus),
+      city: row.city,
+      address: row.address,
+      createdAt: row.createdAt,
+      name: row.name,
+      sports: row.sports,
       photos: clubGalleryPhotos(row.photos),
+      ownerEmail: row.ownerEmail,
+      trusted: row.emailVerifiedAt != null || row.phoneVerifiedAt != null,
     }));
   });
 
@@ -1645,7 +1683,7 @@ export const listPublicClubsBySlugsFn = createServerFn({ method: "POST" })
       .from(clubBranches)
       .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
       .where(and(eq(catalogProfiles.status, "published"), inArray(catalogProfiles.slug, slugs)));
-    return rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))));
+    return withClubTrust(await withPublicLikeCounts(rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))))));
   });
 
 export const saveClubPlanFn = createServerFn({ method: "POST" })

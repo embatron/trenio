@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
+import { ClubSeal } from "@/components/club-seal";
 import { ClubLikeButton } from "@/components/club-like-button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { CLUB_TYPE_LABEL, type ClubRecord } from "@/lib/clubs/model";
@@ -15,8 +16,9 @@ const CSS = `
 .club-real-card__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .club-real-card__type { position: absolute; top: 12px; left: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.94); color: var(--primary); font-size: 12px; font-weight: var(--fw-title); }
 .club-real-card__actions { position: absolute; z-index: 2; top: 4px; right: 4px; display: flex; flex-direction: column; }
-.club-real-card__logo { position: absolute; bottom: -20px; left: 16px; display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 3px solid var(--white); border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 16px; font-weight: var(--fw-heading); }
-.club-real-card__logo img { width: 100%; height: 100%; object-fit: cover; }
+.club-real-card__logo { position: absolute; bottom: -20px; left: 16px; display: grid; place-items: center; width: 52px; height: 52px; overflow: visible; border: 3px solid var(--white); border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 16px; font-weight: var(--fw-heading); }
+.club-real-card__logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.club-real-card__logo .club-seal { width: 17.6px; height: 17.6px; right: 1px; bottom: 1px; }
 .club-real-card__body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 28px 16px 16px; }
 .club-real-card__name { margin: 0; color: var(--dark); font-size: 18px; line-height: 1.25; font-weight: var(--fw-heading); }
 .club-real-card__meta { margin: 0; color: var(--muted); font-size: 13px; }
@@ -51,9 +53,10 @@ export function ClubCatalogCard({ club, countImpression = false }: { club: ClubR
         <span className="club-real-card__type">{CLUB_TYPE_LABEL[club.type]}</span>
         <span className="club-real-card__logo">
           <img src={clubLogoSrc(club.logoPath)} alt="" />
+          <ClubSeal trusted={club.trusted === true} />
         </span>
         <div className="club-real-card__actions">
-          <ClubLikeButton slug={club.slug} className="trainer-card__like" />
+          <ClubLikeButton slug={club.slug} className="trainer-card__like" count={club.likeCount ?? 0} />
           <FavoriteButton
             target={{ type: "club", slug: club.slug }}
             className="trainer-card__save"

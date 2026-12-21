@@ -254,6 +254,14 @@ body { margin: 0; }
   }
 }
 
+/* Public pages open the same notice card as the cabinet. */
+.cabinet-modal { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(var(--dark-rgb), 0.45); }
+.cabinet-modal__card { box-sizing: border-box; width: min(440px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; padding: 20px; border-radius: var(--card-radius); background: var(--white); color: var(--text); }
+.cabinet-modal__card h2 { margin: 0; color: var(--dark); font-size: 18px; }
+.cabinet-modal__card p { margin: 0; color: var(--text); line-height: 1.45; }
+.cabinet-modal__card > button { justify-self: start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
+.cabinet-modal__card > button:hover:not(:disabled), .cabinet-modal__card > button:focus-visible:not(:disabled) { background: var(--primary-dark); }
+
 /* ============================================================
    Unified layout utilities — use across all routes
    ============================================================ */
@@ -573,16 +581,31 @@ img.is-photo-pending {
 .trainer-card__body { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 18px; }
 .trainer-card__head { display: block; }
 .account-seal {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 16px; height: 16px; border-radius: 4px; background: #c4c8d0; color: #fff; flex: 0 0 auto;
+  display: inline-grid; place-items: center;
+  width: 17.6px; height: 17.6px; color: #c4c8d0; flex: 0 0 auto;
 }
-.account-seal.is-ready { background: #18a34a; }
-.account-seal svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+.account-seal.is-ready { color: #2f80ed; }
+.account-seal svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; }
+.account-seal__check { fill: none; stroke: #5c6370; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.account-seal.is-ready .account-seal__check { stroke: #fff; }
+.club-seal {
+  position: absolute; right: 2px; bottom: 2px; z-index: 2;
+  display: grid; place-items: center; width: 19.8px; height: 19.8px;
+  color: #c4c8d0; pointer-events: none;
+  filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 1.4px #fff);
+}
+.club-seal.is-ready { color: #2f80ed; }
+.club-seal svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; }
+.club-seal__check { fill: none; stroke: #5c6370; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.club-seal.is-ready .club-seal__check { stroke: #fff; }
+.club-list__face { position: relative; flex: 0 0 auto; width: 44px; height: 44px; }
+.club-list__face img { width: 44px; height: 44px; }
+.club-admin-ready { display: inline-flex; align-items: center; gap: 6px; }
+.club-admin-ready .club-seal { position: static; width: 17.6px; height: 17.6px; filter: none; }
 .trainer-card__marks { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .trainer-card__seal {
-  width: calc(1em - 2px); height: calc(1em - 2px); border-radius: 50%;
+  width: 16px; height: 16px;
 }
-.trainer-card__seal svg { width: 64%; height: 64%; }
 .trainer-name { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; max-width: 100%; }
 .trainer-name__line { display: block; min-width: 0; max-width: 100%; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .trainer-card__name { grid-column: 1 / -1; grid-row: 1; margin: 0; min-width: 0; font-size: 13px; line-height: 1.2; letter-spacing: 0; font-weight: var(--fw-title); color: var(--dark); transition: color 0.16s ease; }
@@ -3764,8 +3787,8 @@ a.blog-comment__author:hover { color: var(--primary); }
 .pass-feature:hover::after, .pass-feature:focus-visible::after { background: rgba(var(--primary-rgb), 0.12); }
 .pass-feature__mark { position: absolute; z-index: 0; width: 46%; height: 46%; right: -12%; bottom: -14%; transform: rotate(-20deg); background: rgba(255, 255, 255, 0.12); pointer-events: none; transition: background 0.22s ease; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2,1,20,19'%3E%3Cpath fill='black' d='M12 1.6l2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.2 6.1 19.6l1.6-6.6L2.5 8.5l6.8-.6L12 1.6z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2,1,20,19'%3E%3Cpath fill='black' d='M12 1.6l2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.2 6.1 19.6l1.6-6.6L2.5 8.5l6.8-.6L12 1.6z'/%3E%3C/svg%3E"); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .pass-feature:hover .pass-feature__mark, .pass-feature:focus-visible .pass-feature__mark { background: rgba(var(--primary-rgb), 0.14); }
-.pass-feature > *:not(.pass-feature__mark) { position: relative; z-index: 1; }
-.pass-feature > .club-pass-dialog__close { z-index: 2; }
+.pass-feature > *:not(.pass-feature__mark):not(.club-pass-dialog__close) { position: relative; z-index: 1; }
+.pass-feature.club-pass-dialog > .club-pass-dialog__close { position: absolute; top: 8px; right: 8px; left: auto; z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .pass-feature::before, .pass-feature::after, .pass-feature__mark { transition: none; } }
 .club-passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-passes li { margin: 0; min-width: 0; }

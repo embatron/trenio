@@ -17,8 +17,10 @@ import {
   CLUB_QUESTION_LIMIT,
   MAX_CLUB_SPORTS,
   constrainClubPhoneInput,
+  clubDraftsSettled,
   clubQuestionBlank,
   clubQuestionIssue,
+  CLUB_IDLE_SAVE_MS,
   newClubRowId,
   type ClubGroup,
   type ClubPass,
@@ -204,6 +206,9 @@ export function ClubEditor({
   const saveRef = useRef(save);
   saveRef.current = save;
   const chain = useRef(Promise.resolve());
+  const formRef = useRef<HTMLFormElement>(null);
+  const idleTimer = useRef<number | null>(null);
+  const idleSaveRef = useRef(() => {});
   const [tick, setTick] = useState(0);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveNote, setSaveNote] = useState("");
@@ -211,6 +216,46 @@ export function ClubEditor({
   function touch() {
     setTick((value) => value + 1);
   }
+
+  function clearIdleSave() {
+    if (idleTimer.current === null) return;
+    window.clearTimeout(idleTimer.current);
+    idleTimer.current = null;
+  }
+
+  idleSaveRef.current = () => {
+    if (!clubDraftsSettled(draftRef.current)) return;
+    touch();
+  };
+
+  useEffect(() => {
+    function inEditor(target: EventTarget | null) {
+      if (!(target instanceof Node)) return false;
+      if (formRef.current?.contains(target)) return true;
+      return target instanceof Element && Boolean(target.closest(".club-group-editor, .club-pass-editor"));
+    }
+    function onEdit(event: Event) {
+      if (!inEditor(event.target)) return;
+      clearIdleSave();
+      idleTimer.current = window.setTimeout(() => {
+        idleTimer.current = null;
+        idleSaveRef.current();
+      }, CLUB_IDLE_SAVE_MS);
+    }
+    function onLeave(event: Event) {
+      if (!inEditor(event.target)) return;
+      clearIdleSave();
+    }
+    document.addEventListener("input", onEdit);
+    document.addEventListener("change", onEdit);
+    document.addEventListener("focusout", onLeave);
+    return () => {
+      clearIdleSave();
+      document.removeEventListener("input", onEdit);
+      document.removeEventListener("change", onEdit);
+      document.removeEventListener("focusout", onLeave);
+    };
+  }, []);
 
   useEffect(() => {
     if (tick === 0) return;
@@ -346,12 +391,15 @@ export function ClubEditor({
         </p>
       ) : null}
       <form
+        ref={formRef}
         className="cabinet-form club-sheet"
         onSubmit={(event) => {
           event.preventDefault();
+          clearIdleSave();
           touch();
         }}
         onBlur={(event) => {
+          clearIdleSave();
           const next = event.relatedTarget;
           if (next instanceof Node && event.currentTarget.contains(next)) {
             const field = event.target;
@@ -463,7 +511,7 @@ export function ClubEditor({
           title="Логотип и название"
           aside={headline.trim() ? <span className="club-edit-fold__hint">{headline.trim()}</span> : null}
         >
-          <ClubLogoField slug={club.slug} logoPath={club.logoPath} />
+          <ClubLogoField slug={club.slug} logoPath={club.logoPath} trusted={club.trusted === true} />
           <label>
             <span className="cabinet-form__label-row">
               <span>Название клуба</span>
@@ -771,9 +819,11 @@ export function ClubEditor({
             </label>
           </div>
         </ClubEditorFold>
-        <ClubEditorFold id="club-history" title="История">
-          <ClubHistory slug={club.slug} />
-        </ClubEditorFold>
+        {staff ? (
+          <ClubEditorFold id="club-history" title="История">
+            <ClubHistory slug={club.slug} />
+          </ClubEditorFold>
+        ) : null}
       </form>
       {notice ? (
         <CabinetNotice title="Готово" message={notice} onClose={() => setNotice(null)} />

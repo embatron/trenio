@@ -54,7 +54,7 @@ export type ClubRecord = {
   createdAt: string;
   updatedAt: string;
   contacts: ClubContact[];
-  /** The owner has a confirmed mailbox or Belarus mobile. The write button stays quiet until this is true. */
+  /** Confirmed when the owner confirmed a mailbox or a Belarus mobile. The write button stays quiet until this is true. */
   trusted?: boolean;
   /** Public like total. Members of the club are left out. */
   likeCount?: number;

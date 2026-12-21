@@ -36,10 +36,8 @@ export const CLUB_TRAINER_CSS = `
 @media (max-width: 960px) {
   .club-trainer-talk .contact-mini { padding: 0 6px; font-size: 12px; gap: 4px; }
 }
-.club-trainer-talk .contact-mini--write { border: 0; background: var(--primary); color: #fff; }
-.club-trainer-talk .contact-mini--write:hover, .club-trainer-talk .contact-mini--write:focus-visible { background: var(--primary-dark); color: #fff; }
-.club-trainer-talk .contact-mini--book { border: 1px solid var(--primary); background: #fff; color: var(--primary); }
-.club-trainer-talk .contact-mini--book:hover, .club-trainer-talk .contact-mini--book:focus-visible { background: #fff1ee; color: var(--primary-dark); }
+.club-trainer-talk .contact-mini--book { border: 0; background: var(--primary); color: #fff; }
+.club-trainer-talk .contact-mini--book:hover, .club-trainer-talk .contact-mini--book:focus-visible { background: var(--primary-dark); color: #fff; }
 .club-trainer-talk .contact-mini.is-quiet { background: #e6e8ee; color: var(--muted); border-color: transparent; }
 .club-trainer-talk svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 960px) {
@@ -73,7 +71,6 @@ export function ClubTrainerList({
               trainer={trainer}
               countImpression={false}
               talk={{
-                writeSlug: clubSlug,
                 bookSlug: clubSlug,
                 about: trainer.slug,
                 note: {
@@ -86,7 +83,6 @@ export function ClubTrainerList({
                 },
                 locked: !clubTrusted,
                 home: "club",
-                track: "club",
                 keepForOwner: true,
               }}
             />

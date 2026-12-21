@@ -13,6 +13,7 @@ import {
   saveClubPhotoCaptionFn,
   storeClubLogoFn,
 } from "@/lib/clubs/functions";
+import { ClubSeal } from "@/components/club-seal";
 import { clubLogoSrc } from "@/lib/clubs/cover";
 import {
   CLUB_GALLERY_LIMIT,
@@ -49,9 +50,11 @@ function galleryUploadNote(flags: {
 
 const CSS = `
 .club-logo-field { display: grid; gap: 8px; min-width: 0; }
-.club-logo-field span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
+.club-logo-field span:not(.club-seal) { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .club-logo-field__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.club-logo-field__face { position: relative; width: 68px; height: 68px; flex: 0 0 auto; }
 .club-logo-field__row img { width: 68px; height: 68px; object-fit: cover; border-radius: var(--radius-tile); background: var(--line); }
+.club-logo-field__face .club-seal { width: 22px; height: 22px; }
 .club-logo-field__row .cabinet-form__ghost { height: 44px; min-height: 44px; }
 .club-logo-field__remove { gap: 8px; }
 .club-logo-field__remove svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
@@ -485,7 +488,7 @@ export function ClubPhotoCaptions({
   );
 }
 
-export function ClubLogoField({ slug, logoPath }: { slug: string; logoPath: string }) {
+export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoPath: string; trusted: boolean }) {
   const store = useAuthServerFn(storeClubLogoFn);
   const clear = useAuthServerFn(clearClubLogoFn);
   const [path, setPath] = useState(logoPath);
@@ -507,7 +510,10 @@ export function ClubLogoField({ slug, logoPath }: { slug: string; logoPath: stri
       <style>{CSS}</style>
       <span>Логотип</span>
       <div className="club-logo-field__row">
-        <img src={clubLogoSrc(path)} alt="" />
+        <span className="club-logo-field__face">
+          <img src={clubLogoSrc(path)} alt="" />
+          <ClubSeal trusted={trusted} />
+        </span>
         <label className="cabinet-form__ghost">
           {busy ? "Загрузка…" : path ? "Заменить" : "Загрузить"}
           <input

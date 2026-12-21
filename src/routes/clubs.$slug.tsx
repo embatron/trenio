@@ -1,10 +1,10 @@
 import { createFileRoute, Link, notFound, redirect, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 
-import type { TrainerMapPoint } from "@/components/trainer-address-map-view";
+import { ClubMapDialog } from "@/components/club-map-dialog";
 import { ClubContactIcons } from "@/components/club-contact-icons";
 import { CabinetModal } from "@/components/cabinet";
 import { ClubLikeButton } from "@/components/club-like-button";
@@ -17,7 +17,7 @@ import { authErrorMessage } from "@/lib/auth/errors";
 import { directMessageHref } from "@/lib/auth/roles";
 import { newMessageClientId } from "@/lib/messages/attachments";
 import { sendMessageFn } from "@/lib/messages/functions";
-import { passCardHtml, passNoteParts, type PassCard } from "@/lib/messages/pass-card";
+import { passCardHtml, passPriceParts, type PassCard } from "@/lib/messages/pass-card";
 import { recordClubProfileView } from "@/lib/clubs/pulse-client";
 import { ClubVideo } from "@/components/club-video";
 import { MediaViewer } from "@/components/media-viewer";
@@ -25,6 +25,7 @@ import { CLUB_PAGE_MORE_CSS } from "@/components/club-page-more";
 import { ClubFold } from "@/components/club-fold";
 import { CLUB_REVIEW_CSS, ClubRating, ClubReviewSection } from "@/components/club-reviews";
 import { CLUB_TRAINER_CSS, ClubTrainerList } from "@/components/club-trainers";
+import { ClubSeal } from "@/components/club-seal";
 import { clubCover, clubLogoSrc } from "@/lib/clubs/cover";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { getClubPageFn } from "@/lib/clubs/functions";
@@ -94,8 +95,9 @@ const CSS = `
 .club-sheet { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px 16px; align-items: center; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .club-sheet:not(:has(.club-place)):not(:has(.club-meta)) { align-items: center; }
 .club-sheet > div { min-width: 0; }
-.club-logo { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 68px; height: 68px; overflow: hidden; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 21px; font-weight: var(--fw-heading); }
-.club-logo img { width: 100%; height: 100%; object-fit: cover; }
+.club-logo { position: relative; grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 68px; height: 68px; overflow: visible; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 21px; font-weight: var(--fw-heading); }
+.club-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.club-logo .club-seal { width: 26px; height: 26px; right: -6px; bottom: -6px; }
 .club-sheet__titles { grid-column: 2; grid-row: 1; align-self: center; display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 .club-sheet__name { min-width: 0; flex: 1; }
 .club-sheet h1 { margin: 0; color: var(--dark); font-size: var(--fs-page); line-height: 1.15; letter-spacing: var(--tracking-heading); text-align: left; overflow-wrap: break-word; }
@@ -153,10 +155,10 @@ const CSS = `
 .club-main { display: grid; gap: var(--layout-gap); min-width: 0; }
 .club-panel, .club-contact { padding: 22px; border: 1px solid rgba(var(--dark-rgb),0.06); border-radius: var(--card-radius); background: var(--white); box-shadow: 0 12px 36px rgba(var(--dark-rgb),0.05); }
 .club-panel h2, .club-contact h2 { margin: 0 0 14px; color: var(--dark); font-size: 18px; }
-.club-about__more { display: flex; width: max-content; align-items: center; justify-content: center; min-height: 44px; margin: 0 auto; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; font-weight: var(--fw-ui); cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.18s ease; }
-.club-about__more:hover, .club-about__more:focus-visible { background: var(--light-bg); border-color: rgba(var(--dark-rgb), 0.28); color: var(--dark); }
+.club-about__more { display: flex; width: max-content; align-items: center; justify-content: center; min-height: 44px; margin: 0 auto; padding: 0 18px; border: 1px solid var(--primary); border-radius: 999px; background: #fff; color: var(--primary); font: inherit; font-size: 14px; font-weight: var(--fw-title); line-height: 1; cursor: pointer; transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease; }
+.club-about__more:hover, .club-about__more:focus-visible { background: #fff1ee; color: var(--primary-dark); }
 .club-about__more:active { transform: translateY(0) scale(0.98); }
-.club-about__more:focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
+.club-about__more:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .club-program { display: grid; margin: 0; padding: 0; list-style: none; }
 .club-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; padding: 12px 10px; border-top: 1px solid var(--line); border-radius: 12px; list-style: none; transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease; }
 .club-group:first-child { border-top: 0; padding-top: 12px; }
@@ -330,6 +332,13 @@ const CSS = `
 .club-sheet__marks .trainer-card__like,
 .club-sheet__marks .trainer-card__save,
 .club-sheet__marks .trainer-card__share { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; }
+.club-sheet__marks .trainer-card__like { margin-left: 8px; }
+.club-sheet__marks .account-like__tip {
+  right: 6px; left: auto; top: 7px; transform: none;
+  min-width: 0; height: auto; padding: 0; border-radius: 0;
+  background: none; box-shadow: none;
+  font-size: 11px; font-weight: var(--fw-title); line-height: 1;
+}
 .club-sheet__marks .trainer-card__like svg,
 .club-sheet__marks .trainer-card__save svg,
 .club-sheet__marks .trainer-card__share svg { width: 16px; height: 16px; padding: 0; background: none; box-shadow: none; }
@@ -339,7 +348,6 @@ const CSS = `
 .club-sheet__marks .trainer-card__save:focus-visible svg,
 .club-sheet__marks .trainer-card__share:hover svg,
 .club-sheet__marks .trainer-card__share:focus-visible svg { background: none; box-shadow: none; }
-.club-sheet__marks .account-like__tip { right: auto; left: 50%; top: 0; transform: translate(-50%, -70%); }
 .club-sheet__actions .club-rating { margin: 0 10px 0 0; gap: 12px; font-size: 18px; white-space: nowrap; }
 .club-sheet__actions .club-rating__count { font-size: 15px; white-space: nowrap; }
 .club-sheet__actions .club-rating__score { gap: 6px; }
@@ -383,6 +391,11 @@ const CSS = `
 .club-contact .trainer-contacts__link { transition: transform 0.18s ease, background 0.18s ease; }
 .club-contact .trainer-contacts__link:hover { transform: translateY(-2px); background: var(--light-bg); }
 .club-contact .trainer-contacts__link:active { transform: translateY(0) scale(0.96); }
+.club-contact button.trainer-contacts__link.is-quiet,
+.club-contact button.trainer-contacts__link.is-quiet:hover,
+.club-contact button.trainer-contacts__link.is-quiet:focus-visible {
+  border: 0; margin: 0; padding: 0; font: inherit; color: var(--muted); appearance: none; cursor: pointer; background: transparent; transform: none;
+}
 .club-contact__row { margin: 0 0 16px; }
 .club-contact__row p { margin: 0 0 4px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .club-contact__row strong { display: block; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.4; white-space: pre-line; }
@@ -392,17 +405,6 @@ const CSS = `
 .club-map-preview { display: block; width: 100%; margin: 8px 0 0; padding: 0; overflow: hidden; border: 1px solid rgba(var(--dark-rgb), 0.06); border-radius: var(--radius-control); background: var(--neutral-bg); cursor: pointer; }
 .club-map-preview img { display: block; width: 100%; height: auto; }
 .club-map-preview:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.club-map-layer { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(var(--dark-rgb), 0.45); }
-.club-map-card { position: relative; display: grid; gap: 14px; width: min(640px, 100%); padding: 16px; border-radius: var(--card-radius); background: var(--white); box-shadow: 0 18px 48px rgba(var(--dark-rgb), 0.18); }
-.club-map-card h2 { margin: 0; padding-right: 40px; color: var(--dark); font-size: 18px; }
-.club-map-card__close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--white); color: var(--dark); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.club-map-card__close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.club-map-card__close:hover { color: var(--primary); }
-.club-map-card__canvas { position: relative; height: 320px; overflow: hidden; border-radius: var(--radius-control); background: var(--neutral-bg); }
-.club-map-card__canvas .trainer-address__map { width: 100%; height: 100%; }
-.club-map-card__canvas iframe { width: 100%; height: 100%; border: 0; }
-.club-map-card__wait { display: grid; place-items: center; height: 100%; margin: 0; color: var(--muted); font-size: 14px; }
-.club-map-card > button:not(.club-map-card__close) { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer; }
 .club-contact__row a { color: var(--primary); font-size: 13px; }
 ${CLUB_REVIEW_CSS}
 ${CLUB_TRAINER_CSS}
@@ -452,7 +454,7 @@ function ClubGroupSchedule({
     : clubProgram(club);
   const rows = withCoaches(program, trainers);
   if (rows.length === 0) {
-    return <p className="club-schedule__empty">Расписание уточняйте у клуба</p>;
+    return <p className="club-schedule__empty">Уточняйте у клуба</p>;
   }
   return (
     <ul className="club-program">
@@ -502,11 +504,17 @@ function passDiscussKey(slug: string) {
 }
 
 function passCardOf(item: ClubRecord["passes"][number]): PassCard {
-  return { price: item.price, period: item.period, note: item.note, featured: item.featured };
+  return {
+    price: item.price,
+    oldPrice: item.oldPrice,
+    period: item.period,
+    note: item.note,
+    featured: item.featured,
+  };
 }
 
 function PassCopy({ card }: { card: PassCard }) {
-  const { text, previous } = passNoteParts(card.note);
+  const { text, previous } = passPriceParts(card);
   return (
     <>
       {card.price ? (
@@ -566,7 +574,7 @@ function ClubPassDialog({
   const [error, setError] = useState("");
   const [ask, setAsk] = useState(false);
   const card = passCardOf(item);
-  const { text, previous } = passNoteParts(card.note);
+  const { text, previous } = passPriceParts(card);
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -640,7 +648,7 @@ function ClubPassDialog({
           {error ? <p className="club-pass-dialog__error">{error}</p> : null}
         </div>
       </CabinetModal>
-      <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} />
+      <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} club />
     </>
   );
 }
@@ -813,6 +821,7 @@ function ClubPasses({
       if (parsed && typeof parsed.note === "string") {
         card = {
           price: typeof parsed.price === "string" ? parsed.price : "",
+          oldPrice: typeof parsed.oldPrice === "string" ? parsed.oldPrice : "",
           period: typeof parsed.period === "string" ? parsed.period : "",
           note: parsed.note,
           featured: parsed.featured === true,
@@ -837,7 +846,7 @@ function ClubPasses({
       });
   }, [user, locked, owned, slug, send]);
   if (passes.length === 0) {
-    return <p className="club-schedule__empty">Абонементы пока не указаны</p>;
+    return <p className="club-schedule__empty">Уточняйте у клуба</p>;
   }
   return (
     <>
@@ -1001,14 +1010,19 @@ function ClubPage() {
     track.scrollTo({ left: Math.max(0, left), behavior: thumbMotion() });
   }, [photoIndex]);
   const hasRating = reviews.summary.reviewCount > 0;
+  const confirmed = club.trusted === true;
+  const scheduleRows = club.groups.length ? club.groups : clubProgram(club);
+  const showPrices = club.passes.length > 0 || !confirmed;
+  const showSchedule = scheduleRows.length > 0 || !confirmed;
+  const showReviews = reviews.summary.reviewCount > 0 || !confirmed;
   const jump = [
     { id: "club-about", label: "О нас" },
     club.promotions.length > 0 ? { id: "club-promos", label: "Акции" } : null,
     trainers.length > 0 ? { id: "club-trainers", label: "Тренеры" } : null,
-    { id: "club-prices", label: "Абонементы и цены" },
-    { id: "club-schedule", label: "Группы и расписание" },
+    showPrices ? { id: "club-prices", label: "Абонементы и цены" } : null,
+    showSchedule ? { id: "club-schedule", label: "Группы и расписание" } : null,
     blog && blog.posts.length > 0 ? { id: "club-posts", label: "Статьи" } : null,
-    { id: "reviews", label: "Отзывы" },
+    showReviews ? { id: "reviews", label: "Отзывы" } : null,
     club.questions.length > 0 ? { id: "club-faq", label: "Вопросы" } : null,
   ].filter((item): item is { id: string; label: string } => item != null);
   useEffect(() => {
@@ -1171,6 +1185,7 @@ function ClubPage() {
               <div className="club-sheet">
                 <span className="club-logo">
                   <img src={clubLogoSrc(club.logoPath)} alt="" />
+                  <ClubSeal trusted={club.trusted === true} />
                 </span>
                 <div className="club-sheet__titles">
                   <div className="club-sheet__name">
@@ -1286,18 +1301,22 @@ function ClubPage() {
                 </section>
               ) : null}
               <ClubTrainerList trainers={trainers} clubSlug={club.slug} clubTrusted={club.trusted !== false} />
-              <ClubFold id="club-prices" titleId="club-prices-title" title="Абонементы и цены" className="club-panel">
-                <ClubPasses passes={club.passes} slug={club.slug} locked={club.trusted === false} />
-              </ClubFold>
-              <ClubFold id="club-schedule" titleId="club-schedule-title" title="Группы и расписание" className="club-panel">
-                <ClubGroupSchedule club={club} trainers={trainers} />
-              </ClubFold>
+              {showPrices ? (
+                <ClubFold id="club-prices" titleId="club-prices-title" title="Абонементы и цены" className="club-panel">
+                  <ClubPasses passes={club.passes} slug={club.slug} locked={club.trusted === false} />
+                </ClubFold>
+              ) : null}
+              {showSchedule ? (
+                <ClubFold id="club-schedule" titleId="club-schedule-title" title="Группы и расписание" className="club-panel">
+                  <ClubGroupSchedule club={club} trainers={trainers} />
+                </ClubFold>
+              ) : null}
               {blog && blog.posts.length > 0 ? (
                 <div id="club-posts">
                   <TrainerBlogTile nick={blog.nick} posts={blog.posts} />
                 </div>
               ) : null}
-              <ClubReviewSection slug={club.slug} state={reviews} signedIn={Boolean(user)} />
+              {showReviews ? <ClubReviewSection slug={club.slug} state={reviews} signedIn={Boolean(user)} /> : null}
               {club.questions.length > 0 ? (
                 <section className="club-panel" id="club-faq" aria-labelledby="club-faq-title">
                   <h2 id="club-faq-title">Вопросы и ответы</h2>
@@ -1362,7 +1381,7 @@ function ClubPage() {
                   <strong>{club.hours}</strong>
                 </div>
               ) : null}
-              <ClubContactIcons contacts={club.contacts} clubName={club.name} slug={club.slug} />
+              <ClubContactIcons contacts={club.contacts} slug={club.slug} locked={club.trusted === false} />
               <div className="club-actions">
                 <ProfileDirectButton
                   slug={club.slug}
@@ -1388,74 +1407,6 @@ function ClubPage() {
           onClose={() => setMapOpen(false)}
         />
       ) : null}
-    </div>
-  );
-}
-
-function ClubMapDialog({
-  label,
-  lat,
-  lng,
-  onClose,
-}: {
-  label: string;
-  lat: number | null;
-  lng: number | null;
-  onClose: () => void;
-}) {
-  const [View, setView] = useState<ComponentType<{
-    points: TrainerMapPoint[];
-    activeLat: number;
-    activeLng: number;
-    onUnavailable?: () => void;
-  }> | null>(null);
-  const [failed, setFailed] = useState(lat == null || lng == null);
-  useEffect(() => {
-    if (lat == null || lng == null) return;
-    let cancelled = false;
-    void import("@/components/trainer-address-map-view")
-      .then((mod) => {
-        if (!cancelled) setView(() => mod.TrainerAddressMapView);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [lat, lng]);
-  const query = encodeURIComponent(label);
-  return (
-    <div className="club-map-layer" onClick={onClose}>
-      <div
-        className="club-map-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="club-map-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <h2 id="club-map-title">{label}</h2>
-        <button type="button" className="club-map-card__close" aria-label="Закрыть" autoFocus onClick={onClose}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
-        <div className="club-map-card__canvas">
-          {lat != null && lng != null && View && !failed ? (
-            <View
-              points={[{ lat, lng, label }]}
-              activeLat={lat}
-              activeLng={lng}
-              onUnavailable={() => setFailed(true)}
-            />
-          ) : failed ? (
-            <iframe title="Яндекс Карты" src={`https://yandex.by/map-widget/v1/?text=${query}&z=16`} />
-          ) : (
-            <p className="club-map-card__wait">Загрузка карты</p>
-          )}
-        </div>
-        <button type="button" onClick={onClose}>
-          Закрыть
-        </button>
-      </div>
     </div>
   );
 }

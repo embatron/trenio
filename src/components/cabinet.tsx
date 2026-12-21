@@ -155,6 +155,7 @@ export type MeSectionPath =
   | "/me/favorites"
   | "/me/profile"
   | "/me/clubs"
+  | "/me/finance"
   | "/me/trainers"
   | "/me/blog"
   | "/me/bookings"
@@ -1066,8 +1067,7 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-table--trainers th.is-person, .cabinet-table--trainers td.is-person { text-align: left; }
 .cabinet-verify { display: inline-flex; align-items: center; justify-content: center; }
 .cabinet-verify-label { display: inline-flex; align-items: center; gap: 8px; }
-.cabinet-verify__seal { width: 18px; height: 18px; border-radius: 50%; }
-.cabinet-verify__seal svg { width: 12px; height: 12px; }
+.cabinet-verify__seal { width: 19.8px; height: 19.8px; }
 .cabinet-unverified {
   display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px;
   font-size: 13px; font-weight: var(--fw-body); line-height: 1.3; text-align: left; cursor: pointer;

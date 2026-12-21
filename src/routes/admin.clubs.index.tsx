@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 
 import { ClubPhotoCaptions } from "@/components/club-photo-captions";
+import { ClubSeal } from "@/components/club-seal";
 import { AuthAlert, useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { authErrorText } from "@/lib/auth/errors";
 import { listAdminClubsFn, setAdminClubStatusFn } from "@/lib/clubs/functions";
@@ -47,6 +48,7 @@ function AdminClubsPage() {
               <th>Клуб</th>
               <th>Город</th>
               <th>Владелец</th>
+              <th>Профиль</th>
               <th>Статус</th>
               <th>Действия</th>
             </tr>
@@ -71,6 +73,12 @@ function AdminClubsPage() {
                 </td>
                 <td data-label="Город">{club.city}</td>
                 <td data-label="Владелец">{club.ownerEmail ?? "—"}</td>
+                <td data-label="Профиль">
+                  <span className="club-admin-ready">
+                    <ClubSeal trusted={club.trusted === true} />
+                    {club.trusted ? "Подтверждён" : "Не подтверждён"}
+                  </span>
+                </td>
                 <td data-label="Статус">
                   <span className={`cabinet-status cabinet-status--${club.status}`}>
                     {CLUB_STATUS_LABEL[club.status]}
@@ -142,7 +150,7 @@ function AdminClubsPage() {
               </tr>
               {captionsFor === club.slug ? (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <ClubPhotoCaptions slug={club.slug} photos={club.photos} />
                   </td>
                 </tr>

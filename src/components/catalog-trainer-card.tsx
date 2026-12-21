@@ -3,7 +3,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 import { AccountLikeButton } from "@/components/account-like-button";
 import { FavoriteButton } from "@/components/favorite-button";
-import { CardDirectLink, ProfileDirectButton } from "@/components/messages/card-direct-link";
+import { CardDirectLink } from "@/components/messages/card-direct-link";
 import { ProfileBookButton } from "@/components/messages/book-session";
 import { ShareProfileButton } from "@/components/share-profile";
 import { PhotoImage } from "@/components/photo-image";
@@ -56,13 +56,11 @@ export type ClubCardNote = {
 };
 
 export type ClubTrainerTalk = {
-  writeSlug: string;
   bookSlug: string;
   about?: string;
   note?: ClubCardNote;
   locked: boolean;
   home: "trainer" | "club";
-  track: "trainer" | "club";
   keepForOwner?: boolean;
 };
 
@@ -80,7 +78,7 @@ export function CatalogTrainerCard({
   talk,
 }: {
   trainer: CatalogTrainerCardData;
-  /** Club page: labeled «Написать» and «Записаться» instead of the plane. */
+  /** Club page: «Записаться» instead of the plane. Writing to the trainer stays off this card. */
   talk?: ClubTrainerTalk;
   marked?: boolean;
   countImpression?: boolean;
@@ -165,15 +163,6 @@ export function CatalogTrainerCard({
         </div>
         {talk ? (
           <div className="club-trainer-talk">
-            <ProfileDirectButton
-              slug={talk.writeSlug}
-              about={talk.about}
-              locked={talk.locked}
-              track={talk.track}
-              keepForOwner={talk.keepForOwner}
-              label="Написать"
-              compact
-            />
             <ProfileBookButton
               slug={talk.bookSlug}
               about={talk.about}

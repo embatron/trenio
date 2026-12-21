@@ -18,10 +18,12 @@ export function UnconfirmedContactDialog({
   slug,
   open,
   onOpenChange,
+  club = false,
 }: {
   slug: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  club?: boolean;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
   const navigate = useNavigate();
@@ -81,11 +83,15 @@ export function UnconfirmedContactDialog({
             Аккаунт ещё не подтверждён
           </AlertDialogTitle>
           <AlertDialogDescription className="text-[15px] leading-[1.55] text-[var(--text)]">
-            Тренер пока не подтвердил аккаунт, поэтому связаться напрямую не получится. Оставьте сообщение, и мы попробуем его разыскать.
+            {club
+              ? "Клуб пока не подтвердил аккаунт, поэтому связаться напрямую не получится. Оставьте сообщение, и мы попробуем его разыскать."
+              : "Тренер пока не подтвердил аккаунт, поэтому связаться напрямую не получится. Оставьте сообщение, и мы попробуем его разыскать."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {sent ? (
-          <p className="m-0 text-[15px] leading-[1.5] text-[var(--dark)]">Сообщение отправлено. Мы попробуем разыскать тренера.</p>
+          <p className="m-0 text-[15px] leading-[1.5] text-[var(--dark)]">
+            {club ? "Сообщение отправлено. Мы попробуем разыскать клуб." : "Сообщение отправлено. Мы попробуем разыскать тренера."}
+          </p>
         ) : (
           <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
             <label className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">

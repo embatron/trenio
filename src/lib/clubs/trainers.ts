@@ -10,6 +10,7 @@ import {
   clubMemberships,
   trainerBranchLinks,
   trainerProfiles,
+  users,
 } from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
@@ -147,7 +148,13 @@ export type TrainerClubCard = {
   slug: string;
   name: string;
   city: string;
+  district: string;
+  address: string;
+  addressLat: number | null;
+  addressLng: number | null;
+  onlineOnly: boolean;
   logoPath: string;
+  trusted: boolean;
 };
 
 export const listTrainerClubsFn = createServerFn({ method: "GET" })
@@ -165,12 +172,28 @@ export const listTrainerClubsFn = createServerFn({ method: "GET" })
         slug: catalogProfiles.slug,
         name: clubBranches.name,
         city: catalogProfiles.city,
+        district: clubBranches.district,
+        address: clubBranches.address,
+        addressLat: clubBranches.addressLat,
+        addressLng: clubBranches.addressLng,
+        onlineOnly: clubBranches.onlineOnly,
         logoPath: clubBranches.logoPath,
+        emailVerifiedAt: users.emailVerifiedAt,
+        phoneVerifiedAt: users.phoneVerifiedAt,
       })
       .from(trainerBranchLinks)
       .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
       .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
       .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+      .leftJoin(
+        clubMemberships,
+        and(
+          eq(clubMemberships.profileId, clubBranches.profileId),
+          eq(clubMemberships.role, "owner"),
+          eq(clubMemberships.status, "active"),
+        ),
+      )
+      .leftJoin(users, eq(users.id, clubMemberships.userId))
       .where(
         and(
           eq(trainerProfiles.slug, data.slug),
@@ -184,7 +207,13 @@ export const listTrainerClubsFn = createServerFn({ method: "GET" })
       slug: row.slug,
       name: row.name,
       city: row.city.trim(),
+      district: row.district.trim(),
+      address: row.address.trim(),
+      addressLat: row.addressLat,
+      addressLng: row.addressLng,
+      onlineOnly: row.onlineOnly,
       logoPath: row.logoPath,
+      trusted: row.emailVerifiedAt != null || row.phoneVerifiedAt != null,
     }));
   });
 

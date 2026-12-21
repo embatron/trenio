@@ -649,7 +649,7 @@ export function ClubReviewSection({
         </div>
       ) : null}
       {state.reviews.length === 0 ? (
-        <p>Отзывов пока нет.</p>
+        <p>Уточняйте у клуба</p>
       ) : (
         <ClubPageMore
           items={state.reviews}

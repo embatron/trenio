@@ -33,7 +33,7 @@ function journalSubject(value: string | null | undefined): string | undefined {
 export const sendUnconfirmedContactFn = createServerFn({ method: "POST" })
   .middleware([optionalAuthMiddleware])
   .validator(z.object({
-    slug: z.string().trim().min(1).max(40),
+    slug: z.string().trim().min(1).max(80),
     message: z.string().trim().min(1).max(4000),
     reply: z.string().trim().max(120).optional(),
     company: z.string().trim().max(120).optional(),

@@ -78,7 +78,7 @@ export function ProfileBookButton({
           <CalendarMark />
           <span>{label}</span>
         </button>
-        <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} />
+        <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} club={home === "club"} />
       </>
     );
   }

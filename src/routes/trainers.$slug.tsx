@@ -62,6 +62,8 @@ import { ShareProfileButton } from "@/components/share-profile";
 import { TrainerAddressMap } from "@/components/trainer-address-map";
 import { TrainerBlogTile } from "@/components/blog/blog-public";
 import { getTrainerPublicBlogFn } from "@/lib/blog/functions";
+import { ClubSeal } from "@/components/club-seal";
+import { ClubMapDialog } from "@/components/club-map-dialog";
 import { clubLogoSrc } from "@/lib/clubs/cover";
 import { listTrainerClubsFn, type TrainerClubCard } from "@/lib/clubs/trainers";
 import { TrainerContactIcons } from "@/components/messages/trainer-contact-icons";
@@ -602,10 +604,9 @@ body:has(.tg-tabbar.is-telegram) .door-publish { bottom: calc(env(safe-area-inse
 .profile-identity__name { min-width: 0; flex: 1 1 auto; margin: 0; font-size: var(--fs-page); font-weight: var(--fw-heading); letter-spacing: -0.035em; color: var(--dark); line-height: 1.05; }
 .profile-identity__name .trainer-name { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.28em; max-width: 100%; }
 .profile-identity__name .trainer-name__line { width: min(100%, max-content); max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-.profile-verified { display: inline-flex; align-items: center; gap: 6px; color: #18a34a; font-size: 13px; font-weight: var(--fw-body); line-height: 1; }
+.profile-verified { display: inline-flex; align-items: center; gap: 6px; color: #2f80ed; font-size: 13px; font-weight: var(--fw-body); line-height: 1; }
 .profile-verified.is-quiet { color: var(--muted); }
-.profile-identity__meta .account-seal { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; }
-.profile-identity__meta .account-seal svg { width: 64%; height: 64%; display: block; }
+.profile-identity__meta .account-seal { width: 18px; height: 18px; flex: 0 0 auto; }
 .profile-edit { width: 44px; height: 44px; display: grid; place-items: center; border: 0; padding: 0; background: transparent; border-radius: 50%; color: rgba(17, 24, 39, 0.72); font: inherit; text-decoration: none; cursor: pointer; transition: color 0.18s ease, background 0.18s ease; }
 .profile-edit:hover { background: rgba(var(--primary-rgb), 0.08); color: var(--primary); }
 .profile-edit svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
@@ -721,14 +722,26 @@ a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: va
   .profile-reach .contact-mini { padding: 0 8px; font-size: 12px; gap: 4px; }
 }
 
-.profile-spotlight { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb),0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb),0.05); }
-.profile-spotlight__logo { width: 56px; height: 56px; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); display: grid; place-items: center; overflow: hidden; font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.04em; }
-.profile-spotlight__logo img { width: 100%; height: 100%; object-fit: cover; }
-.profile-spotlight__title { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px; color: var(--dark); font-size: 16px; font-weight: var(--fw-title); text-decoration: none; }
-.profile-spotlight__title:hover { color: var(--primary-dark); }
-.profile-spotlight__meta { margin: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
-.profile-spotlight__action { padding: 10px 14px; border-radius: 999px; background: var(--neutral-bg); color: var(--dark); font-size: 13px; font-weight: var(--fw-ui); text-decoration: none; white-space: nowrap; }
-.profile-spotlight__action:hover { background: var(--light-bg); color: var(--primary-dark); }
+.profile-spotlight { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 14px 16px; align-items: center; padding: 16px 18px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb),0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb),0.05); }
+.profile-spotlight__logo { position: relative; display: grid; place-items: center; width: 64px; height: 64px; overflow: visible; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.04em; text-decoration: none; }
+.profile-spotlight__logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.profile-spotlight__logo .club-seal { width: 18px; height: 18px; right: -3px; bottom: -3px; }
+.profile-spotlight__copy { display: grid; gap: 6px; min-width: 0; }
+.profile-spotlight__title { display: block; margin: 0; color: var(--dark); font-size: 17px; font-weight: var(--fw-title); line-height: 1.25; letter-spacing: -0.02em; text-decoration: none; overflow-wrap: anywhere; }
+.profile-spotlight__title:hover, .profile-spotlight__title:focus-visible { color: var(--primary-dark); }
+.profile-spotlight__meta { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); line-height: 1.35; overflow-wrap: anywhere; }
+button.profile-spotlight__meta { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+button.profile-spotlight__meta:hover, button.profile-spotlight__meta:focus-visible { color: var(--primary); }
+.profile-spotlight__meta svg { width: 14px; height: 14px; display: block; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.profile-spotlight__action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(var(--primary-rgb), 0.08); color: var(--primary-dark); font-size: 13px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; white-space: nowrap; }
+.profile-spotlight__action:hover, .profile-spotlight__action:focus-visible { background: rgba(var(--primary-rgb), 0.14); color: var(--primary-dark); }
+.profile-spotlight__action svg { width: 16px; height: 16px; display: block; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 640px) {
+  .profile-spotlight { grid-template-columns: auto minmax(0, 1fr); padding: 14px 16px; }
+  .profile-spotlight__logo { width: 56px; height: 56px; }
+  .profile-spotlight__title { font-size: 16px; }
+  .profile-spotlight__action { grid-column: 1 / -1; width: 100%; }
+}
 
 .review-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .review-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb), 0.05); }
@@ -1219,6 +1232,20 @@ function TrainerPage() {
     setReviewFormOpen(true);
   }, [user, t.trusted, isOwner]);
   const [reviewSent, setReviewSent] = useState(false);
+  const [clubMap, setClubMap] = useState<TrainerClubCard | null>(null);
+  useEffect(() => {
+    if (!clubMap) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setClubMap(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [clubMap]);
   const ownNote =
     t.ownStatus === "rejected"
       ? "Отзыв отклонён"
@@ -1837,21 +1864,47 @@ function TrainerPage() {
                     <h2 className="profile-heading">{clubs.length > 1 ? "Клубы" : "Клуб"}</h2>
                     {clubs.map((club) => (
                       <div key={club.slug} className="profile-spotlight">
-                        <span className="profile-spotlight__logo" aria-hidden="true">
+                        <Link
+                          className="profile-spotlight__logo"
+                          to="/clubs/$slug"
+                          params={{ slug: club.slug }}
+                          aria-label={club.name}
+                        >
                           <img src={clubLogoSrc(club.logoPath)} alt="" />
-                        </span>
-                        <div>
+                          <ClubSeal trusted={club.trusted === true} />
+                        </Link>
+                        <div className="profile-spotlight__copy">
                           <Link
                             className="profile-spotlight__title"
                             to="/clubs/$slug"
                             params={{ slug: club.slug }}
                           >
                             {club.name}
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                              <path d="M9 6l6 6-6 6" />
-                            </svg>
                           </Link>
-                          {club.city ? <p className="profile-spotlight__meta">{club.city}</p> : null}
+                          {[club.city, club.district, club.address].some((part) => part) ? (
+                            club.address && !club.onlineOnly ? (
+                              <button
+                                type="button"
+                                className="profile-spotlight__meta"
+                                aria-haspopup="dialog"
+                                onClick={() => setClubMap(club)}
+                              >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
+                                  <circle cx="12" cy="9" r="2.4" />
+                                </svg>
+                                {[club.city, club.district, club.address].filter(Boolean).join(", ")}
+                              </button>
+                            ) : (
+                              <p className="profile-spotlight__meta">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
+                                  <circle cx="12" cy="9" r="2.4" />
+                                </svg>
+                                {[club.city, club.district, club.address].filter(Boolean).join(", ")}
+                              </p>
+                            )
+                          ) : null}
                         </div>
                         <Link
                           className="profile-spotlight__action"
@@ -1859,6 +1912,9 @@ function TrainerPage() {
                           params={{ slug: club.slug }}
                         >
                           Страница клуба
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M9 6l6 6-6 6" />
+                          </svg>
                         </Link>
                       </div>
                     ))}
@@ -2066,6 +2122,14 @@ function TrainerPage() {
         </div>
       ) : null}
       <SiteFooter />
+      {clubMap ? (
+        <ClubMapDialog
+          label={[clubMap.city, clubMap.district, clubMap.address].filter(Boolean).join(", ")}
+          lat={clubMap.addressLat}
+          lng={clubMap.addressLng}
+          onClose={() => setClubMap(null)}
+        />
+      ) : null}
       {user?.needsDoorPassword && !user.needsCredentials ? <DoorPasswordDialog /> : null}
       {createdOpen ? <CabinetCreatedDialog trainer={t} onClose={closeCreated} /> : null}
       {mailOpen && (mailSentTo || mailChecked) ? (

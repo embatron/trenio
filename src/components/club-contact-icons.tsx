@@ -19,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
 import type { ClubContact } from "@/lib/clubs/model";
 import { recordClubContactClick } from "@/lib/clubs/pulse-client";
 import type { ClubContactKind } from "@/lib/clubs/pulse";
@@ -42,16 +43,18 @@ type PendingContact = { label: string; href: string; newTab: boolean; kind: Club
 
 export function ClubContactIcons({
   contacts,
-  clubName,
   heading,
   slug,
+  locked = false,
 }: {
   contacts: ClubContact[];
-  clubName: string;
   heading?: string;
   slug?: string;
+  /** Gray site, mail, Instagram, and the other contacts. The click opens the unconfirmed note. */
+  locked?: boolean;
 }) {
   const [pending, setPending] = useState<PendingContact>(null);
+  const [askOpen, setAskOpen] = useState(false);
   const ask = (event: MouseEvent<HTMLAnchorElement>, contact: NonNullable<PendingContact>) => {
     event.preventDefault();
     setPending(contact);
@@ -146,20 +149,39 @@ export function ClubContactIcons({
   const icons =
     items.length > 0 ? (
       <div className="trainer-contacts">
-        {items.map((item) => (
-          <a
-            key={item.key}
-            className={item.line ? "trainer-contacts__link trainer-contacts__link--line" : "trainer-contacts__link"}
-            href={item.href}
-            target={item.newTab ? "_blank" : undefined}
-            rel={item.newTab ? "ugc noopener noreferrer" : undefined}
-            aria-label={item.label}
-            onClick={(event) => ask(event, item)}
-          >
-            {item.icon}
-            <span className="trainer-contacts__tip" aria-hidden="true">{item.tip}</span>
-          </a>
-        ))}
+        {items.map((item) =>
+          locked ? (
+            <button
+              key={item.key}
+              type="button"
+              className={
+                item.line
+                  ? "trainer-contacts__link trainer-contacts__link--line is-quiet"
+                  : "trainer-contacts__link is-quiet"
+              }
+              aria-label={`${item.label}. Аккаунт не подтверждён`}
+              title="Аккаунт не подтверждён"
+              onClick={() => setAskOpen(true)}
+            >
+              {item.icon}
+              <span className="trainer-contacts__tip" aria-hidden="true">{item.tip}</span>
+            </button>
+          ) : (
+            <a
+              key={item.key}
+              className={item.line ? "trainer-contacts__link trainer-contacts__link--line" : "trainer-contacts__link"}
+              href={item.href}
+              target={item.newTab ? "_blank" : undefined}
+              rel={item.newTab ? "ugc noopener noreferrer" : undefined}
+              aria-label={item.label}
+              aria-haspopup="dialog"
+              onClick={(event) => ask(event, item)}
+            >
+              {item.icon}
+              <span className="trainer-contacts__tip" aria-hidden="true">{item.tip}</span>
+            </a>
+          ),
+        )}
       </div>
     ) : (
       <p className="club-note">Контакт клуба пока не добавлен.</p>
@@ -175,8 +197,11 @@ export function ClubContactIcons({
       ) : (
         icons
       )}
+      {locked && slug ? (
+        <UnconfirmedContactDialog slug={slug} open={askOpen} onOpenChange={setAskOpen} club />
+      ) : null}
       <AlertDialog
-        open={Boolean(pending)}
+        open={Boolean(pending) && !locked}
         onOpenChange={(open) => {
           if (!open) setPending(null);
         }}
@@ -187,8 +212,17 @@ export function ClubContactIcons({
               Связаться с клубом
             </AlertDialogTitle>
             <AlertDialogDescription className="text-[15px] leading-[1.55] text-[var(--text)]">
-              Сейчас откроется {pending?.label.toLocaleLowerCase("ru") ?? "контакт"} клуба «
-              {clubName}». Пожалуйста, скажите, что нашли клуб на Trenio.by.
+              Сейчас откроется{" "}
+              {pending?.kind === "phone"
+                ? "приложение для звонка в клуб"
+                : pending?.kind === "website"
+                  ? "сайт клуба"
+                  : pending?.kind === "email"
+                    ? "почта клуба"
+                    : `${pending?.label ?? "контакт"} клуба`}
+              . Когда будете связываться, пожалуйста, скажите, что нашли клуб на Trenio.by. Для вас
+              это всего пара слов, а нам это помогает делать сервис полезнее и знакомить вас с
+              хорошими клубами.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:space-x-0">
@@ -206,7 +240,7 @@ export function ClubContactIcons({
                     if (slug) recordClubContactClick(slug, pending.kind);
                   }}
                 >
-                  Открыть {pending.label}
+                  {pending.kind === "phone" ? "Позвонить" : `Открыть ${pending.label}`}
                 </a>
               </AlertDialogAction>
             ) : null}

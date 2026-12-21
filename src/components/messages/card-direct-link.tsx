@@ -50,7 +50,7 @@ function DirectMessageLink({
         >
           {children}
         </button>
-        <UnconfirmedContactDialog slug={slug} open={open} onOpenChange={setOpen} />
+        <UnconfirmedContactDialog slug={slug} open={open} onOpenChange={setOpen} club={track === "club"} />
       </>
     );
   }
