@@ -3,6 +3,7 @@ import { createFileRoute, getRouteApi, Link, useRouter } from "@tanstack/react-r
 
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { duplicateOwnClubFn } from "@/lib/clubs/functions";
+import { clubLogoSrc } from "@/lib/clubs/cover";
 import { CLUB_STATUS_LABEL, CLUB_TYPE_LABEL, type OwnClubRecord } from "@/lib/clubs/model";
 import { authErrorText } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/me/clubs/")({
 
 function clubFace(club: OwnClubRecord) {
   if (club.logoPath) return club.logoPath;
-  return club.photos.find((photo) => photo.kind !== "video")?.path ?? "";
+  return club.photos.find((photo) => photo.kind !== "video")?.path || clubLogoSrc("");
 }
 
 function clubAddress(club: OwnClubRecord) {
@@ -97,13 +98,7 @@ function OwnClubsPage() {
                   <tr key={club.id}>
                     <td data-label="Клуб">
                       <Link className="cabinet-person" to="/clubs/$slug" params={{ slug: club.slug }}>
-                        {face ? (
-                          <img src={face} alt="" />
-                        ) : (
-                          <span className="cabinet-person__mark" aria-hidden="true">
-                            {club.name.slice(0, 1).toLocaleUpperCase("ru")}
-                          </span>
-                        )}
+                        <img src={face} alt="" />
                         <div className="cabinet-person__text">
                           <strong>{club.name}</strong>
                           <span className="cabinet-person__meta">

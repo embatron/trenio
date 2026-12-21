@@ -1,6 +1,45 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+
+const PLUS = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+const FOLD_OPEN = "club-edit-fold-open";
+
+export function ClubAddPlus({
+  label,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button type="button" className="club-add-plus" aria-label={label} disabled={disabled} onClick={onClick}>
+      {PLUS}
+    </button>
+  );
+}
+
+export function ClubAddPlusMark() {
+  return PLUS;
+}
+
+/** Opens the editor block and leaves it open, so the heading plus can still add. */
+export function showEditorFold(node: Element) {
+  node.closest(".club-edit-fold")?.dispatchEvent(new Event(FOLD_OPEN));
+}
+
+export function holdFold(event: MouseEvent<HTMLElement>) {
+  event.preventDefault();
+  event.stopPropagation();
+  showEditorFold(event.currentTarget);
+}
 
 /** Opens a club section when the page nav asks for it. The list itself stays in the parent. */
 export function ClubFold({
@@ -73,6 +112,59 @@ export function ClubFold({
         </div>
       </div>
       {after}
+    </section>
+  );
+}
+
+export function ClubEditorFold({
+  id,
+  title,
+  aside,
+  children,
+}: {
+  id?: string;
+  title: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const show = () => setOpen(true);
+    node.addEventListener(FOLD_OPEN, show);
+    return () => node.removeEventListener(FOLD_OPEN, show);
+  }, []);
+
+  return (
+    <section ref={ref} id={id} className={`cabinet-section club-edit-fold${open ? " is-open" : ""}`}>
+      <div className="club-edit-fold__bar">
+        <button
+          type="button"
+          className="club-edit-fold__toggle"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <h3>{title}</h3>
+        </button>
+        {aside}
+        <button
+          type="button"
+          className="club-edit-fold__mark"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <svg className="club-fold__chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+      <div className="club-edit-fold__body" hidden={!open}>
+        {children}
+      </div>
     </section>
   );
 }

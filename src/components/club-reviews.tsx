@@ -9,6 +9,7 @@ import { ReviewHtml } from "@/components/review-html";
 import { ReviewImageStrip, uploadReviewImages, type ReviewDraftImage } from "@/components/review-photos";
 import { ReviewStars, STAR_PATH } from "@/components/review-stars";
 import { UserAvatar } from "@/components/user-avatar";
+import { clubLogoSrc } from "@/lib/clubs/cover";
 import { authErrorMessage } from "@/lib/auth/errors";
 import {
   createClubReviewFn,
@@ -412,13 +413,13 @@ function ReviewPreview({ html, onOpen }: { html: string; onOpen: () => void }) {
   );
 }
 
-function ClubReplyMark({ name, logo }: { name: string; logo: string }) {
+function ClubReplyMark({ logo }: { name: string; logo: string }) {
   const [failed, setFailed] = useState(false);
-  const letter = name.trim().slice(0, 1).toLocaleUpperCase("ru") || "К";
+  const src = failed ? clubLogoSrc("") : clubLogoSrc(logo);
   return (
     <span className="review-item__answered" title="Клуб ответил" aria-label="Клуб ответил">
       <span className="review-item__answered-logo">
-        {logo && !failed ? <img src={logo} alt="" onError={() => setFailed(true)} /> : letter}
+        <img src={src} alt="" onError={() => setFailed(true)} />
       </span>
       <span className="review-item__answered-msg">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="var(--icon-stroke)" strokeLinecap="round" strokeLinejoin="round">

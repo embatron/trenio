@@ -12,7 +12,8 @@ Public paths use a short Latin slug, not a transliteration of the full title.
 - Lowercase `a-z`, digits, hyphens. No underscores, no stop-words (`i`, `v`, `na`, `k`, `po`, `dlya`, `s`).
 - One segment is the search keyword: 1–2 words, **at most 18 characters**.
 - A nested sport URL is `/categories/{parent}/{child}`. The child does not repeat the parent word.
-- Profiles: `/trainers/{slug}`, `/clubs/{slug}` — given name + family name, same length limit.
+- Profiles: `/trainers/{slug}` — given name + family name, same length limit.
+- A club page is `/clubs/{nick}`. The nick is 3 to 30 characters: `a-z`, digits, hyphen, underscore, and period. It starts and ends with a letter or a digit. An older slug may stay longer until the nick is changed.
 - An imported trainer is the exception: `/trainers/{handle}` is the Instagram handle itself, up to 30 characters, dots and underscores included. That same handle is the account nick. Old name slugs redirect to it.
 - A blog article is `/blog/{sport}/{slug}`. `{sport}` is the catalog sport slug. `{slug}` is a latin title, stop-words dropped, at most 60 characters. It stays after the title changes.
 - A blog author is `/blog/author/{slug}`. `{slug}` is the trainer's name, transliterated the same way as an article title, stop-words dropped. The visible name is that name. An old Instagram handle or mailbox nick still opens the page and redirects here. `@handle` in a post or a comment is that published trainer, and the chip links to `/trainers/{slug}`.

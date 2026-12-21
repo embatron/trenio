@@ -15,16 +15,20 @@ import { AuthError } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught, writeLog } from "@/lib/log/logger";
+import { CLUB_PATH_SLUG } from "./model";
+import { rememberClubRevision } from "./revision";
 
 const slugSchema = z
   .string()
   .trim()
-  .regex(/^[a-z0-9-]{1,80}$/);
+  .regex(CLUB_PATH_SLUG);
 
 export type ClubTrainerCard = {
   id: string;
   slug: string;
   name: string;
+  firstName: string;
+  lastName: string;
   headline: string;
   city: string;
   avatarPath: string;
@@ -55,6 +59,8 @@ function cardFrom(row: {
     id: row.id,
     slug: row.slug,
     name: trainerName(row),
+    firstName: row.firstName.trim(),
+    lastName: row.lastName.trim(),
     headline: row.headline.trim(),
     city: row.city.trim(),
     avatarPath: row.avatarPath,
@@ -294,6 +300,10 @@ export const addClubTrainerFn = createServerFn({ method: "POST" })
           source: "branch_added",
         });
       }
+      await rememberClubRevision(club.profileId, {
+        actorUserId: context.user.id,
+        source: isStaff(context.user.roles) ? "admin" : "cabinet",
+      });
       await writeLog({
         level: "info",
         domain: "form",
@@ -347,6 +357,10 @@ export const removeClubTrainerFn = createServerFn({ method: "POST" })
             eq(trainerBranchLinks.status, "active"),
           ),
         );
+      await rememberClubRevision(club.profileId, {
+        actorUserId: context.user.id,
+        source: isStaff(context.user.roles) ? "admin" : "cabinet",
+      });
       await writeLog({
         level: "info",
         domain: "form",

@@ -14,6 +14,11 @@ const STATEMENTS = [
     CONSTRAINT catalog_profiles_status_check CHECK (status IN ('draft', 'published', 'hidden', 'archived', 'declined'))
   )`,
   "CREATE UNIQUE INDEX IF NOT EXISTS catalog_profiles_slug_unique ON catalog_profiles (slug)",
+  `CREATE TABLE IF NOT EXISTS club_slug_aliases (
+    slug varchar(80) PRIMARY KEY,
+    profile_id uuid NOT NULL REFERENCES catalog_profiles(id) ON DELETE CASCADE
+  )`,
+  "CREATE INDEX IF NOT EXISTS club_slug_aliases_profile_idx ON club_slug_aliases (profile_id)",
   "CREATE INDEX IF NOT EXISTS catalog_profiles_kind_status_idx ON catalog_profiles (kind, status)",
   "CREATE INDEX IF NOT EXISTS catalog_profiles_city_slug_idx ON catalog_profiles (city_slug)",
   "CREATE INDEX IF NOT EXISTS catalog_profiles_status_idx ON catalog_profiles (status)",
@@ -111,6 +116,7 @@ const STATEMENTS = [
    WHERE profile.id = branch.profile_id
      AND branch.places = '[]'::jsonb
      AND btrim(branch.address) <> ''`,
+  "UPDATE catalog_profiles SET status = 'draft', updated_at = now() WHERE kind = 'club_branch' AND status = 'archived'",
 ];
 
 async function main() {

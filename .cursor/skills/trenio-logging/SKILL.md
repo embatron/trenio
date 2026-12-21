@@ -43,6 +43,8 @@ A new `console.error` or `console.warn` in `src/` must sit in a file that import
 
 A change to the card itself is a row in `trainer_revisions`, not a substitute for this journal. The journal line is `trainer.revision`: source and field keys, no bio and no phone. The diff is the staff «История» tab. Skill: `.cursor/skills/trenio-trainer-revisions/`.
 
+A club card change is a row in `club_revisions`, capped at 200. The journal line is `club.revision`: field keys, no about text and no phone. The owner and staff read the actions and the diff in «История» on the club editor.
+
 ## After a schema or domain change
 
 Update `docs/TECH_SPEC.md` §4.8 and this skill's [reference.md](reference.md). Do not add a foreign key from `actor_user_id` to `users`.

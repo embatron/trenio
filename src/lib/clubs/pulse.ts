@@ -3,8 +3,9 @@ import { z } from "zod";
 
 import { requireAuthMiddleware } from "@/auth/middleware";
 import type { TrainerCabinetPulse } from "@/lib/catalog/trainer-views";
+import { CLUB_PATH_SLUG } from "./model";
 
-const clubSlugSchema = z.string().trim().regex(/^[a-z0-9-]{1,80}$/);
+const clubSlugSchema = z.string().trim().regex(CLUB_PATH_SLUG);
 
 export const CLUB_CONTACT_KINDS = ["phone", "instagram", "telegram", "website", "email", "message"] as const;
 export type ClubContactKind = (typeof CLUB_CONTACT_KINDS)[number];

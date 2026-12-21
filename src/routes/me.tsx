@@ -10,14 +10,8 @@ import { logoutFn } from "@/lib/auth/functions";
 import { logoutWithShell } from "@/lib/native/shell";
 import { useLiveAvatar } from "@/lib/auth/live-avatar";
 import { loginReturn } from "@/lib/auth/return-path";
-import { deniedCabinetTarget, hasAnyRole, isStaff, ROLE_LABELS } from "@/lib/auth/roles";
-import type { ClubWriter } from "@/lib/clubs/entity";
-import {
-  CLUB_WORKSPACE_LABEL,
-  clubSlugFromPath,
-  clubWorkspacePages,
-  clubWorkspacePath,
-} from "@/lib/clubs/workspace";
+import { deniedCabinetTarget, hasAnyRole, ROLE_LABELS } from "@/lib/auth/roles";
+import { clubMenuPages } from "@/lib/clubs/workspace";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { getUserCabinetFn } from "@/lib/cabinet";
 import { listOwnClubsFn } from "@/lib/clubs/functions";
@@ -137,13 +131,6 @@ function MeLayout() {
           : (SECTIONS.find((item) => pathname === item.to)?.id ?? "overview");
   const face = trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
   const clubOnly = hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]);
-  const clubSlug = clubSlugFromPath(pathname, "/me/clubs");
-  const openClub = clubs.find((club) => club.slug === clubSlug);
-  const clubWriter: ClubWriter | null = openClub
-    ? isStaff(user.roles)
-      ? "staff"
-      : openClub.membershipRole
-    : null;
   const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
     .filter((item) => item.id !== "clubs" || clubs.length > 0)
     .filter((item) => item.id !== "trainers" || clubs.length > 0)
@@ -156,16 +143,8 @@ function MeLayout() {
       if (named.id === "likes")
         return { ...named, badge: live ? live.trainerLikes : (views?.likes.total ?? 0) };
       if (named.id === "favorites") return { ...named, badge: favoriteBadgeCount(favorites, favoriteKeys) };
-      if (named.id === "clubs" && clubWriter && clubSlug) {
-        return {
-          ...named,
-          pages: clubWorkspacePages(clubWriter).map((page) => ({
-            id: page,
-            label: CLUB_WORKSPACE_LABEL[page],
-            to: clubWorkspacePath("me", page),
-            params: { slug: clubSlug },
-          })),
-        };
+      if (named.id === "clubs" && clubs.length > 0) {
+        return { ...named, pages: clubMenuPages(clubs, "me") };
       }
       if (named.id !== "profile") return named;
       return active === "profile" ? named : { ...named, sections: undefined };

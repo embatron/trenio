@@ -216,6 +216,25 @@ export async function recordClubContactClick(data: { slug: string; kind: ClubCon
     return { ok: true as const };
 }
 
+/** Public like total. Members of the club are left out, the same as the toggle. */
+export async function clubLikeCount(profileId: string): Promise<number> {
+    if (!(await ensureClubPulseTables())) return 0;
+    try {
+      const members = await memberIds(profileId);
+      const [total] = await getDb()
+        .select({ total: count() })
+        .from(clubAccountLikes)
+        .where(and(
+          eq(clubAccountLikes.profileId, profileId),
+          ...(members.length > 0 ? [notInArray(clubAccountLikes.actorUserId, members)] : []),
+        ));
+      return Number(total?.total ?? 0);
+    } catch (error) {
+      logCaught("catalog", "catalog.like", error);
+      return 0;
+    }
+}
+
 export async function listClubLikeSlugs(user: { id: string; roles: readonly UserRole[] }): Promise<string[]> {
     if (!canPlaceAccountLike(user.roles) || !(await ensureClubPulseTables())) return [];
     try {

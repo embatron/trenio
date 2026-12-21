@@ -16,12 +16,8 @@ import type { UserRole } from "@/lib/auth/types";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pages";
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
-import {
-  CLUB_WORKSPACE_LABEL,
-  clubSlugFromPath,
-  clubWorkspacePages,
-  clubWorkspacePath,
-} from "@/lib/clubs/workspace";
+import { clubOpenFace, clubSlugFromPath } from "@/lib/clubs/workspace";
+import { listAdminClubsFn, listOwnClubsFn } from "@/lib/clubs/functions";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
 import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
@@ -256,6 +252,12 @@ body.is-search-docked .site-header__search {
 }
 .account-menu__item svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
 .account-menu__item:hover { background: var(--white); color: var(--primary-dark); }
+.account-menu__item.is-current,
+.account-menu__item.active,
+.account-menu__item[aria-current="page"] { background: rgba(var(--primary-rgb), 0.1); color: var(--primary-dark); }
+.account-menu__item.is-current:hover,
+.account-menu__item.active:hover,
+.account-menu__item[aria-current="page"]:hover { background: rgba(var(--primary-rgb), 0.1); color: var(--primary-dark); }
 .account-menu__count { margin-left: auto; min-width: 1.5em; color: var(--muted); font-size: 11px; font-weight: var(--fw-ui); font-variant-numeric: tabular-nums; line-height: 1; text-align: right; white-space: nowrap; }
 .account-menu__count.is-hot { color: var(--primary); }
 .account-menu__rule { height: 1px; margin: 4px 8px; background: rgba(var(--primary-rgb), 0.16); }
@@ -810,20 +812,27 @@ function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[
   return ACCOUNT_MENU;
 }
 
-/** While a club is open, the site menu shows the same three places as the sidebar. */
-function clubDeskMenu(items: HeaderMenuItem[], pathname: string, staff: boolean): HeaderMenuItem[] {
+/** While the clubs section is open, the site menu lists every club, the same way the sidebar does. */
+function clubDeskMenu(
+  items: HeaderMenuItem[],
+  pathname: string,
+  staff: boolean,
+  clubs: Array<{ slug: string; name: string; city: string; address: string }>,
+): HeaderMenuItem[] {
   const root = staff ? "/admin/clubs" : "/me/clubs";
-  const slug = clubSlugFromPath(pathname, root);
-  if (!slug) return items;
-  const home = staff ? "admin" : "me";
-  const desk: HeaderMenuItem[] = clubWorkspacePages(staff ? "staff" : "owner").map((page) => ({
-    id: `club-${page}`,
-    label: CLUB_WORKSPACE_LABEL[page],
-    icon: page === "finance" ? "finance" : page === "trainers" ? "trainers" : "edit",
-    kind: "club-desk",
-    to: clubWorkspacePath(home, page),
-    params: { slug },
-  }));
+  if (pathname !== root && !pathname.startsWith(`${root}/`)) return items;
+  if (clubs.length === 0) return items;
+  const desk: HeaderMenuItem[] = clubs.map((club) => {
+    const face = clubOpenFace(club);
+    return {
+      id: `club-${club.slug}`,
+      label: [face.name, face.place].filter(Boolean).join(", "),
+      icon: "edit",
+      kind: "club-desk",
+      to: staff ? "/admin/clubs/$slug" : "/me/clubs/$slug",
+      params: { slug: club.slug },
+    };
+  });
   const index = items.findIndex((item) => item.id === "clubs");
   if (index < 0) return [...desk, ...items];
   return [...items.slice(0, index + 1), ...desk, ...items.slice(index + 1)];
@@ -878,13 +887,19 @@ function menuCounts(
 function HeaderMenuLink({
   item,
   count,
+  current,
   onNavigate,
 }: {
   item: HeaderMenuItem;
   count?: number;
+  current?: boolean;
   onNavigate: () => void;
 }) {
-  const props = { className: "account-menu__item", onClick: onNavigate };
+  const props = {
+    className: current ? "account-menu__item is-current" : "account-menu__item",
+    onClick: onNavigate,
+    "aria-current": current ? ("page" as const) : undefined,
+  };
   const hot = item.id === "messages";
   const body = (
     <>
@@ -1239,14 +1254,34 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
   const favorites = useOptionalFavorites();
   const face = useLiveAvatar(user?.id, user?.avatarPath);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const staff = isStaff(user?.roles ?? []);
+  const clubsRoot = staff ? "/admin/clubs" : "/me/clubs";
+  const clubsOpen = pathname === clubsRoot || pathname.startsWith(`${clubsRoot}/`);
+  const [clubMenu, setClubMenu] = useState<Array<{ slug: string; name: string; city: string; address: string }>>([]);
   useEffect(() => {
     if (!menuOpen) setOpen(false);
   }, [menuOpen]);
+  useEffect(() => {
+    if (!clubsOpen) {
+      setClubMenu([]);
+      return;
+    }
+    let live = true;
+    const load = staff ? listAdminClubsFn() : listOwnClubsFn();
+    void load.then((clubs) => {
+      if (!live) return;
+      setClubMenu(clubs.map((club) => ({ slug: club.slug, name: club.name, city: club.city, address: club.address })));
+    });
+    return () => {
+      live = false;
+    };
+  }, [clubsOpen, staff]);
   if (!user) return null;
 
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
   const label = user.nick || name || "Кабинет";
-  const items = clubDeskMenu(headerMenuFor(user.roles, messaging.ownedSlugs), pathname, isStaff(user.roles));
+  const items = clubDeskMenu(headerMenuFor(user.roles, messaging.ownedSlugs), pathname, staff, clubMenu);
+  const openClubSlug = clubSlugFromPath(pathname, staff ? "/admin/clubs" : "/me/clubs");
   const counts = menuCounts(
     user.roles,
     messaging.own,
@@ -1282,6 +1317,7 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
               key={item.id}
               item={item}
               count={counts[item.id]}
+              current={item.kind === "club-desk" && item.params.slug === openClubSlug}
               onNavigate={onClose}
             />
           ))}

@@ -4,6 +4,7 @@ import {
   normalizeBelarusMobile,
   storedBelarusPhone,
 } from "@/lib/auth/phone";
+import { CLUB_PATH_SLUG } from "./model";
 
 /** A club page lists at most three public phones: Belarus mobiles and city numbers together. */
 export const CLUB_PHONE_LIMIT = 3;
@@ -11,8 +12,21 @@ export const CLUB_PHONE_LIMIT = 3;
 /** Public gallery. The first photo is the cover. A video is another item in the same list. */
 export const CLUB_GALLERY_LIMIT = 30;
 
-/** An uploaded gallery video, mp4 or webm. */
-export const CLUB_VIDEO_MAX = 12 * 1024 * 1024;
+/** A club card lists at most twelve directions. A whole section counts as one. */
+export const MAX_CLUB_SPORTS = 12;
+
+/** One club keeps one address. */
+export const CLUB_PLACE_LIMIT = 1;
+
+/** A club logo is one image, at most 2 MB, and at least 480 by 480. */
+export const CLUB_LOGO_MIN = 480;
+
+export function clubLogoFits(width: number, height: number) {
+  return width >= CLUB_LOGO_MIN && height >= CLUB_LOGO_MIN;
+}
+
+/** Gallery video, mp4 or webm, at most 25 MB. */
+export const CLUB_VIDEO_MAX = 25 * 1024 * 1024;
 
 /** Same length as a trainer document caption. */
 export const CLUB_PHOTO_CAPTION_MAX = 80;
@@ -44,6 +58,23 @@ function clubPhotoPath(value: string) {
 
 export function isClubVideo(item: Pick<ClubPhoto, "kind">) {
   return item.kind === "video";
+}
+
+/** Image, video, or neither. The extension decides when the browser sends no type. */
+export function clubGalleryFileKind(name: string, type = ""): "image" | "video" | "" {
+  const file = name.trim().toLowerCase();
+  const mime = type.trim().toLowerCase();
+  if (mime === "video/mp4" || mime === "video/webm" || /\.(mp4|webm)$/.test(file)) return "video";
+  if (
+    mime === "image/jpeg" ||
+    mime === "image/png" ||
+    mime === "image/webp" ||
+    mime === "image/gif" ||
+    /\.(jpe?g|png|webp|gif)$/.test(file)
+  ) {
+    return "image";
+  }
+  return "";
 }
 
 function clubPhoto(raw: unknown): ClubPhoto | null {
@@ -270,6 +301,7 @@ export function publicClubContacts(input: ClubContactDraft): {
 
 export const CLUB_PROMOTION_LIMIT = 6;
 export const CLUB_PASS_LIMIT = 32;
+export const CLUB_GROUP_LIMIT = 24;
 export const CLUB_QUESTION_LIMIT = 8;
 
 export type ClubPromotion = {
@@ -296,6 +328,15 @@ export type ClubPass = {
   featured: boolean;
 };
 
+/** One group row. Seven start times, Monday first. An empty time means that day is off. */
+export type ClubGroup = {
+  id: string;
+  title: string;
+  starts: [string, string, string, string, string, string, string];
+  /** Slug of a trainer who already belongs to this club. Empty leaves the row unassigned. */
+  trainerSlug: string;
+};
+
 function offerText(value: unknown, max: number) {
   if (typeof value !== "string") return "";
   return value.replace(/\s+/g, " ").trim().slice(0, max);
@@ -309,8 +350,9 @@ function offerId(value: unknown, fallback: string) {
 /** A promotion picture belongs to this club and is a stored JPEG. */
 export function clubPromotionImage(value: unknown, slug: string) {
   const path = typeof value === "string" ? value.trim() : "";
-  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return "";
-  return new RegExp(`^/images/clubs/${slug}/promos/[a-f0-9]{12}\\.jpg$`).test(path) ? path : "";
+  if (!CLUB_PATH_SLUG.test(slug)) return "";
+  const safe = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^/images/clubs/${safe}/promos/[a-f0-9]{12}\\.jpg$`).test(path) ? path : "";
 }
 
 /** Public promotions. Empty titles are dropped. At most six. */
@@ -335,6 +377,22 @@ export function clubPromotions(value: unknown, slug = ""): ClubPromotion[] {
   return rows;
 }
 
+/** A question with no text and no answer is still blank. */
+export function clubQuestionBlank(value: unknown) {
+  if (!value || typeof value !== "object") return true;
+  const row = value as Record<string, unknown>;
+  return !draftText(row.question) && !draftText(row.answer);
+}
+
+/** A kept question needs both the question and the answer. */
+export function clubQuestionIssue(value: unknown) {
+  if (!value || typeof value !== "object") return "Укажите вопрос.";
+  const row = value as Record<string, unknown>;
+  if (!draftText(row.question)) return "Укажите вопрос.";
+  if (!draftText(row.answer)) return "Укажите ответ.";
+  return null;
+}
+
 /** Public questions. An empty question or answer is dropped. At most eight. */
 export function clubQuestions(value: unknown): ClubQuestion[] {
   if (!Array.isArray(value)) return [];
@@ -355,24 +413,117 @@ export function clubQuestions(value: unknown): ClubQuestion[] {
   return rows;
 }
 
-/** Public passes. Empty titles are dropped. At most 32. */
+function draftText(value: unknown) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
+
+/** A pass with no price, duration, or description is still blank. */
+export function clubPassBlank(value: unknown) {
+  if (!value || typeof value !== "object") return true;
+  const row = value as Record<string, unknown>;
+  return !draftText(row.price) && !draftText(row.period) && !draftText(row.note);
+}
+
+/** A kept pass needs a price and a duration. */
+export function clubPassIssue(value: unknown) {
+  if (!value || typeof value !== "object") return "Укажите цену.";
+  const row = value as Record<string, unknown>;
+  if (!draftText(row.price)) return "Укажите цену.";
+  if (!draftText(row.period)) return "Укажите длительность.";
+  return null;
+}
+
+/** Public passes. A row needs a price and a duration. At most 32. */
 export function clubPasses(value: unknown): ClubPass[] {
   if (!Array.isArray(value)) return [];
   const rows: ClubPass[] = [];
   for (const item of value) {
     if (!item || typeof item !== "object") continue;
     const row = item as Record<string, unknown>;
-    const title = offerText(row.title, 80);
-    if (!title) continue;
+    const price = offerText(row.price, 40);
+    const period = offerText(row.period, 40);
+    const title = offerText(row.title, 80) || period;
+    if (!title || !price || !period) continue;
     rows.push({
       id: offerId(row.id, `pass-${rows.length + 1}`),
       title,
-      price: offerText(row.price, 40),
-      period: offerText(row.period, 40),
+      price,
+      period,
       note: offerText(row.note, 240),
       featured: row.featured === true,
     });
     if (rows.length >= CLUB_PASS_LIMIT) break;
+  }
+  return rows;
+}
+
+function groupClock(value: unknown) {
+  if (typeof value !== "string") return "";
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return "";
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return "";
+  return `${hour}:${minute.toString().padStart(2, "0")}`;
+}
+
+function blankGroupStarts(): ClubGroup["starts"] {
+  return ["", "", "", "", "", "", ""];
+}
+
+/** `crypto.randomUUID` is missing on plain http, including trenio.local. */
+export function newClubRowId() {
+  const source = globalThis.crypto;
+  if (typeof source?.randomUUID === "function") return source.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof source?.getRandomValues === "function") source.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** A group with no name and no time is still blank. */
+export function clubGroupBlank(value: unknown) {
+  if (!value || typeof value !== "object") return true;
+  const row = value as Record<string, unknown>;
+  const starts = Array.isArray(row.starts) ? row.starts : [];
+  return !draftText(row.title) && starts.every((start) => !draftText(start));
+}
+
+/** A kept group needs a name and at least one start time. */
+export function clubGroupIssue(value: unknown) {
+  if (!value || typeof value !== "object") return "Укажите название группы.";
+  const row = value as Record<string, unknown>;
+  if (!draftText(row.title)) return "Укажите название группы.";
+  const starts = Array.isArray(row.starts) ? row.starts : [];
+  if (starts.some((start) => draftText(start) && !groupClock(start))) return "Время пишите как 19:00.";
+  if (!starts.some((start) => groupClock(start))) return "Укажите время хотя бы в один день.";
+  return null;
+}
+
+/** Public groups. A row needs a title and a start time. At most 24. */
+export function clubGroups(value: unknown): ClubGroup[] {
+  if (!Array.isArray(value)) return [];
+  const rows: ClubGroup[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const starts = blankGroupStarts();
+    if (Array.isArray(row.starts)) {
+      for (let index = 0; index < 7; index += 1) starts[index] = groupClock(row.starts[index]);
+    }
+    const title = offerText(row.title, 80);
+    if (!title || !starts.some(Boolean)) continue;
+    const trainerSlug = offerText(row.trainerSlug, 80).toLowerCase();
+    rows.push({
+      id: offerId(row.id, `group-${rows.length + 1}`),
+      title,
+      starts,
+      trainerSlug: /^[a-z0-9._-]{1,80}$/.test(trainerSlug) ? trainerSlug : "",
+    });
+    if (rows.length >= CLUB_GROUP_LIMIT) break;
   }
   return rows;
 }

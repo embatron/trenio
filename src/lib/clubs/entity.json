@@ -23,6 +23,7 @@
   },
   "card": [
     { "key": "name", "label": "Название", "column": "club_branches.name", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
+    { "key": "slug", "label": "Ник", "column": "catalog_profiles.slug", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
     { "key": "headline", "label": "Заголовок", "column": "club_branches.headline", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "logoPath", "label": "Логотип", "column": "club_branches.logo_path", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "sheetLine", "label": "Строка на плашке", "column": "club_branches.sheet_line", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
@@ -39,6 +40,7 @@
     { "key": "photos", "label": "Фото", "column": "club_branches.photos", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "promotions", "label": "Акции", "column": "club_branches.promotions", "public": true, "paid": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "passes", "label": "Абонементы и цены", "column": "club_branches.passes", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
+    { "key": "groups", "label": "Группы и расписание", "column": "club_branches.groups", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "questions", "label": "Вопросы и ответы", "column": "club_branches.questions", "public": true, "paid": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "phones", "label": "Телефоны", "column": "contact_points.phone", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
     { "key": "website", "label": "Сайт", "column": "contact_points.website", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },

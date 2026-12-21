@@ -4,6 +4,7 @@ import {
   recordClubProfileViewFn,
   type ClubContactKind,
 } from "@/lib/clubs/pulse";
+import { CLUB_PATH_SLUG } from "@/lib/clubs/model";
 
 const seen = new Set<string>();
 const queue: string[] = [];
@@ -19,7 +20,7 @@ function flush() {
 /** Remember that this published club card was painted in the catalog. A favorites list does not call this. */
 export function noteClubCardImpression(slug: string) {
   if (typeof window === "undefined") return;
-  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return;
+  if (!CLUB_PATH_SLUG.test(slug)) return;
   if (seen.has(slug)) return;
   seen.add(slug);
   queue.push(slug);

@@ -52,6 +52,7 @@ import {
   type BlogWorkingCopy,
 } from "@/lib/blog/submission";
 import { listPostTags, replacePostTags, resolveBlogTags } from "@/lib/blog/tag-catalog";
+import { CLUB_PATH_SLUG } from "@/lib/clubs/model";
 import { presentTagLabel, type BlogTagChoice } from "@/lib/blog/tags";
 import { blogMentionName, type BlogMention } from "@/lib/blog/mention-suggest";
 import { removeImageSet, writeImageSet } from "@/lib/images/store";
@@ -1185,7 +1186,7 @@ export async function getTrainerPublicBlog(slug: string): Promise<TrainerPublicB
 /** Published articles written by this club. Empty when the club has no blog yet. */
 export async function getClubPublicBlog(slug: string): Promise<TrainerPublicBlog | null> {
   const key = slug.trim().toLowerCase();
-  if (!/^[a-z0-9-]{1,80}$/.test(key)) return null;
+  if (!CLUB_PATH_SLUG.test(key)) return null;
   await ensureClubBlogAuthor();
   const [club] = await getDb()
     .select({

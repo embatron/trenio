@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { CabinetModal } from "@/components/cabinet";
+import { holdFold } from "@/components/club-fold";
 import { CityEntityInput } from "@/components/city-entity-input";
 import { authErrorText, isAuthorizationRequired } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -360,13 +362,20 @@ export function TrainerPlacesField({
   places,
   cityRequired = false,
   onChange,
+  addInHeading = false,
+  addHost = null,
+  maxPlaces = MAX_TRAINING_PLACES,
 }: {
   city: string;
   places: TrainerPlace[];
   cityRequired?: boolean;
   onChange: (next: { city?: string; places?: TrainerPlace[] }) => void;
+  /** When set, «Добавить» is portaled into the section heading instead of sitting under the fields. */
+  addInHeading?: boolean;
+  addHost?: HTMLElement | null;
+  maxPlaces?: number;
 }) {
-  const rows = places.length > 0 ? places : [EMPTY_TRAINER_PLACE];
+  const rows = (places.length > 0 ? places : [EMPTY_TRAINER_PLACE]).slice(0, maxPlaces);
   const [confirmIndex, setConfirmIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -379,7 +388,7 @@ export function TrainerPlacesField({
   }, [confirmIndex]);
 
   function update(index: number, place: TrainerPlace) {
-    const base = places.length > 0 ? places : [EMPTY_TRAINER_PLACE];
+    const base = (places.length > 0 ? places : [EMPTY_TRAINER_PLACE]).slice(0, maxPlaces);
     const hasStreet = Boolean(place.address.trim() || place.district.trim());
     const nextCity = city.trim() || place.city.trim();
     const nextPlace = hasStreet ? { ...place, city: nextCity } : { ...EMPTY_TRAINER_PLACE };
@@ -408,8 +417,8 @@ export function TrainerPlacesField({
   }
 
   function add() {
-    const base = places.length > 0 ? places : [EMPTY_TRAINER_PLACE];
-    if (base.length >= MAX_TRAINING_PLACES) return;
+    const base = (places.length > 0 ? places : [EMPTY_TRAINER_PLACE]).slice(0, maxPlaces);
+    if (base.length >= maxPlaces) return;
     onChange({ places: [...base, { ...EMPTY_TRAINER_PLACE }] });
   }
 
@@ -455,14 +464,30 @@ export function TrainerPlacesField({
           </div>
         );
       })}
-      {rows.length < MAX_TRAINING_PLACES ? (
-        <button className="places-field__add" type="button" onClick={add}>
-          Добавить адрес
-        </button>
-      ) : null}
-      <p className="cabinet-note">
-        До трех адресов
-      </p>
+      {rows.length < maxPlaces
+        ? addInHeading
+          ? addHost
+            ? createPortal(
+                <button
+                  className="cabinet-form__ghost"
+                  type="button"
+                  onClick={(event) => {
+                    holdFold(event);
+                    add();
+                  }}
+                >
+                  Добавить
+                </button>,
+                addHost,
+              )
+            : null
+          : (
+              <button className="places-field__add" type="button" onClick={add}>
+                Добавить адрес
+              </button>
+            )
+        : null}
+      {maxPlaces > 1 ? <p className="cabinet-note">До трех адресов</p> : null}
       {confirmIndex != null ? (
         <CabinetModal onClick={() => setConfirmIndex(null)}>
           <div

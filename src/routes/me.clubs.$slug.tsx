@@ -3,30 +3,47 @@ import {
   Link,
   notFound,
   Outlet,
+  redirect,
   useRouteContext,
   useRouter,
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
+import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
 import { clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
-import { CLUB_QUESTION_LIMIT, constrainClubPhoneInput, type ClubPass, type ClubQuestion } from "@/lib/clubs/rules";
+import {
+  CLUB_QUESTION_LIMIT,
+  MAX_CLUB_SPORTS,
+  constrainClubPhoneInput,
+  clubQuestionBlank,
+  clubQuestionIssue,
+  newClubRowId,
+  type ClubGroup,
+  type ClubPass,
+  type ClubQuestion,
+} from "@/lib/clubs/rules";
+import { clubProgram } from "@/lib/clubs/schedule";
+import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { ReviewEditor } from "@/components/review-editor";
-import { reviewTextLength } from "@/lib/catalog/review-html";
+import { clubAboutHtml, reviewTextLength } from "@/lib/catalog/review-html";
+import { ClubGroupEditor } from "@/components/club-group-editor";
 import { ClubPassEditor } from "@/components/club-pass-editor";
-import { ClubTrainerAddLink } from "@/components/club-trainer-pages";
+import { ClubHistory } from "@/components/club-history";
+import { ClubTrainerTags } from "@/components/club-trainer-pages";
 import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
 import {
+  checkClubNickFn,
   getOwnClubFn,
   saveOwnClubFn,
   setAdminClubStatusFn,
   setOwnClubStatusFn,
 } from "@/lib/clubs/functions";
 import { listClubTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
-import { canOwnerPublishClub, clubRequiredIssues, type OwnClubRecord } from "@/lib/clubs/model";
+import { canOwnerPublishClub, clubNick, clubNickFromPlace, clubNickIssue, clubRequiredIssues, CLUB_HEADLINE_MAX, CLUB_NAME_MAX, CLUB_NICK_MAX, type OwnClubRecord } from "@/lib/clubs/model";
 import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
 import { isStaff } from "@/lib/auth/roles";
 import { AuthAlert, useAuthServerFn, useAuthSubmit } from "@/lib/auth/use-auth-form";
@@ -35,23 +52,24 @@ import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 import type { TrainerPlace } from "@/lib/geo/schemas";
 
 const CLUB_PAGE_BADGE = {
-  draft: "Не опубликована",
+  draft: "Черновик",
   published: "Опубликована",
   hidden: "Скрыта",
-  archived: "Снята с публикации",
+  archived: "Черновик",
   declined: "Отклонён",
 } as const;
 
 const CLUB_PAGE_MODE = {
   published: "Опубликована",
   hidden: "Скрыта",
-  archived: "Снята с публикации",
+  draft: "Черновик",
 } as const;
 
 export const Route = createFileRoute("/me/clubs/$slug")({
   loader: async ({ params }) => {
     const club = await getOwnClubFn({ data: { slug: params.slug } });
     if (!club) throw notFound();
+    if (club.slug !== params.slug) throw redirect({ to: "/me/clubs/$slug", params: { slug: club.slug } });
     const trainers = await listClubTrainersFn({ data: { slug: params.slug } });
     return { club, trainers };
   },
@@ -85,23 +103,31 @@ export function ClubEditor({
   const [statusPending, setStatusPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [name, setName] = useState(club.name);
+  const [nick, setNick] = useState(club.slug);
+  const [nickTouched, setNickTouched] = useState(() => {
+    const address = club.places.find((place) => place.address.trim())?.address ?? "";
+    return club.slug !== clubNick(club.name) && club.slug !== clubNickFromPlace(club.name, club.city, address);
+  });
+  const [nickNote, setNickNote] = useState("");
   const [headline, setHeadline] = useState(club.headline);
-  const [about, setAbout] = useState(club.about);
-  const [asked, setAsked] = useState<"published" | "hidden" | "archived" | null>(null);
+  const [about, setAbout] = useState(() => clubAboutHtml(club.about));
+  const [asked, setAsked] = useState<"published" | "hidden" | "draft" | null>(null);
   const [city, setCity] = useState(club.city);
   const [places, setPlaces] = useState<TrainerPlace[]>(club.onlineOnly ? [] : club.places);
   const [onlineOnly, setOnlineOnly] = useState(club.onlineOnly);
   const [sportSlugs, setSportSlugs] = useState(club.sports.map((sport) => sport.slug));
-  const [audiences, setAudiences] = useState(club.audiences);
-  const [formats, setFormats] = useState(club.formats);
   const [hours, setHours] = useState(club.hours);
   const [questions, setQuestions] = useState<ClubQuestion[]>(club.questions);
+  const [confirmQuestionId, setConfirmQuestionId] = useState<string | null>(null);
   const [passes, setPasses] = useState<ClubPass[]>(club.passes);
+  const [groups, setGroups] = useState<ClubGroup[]>(club.groups);
+  const [trainerRows, setTrainerRows] = useState(trainers);
+  const [trainerPick, setTrainerPick] = useState(false);
   const savedPhones = club.contacts
     .filter((contact) => contact.kind === "phone")
     .map((contact) => contact.value);
   const [phones, setPhones] = useState(
-    [0, 1, 2].map((index) => savedPhones[index] ?? BY_PHONE_COUNTRY_PREFIX),
+    [0, 1].map((index) => savedPhones[index] ?? BY_PHONE_COUNTRY_PREFIX),
   );
   const [website, setWebsite] = useState(
     club.contacts.find((contact) => contact.kind === "website")?.value ?? "",
@@ -130,10 +156,18 @@ export function ClubEditor({
     sports: sportSlugs,
     contacts: filledContacts,
   });
+  const typedNick = nick.trim().toLowerCase();
+  const localNickIssue = typedNick === club.slug ? null : clubNickIssue(nick);
+  const nickIssue =
+    localNickIssue || (nickNote && nickNote !== "Ник свободен." ? nickNote : "");
+  const nickFree = !nickIssue && nickNote === "Ник свободен.";
+  const nickPath = typedNick === club.slug || !clubNickIssue(nick) ? typedNick || club.slug : club.slug;
+  const nickMax = Math.max(CLUB_NICK_MAX, club.slug.length);
 
   function payload() {
     return {
       slug: club.slug,
+      nick,
       name,
       headline,
       alias: club.alias,
@@ -145,14 +179,15 @@ export function ClubEditor({
       onlineOnly,
       places: onlineOnly ? [] : places,
       sportSlugs,
-      audiences,
-      formats,
+      audiences: club.audiences,
+      formats: club.formats,
       amenities: club.amenities,
       hours,
       priceFrom: club.priceFrom,
       priceLabel: club.priceLabel,
       promotions: club.promotions,
       passes,
+      groups,
       questions,
       phones,
       website,
@@ -187,7 +222,14 @@ export function ClubEditor({
       setSaveNote("Сохраняем…");
       setError(null);
       try {
-        await saveRef.current({ data });
+        const saved = await saveRef.current({ data });
+        if (saved.slug !== club.slug) {
+          await router.navigate({
+            to: staff ? "/admin/clubs/$slug" : "/me/clubs/$slug",
+            params: { slug: saved.slug },
+          });
+          return;
+        }
       } catch (reason: unknown) {
         setSaveState("error");
         setSaveNote(authErrorText(reason) || "Не сохранилось.");
@@ -198,7 +240,34 @@ export function ClubEditor({
       setSaveState("saved");
       setSaveNote("Сохранено");
     });
-  }, [setError, tick]);
+  }, [club.slug, router, setError, staff, tick]);
+
+  useEffect(() => {
+    if (nickTouched) return;
+    const address = places.find((place) => place.address.trim())?.address ?? "";
+    const base = name.trim().length >= 2 ? clubNick(name) : "";
+    if (!base) return;
+    const timer = window.setTimeout(() => {
+      void checkClubNickFn({ data: { nick: base, slug: club.slug, name, city, address } })
+        .then((result) => setNick(result.free ? base : result.suggested))
+        .catch(() => setNick(base));
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [city, club.slug, name, nickTouched, places]);
+
+  useEffect(() => {
+    if (!nick.trim()) {
+      setNickNote("Укажите ник.");
+      return;
+    }
+    setNickNote("");
+    const timer = window.setTimeout(() => {
+      void checkClubNickFn({ data: { nick, slug: club.slug } })
+        .then((result) => setNickNote(result.message))
+        .catch(() => setNickNote(""));
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [club.slug, nick]);
 
   useEffect(() => {
     if (saveState !== "saved") return;
@@ -215,10 +284,23 @@ export function ClubEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, [asked, statusPending]);
 
-  function changeStatus(status: "published" | "hidden" | "archived" | "draft" | "declined") {
+  useEffect(() => {
+    if (!confirmQuestionId) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setConfirmQuestionId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmQuestionId]);
+
+  function changeStatus(status: "published" | "hidden" | "draft" | "declined") {
     setStatusPending(true);
     setError(null);
-    void setStatus({ data: { slug: club.slug, status } })
+    const pending =
+      status === "declined"
+        ? setStaffStatus({ data: { slug: club.slug, status } })
+        : setStatus({ data: { slug: club.slug, status } });
+    void pending
       .then(async () => {
         setAsked(null);
         setNotice(
@@ -232,9 +314,10 @@ export function ClubEditor({
       .finally(() => setStatusPending(false));
   }
 
-  function askStatus(status: "published" | "hidden" | "archived") {
+  function askStatus(status: "published" | "hidden" | "draft") {
     if (statusPending || status === club.status) return;
-    if (status === "published" && (issues.length > 0 || (!staff && !canOwnerPublishClub(club)))) return;
+    if (status === "published" && (issues.length > 0 || (!staff && !canOwnerPublishClub(club))))
+      return;
     setError(null);
     setAsked(status);
   }
@@ -275,6 +358,7 @@ export function ClubEditor({
             if (
               field instanceof HTMLInputElement ||
               field instanceof HTMLTextAreaElement ||
+              field instanceof HTMLSelectElement ||
               (field instanceof HTMLElement && field.isContentEditable)
             ) {
               touch();
@@ -284,31 +368,30 @@ export function ClubEditor({
           touch();
         }}
       >
-        <Link
-          className="cabinet-form__ghost"
-          to="/clubs/$slug"
-          params={{ slug: club.slug }}
-          target="_blank"
+        <ClubEditorFold
+          id="club-publish"
+          title="Публикация"
+          aside={
+            <span className={`cabinet-status cabinet-status--${club.status}`}>
+              {CLUB_PAGE_BADGE[club.status]}
+            </span>
+          }
         >
-          Открыть предпросмотр
-        </Link>
-        <div id="club-publish" className="cabinet-section">
-          <div className="cabinet-page-status">
-            <h3>Публикация</h3>
-            <span className={`cabinet-status cabinet-status--${club.status}`}>{CLUB_PAGE_BADGE[club.status]}</span>
-          </div>
           {!mayPublish ? (
             <p className="cabinet-note">Публикацию меняет владелец клуба.</p>
           ) : club.status === "declined" && !staff ? (
             <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
           ) : (
             <fieldset className="publish-pick" disabled={statusPending}>
-              <legend>Режим страницы</legend>
-              <div className="publish-pick__row" role="group" aria-label="Режим страницы">
+              <legend>Статус страницы</legend>
+              <div className="publish-pick__row" role="group" aria-label="Статус страницы">
                 {(Object.keys(CLUB_PAGE_MODE) as Array<keyof typeof CLUB_PAGE_MODE>).map((mode) => {
                   const on = club.status === mode;
                   return (
-                    <label key={mode} className={`publish-pick__option is-${mode}${on ? " is-on" : ""}`}>
+                    <label
+                      key={mode}
+                      className={`publish-pick__option is-${mode}${on ? " is-on" : ""}`}
+                    >
                       <input type="checkbox" checked={on} onChange={() => askStatus(mode)} />
                       <span className="publish-pick__box" aria-hidden="true" />
                       <span>{CLUB_PAGE_MODE[mode]}</span>
@@ -318,186 +401,238 @@ export function ClubEditor({
               </div>
             </fieldset>
           )}
-          {mayPublish && issues.length > 0 ? <p className="cabinet-note">До публикации: {issues.join(" ")}</p> : null}
+          {mayPublish && issues.length > 0 ? (
+            <p className="cabinet-note">До публикации: {issues.join(" ")}</p>
+          ) : null}
           {mayPublish && !staff && !canOwnerPublishClub(club) ? (
             <p className="cabinet-note">Чтобы опубликовать, подтвердите хотя бы один контакт.</p>
           ) : null}
           {staff && club.status !== "declined" ? (
-            <button type="button" className="cabinet-form__ghost" disabled={statusPending} onClick={() => changeStatus("declined")}>
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              disabled={statusPending}
+              onClick={() => changeStatus("declined")}
+            >
               Отклонить
             </button>
           ) : null}
           {asked ? (
-            <CabinetModal onClick={() => { if (!statusPending) setAsked(null); }}>
-              <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="club-status-title" onClick={(event) => event.stopPropagation()}>
+            <CabinetModal
+              onClick={() => {
+                if (!statusPending) setAsked(null);
+              }}
+            >
+              <div
+                className="cabinet-modal__card"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="club-status-title"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <h2 id="club-status-title">Сохранить статус?</h2>
                 <p>
-                  Страница станет «{CLUB_PAGE_MODE[asked]}». В каталоге она {asked === "published" ? "будет видна" : "не будет видна"}.
+                  Страница станет «{CLUB_PAGE_MODE[asked]}». В каталоге она{" "}
+                  {asked === "published" ? "будет видна" : "не будет видна"}.
                 </p>
                 <div className="cabinet-modal__actions">
-                  <button type="button" onClick={() => changeStatus(asked)} disabled={statusPending}>
+                  <button
+                    type="button"
+                    onClick={() => changeStatus(asked)}
+                    disabled={statusPending}
+                  >
                     {statusPending ? "Сохранение…" : "Сохранить"}
                   </button>
-                  <button type="button" className="cabinet-form__ghost" onClick={() => setAsked(null)} disabled={statusPending}>
+                  <button
+                    type="button"
+                    className="cabinet-form__ghost"
+                    onClick={() => setAsked(null)}
+                    disabled={statusPending}
+                  >
                     Отмена
                   </button>
                 </div>
               </div>
             </CabinetModal>
           ) : null}
-        </div>
+        </ClubEditorFold>
         <AuthAlert message={error} />
-        <div id="club-photos" className="cabinet-section">
-          <h3>Фото</h3>
-          <ClubPhotoCaptions slug={club.slug} photos={club.photos} />
-        </div>
-        <div id="club-name" className="cabinet-section">
-          <h3>Название</h3>
+        <ClubPhotoCaptions slug={club.slug} photos={club.photos} heading="Галерея" />
+        <ClubEditorFold
+          id="club-name"
+          title="Логотип и название"
+          aside={headline.trim() ? <span className="club-edit-fold__hint">{headline.trim()}</span> : null}
+        >
           <ClubLogoField slug={club.slug} logoPath={club.logoPath} />
           <label>
-            <span>Название</span>
-            <input required value={name} onChange={(event) => setName(event.target.value)} />
+            <span className="cabinet-form__label-row">
+              <span>Название клуба</span>
+              <span className="club-sport-count">
+                {name.length} из {CLUB_NAME_MAX}
+              </span>
+            </span>
+            <input
+              required
+              maxLength={CLUB_NAME_MAX}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
           </label>
           <label>
-            <span>Заголовок</span>
+            <span className="cabinet-form__label-row">
+              <span>Ник</span>
+              <span className="club-sport-count">
+                {nick.length} из {nickMax}
+              </span>
+            </span>
+            <input
+              className={nickFree ? "is-free" : undefined}
+              value={nick}
+              maxLength={nickMax}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={nickIssue ? true : undefined}
+              aria-describedby={nickIssue || nickFree ? "club-nick-check" : undefined}
+              onChange={(event) => {
+                setNickTouched(true);
+                setNick(event.target.value.toLowerCase());
+              }}
+            />
+            {nickIssue ? (
+              <span className="cabinet-form__error" id="club-nick-check">
+                {nickIssue}
+              </span>
+            ) : nickFree ? (
+              <span className="cabinet-form__ok" id="club-nick-check">
+                Ник свободен.
+              </span>
+            ) : null}
+          </label>
+          <p className="cabinet-note">Адрес страницы: /clubs/{nickPath}</p>
+          <label>
+            <span className="cabinet-form__label-row">
+              <span>Заголовок</span>
+              <span className="club-sport-count">
+                {headline.length} из {CLUB_HEADLINE_MAX}
+              </span>
+            </span>
             <input
               value={headline}
-              maxLength={160}
+              maxLength={CLUB_HEADLINE_MAX}
               onChange={(event) => setHeadline(event.target.value)}
             />
           </label>
           <div>
-            <span className="cabinet-media__label">Направления</span>
+            <div className="club-sport-title">
+              <span className="cabinet-media__label">Направления</span>
+              <span className="club-sport-count">
+                {sportSlugs.length} из {MAX_CLUB_SPORTS}
+              </span>
+            </div>
             <SportEntityInput
               value={sportSlugs}
-              max={12}
+              max={MAX_CLUB_SPORTS}
               onChange={(next) => {
                 setSportSlugs(next);
                 touch();
               }}
             />
           </div>
-        </div>
-        <div id="club-about" className="cabinet-section">
-          <h3>О нас</h3>
+        </ClubEditorFold>
+        <ClubEditorFold id="club-about" title="О нас">
           <ReviewEditor
             value={about}
             placeholder="Расскажите о клубе"
             invalid={reviewTextLength(about) > 4000}
+            blocks
             onChange={(html) => setAbout(html)}
           />
           <p className="cabinet-note" aria-live="polite">
             {reviewTextLength(about)} из 4000
           </p>
-        </div>
-        {mayOpenTrainers || trainers.length > 0 ? (
-          <div id="club-trainers" className="cabinet-section">
-            <h3>Наши тренеры</h3>
-            {mayOpenTrainers ? <ClubTrainerAddLink home={staff ? "admin" : "me"} slug={club.slug} /> : null}
-            {trainers.length > 0 ? (
-              <ul className="club-trainer-tags">
-                {trainers.map((trainer) => (
-                  <li key={trainer.id}>
-                    {mayOpenTrainers && staff ? (
-                      <Link
-                        to="/admin/clubs/$slug/trainers/$trainerSlug"
-                        params={{ slug: club.slug, trainerSlug: trainer.slug }}
-                      >
-                        {trainer.name}
-                      </Link>
-                    ) : mayOpenTrainers ? (
-                      <Link
-                        to="/me/clubs/$slug/trainers/$trainerSlug"
-                        params={{ slug: club.slug, trainerSlug: trainer.slug }}
-                      >
-                        {trainer.name}
-                      </Link>
-                    ) : (
-                      <span>{trainer.name}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+        </ClubEditorFold>
+        {mayOpenTrainers || trainerRows.length > 0 ? (
+          <ClubEditorFold
+            id="club-trainers"
+            title="Тренеры клуба"
+            aside={
+              mayOpenTrainers ? (
+                <ClubAddPlus
+                  label="Добавить тренера"
+                  onClick={(event) => {
+                    holdFold(event);
+                    setTrainerPick(true);
+                  }}
+                />
+              ) : null
+            }
+          >
+            <ClubTrainerTags
+              slug={club.slug}
+              home={staff ? "admin" : "me"}
+              trainers={trainerRows}
+              canEdit={mayOpenTrainers}
+              staff={staff}
+              pickOpen={trainerPick}
+              onPickOpen={setTrainerPick}
+              onAdded={(trainer) =>
+                setTrainerRows((rows) => (rows.some((row) => row.id === trainer.id) ? rows : [...rows, trainer]))
+              }
+            />
+          </ClubEditorFold>
         ) : null}
-        <div id="club-passes" className="cabinet-section">
-          <h3>Абонементы и цены</h3>
-          <ClubPassEditor
-            passes={passes}
-            onChange={setPasses}
+        <ClubPassEditor id="club-passes" title="Абонементы и цены" passes={passes} onChange={setPasses} onCommit={touch} />
+        <ClubGroupEditor
+          id="club-schedule"
+            title="Группы и расписание"
+            groups={groups}
+            preview={clubProgram({
+              sports: trainerSportsFromSlugs(sportSlugs).sports,
+              audiences: club.audiences,
+              formats: club.formats,
+              hours,
+            })}
+            trainers={trainerRows.map((trainer) => ({
+              slug: trainer.slug,
+              name: trainer.name,
+              photo: trainer.avatarPath,
+              sports: trainer.sports
+                .split(",")
+                .map((label) => label.trim())
+                .filter(Boolean)
+                .map((label) => ({ label })),
+            }))}
+            onChange={setGroups}
             onCommit={touch}
           />
-        </div>
-        <div id="club-schedule" className="cabinet-section">
-          <h3>Группы и расписание</h3>
-          <div>
-            <span className="cabinet-media__label">Для кого</span>
-            <div className="cabinet-choices" role="group" aria-label="Для кого">
-              {(
-                [
-                  ["adult", "Взрослые"],
-                  ["kid", "Дети"],
-                  ["teen", "Подростки"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={audiences.includes(value) ? "is-on" : undefined}
-                  aria-pressed={audiences.includes(value)}
-                  onClick={() => {
-                    setAudiences((current) =>
-                      current.includes(value)
-                        ? current.filter((item) => item !== value)
-                        : [...current, value],
-                    );
-                    touch();
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <span className="cabinet-media__label">Формат</span>
-            <div className="cabinet-choices" role="group" aria-label="Формат занятий">
-              {(
-                [
-                  ["individual", "Индивидуально"],
-                  ["group", "В группе"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={formats.includes(value) ? "is-on" : undefined}
-                  aria-pressed={formats.includes(value)}
-                  onClick={() => {
-                    setFormats((current) =>
-                      current.includes(value)
-                        ? current.filter((item) => item !== value)
-                        : [...current, value],
-                    );
-                    touch();
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div id="club-questions" className="cabinet-section">
-          <h3>Вопросы и ответы</h3>
+        <ClubEditorFold
+          id="club-questions"
+          title="Вопросы и ответы"
+          aside={
+            questions.length < CLUB_QUESTION_LIMIT ? (
+              <ClubAddPlus
+                label="Добавить вопрос"
+                onClick={(event) => {
+                  holdFold(event);
+                  setQuestions((rows) => [
+                    ...rows,
+                    { id: newClubRowId(), question: "", answer: "" },
+                  ]);
+                  touch();
+                }}
+              />
+            ) : null
+          }
+        >
           {questions.map((item, index) => (
             <div key={item.id} className="club-repeat">
               <label>
-                <span>Вопрос</span>
+                <span>Вопрос *</span>
                 <input
                   value={item.question}
                   maxLength={120}
+                  required
                   onChange={(event) =>
                     setQuestions((rows) =>
                       rows.map((row, rowIndex) =>
@@ -508,11 +643,12 @@ export function ClubEditor({
                 />
               </label>
               <label>
-                <span>Ответ</span>
+                <span>Ответ *</span>
                 <textarea
                   rows={3}
                   maxLength={500}
                   value={item.answer}
+                  required
                   onChange={(event) =>
                     setQuestions((rows) =>
                       rows.map((row, rowIndex) =>
@@ -522,16 +658,24 @@ export function ClubEditor({
                   }
                 />
               </label>
+              {!clubQuestionBlank(item) && clubQuestionIssue(item) ? (
+                <p className="cabinet-form__error" role="alert">
+                  {clubQuestionIssue(item)}
+                </p>
+              ) : null}
               <div className="club-repeat__actions">
                 <button
                   type="button"
-                  className="cabinet-form__ghost"
-                  onClick={() => {
-                    setQuestions((rows) => rows.filter((_, rowIndex) => rowIndex !== index));
-                    touch();
-                  }}
+                  className="cabinet-form__ghost club-repeat__remove"
+                  onClick={() => setConfirmQuestionId(item.id)}
                 >
-                  Убрать
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7h16" />
+                    <path d="M10 7V5h4v2" />
+                    <path d="M6 7l1 13h10l1-13" />
+                    <path d="M10 11v6M14 11v6" />
+                  </svg>
+                  Удалить вопрос
                 </button>
               </div>
             </div>
@@ -539,24 +683,24 @@ export function ClubEditor({
           {questions.length < CLUB_QUESTION_LIMIT ? (
             <button
               type="button"
-              className="cabinet-form__ghost"
+              className="club-list-add club-list-add--row"
+              aria-label="Добавить вопрос"
               onClick={() => {
-                setQuestions((rows) => [
-                  ...rows,
-                  { id: crypto.randomUUID(), question: "", answer: "" },
-                ]);
+                setQuestions((rows) => [...rows, { id: newClubRowId(), question: "", answer: "" }]);
                 touch();
               }}
             >
-              Добавить вопрос
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
             </button>
           ) : null}
-        </div>
-        <div id="club-place" className="cabinet-section">
-          <h3>Адрес и контакты</h3>
+        </ClubEditorFold>
+        <ClubEditorFold id="club-place" title="Адрес и контакты">
           <TrainerPlacesField
             city={city}
             places={places}
+            maxPlaces={1}
             cityRequired={!onlineOnly}
             onChange={(next) => {
               if (next.city !== undefined) setCity(next.city);
@@ -565,19 +709,6 @@ export function ClubEditor({
               touch();
             }}
           />
-          <div className="cabinet-choices" role="group" aria-label="Формат места">
-            <button
-              type="button"
-              className={onlineOnly ? "is-on" : undefined}
-              aria-pressed={onlineOnly}
-              onClick={() => {
-                setOnlineOnly((value) => !value);
-                touch();
-              }}
-            >
-              Только онлайн
-            </button>
-          </div>
           <label>
             <span>Время работы</span>
             <textarea
@@ -587,56 +718,102 @@ export function ClubEditor({
               placeholder="Пн–вс, 7:00–23:00"
             />
           </label>
-          {phones.map((phone, index) => (
-            <label key={index}>
-              <span>Телефон {index + 1}</span>
-              <BelarusPhoneInput
-                value={phone}
-                constrain={constrainClubPhoneInput}
-                onValue={(value) =>
-                  setPhones((current) =>
-                    current.map((item, itemIndex) => (itemIndex === index ? value : item)),
-                  )
-                }
+          <div className="cabinet-form__row">
+            {phones.map((phone, index) => (
+              <label key={index}>
+                <span>Телефон {index + 1}</span>
+                <BelarusPhoneInput
+                  value={phone}
+                  constrain={constrainClubPhoneInput}
+                  onValue={(value) =>
+                    setPhones((current) =>
+                      current.map((item, itemIndex) => (itemIndex === index ? value : item)),
+                    )
+                  }
+                />
+              </label>
+            ))}
+          </div>
+          <div className="cabinet-form__row">
+            <label>
+              <span>Сайт</span>
+              <input
+                value={website}
+                onChange={(event) => setWebsite(event.target.value)}
+                placeholder="https://"
               />
             </label>
-          ))}
-          <label>
-            <span>Сайт</span>
-            <input
-              value={website}
-              onChange={(event) => setWebsite(event.target.value)}
-              placeholder="https://"
-            />
-          </label>
-          <label>
-            <span>Telegram</span>
-            <input
-              value={telegram}
-              onChange={(event) => setTelegram(event.target.value)}
-              placeholder="@имя или https://t.me/…"
-            />
-          </label>
-          <label>
-            <span>Instagram</span>
-            <input
-              value={instagram}
-              onChange={(event) => setInstagram(event.target.value)}
-              placeholder="https://www.instagram.com/…"
-            />
-          </label>
-          <label>
-            <span>E-mail</span>
-            <input
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="club@example.com"
-            />
-          </label>
-        </div>
+            <label>
+              <span>Telegram</span>
+              <input
+                value={telegram}
+                onChange={(event) => setTelegram(event.target.value)}
+                placeholder="@имя или https://t.me/…"
+              />
+            </label>
+          </div>
+          <div className="cabinet-form__row">
+            <label>
+              <span>Instagram</span>
+              <input
+                value={instagram}
+                onChange={(event) => setInstagram(event.target.value)}
+                placeholder="https://www.instagram.com/…"
+              />
+            </label>
+            <label>
+              <span>E-mail</span>
+              <input
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="club@example.com"
+              />
+            </label>
+          </div>
+        </ClubEditorFold>
+        <ClubEditorFold id="club-history" title="История">
+          <ClubHistory slug={club.slug} />
+        </ClubEditorFold>
       </form>
       {notice ? (
         <CabinetNotice title="Готово" message={notice} onClose={() => setNotice(null)} />
+      ) : null}
+      {confirmQuestionId ? (
+        <CabinetModal onClick={() => setConfirmQuestionId(null)}>
+          <div
+            className="cabinet-modal__card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="club-question-remove-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="club-question-remove-title">Убрать вопрос?</h2>
+            <p>
+              Вопрос «
+              {questions.find((item) => item.id === confirmQuestionId)?.question.trim() || "Новый вопрос"}
+              » пропадёт из списка.
+            </p>
+            <div className="cabinet-modal__actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuestions((rows) => rows.filter((row) => row.id !== confirmQuestionId));
+                  setConfirmQuestionId(null);
+                  touch();
+                }}
+              >
+                Убрать
+              </button>
+              <button
+                type="button"
+                className="cabinet-form__ghost"
+                onClick={() => setConfirmQuestionId(null)}
+              >
+                Отмена
+              </button>
+            </div>
+          </div>
+        </CabinetModal>
       ) : null}
     </section>
   );

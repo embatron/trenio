@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { ClubLikeButton } from "@/components/club-like-button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { CLUB_TYPE_LABEL, type ClubRecord } from "@/lib/clubs/model";
-import { clubCover } from "@/lib/clubs/cover";
+import { clubCover, clubLogoSrc } from "@/lib/clubs/cover";
 import { noteClubCardImpression } from "@/lib/clubs/pulse-client";
 
 const CSS = `
@@ -28,18 +28,6 @@ const CSS = `
 @media (max-width: 640px) { .club-real-card__body { padding: 26px 13px 14px; } .club-real-card__name { font-size: 16px; } }
 `;
 
-function initials(name: string) {
-  return (
-    name
-      .replace(/[«»"']/g, "")
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toLocaleUpperCase("ru"))
-      .join("") || "К"
-  );
-}
-
 export function ClubCatalogCard({ club, countImpression = false }: { club: ClubRecord; countImpression?: boolean }) {
   const cardRef = useRef<HTMLElement>(null);
   const meta = club.onlineOnly ? "Онлайн" : [club.city, club.district].filter(Boolean).join(" · ");
@@ -62,7 +50,7 @@ export function ClubCatalogCard({ club, countImpression = false }: { club: ClubR
         <img src={clubCover(club)} alt="" loading="lazy" />
         <span className="club-real-card__type">{CLUB_TYPE_LABEL[club.type]}</span>
         <span className="club-real-card__logo">
-          {club.logoPath ? <img src={club.logoPath} alt="" /> : initials(club.name)}
+          <img src={clubLogoSrc(club.logoPath)} alt="" />
         </span>
         <div className="club-real-card__actions">
           <ClubLikeButton slug={club.slug} className="trainer-card__like" />

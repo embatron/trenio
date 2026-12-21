@@ -3,11 +3,12 @@ import { z } from "zod";
 
 import { optionalAuthMiddleware } from "@/auth/middleware";
 import type { CatalogTrainerCardData } from "@/components/catalog-trainer-card";
+import { CLUB_PATH_SLUG } from "./model";
 
 const slugSchema = z
   .string()
   .trim()
-  .regex(/^[a-z0-9-]{1,80}$/);
+  .regex(CLUB_PATH_SLUG);
 
 /** The club's published trainers as the same cards the catalog uses. */
 export const listClubCatalogTrainersFn = createServerFn({ method: "GET" })

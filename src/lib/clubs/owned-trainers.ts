@@ -23,12 +23,13 @@ import { mirrorTrainingPlace, resolveTrainingPlaces } from "@/lib/geo/resolve";
 import { placesFromProfile, placesShape, type TrainerPlace } from "@/lib/geo/schemas";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { blankTrainerPulse, loadProfilePulse } from "@/lib/catalog/trainer-views.server";
-import { clubSlugBase } from "./model";
+import { clubSlugBase, CLUB_PATH_SLUG } from "./model";
+import { rememberClubRevision } from "./revision";
 
 const clubSlugSchema = z
   .string()
   .trim()
-  .regex(/^[a-z0-9-]{1,80}$/);
+  .regex(CLUB_PATH_SLUG);
 const trainerSlugSchema = z
   .string()
   .trim()
@@ -254,6 +255,10 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
         .where(eq(trainerProfiles.slug, slug))
         .limit(1);
       if (created) await grantPlainUserLike(created.id);
+      await rememberClubRevision(club.profileId, {
+        actorUserId: context.user.id,
+        source: isStaff(context.user.roles) ? "admin" : "cabinet",
+      });
       await writeLog({
         level: "info",
         domain: "form",
@@ -351,6 +356,17 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
           updatedAt: new Date(),
         })
         .where(and(eq(trainerProfiles.id, row.id), ne(trainerProfiles.createdSource, "self")));
+      const [link] = await getDb()
+        .select({ clubBranchId: trainerBranchLinks.clubBranchId })
+        .from(trainerBranchLinks)
+        .where(and(eq(trainerBranchLinks.trainerProfileId, row.id), eq(trainerBranchLinks.status, "active")))
+        .limit(1);
+      if (link) {
+        await rememberClubRevision(link.clubBranchId, {
+          actorUserId: context.user.id,
+          source: isStaff(context.user.roles) ? "admin" : "cabinet",
+        });
+      }
       await writeLog({
         level: "info",
         domain: "form",

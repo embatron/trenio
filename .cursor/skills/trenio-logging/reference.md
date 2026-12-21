@@ -69,6 +69,7 @@
 | `catalog.claim` | Welcome-link side effect failed |
 | `system.ready` / `system.unhandled` / `system.ssr` / `system.purge` / `system.probe` | Process and unhandled errors |
 | `trainer.revision` | A trainer card's watched text or fields changed. The message names the source. Context stores field keys, not the bio, a phone, or a token. The snapshot is `trainer_revisions`, capped at 100 per card. The portrait, photos, and certificates keep their paths |
+| `club.revision` | A club card's watched text or fields changed. Context stores field keys, not the about text or a phone. The snapshot is `club_revisions`, capped at 200 per card. The owner and staff read the diff on the card editor |
 | `trainer.blog.create` / `trainer.blog.save` / `trainer.blog.publish` / `trainer.blog.unpublish` / `trainer.blog.delete` / `trainer.blog.image` / `trainer.blog.moderate` / `trainer.blog.hide` | A trainer article was created, saved, sent to moderation, returned to draft, deleted, or given a photo. Staff publish, reject, or hide it. The row stores the post id and the status. The article text stays out. List, read, and tag lookups log failures only |
 | `form.blog.vote` / `form.blog.comment.vote` | An account marked an article useful, or marked a comment up or down. A guest is refused. The row stores the post or comment id and the direction. The comment text stays out |
 | `system.image` | TinyPNG failed while storing an upload. The original sharp file is kept. The API key is not stored |

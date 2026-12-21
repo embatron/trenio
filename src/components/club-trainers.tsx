@@ -63,7 +63,7 @@ export function ClubTrainerList({
   if (trainers.length === 0) return null;
   return (
     <section className="club-panel" id="club-trainers">
-      <h2>Наши тренеры</h2>
+      <h2>Тренеры клуба</h2>
       <ClubPageMore
         items={trainers}
         className="club-trainer-grid"

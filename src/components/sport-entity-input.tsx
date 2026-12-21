@@ -92,7 +92,7 @@ export function SportEntityInput({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-label="Виды спорта"
-        placeholder={known.length >= max ? "Уже пять" : selected.length === 0 ? "Найти раздел или вид" : ""}
+        placeholder={known.length >= max ? (max === MAX_TRAINER_SPORTS ? "Уже пять" : `Уже ${max}`) : selected.length === 0 ? "Найти раздел или вид" : ""}
         disabled={known.length >= max}
         onFocus={() => setOpen(true)}
         onChange={(event) => {

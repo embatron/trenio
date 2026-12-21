@@ -20,11 +20,12 @@ import { publishedAuthorSlug, type ReviewStatus } from "@/lib/catalog/trainer-re
 import { reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
 import { claimReviewImages, discardReviewImages, reviewImagesByReview } from "@/lib/reviews/attach";
 import { REVIEW_IMAGE_MAX_COUNT } from "@/lib/reviews/images";
+import { CLUB_PATH_SLUG } from "./model";
 
 const slugSchema = z
   .string()
   .trim()
-  .regex(/^[a-z0-9-]{1,80}$/);
+  .regex(CLUB_PATH_SLUG);
 const reviewTextSchema = z
   .string()
   .trim()

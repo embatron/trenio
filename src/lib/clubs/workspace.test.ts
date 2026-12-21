@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { clubSlugFromPath, clubWorkspaceLeaf, clubWorkspacePages } from "./workspace";
+import { clubOpenFace, clubSlugFromPath, clubWorkspaceLeaf, clubWorkspacePages } from "./workspace";
 
-test("an editor fills the club and reads the books, and does not lead trainers", () => {
-  assert.deepEqual(clubWorkspacePages("editor"), ["card", "finance"]);
-  assert.deepEqual(clubWorkspacePages("owner"), ["card", "trainers", "finance"]);
-  assert.deepEqual(clubWorkspacePages("manager"), ["card", "trainers", "finance"]);
-  assert.deepEqual(clubWorkspacePages("staff"), ["card", "trainers", "finance"]);
+test("an open club menu is the card", () => {
+  assert.deepEqual(clubWorkspacePages(), ["card"]);
+});
+
+test("the open club face names the club and its address", () => {
+  assert.deepEqual(clubOpenFace({ name: "Зал единоборств BronxGym — копия", city: "Минск", address: "улица Немига, 3" }), {
+    name: "Зал единоборств BronxGym — копия",
+    place: "Минск, улица Немига, 3",
+  });
 });
 
 test("a trainer card stays on the trainers place", () => {
@@ -22,5 +26,7 @@ test("the club list is not a club", () => {
   assert.equal(clubSlugFromPath("/me/clubs", "/me/clubs"), "");
   assert.equal(clubSlugFromPath("/me/clubs/", "/me/clubs"), "");
   assert.equal(clubSlugFromPath("/me/clubs/bronxgym-minsk-c858ba9e/finance", "/me/clubs"), "bronxgym-minsk-c858ba9e");
+  assert.equal(clubSlugFromPath("/me/clubs/bronx.gym_minsk", "/me/clubs"), "bronx.gym_minsk");
+  assert.equal(clubSlugFromPath("/me/clubs/bronxgym-minsk-", "/me/clubs"), "bronxgym-minsk-");
   assert.equal(clubSlugFromPath("/admin/clubs", "/admin/clubs"), "");
 });

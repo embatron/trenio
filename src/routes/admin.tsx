@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import {
   CabinetShell,
@@ -16,12 +16,8 @@ import { logoutWithShell } from "@/lib/native/shell";
 import { useLiveAvatar } from "@/lib/auth/live-avatar";
 import { loginReturn } from "@/lib/auth/return-path";
 import { deniedCabinetTarget, ROLE_LABELS } from "@/lib/auth/roles";
-import {
-  CLUB_WORKSPACE_LABEL,
-  clubSlugFromPath,
-  clubWorkspacePages,
-  clubWorkspacePath,
-} from "@/lib/clubs/workspace";
+import { clubMenuPages } from "@/lib/clubs/workspace";
+import { listAdminClubsFn } from "@/lib/clubs/functions";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 
 const TRAINER_PAGES: CabinetNavPage[] = [
@@ -111,6 +107,22 @@ function AdminLayout() {
     document.documentElement.classList.add("is-staff-layout");
     return () => document.documentElement.classList.remove("is-staff-layout");
   }, [trainerCard]);
+  const clubsOpen = pathname === "/admin/clubs" || pathname.startsWith("/admin/clubs/");
+  const [clubPages, setClubPages] = useState<ReturnType<typeof clubMenuPages>>([]);
+  useEffect(() => {
+    if (!clubsOpen) {
+      setClubPages([]);
+      return;
+    }
+    let live = true;
+    void listAdminClubsFn().then((clubs) => {
+      if (!live) return;
+      setClubPages(clubMenuPages(clubs, "admin"));
+    });
+    return () => {
+      live = false;
+    };
+  }, [clubsOpen]);
   if (!user) return null;
 
   const role = user.roles.map((item) => ROLE_LABELS[item]).join(", ");
@@ -122,18 +134,9 @@ function AdminLayout() {
           item.pages?.some((page) => cabinetPathMatches(pathname, page.to)) ||
           cabinetPathMatches(pathname, item.to),
       )?.id ?? "overview";
-  const clubSlug = clubSlugFromPath(pathname, "/admin/clubs");
   const items = SECTIONS.map((item) => {
-    if (item.id === "clubs" && clubSlug) {
-      return {
-        ...item,
-        pages: clubWorkspacePages("staff").map((page) => ({
-          id: page,
-          label: CLUB_WORKSPACE_LABEL[page],
-          to: clubWorkspacePath("admin", page),
-          params: { slug: clubSlug },
-        })),
-      };
+    if (item.id === "clubs" && clubPages.length > 0) {
+      return { ...item, pages: clubPages };
     }
     if (item.id === "messages") return { ...item, badge: messaging.total };
     if (item.id === "blog") return { ...item, badge: counts.blogPending };

@@ -62,6 +62,7 @@ import { ShareProfileButton } from "@/components/share-profile";
 import { TrainerAddressMap } from "@/components/trainer-address-map";
 import { TrainerBlogTile } from "@/components/blog/blog-public";
 import { getTrainerPublicBlogFn } from "@/lib/blog/functions";
+import { clubLogoSrc } from "@/lib/clubs/cover";
 import { listTrainerClubsFn, type TrainerClubCard } from "@/lib/clubs/trainers";
 import { TrainerContactIcons } from "@/components/messages/trainer-contact-icons";
 import {
@@ -1837,11 +1838,7 @@ function TrainerPage() {
                     {clubs.map((club) => (
                       <div key={club.slug} className="profile-spotlight">
                         <span className="profile-spotlight__logo" aria-hidden="true">
-                          {club.logoPath ? (
-                            <img src={club.logoPath} alt="" />
-                          ) : (
-                            club.name.slice(0, 1).toLocaleUpperCase("ru")
-                          )}
+                          <img src={clubLogoSrc(club.logoPath)} alt="" />
                         </span>
                         <div>
                           <Link

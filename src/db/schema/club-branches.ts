@@ -77,6 +77,11 @@ export const clubBranches = pgTable("club_branches", {
     .$type<Array<{ id: string; title: string; price: string; period: string; note: string }>>()
     .notNull()
     .default([]),
+  /** Group rows. Seven start times, Monday first. Empty means the page still builds the program. */
+  groups: jsonb("groups")
+    .$type<Array<{ id: string; title: string; starts: string[] }>>()
+    .notNull()
+    .default([]),
   /** Inclusive last paid day. Empty means the free plan. The status is this date, not a second flag. */
   promotionUntil: date("promotion_until"),
   /** Answers shown on the public page only while promotionUntil covers today. */

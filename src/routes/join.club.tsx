@@ -1,14 +1,15 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AuthStyles } from "@/components/auth-styles";
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
-import { constrainClubPhoneInput } from "@/lib/clubs/rules";
+import { constrainClubPhoneInput, MAX_CLUB_SPORTS } from "@/lib/clubs/rules";
 import { CabinetNotice, CabinetStyles } from "@/components/cabinet";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
-import { createClubDraftFn } from "@/lib/clubs/functions";
+import { checkClubNickFn, createClubDraftFn } from "@/lib/clubs/functions";
+import { clubNick, clubNickFromPlace, clubNickIssue, CLUB_NAME_MAX, CLUB_NICK_MAX } from "@/lib/clubs/model";
 import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
 import { useAuthServerFn, useAuthSubmit, AuthAlert } from "@/lib/auth/use-auth-form";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
@@ -44,6 +45,9 @@ function JoinClubPage() {
   const router = useRouter();
   const { error, pending, run, setError, redirectTo } = useAuthSubmit();
   const [name, setName] = useState("");
+  const [nick, setNick] = useState("");
+  const [nickTouched, setNickTouched] = useState(false);
+  const [nickNote, setNickNote] = useState("");
   const [type, setType] = useState("club");
   const [brandName, setBrandName] = useState("");
   const [city, setCity] = useState("");
@@ -54,11 +58,37 @@ function JoinClubPage() {
   const [contactValue, setContactValue] = useState(BY_PHONE_COUNTRY_PREFIX);
   const [price, setPrice] = useState("");
   const [done, setDone] = useState<string | null>(null);
+  const localNickIssue = nick.trim() ? clubNickIssue(nick) : nickTouched ? "Укажите ник." : null;
+  const nickIssue =
+    localNickIssue || (nickNote && nickNote !== "Ник свободен." ? nickNote : "");
+  const nickFree = !nickIssue && nickNote === "Ник свободен.";
 
   function changeKind(kind: typeof contactKind) {
     setContactKind(kind);
     setContactValue(kind === "phone" ? BY_PHONE_COUNTRY_PREFIX : "");
   }
+
+  useEffect(() => {
+    const address = places.find((place) => place.address.trim())?.address ?? "";
+    const base = name.trim().length >= 2 ? clubNick(name) : "";
+    if (!nickTouched && base) {
+      void checkClubNickFn({ data: { nick: base, name, city, address } })
+        .then((result) => setNick(result.free ? base : result.suggested || clubNickFromPlace(name, city, address)))
+        .catch(() => setNick(base));
+    }
+    const next = nickTouched ? nick : nick || base;
+    if (!next) {
+      setNickNote("");
+      return;
+    }
+    setNickNote("");
+    const timer = window.setTimeout(() => {
+      void checkClubNickFn({ data: { nick: next } })
+        .then((result) => setNickNote(result.message))
+        .catch(() => setNickNote(""));
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [city, name, nick, nickTouched, places]);
 
   return (
     <div className="auth-page join-account">
@@ -93,6 +123,10 @@ function JoinClubPage() {
             onSubmit={(event) => {
               event.preventDefault();
               if (name.trim().length < 2) return setError("Укажите название клуба.");
+              if (name.trim().length > CLUB_NAME_MAX) {
+                return setError("Название клуба — не длиннее 80 символов.");
+              }
+              if (nickIssue) return setError(nickIssue);
               if (!city.trim()) return setError("Выберите город.");
               if (!places.some((item) => item.address.trim())) return setError("Укажите адрес клуба.");
               if (sportSlugs.length === 0) return setError("Выберите хотя бы одно направление.");
@@ -107,6 +141,7 @@ function JoinClubPage() {
                   create({
                     data: {
                       name,
+                      nick,
                       type: type as
                         "club" | "studio" | "section" | "gym" | "school" | "pool" | "shared_space",
                       brandName,
@@ -141,10 +176,15 @@ function JoinClubPage() {
             <AuthAlert message={error} />
             <div className="join-names">
               <label className="auth-field">
-                <span className="auth-field__label">Название клуба</span>
+                <span className="auth-field__label">
+                  Название клуба
+                  <small>
+                    {name.length} из {CLUB_NAME_MAX}
+                  </small>
+                </span>
                 <input
                   required
-                  maxLength={160}
+                  maxLength={CLUB_NAME_MAX}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder="Например, «Сила»"
@@ -165,6 +205,39 @@ function JoinClubPage() {
             </div>
             <label className="auth-field">
               <span className="auth-field__label">
+                Ник
+                <small>
+                  {nick.length} из {CLUB_NICK_MAX}
+                </small>
+              </span>
+              <input
+                required
+                type="text"
+                maxLength={CLUB_NICK_MAX}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={nick}
+                className={nickFree ? "is-free" : undefined}
+                aria-invalid={nickIssue ? true : undefined}
+                aria-describedby={nickIssue || nickFree ? "join-club-nick-check" : undefined}
+                onChange={(event) => {
+                  setNickTouched(true);
+                  setNick(event.target.value.toLowerCase());
+                }}
+              />
+              {nickIssue ? (
+                <span className="auth-field__error" id="join-club-nick-check">
+                  {nickIssue}
+                </span>
+              ) : nickFree ? (
+                <span className="auth-field__ok" id="join-club-nick-check">
+                  Ник свободен.
+                </span>
+              ) : null}
+            </label>
+            <label className="auth-field">
+              <span className="auth-field__label">
                 Бренд или сеть <small>необязательно</small>
               </span>
               <input
@@ -178,6 +251,7 @@ function JoinClubPage() {
               <TrainerPlacesField
                 city={city}
                 places={places}
+                maxPlaces={1}
                 cityRequired
                 onChange={(next) => {
                   if (next.city !== undefined) setCity(next.city);
@@ -187,7 +261,7 @@ function JoinClubPage() {
             </div>
             <div className="cabinet-section">
               <span className="auth-field__label">Направления</span>
-              <SportEntityInput value={sportSlugs} onChange={setSportSlugs} />
+              <SportEntityInput value={sportSlugs} max={MAX_CLUB_SPORTS} onChange={setSportSlugs} />
             </div>
             <div className="join-names">
               <label className="auth-field">

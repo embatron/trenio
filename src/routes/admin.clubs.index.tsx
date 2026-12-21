@@ -97,14 +97,14 @@ function AdminClubsPage() {
                         Скрыть
                       </button>
                     )}
-                    {club.status !== "archived" ? (
+                    {club.status !== "draft" ? (
                       <button
                         type="button"
                         className="cabinet-form__ghost"
                         disabled={pending}
-                        onClick={() => change(club.slug, "archived")}
+                        onClick={() => change(club.slug, "draft")}
                       >
-                        В архив
+                        В черновик
                       </button>
                     ) : null}
                     {club.status !== "declined" ? (

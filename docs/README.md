@@ -43,6 +43,7 @@ npm run test
 npm run logs:install
 npm run trainers:revisions # 100 снимков карточки тренера, без db:push
 npm run clubs:install # клубные таблицы и backfill trainer UUID
+npm run clubs:revisions # 200 снимков карточки клуба, без db:push
 npm run clubs:mockups # только локально: пять клубов и тестовый владелец
 npm run blog:install # таблицы блога, без db:push
 npm run notices:install # таблица колокольчика, без db:push

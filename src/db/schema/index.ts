@@ -4,6 +4,8 @@ export * from "./auth-security";
 export * from "./catalog-profiles";
 export * from "./trainer-profiles";
 export * from "./club-branches";
+export * from "./club-revisions";
+export * from "./club-slug-aliases";
 export * from "./club-memberships";
 export * from "./contact-points";
 export * from "./trainer-revisions";

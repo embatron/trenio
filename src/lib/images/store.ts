@@ -58,6 +58,12 @@ async function writePrepared(
   await writeDerivatives(sharp(prepared, { failOn: "none" }), absoluteMaster, position);
 }
 
+/** Pixel size after the same orientation turn the stored JPEG uses. */
+export async function imagePixelSize(buffer: Buffer) {
+  const turned = await sharp(buffer, { failOn: "none", animated: false }).rotate().toBuffer({ resolveWithObject: true });
+  return { width: turned.info.width, height: turned.info.height };
+}
+
 /** Master plus fixed derivatives. Orientation is applied, metadata is dropped, nothing is upscaled. */
 export async function writeImageSet(
   buffer: Buffer,

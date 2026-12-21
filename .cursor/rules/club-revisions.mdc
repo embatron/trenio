@@ -1,0 +1,25 @@
+# Club card revisions
+
+Every stored change of a club card keeps a post-image of the visible card. The row is the state after the write. A card keeps the newest 200. Older rows are deleted in that same write.
+
+This is not the operational journal. `app_logs` still gets the save and the other card actions. The snapshot and the diff live in `club_revisions`. The journal row is `club.revision` and stores field keys, not the about text and not a phone.
+
+## What is stored
+
+The snapshot is the visible card: nick, status, name, headline, about, city, address, sports, hours, passes, groups, questions, gallery paths and captions, logo path, public contacts, trainer names, and the paid-until date. A photo keeps its path.
+
+## Who can read it
+
+The owner and staff, on the card editor. `listOwnClubHistoryFn` checks that the account may edit the club. The public page does not load this list.
+
+Install with `npm run clubs:revisions`. Do not use `db:push` for this table. The first install stores the current card once, as `baseline`. Re-running the script does not add a second baseline.
+
+## Do not
+
+```ts
+// wrong: the journal keeps the about text
+await writeLog({ action: "club.revision", context: { about } });
+
+// right: keys only, snapshot in club_revisions
+await rememberClubRevision(profileId, { actorUserId, source: "cabinet" });
+```

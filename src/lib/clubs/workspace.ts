@@ -1,16 +1,38 @@
-import type { ClubWriter } from "./entity";
-import { clubMayWrite } from "./entity";
+import { CLUB_PATH_SLUG } from "./model";
 
 export type ClubWorkspaceHome = "me" | "admin";
 
 export type ClubWorkspacePageId = "card" | "trainers" | "finance";
 
-/** The three places of one club. The editor does not lead trainers. */
-export function clubWorkspacePages(writer: ClubWriter): ClubWorkspacePageId[] {
-  const pages: ClubWorkspacePageId[] = ["card"];
-  if (clubMayWrite(writer, "trainers")) pages.push("trainers");
-  pages.push("finance");
-  return pages;
+/** The open club is the card. Trainers and books stay off this menu. */
+export function clubWorkspacePages(): ClubWorkspacePageId[] {
+  return ["card"];
+}
+
+/** Every club in the open clubs menu, each with its name and address. */
+export function clubMenuPages(
+  clubs: Array<{ slug: string; name: string; city: string; address: string }>,
+  home: ClubWorkspaceHome,
+) {
+  return clubs.map((club) => {
+    const face = clubOpenFace(club);
+    return {
+      id: club.slug,
+      label: face.name,
+      detail: face.place,
+      to: home === "admin" ? ("/admin/clubs/$slug" as const) : ("/me/clubs/$slug" as const),
+      params: { slug: club.slug },
+    };
+  });
+}
+
+/** Name and place of the club that is open, so two copies can be told apart. */
+export function clubOpenFace(club: { name: string; city: string; address: string }) {
+  const place = [club.city, club.address]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+  return { name: club.name.trim() || "Клуб", place };
 }
 
 export const CLUB_WORKSPACE_LABEL: Record<ClubWorkspacePageId, string> = {
@@ -44,7 +66,7 @@ export function clubSlugFromPath(pathname: string, root: "/me/clubs" | "/admin/c
   if (pathname === root || pathname === `${root}/`) return "";
   if (!pathname.startsWith(`${root}/`)) return "";
   const slug = pathname.slice(root.length + 1).split("/")[0] ?? "";
-  return /^[a-z0-9-]{1,80}$/.test(slug) ? slug : "";
+  return CLUB_PATH_SLUG.test(slug) ? slug : "";
 }
 
 export function clubWorkspaceLeaf(pathname: string): ClubWorkspacePageId {

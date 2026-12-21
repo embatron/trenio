@@ -1,18 +1,37 @@
 import { useRef } from "react";
 import {
-  BtnBold,
   BtnBulletList,
   BtnClearFormatting,
-  BtnItalic,
   BtnNumberedList,
   Editor,
   EditorProvider,
   Toolbar,
+  createButton,
+  createDropdown,
 } from "react-simple-wysiwyg";
 
-import { ReviewImageClip, ReviewImageDraft, appendReviewImages, type ReviewDraftImage } from "@/components/review-photos";
+import {
+  ReviewImageClip,
+  ReviewImageDraft,
+  appendReviewImages,
+  type ReviewDraftImage,
+} from "@/components/review-photos";
 import { REVIEW_IMAGE_MAX_COUNT } from "@/lib/reviews/images";
 import { pastedReviewHtml } from "@/lib/catalog/review-html";
+
+const AboutBlockStyle = createDropdown("Стиль", [
+  ["Обычный текст", "formatBlock", "P"],
+  ["Заголовок", "formatBlock", "H2"],
+  ["Подзаголовок", "formatBlock", "H3"],
+  ["Цитата", "formatBlock", "BLOCKQUOTE"],
+]);
+
+const BtnBold = createButton("Жирный", <span className="review-mark">B</span>, "bold");
+const BtnItalic = createButton(
+  "Курсив",
+  <span className="review-mark review-mark--italic">I</span>,
+  "italic",
+);
 
 function insertHtml(field: HTMLElement, html: string) {
   field.focus();
@@ -41,11 +60,14 @@ export function ReviewEditor({
   invalid = false,
   placeholder = "Как прошли занятия",
   attachment,
+  blocks = false,
 }: {
   value: string;
   onChange: (html: string) => void;
   invalid?: boolean;
   placeholder?: string;
+  /** Club about: paragraph, heading, subheading, and quote. */
+  blocks?: boolean;
   /** Pictures stay on the editor bar and never enter the text. */
   attachment?: {
     files: ReviewDraftImage[];
@@ -87,26 +109,36 @@ export function ReviewEditor({
               return;
             }
             event.preventDefault();
-            const clean = pastedReviewHtml(html, text);
+            const clean = pastedReviewHtml(html, text, blocks ? { blocks: true } : undefined);
             if (!clean) return;
             insertHtml(event.currentTarget, clean);
           }}
           placeholder={placeholder}
         >
           <Toolbar>
+            {blocks ? <AboutBlockStyle aria-label="Стиль блока" /> : null}
             <BtnBold title="Жирный" />
             <BtnItalic title="Курсив" />
             <BtnBulletList title="Список" />
             <BtnNumberedList title="Нумерованный список" />
             <BtnClearFormatting title="Убрать оформление" />
             {attachment ? (
-              <ReviewImageClip disabled={attachment.disabled || attachment.files.length >= REVIEW_IMAGE_MAX_COUNT} onFiles={takePictures} />
+              <ReviewImageClip
+                disabled={attachment.disabled || attachment.files.length >= REVIEW_IMAGE_MAX_COUNT}
+                onFiles={takePictures}
+              />
             ) : null}
           </Toolbar>
           {attachment && attachment.files.length > 0 ? (
-            <ReviewImageDraft files={attachment.files} onChange={attachment.onChange} onError={attachment.onError} />
+            <ReviewImageDraft
+              files={attachment.files}
+              onChange={attachment.onChange}
+              onError={attachment.onError}
+            />
           ) : null}
-          {attachment?.error ? <p className="review-form__error review-image-error">{attachment.error}</p> : null}
+          {attachment?.error ? (
+            <p className="review-form__error review-image-error">{attachment.error}</p>
+          ) : null}
         </Editor>
       </EditorProvider>
     </div>

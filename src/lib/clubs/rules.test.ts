@@ -3,11 +3,20 @@ import test from "node:test";
 
 import {
   belarusMobileOperator,
+  clubGalleryFileKind,
   clubGalleryPhotos,
+  clubGroupIssue,
+  clubGroups,
+  clubPassIssue,
   clubPasses,
+  clubQuestionIssue,
+  newClubRowId,
   clubPromotionImage,
   clubPromotions,
   CLUB_PASS_LIMIT,
+  clubLogoFits,
+  CLUB_PLACE_LIMIT,
+  MAX_CLUB_SPORTS,
   CLUB_PHOTO_CAPTION_MAX,
   CLUB_PROMOTION_LIMIT,
   clubPhoneMark,
@@ -132,6 +141,7 @@ test("promotions and passes drop empty titles, foreign images, and rows past the
 
   const passes = clubPasses([
     { title: "", price: "0", note: long },
+    { title: "Без цены", period: "месяц" },
     ...Array.from({ length: CLUB_PASS_LIMIT + 3 }, (_, index) => ({
       title: `Абонемент ${index} ${long}`,
       price: long,
@@ -144,8 +154,47 @@ test("promotions and passes drop empty titles, foreign images, and rows past the
   assert.equal(passes[0]?.price.length, 40);
   assert.equal(passes[0]?.note.length, 240);
   assert.equal(passes[0]?.featured, false);
-  assert.equal(clubPasses([{ title: "Утро", featured: true }])[0]?.featured, true);
-  assert.equal(clubPasses([{ title: "Утро", featured: "yes" }])[0]?.featured, false);
+  assert.equal(clubPasses([{ title: "Утро", price: "90", period: "месяц", featured: true }])[0]?.featured, true);
+  assert.equal(clubPasses([{ title: "Утро", price: "90", period: "месяц", featured: "yes" }])[0]?.featured, false);
+  assert.equal(clubPasses([{ title: "Утро", featured: true }]).length, 0);
+  assert.equal(clubPassIssue({ price: "", period: "месяц" }), "Укажите цену.");
+  assert.equal(clubPassIssue({ price: "90", period: "" }), "Укажите длительность.");
+});
+
+test("a club row id stays a uuid when randomUUID is missing", () => {
+  const source = globalThis.crypto;
+  const original = source.randomUUID;
+  Object.defineProperty(source, "randomUUID", { value: undefined, configurable: true });
+  try {
+    const id = newClubRowId();
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.equal(clubGroups([{ id, title: "Бокс", starts: ["19:00"] }])[0]?.id, id);
+  } finally {
+    Object.defineProperty(source, "randomUUID", { value: original, configurable: true });
+  }
+});
+
+test("groups keep seven clocks and drop a row with no title or no time", () => {
+  const [row] = clubGroups([
+    { id: "boxing-evening", title: "Бокс", starts: ["19:00", "", "19:00", "99:00", "7:05"] },
+    { title: "", starts: ["", ""] },
+    { starts: ["18:00"] },
+  ]);
+  assert.equal(row?.title, "Бокс");
+  assert.equal(row?.trainerSlug, "");
+  assert.deepEqual(row?.starts, ["19:00", "", "19:00", "", "7:05", "", ""]);
+  assert.equal(
+    clubGroups([{ title: "Бокс", starts: ["19:00"], trainerSlug: "Ivan_Coach" }])[0]?.trainerSlug,
+    "ivan_coach",
+  );
+  assert.equal(clubGroups([{ title: "Бокс", starts: ["19:00"], trainerSlug: "не slug" }])[0]?.trainerSlug, "");
+  assert.equal(clubGroups([{ starts: ["18:00"] }]).length, 0);
+  assert.equal(clubGroups([{ title: "Бокс", starts: [] }]).length, 0);
+  assert.equal(clubGroups([{ title: "", starts: [] }]).length, 0);
+  assert.equal(clubGroupIssue({ title: "", starts: ["19:00"] }), "Укажите название группы.");
+  assert.equal(clubGroupIssue({ title: "Бокс", starts: [""] }), "Укажите время хотя бы в один день.");
+  assert.equal(clubGroupIssue({ title: "Бокс", starts: ["19"] }), "Время пишите как 19:00.");
+  assert.equal(clubQuestionIssue({ question: "Цена?", answer: "" }), "Укажите ответ.");
 });
 
 test("a promotion keeps only this club's stored JPEG", () => {
@@ -154,6 +203,10 @@ test("a promotion keeps only this club's stored JPEG", () => {
   assert.equal(clubPromotionImage(image, slug), image);
   assert.equal(clubPromotionImage("/images/clubs/other/promos/abc123def456.jpg", slug), "");
   assert.equal(clubPromotionImage("javascript:alert(1)", slug), "");
+  const dotted = "bronx.gym_minsk";
+  const dottedImage = `/images/clubs/${dotted}/promos/abc123def456.jpg`;
+  assert.equal(clubPromotionImage(dottedImage, dotted), dottedImage);
+  assert.equal(clubPromotionImage(`/images/clubs/bronxXgym_minsk/promos/abc123def456.jpg`, dotted), "");
   const [row] = clubPromotions([{ id: "bronx-trial", title: "Пробная", image }], slug);
   assert.equal(row?.image, image);
 });
@@ -192,4 +245,27 @@ test("a club gallery keeps at most thirty photos, including repeats and captions
     { path: "/videos/clubs/hall.mp4", caption: "Зал", kind: "video" },
     { path: "/clip.webm", caption: "", kind: "video" },
   ]);
+});
+
+test("a club keeps at most twelve directions", () => {
+  assert.equal(MAX_CLUB_SPORTS, 12);
+});
+
+test("a club keeps one address", () => {
+  assert.equal(CLUB_PLACE_LIMIT, 1);
+});
+
+test("a club logo is at least 480 by 480", () => {
+  assert.equal(clubLogoFits(480, 480), true);
+  assert.equal(clubLogoFits(479, 480), false);
+  assert.equal(clubLogoFits(800, 479), false);
+});
+
+test("a gallery file is a photo or a video by its format", () => {
+  assert.equal(clubGalleryFileKind("hall.JPG", ""), "image");
+  assert.equal(clubGalleryFileKind("clip.mp4", ""), "video");
+  assert.equal(clubGalleryFileKind("clip.webm", "video/webm"), "video");
+  assert.equal(clubGalleryFileKind("photo", "image/png"), "image");
+  assert.equal(clubGalleryFileKind("phone.mov", "video/quicktime"), "");
+  assert.equal(clubGalleryFileKind("notes.pdf", "application/pdf"), "");
 });

@@ -7,15 +7,29 @@ import {
   reviewPlainText,
   reviewTextLength,
   reviewVisibleText,
+  clubAboutHtml,
   sanitizeReviewHtml,
 } from "@/lib/catalog/review-html";
 
-export function ReviewHtml({ html, className }: { html: string; className?: string }) {
-  const safe = sanitizeReviewHtml(html);
+export function ReviewHtml({
+  html,
+  className,
+  blocks = false,
+}: {
+  html: string;
+  className?: string;
+  blocks?: boolean;
+}) {
+  const safe = blocks ? clubAboutHtml(html) : sanitizeReviewHtml(html);
   if (!/<[a-z]/i.test(safe)) {
     return <p className={className}>{reviewPlainText(safe)}</p>;
   }
-  return <div className={className ? `${className} review-html` : "review-html"} dangerouslySetInnerHTML={{ __html: safe }} />;
+  return (
+    <div
+      className={className ? `${className} review-html` : "review-html"}
+      dangerouslySetInnerHTML={{ __html: safe }}
+    />
+  );
 }
 
 /** Trainer-page review: tighter text, and the rest opens under the excerpt. */

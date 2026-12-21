@@ -9,6 +9,7 @@ import {
   reviewPlainText,
   reviewTextLength,
   reviewVisibleText,
+  clubAboutHtml,
   sanitizeReviewHtml,
 } from "@/lib/catalog/review-html";
 
@@ -46,6 +47,27 @@ test("sanitizeReviewHtml keeps editor marks and drops a pasted document", () => 
     sanitizeReviewHtml(pasted),
     '<p>Я Фархад.</p><p>Сейчас преподаю <b>кикбоксинг</b>.</p><p>Титулы</p>мастер спортасайт<a href="https://trenio.by/trainers/demo" rel="nofollow noopener">карточка</a>',
   );
+});
+
+test("club about keeps a predefined heading and quote, and a review still flattens them", () => {
+  const raw =
+    '<h1 style="color:red">Зал</h1><h3>Группы</h3><blockquote>С собой вода.</blockquote><p>Обычный текст.</p>';
+  assert.equal(
+    sanitizeReviewHtml(raw, { blocks: true }),
+    "<h2>Зал</h2><h3>Группы</h3><blockquote>С собой вода.</blockquote><p>Обычный текст.</p>",
+  );
+  assert.equal(
+    sanitizeReviewHtml(raw),
+    "<p>Зал</p><p>Группы</p><p>С собой вода.</p><p>Обычный текст.</p>",
+  );
+});
+
+test("club about turns plain paragraphs into markup and keeps a heading", () => {
+  assert.equal(
+    clubAboutHtml("Первый абзац.\n\nВторой.\nстрока"),
+    "<p>Первый абзац.</p><p>Второй.<br>строка</p>",
+  );
+  assert.equal(clubAboutHtml("<h2>Зал</h2><p>Текст.</p>"), "<h2>Зал</h2><p>Текст.</p>");
 });
 
 test("sanitizeReviewHtml turns a tag that never closes into text", () => {
