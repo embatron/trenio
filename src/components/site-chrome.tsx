@@ -769,7 +769,6 @@ const TRAINER_MENU: HeaderMenuItem[] = [
   { id: "overview", label: "Панель и статистика", icon: "overview", kind: "me", to: "/me" },
   { id: "profile", label: "Моя страница", icon: "trainers", kind: "me", to: "/me/profile" },
   { id: "clubs", label: "Мои клубы", icon: "accounts", kind: "me", to: "/me/clubs" },
-  { id: "finance", label: "Бухгалтерия", icon: "finance", kind: "me", to: "/me/finance" },
   { id: "messages", label: "Мои сообщения", icon: "messages", kind: "me", to: "/me/messages" },
   { id: "bookings", label: "Мои записи", icon: "bookings", kind: "me", to: "/me/bookings" },
   { id: "blog", label: "Мои статьи", icon: "blog", kind: "me", to: "/me/blog" },
@@ -789,7 +788,6 @@ const ADMIN_MENU: HeaderMenuItem[] = [
   { id: "messages", label: "Сообщения", icon: "messages", kind: "admin", to: "/admin/messages" },
   { id: "bookings", label: "Мои записи", icon: "bookings", kind: "admin", to: "/admin/bookings" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", kind: "admin", to: "/admin/accounts" },
-  { id: "finance", label: "Бухгалтерия", icon: "finance", kind: "admin", to: "/admin/finance" },
   { id: "settings", label: "Настройки", icon: "profile", kind: "admin", to: "/admin/settings" },
   { id: "site", label: "Сайт", icon: "site", kind: "admin", to: "/admin/site" },
 ];
@@ -805,7 +803,7 @@ function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[
     const clubOnly = hasAnyRole(roles, ["club"]) && !hasAnyRole(roles, ["trainer"]);
     return trainerMenu(ownedSlugs)
       .filter((item) => {
-        if (item.id === "clubs" || item.id === "finance") return hasAnyRole(roles, ["club"]);
+        if (item.id === "clubs") return hasAnyRole(roles, ["club"]);
         if (item.id === "blog") return hasAnyRole(roles, ["trainer", "club"]);
         return true;
       })

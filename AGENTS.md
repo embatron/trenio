@@ -48,7 +48,7 @@
 22. **Shimmer** — a wait keeps the same grid. One brand wash fills empty cells and pending photos. Do not swap in a second skeleton layout. See `.cursor/rules/shimmer.mdc`.
 23. **Contact forms** — a public question to the site ends on [`/about/thanks`](/about/thanks). One page, no second thank-you URL. See `.cursor/rules/contact-thanks.mdc`.
 24. **Training time** — a request is one card in the existing client–trainer dialog. «Записаться» uses the same gate as «Написать». Lists are `/account/bookings`, `/me/bookings`, and `/admin/bookings`. See `.cursor/rules/messages.mdc`.
-25. **Club plan** — a club is «Базовый» or «Продвижение» from one inclusive paid-until date. Staff set it. The public offers, the FAQ block, and club-created trainers on the shared map follow that date. The field contract is `src/lib/clubs/entity.json`: the public card and the legal face, and a trainer is either from a club or independent. An open club uses one menu in the sidebar and the site menu: the club, its trainers, and its books. See `.cursor/rules/club-plan.mdc` and `.cursor/rules/club-entity.mdc`.
+25. **Club plan** — a club is «Базовый» or «Продвижение» from one inclusive paid-until date. Staff set it. The public offers, the FAQ block, and club-created trainers on the shared map follow that date. The field contract is `src/lib/clubs/entity.json`: the public card and the legal face, and a trainer is either from a club or independent. An open club uses one menu in the sidebar and the site menu: the club and its trainers. The books stay at `/me/finance` and `/admin/finance`, off that menu. See `.cursor/rules/club-plan.mdc` and `.cursor/rules/club-entity.mdc`.
 
 ## Stack quick reference
 

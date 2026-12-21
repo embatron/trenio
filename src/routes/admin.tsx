@@ -50,7 +50,6 @@ const SECTIONS: Array<{
   { id: "messages", label: "Сообщения", icon: "messages", to: "/admin/messages" },
   { id: "bookings", label: "Мои записи", icon: "bookings", to: "/admin/bookings" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", to: "/admin/accounts" },
-  { id: "finance", label: "Бухгалтерия", icon: "finance", to: "/admin/finance" },
   {
     id: "settings",
     label: "Настройки",

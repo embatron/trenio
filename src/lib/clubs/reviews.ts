@@ -18,8 +18,10 @@ import { AuthError } from "@/lib/auth/errors";
 import { storedGivenName } from "@/lib/auth/login-name";
 import { publishedAuthorSlug, type ReviewStatus } from "@/lib/catalog/trainer-reviews";
 import { reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
+import { logCaught, writeLog } from "@/lib/log/logger";
 import { claimReviewImages, discardReviewImages, reviewImagesByReview } from "@/lib/reviews/attach";
 import { REVIEW_IMAGE_MAX_COUNT } from "@/lib/reviews/images";
+import { clubLogoSrc } from "./cover";
 import { CLUB_PATH_SLUG } from "./model";
 
 const slugSchema = z
@@ -312,5 +314,151 @@ export const replyToClubReviewFn = createServerFn({ method: "POST" })
         ...(role === "club" && !review.reply ? { reply: data.reply, repliedAt: now } : {}),
       })
       .where(eq(clubReviews.id, review.id));
+    void writeLog({
+      level: "info",
+      domain: "form",
+      action: "form.review",
+      outcome: "success",
+      message: role === "club" ? "Клуб ответил на отзыв." : "Автор ответил на отзыв о клубе.",
+      actorUserId: context.user.id,
+      subject: context.user.email,
+      target: review.clubSlug,
+    });
     return { ok: true as const };
+  });
+
+const REVIEW_STATUS_LABEL = {
+  pending: "На модерации",
+  published: "Опубликован",
+  rejected: "Отклонён",
+} as const;
+
+const cabinetDate = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+export type OwnClubReview = {
+  id: string;
+  author: string;
+  avatarPath: string;
+  clubName: string;
+  clubSlug: string;
+  clubAvatar: string;
+  date: string;
+  rating: number;
+  text: string;
+  status: ReviewStatus;
+  statusLabel: string;
+  messages: PublicClubReviewMessage[];
+  canReply: boolean;
+};
+
+export type WrittenClubReview = {
+  id: string;
+  clubSlug: string;
+  clubName: string;
+  rating: number;
+  body: string;
+  status: ReviewStatus;
+  moderationNote: string | null;
+  createdAt: string;
+};
+
+async function memberClubs(userId: string) {
+  return getDb()
+    .select({
+      profileId: clubMemberships.profileId,
+      slug: catalogProfiles.slug,
+      name: clubBranches.name,
+      logoPath: clubBranches.logoPath,
+      role: clubMemberships.role,
+    })
+    .from(clubMemberships)
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubMemberships.profileId))
+    .innerJoin(clubBranches, eq(clubBranches.profileId, clubMemberships.profileId))
+    .where(and(eq(clubMemberships.userId, userId), eq(clubMemberships.status, "active")));
+}
+
+/** Reviews on every club of this account, newest first. */
+export const listOwnClubReviewsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }): Promise<OwnClubReview[]> => {
+    try {
+    const clubs = await memberClubs(context.user.id);
+    if (clubs.length === 0) return [];
+    const bySlug = new Map(clubs.map((club) => [club.slug, club]));
+    const rows = await getDb()
+      .select({ review: clubReviews, avatarPath: users.avatarPath })
+      .from(clubReviews)
+      .leftJoin(users, eq(users.id, clubReviews.userId))
+      .where(inArray(clubReviews.clubSlug, clubs.map((club) => club.slug)))
+      .orderBy(desc(clubReviews.createdAt));
+    return rows.flatMap((row) => {
+      const club = bySlug.get(row.review.clubSlug);
+      if (!club) return [];
+      const avatarPath = row.avatarPath ?? "";
+      const clubAvatar = clubLogoSrc(club.logoPath);
+      const thread = storedThread(row.review);
+      return [{
+        id: row.review.id,
+        author: row.review.authorName,
+        avatarPath,
+        clubName: club.name,
+        clubSlug: club.slug,
+        clubAvatar,
+        date: cabinetDate.format(row.review.createdAt),
+        rating: row.review.rating,
+        text: row.review.body,
+        status: row.review.status as ReviewStatus,
+        statusLabel: REVIEW_STATUS_LABEL[row.review.status as ReviewStatus],
+        messages: thread.map((message) => ({
+          role: message.role,
+          author: message.role === "club" ? club.name : row.review.authorName,
+          avatarPath: message.role === "club" ? clubAvatar : avatarPath,
+          body: message.body,
+          date: cabinetDate.format(new Date(message.at)),
+        })),
+        canReply:
+          club.role === "owner" &&
+          row.review.status === "published" &&
+          thread.at(-1)?.role !== "club",
+      }];
+    });
+    } catch (error) {
+      logCaught("form", "form.review", error, { actorUserId: context.user.id });
+      return [];
+    }
+  });
+
+/** Club reviews this account wrote. */
+export const listOwnWrittenClubReviewsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }): Promise<WrittenClubReview[]> => {
+    try {
+    const rows = await getDb()
+      .select({
+        review: clubReviews,
+        name: clubBranches.name,
+      })
+      .from(clubReviews)
+      .innerJoin(catalogProfiles, eq(catalogProfiles.slug, clubReviews.clubSlug))
+      .innerJoin(clubBranches, eq(clubBranches.profileId, catalogProfiles.id))
+      .where(eq(clubReviews.userId, context.user.id))
+      .orderBy(desc(clubReviews.createdAt));
+    return rows.map((row) => ({
+      id: row.review.id,
+      clubSlug: row.review.clubSlug,
+      clubName: row.name,
+      rating: row.review.rating,
+      body: row.review.body,
+      status: row.review.status as ReviewStatus,
+      moderationNote: row.review.moderationNote,
+      createdAt: row.review.createdAt.toISOString(),
+    }));
+    } catch (error) {
+      logCaught("form", "form.review", error, { actorUserId: context.user.id });
+      return [];
+    }
   });

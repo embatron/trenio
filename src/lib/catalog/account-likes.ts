@@ -10,6 +10,7 @@ import {
   loadAccountLikeHistory,
   loadAccountLikeMarks,
   loadPublicLikeCounts,
+  mergeLikeHistory,
   visibleLikeCount,
   type AccountLikeHistoryItem,
   type AccountLikeMark,
@@ -35,7 +36,12 @@ export const listOwnAccountLikesFn = createServerFn({ method: "GET" })
   .middleware([requireAuthMiddleware])
   .handler(async ({ context }): Promise<{ received: AccountLikeHistoryItem[]; given: AccountLikeHistoryItem[] }> => {
     try {
-      return await loadAccountLikeHistory(context.user.id);
+      const { loadClubLikeHistory } = await import("@/lib/clubs/pulse.server");
+      const [trainer, club] = await Promise.all([
+        loadAccountLikeHistory(context.user.id),
+        loadClubLikeHistory(context.user.id),
+      ]);
+      return mergeLikeHistory(trainer, club);
     } catch (error) {
       logCaught("catalog", "catalog.like", error, { actorUserId: context.user.id });
       return { received: [], given: [] };
@@ -77,12 +83,12 @@ export const toggleAccountLikeFn = createServerFn({ method: "POST" })
         domain: "catalog",
         action: "catalog.like",
         outcome: "denied",
-        message: "Лайкос доступен зарегистрированным пользователям и тренерам.",
+        message: "Лайкос доступен зарегистрированным пользователям, тренерам и клубам.",
         actorUserId: context.user.id,
         subject: context.user.email,
         target: data.slug,
       });
-      throw new AuthError("Лайкос доступен зарегистрированным пользователям и тренерам.", "FORBIDDEN");
+      throw new AuthError("Лайкос доступен зарегистрированным пользователям, тренерам и клубам.", "FORBIDDEN");
     }
     if (!(await ensureAccountLikesTable())) {
       throw new AuthError("Не удалось сохранить лайкос.", "VALIDATION");

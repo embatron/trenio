@@ -54,7 +54,7 @@ function MeLikesPage() {
       ) : (
         <div>
           {rows.map((row) => (
-            <HistoryRow key={row.id} row={row} />
+            <HistoryRow key={`${row.kind ?? "trainer"}-${row.id}`} row={row} />
           ))}
         </div>
       )}
@@ -63,7 +63,13 @@ function MeLikesPage() {
 }
 
 function HistoryRow({ row }: { row: AccountLikeHistoryItem }) {
-  const name = row.slug ? (
+  const givenClub = row.kind === "club" && !row.place;
+  const name = givenClub && row.slug ? (
+    <Link className="cabinet-id__line" to="/clubs/$slug" params={{ slug: row.slug }} target="_blank" rel="noreferrer" title="Открыть страницу">
+      <strong>{row.name}</strong>
+      <CabinetOpenMark />
+    </Link>
+  ) : row.slug ? (
     <Link className="cabinet-id__line" to="/trainers/$slug" params={{ slug: row.slug }} search={{ src: "catalog" }} target="_blank" rel="noreferrer" title="Открыть страницу">
       <strong>{row.name}</strong>
       <CabinetOpenMark />
@@ -80,7 +86,17 @@ function HistoryRow({ row }: { row: AccountLikeHistoryItem }) {
           </svg>
         </span>
         <UserAvatar name={row.name} src={row.avatar} size={40} />
-        <div>{name}</div>
+        <div>
+          {name}
+          {row.place && row.placeSlug ? (
+            <Link className="cabinet-id__line" to="/clubs/$slug" params={{ slug: row.placeSlug }} target="_blank" rel="noreferrer" title="Открыть страницу">
+              <span>{row.place}</span>
+              <CabinetOpenMark />
+            </Link>
+          ) : row.place ? (
+            <span>{row.place}</span>
+          ) : null}
+        </div>
       </div>
       <time dateTime={row.at}>{when.format(new Date(row.at))}</time>
     </div>

@@ -2,9 +2,9 @@ import { storedGivenName } from "@/lib/auth/login-name";
 import type { UserRole } from "@/lib/auth/types";
 import { countRu, pluralRu } from "@/lib/ru-plural";
 
-/** A plain account and a trainer account. A club or a staff-only session does not like. */
+/** A plain account, a trainer, and a club. A staff-only session does not like. */
 export function canPlaceAccountLike(roles: readonly UserRole[]): boolean {
-  return roles.includes("user") || roles.includes("trainer");
+  return roles.includes("user") || roles.includes("trainer") || roles.includes("club");
 }
 
 /** 1 лайкос, 2 лайкоса, 5 лайкосов, 11 лайкосов, 21 лайкос. The bare plural is «лайкосы». */

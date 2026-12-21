@@ -6,12 +6,20 @@ import { getDb } from "@/db";
 import {
   catalogProfiles,
   clubAccountLikes,
+  clubBranches,
   clubCardImpressions,
   clubContactClicks,
   clubMemberships,
   clubProfileViews,
+  clubReviews,
+  trainerProfiles,
   userFavorites,
+  users,
 } from "@/db/schema";
+import { accountLikePersonName } from "@/lib/catalog/account-like-rules";
+import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
+import type { AccountLikeHistoryItem } from "@/lib/catalog/account-like-load.server";
+import { clubLogoSrc } from "@/lib/clubs/cover";
 import { AuthError } from "@/lib/auth/errors";
 import { canPlaceAccountLike } from "@/lib/catalog/account-like-rules";
 import type { ClubContactKind } from "@/lib/clubs/pulse";
@@ -251,6 +259,161 @@ export async function clubLikeCounts(profileIds: string[]): Promise<Map<string, 
     }
 }
 
+const CLUB_LIKE_HISTORY_LIMIT = 100;
+
+async function memberClubIds(userId: string) {
+  const rows = await getDb()
+    .select({ profileId: clubMemberships.profileId })
+    .from(clubMemberships)
+    .where(and(eq(clubMemberships.userId, userId), eq(clubMemberships.status, "active")));
+  return rows.map((row) => row.profileId);
+}
+
+/** Likes and reviews on every club of this account, for the cabinet badges. */
+export async function loadClubMenuCounts(userId: string): Promise<{ reviews: number; likes: number }> {
+  const ids = await memberClubIds(userId);
+  if (ids.length === 0) return { reviews: 0, likes: 0 };
+  const db = getDb();
+  const slugs = await db
+    .select({ slug: catalogProfiles.slug })
+    .from(catalogProfiles)
+    .where(inArray(catalogProfiles.id, ids));
+  let likes = 0;
+  try {
+    if (await ensureClubPulseTables()) {
+      const [likeRow] = await db
+        .select({ total: count() })
+        .from(clubAccountLikes)
+        .where(and(
+          inArray(clubAccountLikes.profileId, ids),
+          sql`not exists (
+            select 1 from club_memberships
+            where club_memberships.profile_id = ${clubAccountLikes.profileId}
+              and club_memberships.user_id = ${clubAccountLikes.actorUserId}
+              and club_memberships.status = 'active'
+          )`,
+        ));
+      likes = Number(likeRow?.total ?? 0);
+    }
+  } catch (error) {
+    logCaught("catalog", "catalog.like", error, { actorUserId: userId });
+  }
+  let reviews = 0;
+  try {
+    if (slugs.length > 0) {
+      const [reviewRow] = await db
+        .select({ total: count() })
+        .from(clubReviews)
+        .where(inArray(clubReviews.clubSlug, slugs.map((row) => row.slug)));
+      reviews = Number(reviewRow?.total ?? 0);
+    }
+  } catch (error) {
+    logCaught("form", "form.review", error, { actorUserId: userId });
+  }
+  return { reviews, likes };
+}
+
+/** Who liked any club of this account, and which clubs this account liked. */
+export async function loadClubLikeHistory(
+  userId: string,
+): Promise<{ received: AccountLikeHistoryItem[]; given: AccountLikeHistoryItem[] }> {
+  try {
+    return await readClubLikeHistory(userId);
+  } catch (error) {
+    logCaught("catalog", "catalog.like", error, { actorUserId: userId });
+    return { received: [], given: [] };
+  }
+}
+
+async function readClubLikeHistory(
+  userId: string,
+): Promise<{ received: AccountLikeHistoryItem[]; given: AccountLikeHistoryItem[] }> {
+  const ids = await memberClubIds(userId);
+  if (!(await ensureClubPulseTables())) return { received: [], given: [] };
+  const db = getDb();
+  const receivedRows = ids.length === 0
+    ? []
+    : await db
+        .select({
+          id: clubAccountLikes.id,
+          at: clubAccountLikes.createdAt,
+          actorId: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          status: users.status,
+          avatar: users.avatarPath,
+          clubName: clubBranches.name,
+          clubSlug: catalogProfiles.slug,
+        })
+        .from(clubAccountLikes)
+        .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubAccountLikes.profileId))
+        .innerJoin(clubBranches, eq(clubBranches.profileId, clubAccountLikes.profileId))
+        .innerJoin(users, eq(users.id, clubAccountLikes.actorUserId))
+        .where(and(
+          inArray(clubAccountLikes.profileId, ids),
+          sql`not exists (
+            select 1 from club_memberships
+            where club_memberships.profile_id = ${clubAccountLikes.profileId}
+              and club_memberships.user_id = ${clubAccountLikes.actorUserId}
+              and club_memberships.status = 'active'
+          )`,
+        ))
+        .orderBy(desc(clubAccountLikes.createdAt))
+        .limit(CLUB_LIKE_HISTORY_LIMIT);
+  const actorIds = [...new Set(receivedRows.map((row) => row.actorId))];
+  const cards = actorIds.length
+    ? await db
+        .select({ ownerUserId: trainerProfiles.ownerUserId, slug: trainerProfiles.slug })
+        .from(trainerProfiles)
+        .where(and(inArray(trainerProfiles.ownerUserId, actorIds), eq(trainerProfiles.status, "published")))
+        .orderBy(trainerProfiles.slug)
+    : [];
+  const slugByOwner = new Map<string, string>();
+  for (const card of cards) {
+    if (card.ownerUserId && !isUnlistedTrainer(card.slug) && !slugByOwner.has(card.ownerUserId)) {
+      slugByOwner.set(card.ownerUserId, card.slug);
+    }
+  }
+  const received = receivedRows.map((row) => ({
+    id: row.id,
+    name: accountLikePersonName(row.firstName, row.lastName, row.email, row.status),
+    avatar: row.status === "deleted" ? "" : row.avatar,
+    at: row.at.toISOString(),
+    slug: row.status === "deleted" ? null : (slugByOwner.get(row.actorId) ?? null),
+    place: row.clubName,
+    placeSlug: row.clubSlug,
+    kind: "club" as const,
+  }));
+
+  const givenRows = await db
+    .select({
+      id: clubAccountLikes.id,
+      at: clubAccountLikes.createdAt,
+      slug: catalogProfiles.slug,
+      name: clubBranches.name,
+      logoPath: clubBranches.logoPath,
+    })
+    .from(clubAccountLikes)
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubAccountLikes.profileId))
+    .innerJoin(clubBranches, eq(clubBranches.profileId, clubAccountLikes.profileId))
+    .where(and(
+      eq(clubAccountLikes.actorUserId, userId),
+      eq(catalogProfiles.status, "published"),
+    ))
+    .orderBy(desc(clubAccountLikes.createdAt))
+    .limit(CLUB_LIKE_HISTORY_LIMIT);
+  const given = givenRows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    avatar: clubLogoSrc(row.logoPath),
+    at: row.at.toISOString(),
+    slug: row.slug,
+    kind: "club" as const,
+  }));
+  return { received, given };
+}
+
 export async function listClubLikeSlugs(user: { id: string; roles: readonly UserRole[] }): Promise<string[]> {
     if (!canPlaceAccountLike(user.roles) || !(await ensureClubPulseTables())) return [];
     try {
@@ -271,7 +434,7 @@ export async function toggleClubLike(
   slug: string,
 ): Promise<{ liked: boolean; count: number }> {
     if (!canPlaceAccountLike(user.roles)) {
-      throw new AuthError("Лайкос доступен зарегистрированным пользователям и тренерам.", "FORBIDDEN");
+      throw new AuthError("Лайкос доступен зарегистрированным пользователям, тренерам и клубам.", "FORBIDDEN");
     }
     if (!(await ensureClubPulseTables())) throw new AuthError("Не удалось сохранить лайкос.", "VALIDATION");
     const club = await publishedClub(slug);

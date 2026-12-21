@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
-import { accountLikes, trainerProfiles, userRoles, users } from "@/db/schema";
+import { accountLikes, trainerProfiles, users } from "@/db/schema";
 import { accountLikePersonName } from "@/lib/catalog/account-like-rules";
 import { isUnlistedTrainer, listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught } from "@/lib/log/logger";
@@ -16,6 +16,10 @@ export type AccountLikeHistoryItem = {
   avatar: string;
   at: string;
   slug: string | null;
+  /** Club likes name the hall. Trainer likes leave this empty. */
+  place?: string | null;
+  placeSlug?: string | null;
+  kind?: "trainer" | "club";
 };
 
 const HISTORY_LIMIT = 100;
@@ -136,7 +140,6 @@ export async function loadAccountLikeHistory(
     .from(accountLikes)
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, accountLikes.profileId))
     .innerJoin(users, eq(users.id, accountLikes.actorUserId))
-    .innerJoin(userRoles, and(eq(userRoles.userId, users.id), eq(userRoles.role, "user")))
     .where(and(eq(trainerProfiles.ownerUserId, userId), ne(accountLikes.actorUserId, userId)))
     .orderBy(desc(accountLikes.createdAt))
     .limit(HISTORY_LIMIT);
@@ -189,6 +192,22 @@ export async function loadAccountLikeHistory(
     avatar: row.photos[0] || row.avatar,
     at: row.at.toISOString(),
     slug: row.slug,
+    kind: "trainer" as const,
   }));
   return { received, given };
+}
+
+const LIKE_HISTORY_LIMIT = 100;
+
+/** Trainer likes and club likes share one cabinet list, newest first. */
+export function mergeLikeHistory(
+  trainer: { received: AccountLikeHistoryItem[]; given: AccountLikeHistoryItem[] },
+  club: { received: AccountLikeHistoryItem[]; given: AccountLikeHistoryItem[] },
+) {
+  const newest = (rows: AccountLikeHistoryItem[]) =>
+    [...rows].sort((left, right) => right.at.localeCompare(left.at)).slice(0, LIKE_HISTORY_LIMIT);
+  return {
+    received: newest([...trainer.received, ...club.received]),
+    given: newest([...trainer.given, ...club.given]),
+  };
 }

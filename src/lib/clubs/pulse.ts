@@ -50,6 +50,13 @@ export const toggleClubLikeFn = createServerFn({ method: "POST" })
     return toggleClubLike(context.user, data.slug);
   });
 
+export const listOwnClubMenuCountsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }) => {
+    const { loadClubMenuCounts } = await import("./pulse.server");
+    return loadClubMenuCounts(context.user.id);
+  });
+
 export const getClubPulseFn = createServerFn({ method: "GET" })
   .middleware([requireAuthMiddleware])
   .validator(z.object({ slug: clubSlugSchema }))

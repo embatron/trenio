@@ -3,12 +3,13 @@ import test from "node:test";
 
 import { accountLikeLabel, accountLikePersonName, canPlaceAccountLike } from "@/lib/catalog/account-like-rules";
 
-test("only a user or a trainer can like an account", () => {
+test("a user, a trainer, and a club can like an account", () => {
   assert.equal(canPlaceAccountLike(["user"]), true);
   assert.equal(canPlaceAccountLike(["trainer"]), true);
+  assert.equal(canPlaceAccountLike(["club"]), true);
   assert.equal(canPlaceAccountLike(["user", "admin"]), true);
   assert.equal(canPlaceAccountLike(["trainer", "club"]), true);
-  assert.equal(canPlaceAccountLike(["club"]), false);
+  assert.equal(canPlaceAccountLike(["user", "club"]), true);
   assert.equal(canPlaceAccountLike(["admin"]), false);
   assert.equal(canPlaceAccountLike(["superadmin"]), false);
   assert.equal(canPlaceAccountLike([]), false);

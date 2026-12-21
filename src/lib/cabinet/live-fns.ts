@@ -11,6 +11,7 @@ import { hasAnyRole, isStaff } from "@/lib/auth/roles";
 import {
   loadAccountLikeHistory,
   loadAccountLikeMarks,
+  mergeLikeHistory,
   type AccountLikeHistoryItem,
   type AccountLikeMark,
 } from "@/lib/catalog/account-like-load.server";
@@ -69,7 +70,8 @@ export const getCabinetLiveFn = createServerFn({ method: "POST" })
       const staffUser = isStaff(context.user.roles);
       const detail = data.detail && trainer;
       const db = getDb();
-      const [favorites, marks, accountRows, profiles, menuCounts, staff] = await Promise.all([
+      const clubAccount = hasAnyRole(context.user.roles, ["club"]);
+      const [favorites, marks, accountRows, profiles, menuCounts, clubCounts, staff] = await Promise.all([
         favoriteKeysFor(userId),
         loadAccountLikeMarks(userId),
         db.select({ total: count() }).from(trainerReviews).where(eq(trainerReviews.userId, userId)),
@@ -81,26 +83,32 @@ export const getCabinetLiveFn = createServerFn({ method: "POST" })
               .limit(1)
           : Promise.resolve([]),
         trainer ? loadTrainerMenuCounts(userId) : Promise.resolve({ reviews: 0, likes: 0 }),
+        clubAccount
+          ? import("@/lib/clubs/pulse.server").then((mod) => mod.loadClubMenuCounts(userId))
+          : Promise.resolve({ reviews: 0, likes: 0 }),
         staffUser ? loadAdminShell(context.user.roles) : Promise.resolve(null),
       ]);
       const card = profiles[0];
-      let trainerReviewCount = menuCounts.reviews;
-      let trainerLikeCount = menuCounts.likes;
+      let trainerReviewCount = menuCounts.reviews + clubCounts.reviews;
+      let trainerLikeCount = menuCounts.likes + clubCounts.likes;
       let pulse: TrainerCabinetPulse | null = null;
       let history: CabinetLiveSnapshot["history"] = null;
       let interest: TrainerInterest | null = null;
       if (detail) {
-        const [reviewRows, nextPulse, nextHistory] = await Promise.all([
+        const [reviewRows, nextPulse, nextHistory, clubHistory] = await Promise.all([
           card
             ? db.select({ total: count() }).from(trainerReviews).where(eq(trainerReviews.trainerSlug, card.slug))
             : Promise.resolve([]),
           loadOwnTrainerPulse(userId),
           loadAccountLikeHistory(userId),
+          clubAccount
+            ? import("@/lib/clubs/pulse.server").then((mod) => mod.loadClubLikeHistory(userId))
+            : Promise.resolve({ received: [], given: [] }),
         ]);
-        trainerReviewCount = Number(reviewRows[0]?.total ?? menuCounts.reviews);
-        trainerLikeCount = nextPulse.likes.total;
+        trainerReviewCount = Number(reviewRows[0]?.total ?? menuCounts.reviews) + clubCounts.reviews;
+        trainerLikeCount = nextPulse.likes.total + clubCounts.likes;
         pulse = nextPulse;
-        history = nextHistory;
+        history = mergeLikeHistory(nextHistory, clubHistory);
         if (card) {
           try {
             interest = await interestFor(card.slug, data.fresh);
