@@ -6,6 +6,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 import { ClubMapDialog } from "@/components/club-map-dialog";
 import { ClubContactIcons } from "@/components/club-contact-icons";
+import { ClubOwnerClaim } from "@/components/club-owner-claim";
 import { CabinetModal } from "@/components/cabinet";
 import { ClubLikeButton } from "@/components/club-like-button";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -274,6 +275,16 @@ const CSS = `
 @keyframes club-pass-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .club-side { display: grid; align-content: start; align-self: stretch; }
 .club-side__stick { position: sticky; top: calc(var(--header-h, var(--header-clearance)) + 10px); z-index: 2; display: grid; gap: var(--layout-gap); align-content: start; }
+.club-side__book { display: grid; gap: 12px; min-width: 0; }
+.club-owner-claim { display: grid; gap: 2px; margin: 0; color: var(--text); font-size: 13px; line-height: 1.45; }
+.club-owner-claim button {
+  position: relative; display: inline; margin: 0; padding: 0; border: 0; background: none;
+  color: var(--primary); font: inherit; font-weight: var(--fw-title); line-height: inherit;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.club-owner-claim button::before { content: ""; position: absolute; inset: -12px -6px; }
+.club-owner-claim button:hover, .club-owner-claim button:focus-visible { color: var(--primary-dark); }
+.club-owner-claim button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .club-fold__head { min-width: 0; }
 .club-fold__head--split { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .club-fold__title { min-width: 0; }
@@ -328,7 +339,9 @@ const CSS = `
 .club-book, .club-contact .profile-message-cta { width: 100%; min-height: 44px; margin: 0; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; cursor: pointer; transition: background 0.18s ease, transform 0.18s ease; }
 .club-sheet__actions { grid-column: 1 / -1; grid-row: auto; justify-self: start; align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 8px; max-width: 100%; min-width: 0; }
 .club-sheet__marks { display: flex; flex-wrap: wrap; align-items: center; gap: 0; min-width: 0; }
-.club-sheet__marks .club-rating { margin: 0 8px 0 0; gap: 12px; font-size: 18px; white-space: nowrap; }
+.club-sheet__marks .club-rating { margin: 0 8px 0 0; gap: 8px; font-size: 18px; white-space: nowrap; align-items: center; }
+.club-sheet__marks .club-rating.is-empty { gap: 8px; }
+.club-sheet__marks .club-rating.is-empty .club-rating__count { font-size: 14px; }
 .club-sheet__marks .trainer-card__like,
 .club-sheet__marks .trainer-card__save,
 .club-sheet__marks .trainer-card__share { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; }
@@ -419,9 +432,10 @@ ${CLUB_PAGE_MORE_CSS}
 @media (max-width: 960px) { .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   .club-sheet__actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; justify-self: stretch; }
-  .club-sheet__marks { grid-column: 1 / -1; }
+  .club-sheet__marks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 44px); justify-content: start; align-items: center; }
   .club-sheet__actions .club-rating,
-  .club-sheet__marks .club-rating { grid-column: 1 / -1; margin: 0 8px 0 0; }
+  .club-sheet__marks .club-rating { grid-column: 1 / -1; margin: 0 0 4px; }
+  .club-sheet__marks .trainer-card__like { margin-left: 0; }
   .club-sheet__actions .profile-message-cta,
   .club-sheet__actions .contact-mini { width: 100%; }
   .club-actions { grid-template-columns: 1fr 1fr; }
@@ -1222,7 +1236,7 @@ function ClubPage() {
                 </div>
                 <div className="club-sheet__actions">
                   <div className="club-sheet__marks">
-                    {hasRating ? <ClubRating summary={reviews.summary} /> : null}
+                    {hasRating || !confirmed ? <ClubRating summary={reviews.summary} /> : null}
                     <ClubLikeButton
                       slug={club.slug}
                       className="trainer-card__like"
@@ -1334,6 +1348,7 @@ function ClubPage() {
             <aside className="club-side">
               <div className="club-side__stick">
               <ClubJump items={jump} />
+              <div className="club-side__book">
               <div className="club-contact" id="club-book" aria-label="Адрес и контакты">
               <h2>Адрес и контакты</h2>
               {club.city || club.address || club.onlineOnly ? (
@@ -1393,6 +1408,8 @@ function ClubPage() {
                 />
                 <ProfileBookButton slug={club.slug} home="club" locked={club.trusted === false} compact keepForOwner />
               </div>
+              </div>
+              {club.trusted === false ? <ClubOwnerClaim slug={club.slug} /> : null}
               </div>
               </div>
             </aside>

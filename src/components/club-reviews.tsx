@@ -48,6 +48,9 @@ export const CLUB_REVIEW_CSS = `
 a.club-rating { color: inherit; text-decoration: none; }
 .club-rating__count { color: var(--primary-dark); font-weight: var(--fw-ui); }
 a.club-rating:hover .club-rating__count { text-decoration: underline; }
+.club-rating.is-empty { color: var(--muted); font-weight: var(--fw-body); }
+.club-rating.is-empty .club-rating__empty svg { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); }
+.club-rating.is-empty .club-rating__count { color: var(--muted); font-weight: var(--fw-body); }
 .club-reviews { display: grid; gap: var(--layout-gap); min-width: 0; scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 16px); }
 .club-reviews h2 { margin: 0; color: var(--dark); font-size: 18px; }
 .club-reviews__head, .club-reviews > .club-fold__head--split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -151,13 +154,14 @@ function insertSnippet(html: string, snippet: string) {
 }
 
 export function ClubRating({ summary }: { summary: ClubReviewSummary }) {
-  if (summary.reviewCount === 0) return null;
-  const pct = (Number(summary.value) / 5) * 100;
+  const empty = summary.reviewCount === 0;
+  const pct = empty ? 0 : (Number(summary.value) / 5) * 100;
   const countLabel = `${summary.reviewCount} ${pluralRu(summary.reviewCount, "отзыв", "отзыва", "отзывов")}`;
   return (
     <a
-      className="club-rating"
+      className={empty ? "club-rating is-empty" : "club-rating"}
       href="#reviews"
+      aria-label={empty ? "Пока нет отзывов" : `Рейтинг ${summary.value} из 5, ${countLabel}`}
       onClick={(event) => {
         const node = document.getElementById("reviews");
         if (!node) return;
@@ -189,7 +193,7 @@ export function ClubRating({ summary }: { summary: ClubReviewSummary }) {
             </span>
           </span>
         </span>
-        <span>{summary.value}</span>
+        {empty ? null : <span>{summary.value}</span>}
       </span>
       <span className="club-rating__count">{countLabel}</span>
     </a>
