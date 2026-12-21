@@ -10,7 +10,7 @@ The snapshot is the visible card: nick, status, name, headline, about, city, add
 
 ## Who can read it
 
-The owner and staff, on the card editor. `listOwnClubHistoryFn` checks that the account may edit the club. The public page does not load this list.
+Staff only, on `/admin/clubs/{slug}`. `listOwnClubHistoryFn` calls `assertStaff`. The club cabinet and the public page do not load this list.
 
 Install with `npm run clubs:revisions`. Do not use `db:push` for this table. The first install stores the current card once, as `baseline`. Re-running the script does not add a second baseline.
 

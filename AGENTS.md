@@ -41,7 +41,7 @@
 15. **One browser** — every Cursor chat uses the same Google Chrome through `user-playwright`. Do not open a second browser and do not close that window. See `.cursor/rules/browser.mdc`.
 16. **Catalog filters** — option chips stay compact (`4px 12px`, 13px, no 44px minimum) in the sidebar, the collapsed bar, and the open panel, on every viewport. «Для ребёнка» matches children and teenagers together, from the homepage search and from the catalog filters. See `.cursor/rules/catalog-filters.mdc`.
 17. **Trainer revisions** — each card keeps the last 100 snapshots of its text and fields, including photo paths. Staff see the diff on `/admin/trainers/$slug`. See `.cursor/rules/trainer-revisions.mdc`.
-18. **Club revisions** — each club card keeps the last 200 snapshots. The owner and staff see the actions and the diff in «История» on the card editor. See `.cursor/rules/club-revisions.mdc`.
+18. **Club revisions** — each club card keeps the last 200 snapshots. Staff see the actions and the diff in «История» on `/admin/clubs/$slug`. See `.cursor/rules/club-revisions.mdc`.
 19. **Trainer blog** — a trainer writes a block document; staff publish it. Drafts are not public. Embeds stay canonical URLs, and history starts at publication. See `.cursor/rules/blog.mdc`.
 20. **Header notices** — the header bell lists a new message, blog activity, and a review or card change. Each row uses the mark of that subject, and the list scrolls and loads the next page. The header has no favorites bookmark. See `.cursor/rules/notices.mdc`.
 21. **Unlisted trainer** — `embatron` is the one trainer exception. The blog works like every other trainer. The message button on that account says «Написать». See `.cursor/rules/unlisted-trainer.mdc`.

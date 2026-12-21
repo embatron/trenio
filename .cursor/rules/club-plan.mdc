@@ -11,7 +11,7 @@ A club is «Базовый» or «Продвижение». That status is the p
 
 `club_branches.promotion_until` is an inclusive date (`YYYY-MM-DD`) or empty. Europe/Minsk today through that date is «Продвижение». An empty or past date is «Базовый». The past date stays on the row so staff can see that the payment ended.
 
-Staff set the date with `saveClubPlanFn`. The owner cannot. `saveOwnClubFn` does not write the column. The owner cabinet shows the status and the date and has no date field.
+Staff set the date with `saveClubPlanFn`. The owner cannot. `saveOwnClubFn` does not write the column. The owner reads every club of the account on `/me/finance` and has no date field. Staff write each date on `/admin/finance`.
 
 ```ts
 // wrong: a flag that can disagree with the date
