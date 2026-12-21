@@ -49,6 +49,7 @@ const SECTIONS: Array<{
     sectionsMobile: false,
   },
   { id: "clubs", label: "Мои клубы", icon: "accounts", to: "/me/clubs" },
+  { id: "finance", label: "Бухгалтерия", icon: "finance", to: "/me/finance" },
   { id: "trainers", label: "Мои тренеры", icon: "accounts", to: "/me/trainers" },
   { id: "messages", label: "Мои сообщения", icon: "messages", to: "/me/messages" },
   { id: "bookings", label: "Мои записи", icon: "bookings", to: "/me/bookings" },
@@ -120,8 +121,10 @@ function MeLayout() {
   const role = user.roles.map((item) => ROLE_LABELS[item]).join(", ");
   const active = pathname.startsWith("/me/messages")
     ? "messages"
-    : pathname.startsWith("/me/clubs")
-      ? "clubs"
+    : pathname.startsWith("/me/finance")
+      ? "finance"
+      : pathname.startsWith("/me/clubs")
+        ? "clubs"
       : pathname.startsWith("/me/trainers")
         ? "trainers"
       : pathname.startsWith("/me/blog")
@@ -133,6 +136,7 @@ function MeLayout() {
   const clubOnly = hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]);
   const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
     .filter((item) => item.id !== "clubs" || clubs.length > 0)
+    .filter((item) => item.id !== "finance" || clubs.length > 0)
     .filter((item) => item.id !== "trainers" || clubs.length > 0)
     .filter((item) => item.id !== "blog" || hasAnyRole(user.roles, ["trainer", "club"]))
     .map((item) => {

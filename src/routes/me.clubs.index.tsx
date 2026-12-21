@@ -55,7 +55,7 @@ function OwnClubsPage() {
       await router.invalidate();
       setNotice({
         title: "Клуб скопирован",
-        message: "Черновик стоит в списке. Карточка, контакты и тренеры те же, дата оплаты пустая.",
+        message: "Черновик стоит в списке. Карточка, контакты и тренеры те же.",
       });
     } catch (error) {
       setAsk(null);
@@ -98,7 +98,9 @@ function OwnClubsPage() {
                   <tr key={club.id}>
                     <td data-label="Клуб">
                       <Link className="cabinet-person" to="/clubs/$slug" params={{ slug: club.slug }}>
-                        <img src={face} alt="" />
+                        <span className="club-list__face">
+                          <img src={face} alt="" />
+                        </span>
                         <div className="cabinet-person__text">
                           <strong>{club.name}</strong>
                           <span className="cabinet-person__meta">
@@ -176,7 +178,7 @@ function OwnClubsPage() {
           >
             <h2 id="club-copy-title">Скопировать клуб</h2>
             <p>
-              «{ask.name}» станет черновиком с той же карточкой, контактами и тренерами. Дата оплаты не копируется.
+              «{ask.name}» станет черновиком. Карточка, контакты и тренеры останутся теми же.
             </p>
             <div className="cabinet-actions">
               <button type="button" className="cabinet-form__submit" disabled={copying} onClick={() => void copy(ask)}>

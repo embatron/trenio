@@ -4,7 +4,7 @@ export type ClubWorkspaceHome = "me" | "admin";
 
 export type ClubWorkspacePageId = "card" | "trainers" | "finance";
 
-/** The open club is the card. Trainers and books stay off this menu. */
+/** The open club is the card. Trainers stay off this menu. Books are the account page. */
 export function clubWorkspacePages(): ClubWorkspacePageId[] {
   return ["card"];
 }
