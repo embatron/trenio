@@ -632,6 +632,7 @@ export function ClubTrainerTags({
   const reorder = useAuthServerFn(reorderClubTrainersFn);
   const savedOrder = useRef(trainers);
   const [note, setNote] = useState("");
+  const [warn, setWarn] = useState(false);
 
   useEffect(() => {
     const current = trainers.map((row) => row.slug).join();
@@ -655,14 +656,18 @@ export function ClubTrainerTags({
       });
   }
 
-  if (trainers.length === 0) {
-    return (
-      <p className="club-trainer-cards__empty">
-        <Link to={trainersTo(home)} params={{ slug }}>
-          Добавить тренера
-        </Link>
-      </p>
-    );
+  const plus = canEdit ? (
+    <li className="club-trainer-cards__add">
+      <button type="button" className="club-trainer-cards__plus" aria-label="Добавить тренера" onClick={() => setWarn(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </li>
+  ) : null;
+
+  if (trainers.length === 0 && !canEdit) {
+    return <p className="club-trainer-cards__empty">Тренеров пока нет.</p>;
   }
 
   return (
@@ -672,8 +677,9 @@ export function ClubTrainerTags({
         canDrag={canEdit && trainers.length > 1}
         onReorder={onReorder}
         onDrop={saveOrder}
+        add={plus}
         renderCard={(trainer) => {
-          const face = <ClubTrainerFace trainer={trainer} />;
+          const face = <ClubTrainerFace trainer={trainer} drag={canEdit && trainers.length > 1} />;
           if (canEdit && staff) {
             return (
               <Link
@@ -699,6 +705,13 @@ export function ClubTrainerTags({
         <p className="cabinet-form__error" role="alert">
           {note}
         </p>
+      ) : null}
+      {warn ? (
+        <CabinetNotice
+          title="Тренеры клуба"
+          message="Сюда попадают тренеры, привязанные к клубу, и тренеры, которых клуб создал сам."
+          onClose={() => setWarn(false)}
+        />
       ) : null}
     </>
   );

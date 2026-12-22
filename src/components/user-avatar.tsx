@@ -9,10 +9,13 @@ export function UserAvatar({
   name,
   src,
   size = 40,
+  fit = false,
 }: {
   name: string;
   src?: string | null;
   size?: number;
+  /** Size comes from the card. The circle stays narrower than the card. */
+  fit?: boolean;
 }) {
   const photo = src?.trim() ?? "";
   const [failed, setFailed] = useState(false);
@@ -22,13 +25,18 @@ export function UserAvatar({
   }, [photo]);
 
   return (
-    <span className="user-avatar" style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className={fit ? "user-avatar user-avatar--fit" : "user-avatar"}
+      style={fit ? undefined : { width: size, height: size }}
+      aria-hidden="true"
+    >
       {photo && !failed ? (
         <PhotoImage
           key={photo}
           src={photo}
           alt=""
-          preset="avatar"
+          preset={fit ? "card" : "avatar"}
+          sizes={fit ? "188px" : undefined}
           width={size}
           height={size}
           onFinalError={() => setFailed(true)}

@@ -272,7 +272,7 @@ export function ClubGroupEditor({
                         }}
                       >
                         <ClubTrainerCheck />
-                        <UserAvatar name={trainer.name} src={trainer.photo} size={48} />
+                        <UserAvatar name={trainer.name} src={trainer.photo} size={160} fit />
                         <span className="club-trainer-cards__name">{trainer.name}</span>
                       </button>
                     </li>
