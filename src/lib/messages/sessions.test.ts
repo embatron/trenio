@@ -72,6 +72,14 @@ test("a weekly schedule keeps the day and time marks", () => {
   assert.equal(card.chosenLabel, "Вт 19:00, Чт 19:00");
   assert.equal(card.headline, "Клиент запросил запись в группу:");
   assert.equal(card.yours, true);
+  const asked = sessionCard(
+    { id: "1", status: "open", awaiting: "trainer", slots: [], chosen: null, weekStarts: starts },
+    "client",
+  );
+  assert.equal(asked.headline, "Вы запросили запись в группу:");
+  assert.equal(asked.declineNote, "Тренер увидит это расписание отклонённым.");
+  assert.equal(card.declineNote, "Клиент увидит это расписание отклонённым.");
+  assert.equal(asked.yours, false);
   const accepted = sessionCard(
     { id: "1", status: "confirmed", awaiting: null, slots: [], chosen: null, weekStarts: starts },
     "trainer",
@@ -131,20 +139,23 @@ test("the ball moves to the other side, and only that side can close the offer",
   assert.equal(card.yours, true);
   assert.equal(card.waitLabel, "Ваш ответ");
   assert.equal(card.headline, "Клиент запросил тренировку:");
+  assert.equal(card.declineNote, "Клиент увидит это время зачёркнутым.");
   const waiting = sessionCard(
     { id: "1", status: "open", awaiting: "trainer", slots, chosen: null, lines: open.lines },
     "client",
   );
   assert.equal(waiting.yours, false);
   assert.equal(waiting.waitLabel, "Ожидает ответа тренера");
-  assert.equal(waiting.headline, "Клиент запросил тренировку:");
+  assert.equal(waiting.headline, "Вы запросили тренировку:");
+  assert.equal(waiting.declineNote, "Тренер увидит это время зачёркнутым.");
   const waitingClub = sessionCard(
     { id: "1", status: "open", awaiting: "trainer", slots, chosen: null, lines: open.lines },
     "client",
     "club",
   );
   assert.equal(waitingClub.waitLabel, "Ожидает ответа клуба");
-  assert.equal(waitingClub.headline, "Клиент запросил тренировку:");
+  assert.equal(waitingClub.headline, "Вы запросили тренировку:");
+  assert.equal(waitingClub.declineNote, "Клуб увидит это время зачёркнутым.");
   const clubOffer = sessionCard(
     { id: "1", status: "open", awaiting: "client", slots: [slots[0]], chosen: null },
     "client",
@@ -152,6 +163,14 @@ test("the ball moves to the other side, and only that side can close the offer",
   );
   assert.equal(clubOffer.headline, "Клуб предложил тренировку:");
   assert.equal(clubOffer.waitLabel, "Ваш ответ");
+  assert.equal(clubOffer.declineNote, "Клуб увидит это время зачёркнутым.");
+  const clubAsked = sessionCard(
+    { id: "1", status: "open", awaiting: "client", slots: [slots[0]], chosen: null },
+    "trainer",
+    "club",
+  );
+  assert.equal(clubAsked.headline, "Вы предложили тренировку:");
+  assert.equal(clubAsked.waitLabel, "Ожидает ответа клиента");
   const one = answerSession(open, "trainer", "decline", slots[0], null);
   assert.equal(one.ok, true);
   if (one.ok) {
@@ -182,6 +201,6 @@ test("the ball moves to the other side, and only that side can close the offer",
     );
     assert.equal(shown.lines[0]?.struck, true);
     assert.equal(shown.lines[1]?.yours, true);
-    assert.equal(shown.headline, "Клиент запросил тренировку:");
+    assert.equal(shown.headline, "Вы запросили тренировку:");
   }
 });

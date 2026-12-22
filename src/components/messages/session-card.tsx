@@ -268,7 +268,7 @@ export function SessionCard({
             <DialogTitle>Отклонить запись?</DialogTitle>
           </DialogHeader>
           <div className="session-confirm">
-            <p>{declineStart === "week" ? "Клиент увидит это расписание отклонённым." : "Клиент увидит это время зачёркнутым."}</p>
+            <p>{session.declineNote}</p>
             {declineStart === "week" ? <ScheduleMarks starts={weekStarts} /> : declining ? <ul><li>{declining.label}</li></ul> : null}
             <textarea
               value={decisionNote}

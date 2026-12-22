@@ -102,6 +102,8 @@ export type SessionCardDto = {
   week: { day: string; time: string | null }[] | null;
   /** The client's group message. Empty for a dated offer. */
   note: string;
+  /** Decline window: who will see the struck time or the declined schedule. */
+  declineNote: string;
 };
 
 type Ok<T> = { ok: true; value: T };
@@ -490,22 +492,51 @@ function cardOwnerWord(party: SessionParty): string {
   return party === "club" ? "Клуб" : "Тренер";
 }
 
+function proposedBy(answerSide: SessionSide | null | undefined): SessionSide | null {
+  if (answerSide === "client") return "trainer";
+  if (answerSide === "trainer") return "client";
+  return null;
+}
+
+function declineNote(viewer: SessionSide | null, party: SessionParty, week: boolean): string {
+  const peer = viewer === "client" ? cardOwnerWord(party) : "Клиент";
+  return week
+    ? `${peer} увидит это расписание отклонённым.`
+    : `${peer} увидит это время зачёркнутым.`;
+}
+
+function weekHeadline(
+  awaiting: SessionSide | null,
+  viewer: SessionSide | null,
+  party: SessionParty,
+): string {
+  const owner = cardOwnerWord(party);
+  if (awaiting === "trainer") {
+    return viewer === "client" ? "Вы запросили запись в группу:" : "Клиент запросил запись в группу:";
+  }
+  return viewer === "trainer" ? "Вы предложили запись в группу:" : `${owner} предложил запись в группу:`;
+}
+
 /** The line above the times in the dialog. The bookings list keeps `waitLabel`. */
 export function sessionHeadline(
   status: SessionStatus,
   lines: readonly OfferLine[],
   party: SessionParty = "trainer",
+  viewer: SessionSide | null = null,
 ): string {
   if (status === "confirmed") return "Подтверждено";
   if (status === "declined") return "Отклонено";
   const owner = cardOwnerWord(party);
   const live = lines.filter((line) => !line.struck);
   const originals = live.filter((line) => !line.nest);
-  const side = (originals[0] ?? live[0])?.for;
+  const proposer = proposedBy((originals[0] ?? live[0])?.for);
+  const mine = viewer != null && proposer != null && viewer === proposer;
   if (originals.length > 0) {
-    return side === "client" ? `${owner} предложил тренировку:` : "Клиент запросил тренировку:";
+    if (proposer === "trainer") return mine ? "Вы предложили тренировку:" : `${owner} предложил тренировку:`;
+    return mine ? "Вы запросили тренировку:" : "Клиент запросил тренировку:";
   }
-  return side === "client" ? `${owner} предложил другое время:` : "Клиент предложил другое время:";
+  if (proposer === "trainer") return mine ? "Вы предложили другое время:" : `${owner} предложил другое время:`;
+  return mine ? "Вы предложили другое время:" : "Клиент предложил другое время:";
 }
 
 export function sessionCard(
@@ -552,11 +583,12 @@ export function sessionCard(
     headline: week && row.status === "confirmed"
       ? "Принято"
       : week && row.status === "open"
-        ? (row.awaiting === "trainer" ? "Клиент запросил запись в группу:" : `${cardOwnerWord(party)} предложил запись в группу:`)
-        : sessionHeadline(row.status, lines, party),
+        ? weekHeadline(row.awaiting, viewer, party)
+        : sessionHeadline(row.status, lines, party, viewer),
     lines: view,
     week,
     note: week ? (row.note ?? "").trim() : "",
+    declineNote: declineNote(viewer, party, Boolean(week)),
   };
 }
 
