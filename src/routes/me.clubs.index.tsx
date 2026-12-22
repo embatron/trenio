@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { createFileRoute, getRouteApi, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link, useRouteContext, useRouter } from "@tanstack/react-router";
 
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { duplicateOwnClubFn } from "@/lib/clubs/functions";
 import { clubLogoSrc } from "@/lib/clubs/cover";
+import { hasAnyRole } from "@/lib/auth/roles";
 import { CLUB_STATUS_LABEL, type OwnClubRecord } from "@/lib/clubs/model";
+import type { OwnTrainingClub } from "@/lib/clubs/trainers";
 import { authErrorText } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
@@ -20,6 +22,18 @@ export const Route = createFileRoute("/me/clubs/")({
 function clubFace(club: OwnClubRecord) {
   if (club.logoPath) return club.logoPath;
   return club.photos.find((photo) => photo.kind !== "video")?.path || clubLogoSrc("");
+}
+
+function trainingFace(club: OwnTrainingClub) {
+  return club.logoPath || clubLogoSrc("");
+}
+
+function trainingAddress(club: OwnTrainingClub) {
+  const line = [club.city, club.district, club.address]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+  return line || "Адрес не указан";
 }
 
 function clubAddress(club: OwnClubRecord) {
@@ -41,7 +55,11 @@ function clubAddress(club: OwnClubRecord) {
 }
 
 function OwnClubsPage() {
-  const { clubs } = meRoute.useLoaderData();
+  const { clubs, trainingClubs = [] } = meRoute.useLoaderData();
+  const { user } = useRouteContext({ from: "__root__" });
+  const clubAccount = Boolean(user && hasAnyRole(user.roles, ["club"]));
+  const ownedSlugs = new Set(clubs.map((club) => club.slug));
+  const training = trainingClubs.filter((club) => !ownedSlugs.has(club.slug));
   const router = useRouter();
   const copyClub = useAuthServerFn(duplicateOwnClubFn);
   const [ask, setAsk] = useState<OwnClubRecord | null>(null);
@@ -70,15 +88,19 @@ function OwnClubsPage() {
     <section className="cabinet-card">
       <h2 className="club-list__title">
         <span>Мои клубы</span>
-        <Link className="cabinet-form__submit" to="/join/club">
-          Добавить клуб
-        </Link>
+        {clubAccount ? (
+          <Link className="cabinet-form__submit" to="/join/club">
+            Добавить клуб
+          </Link>
+        ) : null}
       </h2>
-      {clubs.length === 0 ? (
+      {clubs.length === 0 && training.length === 0 ? (
         <p className="cabinet-empty">
-          Добавьте первый клуб: укажите адрес, направления и контакт для записи.
+          {clubAccount
+            ? "Добавьте первый клуб: укажите адрес, направления и контакт для записи."
+            : "Пока нет клубов, где вы тренируете."}
         </p>
-      ) : (
+      ) : clubs.length === 0 ? null : (
         <div className="cabinet-table-wrap">
           <table className="cabinet-table cabinet-table--club cabinet-table--clubs">
             <thead>
@@ -161,6 +183,61 @@ function OwnClubsPage() {
           </table>
         </div>
       )}
+      {training.length > 0 ? (
+        <div className="cabinet-table-wrap">
+          {clubs.length > 0 ? <h3 className="cabinet-note">Клубы, где вы тренируете</h3> : null}
+          <table className="cabinet-table cabinet-table--club cabinet-table--clubs">
+            <thead>
+              <tr>
+                <th>Клуб</th>
+                <th>Статус</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {training.map((club) => (
+                <tr key={club.slug}>
+                  <td data-label="Клуб">
+                    <Link className="cabinet-person" to="/clubs/$slug" params={{ slug: club.slug }}>
+                      <span className="club-list__face">
+                        <img src={trainingFace(club)} alt="" />
+                      </span>
+                      <div className="cabinet-person__text">
+                        <strong>{club.name}</strong>
+                        <span className="cabinet-person__meta">{trainingAddress(club)}</span>
+                      </div>
+                    </Link>
+                  </td>
+                  <td data-label="Статус" className="is-status">
+                    <span className={`cabinet-status cabinet-status--${club.linkStatus === "pending" ? "pending" : club.status}`}>
+                      {club.linkStatus === "pending"
+                        ? "Ждём вашего ответа"
+                        : (CLUB_STATUS_LABEL[club.status as keyof typeof CLUB_STATUS_LABEL] ?? "Черновик")}
+                    </span>
+                  </td>
+                  <td data-label="Действия">
+                    <div className="cabinet-actions">
+                      <Link
+                        className="cabinet-icon-btn"
+                        to="/clubs/$slug"
+                        params={{ slug: club.slug }}
+                        target="_blank"
+                        aria-label="Просмотр"
+                        title="Просмотр"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
       {ask ? (
         <CabinetModal onClick={() => (copying ? undefined : setAsk(null))}>
           <div

@@ -22,13 +22,13 @@ One club has one address. The card and `/join/club` show one address field and n
 One club is one path, for the owner and for staff.
 
 - `/me/clubs/{slug}` and `/admin/clubs/{slug}` — the card
-- `…/trainers` — the table of cards this club keeps, and who stands on the page
+- `…/trainers` — one table of club-created cards and independent trainers of that hall, including a pending request
 - `…/trainers/new` — a new card
 - `…/trainers/{trainerSlug}` — that card
 - `/me/finance` — the account books
 - `/admin/finance` — the staff books
 
-`/me/trainers` lists each club-created card of this account once, and the independent trainers this account asked to stand on the club page. A new card is added once and stands on every hall of that owner. `/me/trainers/new` creates that card. `/me/trainers/{slug}` redirects to the club path. Binding an independent trainer starts from this page, or from an open trainer–club dialog, and waits for that trainer to confirm in messages. See `.cursor/rules/trainer-affiliation.mdc`.
+`/me/trainers` lists each club-created card of this account once, and the independent trainers this account asked to stand on the club page. The club desk table lists the same two kinds for that hall. A trainer sees «Мои клубы» at `/me/clubs`: the clubs where that trainer trains. A new card is added once and stands on every hall of that owner. `/me/trainers/new` creates that card. `/me/trainers/{slug}` redirects to the club path. Binding an independent trainer starts from this page, or from an open trainer–club dialog, and waits for that trainer to confirm in messages. See `.cursor/rules/trainer-affiliation.mdc`.
 
 ## Paid
 

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/me/trainers/")({
       ...(await listClubLinkedTrainersFn()),
     ]).sort((left, right) => left.name.localeCompare(right.name, "ru")),
   }),
-  head: () => ({ meta: [{ title: "Мои тренеры · личный кабинет · trenio.by" }, NOINDEX_FOLLOW] }),
+  head: () => ({ meta: [{ title: "Тренеры клуба · личный кабинет · trenio.by" }, NOINDEX_FOLLOW] }),
   component: ClubTrainersPage,
 });
 
@@ -24,7 +24,7 @@ function ClubTrainersPage() {
   const canAdd = clubs.some((club) => club.membershipRole !== "editor");
   return (
     <section className="cabinet-card cabinet-roster">
-      <h2>Мои тренеры</h2>
+      <h2>Тренеры клуба</h2>
       <p className="cabinet-note">
         Клуб создаёт карточку тренера сам. Самостоятельного тренера можно указать на странице клуба после его подтверждения в сообщениях.
       </p>

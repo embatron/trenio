@@ -6,6 +6,8 @@ export type ClubOwnedTrainer = {
   city: string;
   status: string;
   clubName: string;
+  /** Halls of this card, one name each. The table lists them. */
+  clubNames?: string[];
   clubSlug: string;
   /** `club` is a card this club created. `independent` is an SM trainer. */
   kind?: "club" | "independent";
@@ -30,6 +32,6 @@ export function uniqueOwnedTrainers(rows: ClubOwnedTrainer[]): ClubOwnedTrainer[
     const row = bySlug.get(slug);
     if (!row) throw new Error("trainer row");
     const { halls, ...rest } = row;
-    return { ...rest, clubName: halls.join(", ") };
+    return { ...rest, clubName: halls.join(", "), clubNames: halls };
   });
 }

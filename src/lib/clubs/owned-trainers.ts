@@ -307,6 +307,157 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
       }));
   });
 
+async function deskHall(
+  userId: string,
+  roles: Parameters<typeof isStaff>[0],
+  slug: string,
+): Promise<ClubHall> {
+  const [hall] = await getDb()
+    .select({
+      profileId: clubBranches.profileId,
+      slug: catalogProfiles.slug,
+      name: clubBranches.name,
+    })
+    .from(clubBranches)
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .where(eq(catalogProfiles.slug, slug))
+    .limit(1);
+  if (!hall) throw new AuthError("Клуб не найден.", "VALIDATION");
+  if (isStaff(roles)) return hall;
+  const [access] = await getDb()
+    .select({ id: clubMemberships.id })
+    .from(clubMemberships)
+    .where(
+      and(
+        eq(clubMemberships.profileId, hall.profileId),
+        eq(clubMemberships.userId, userId),
+        eq(clubMemberships.status, "active"),
+      ),
+    )
+    .limit(1);
+  if (!access) throw new AuthError("Клуб не найден.", "FORBIDDEN");
+  return hall;
+}
+
+function ownedTrainerRow(row: {
+  slug: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  headline: string;
+  city: string;
+  status: string;
+  avatarPath: string;
+  photos: string[];
+  clubName: string;
+  clubSlug: string;
+  deletedAt: Date | null;
+}): ClubOwnedTrainer {
+  return {
+    slug: row.slug,
+    name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+    photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
+    headline: row.headline,
+    city: row.city,
+    status: row.deletedAt ? "deleted" : row.status,
+    clubName: row.clubName,
+    clubSlug: row.clubSlug,
+    kind: "club",
+    linkStatus: "active",
+  };
+}
+
+/** Club-created cards and independent trainers of one hall, for the desk table. */
+export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: clubSlugSchema }))
+  .handler(async ({ data, context }): Promise<ClubOwnedTrainer[]> => {
+    try {
+      const hall = await deskHall(context.user.id, context.user.roles, data.slug);
+      const owned = await getDb()
+        .select({
+          slug: trainerProfiles.slug,
+          firstName: trainerProfiles.firstName,
+          lastName: trainerProfiles.lastName,
+          fullName: trainerProfiles.fullName,
+          headline: trainerProfiles.headline,
+          city: trainerProfiles.city,
+          status: trainerProfiles.status,
+          avatarPath: trainerProfiles.avatarPath,
+          photos: trainerProfiles.photos,
+          clubName: clubBranches.name,
+          clubSlug: catalogProfiles.slug,
+          deletedAt: trainerProfiles.deletedAt,
+        })
+        .from(trainerProfiles)
+        .innerJoin(
+          trainerBranchLinks,
+          and(
+            eq(trainerBranchLinks.trainerProfileId, trainerProfiles.id),
+            eq(trainerBranchLinks.status, "active"),
+          ),
+        )
+        .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
+        .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+        .where(
+          and(
+            eq(trainerBranchLinks.clubBranchId, hall.profileId),
+            eq(trainerProfiles.createdSource, "branch_created"),
+          ),
+        )
+        .orderBy(asc(trainerProfiles.fullName));
+      const linked = await getDb()
+        .select({
+          slug: trainerProfiles.slug,
+          firstName: trainerProfiles.firstName,
+          lastName: trainerProfiles.lastName,
+          fullName: trainerProfiles.fullName,
+          headline: trainerProfiles.headline,
+          city: trainerProfiles.city,
+          status: trainerProfiles.status,
+          avatarPath: trainerProfiles.avatarPath,
+          photos: trainerProfiles.photos,
+          clubName: clubBranches.name,
+          clubSlug: catalogProfiles.slug,
+          linkStatus: trainerBranchLinks.status,
+        })
+        .from(trainerBranchLinks)
+        .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
+        .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
+        .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+        .where(
+          and(
+            eq(trainerBranchLinks.clubBranchId, hall.profileId),
+            ne(trainerProfiles.createdSource, "branch_created"),
+            isNull(trainerProfiles.deletedAt),
+            or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+          ),
+        )
+        .orderBy(asc(trainerProfiles.fullName));
+      return [
+        ...owned
+          .filter((row) => !row.deletedAt || clubTrainerHoldOpen(row.deletedAt))
+          .map((row) => ownedTrainerRow(row)),
+        ...linked.map((row) => ({
+          slug: row.slug,
+          name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+          photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
+          headline: row.headline,
+          city: row.city,
+          status: row.linkStatus === "pending" ? "pending" : row.status,
+          clubName: row.clubName,
+          clubSlug: row.clubSlug,
+          kind: "independent" as const,
+          linkStatus: row.linkStatus === "pending" ? ("pending" as const) : ("active" as const),
+        })),
+      ];
+    } catch (error) {
+      logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: data.slug });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось открыть тренеров клуба.", "VALIDATION");
+    }
+  });
+
 export const listClubLinkedTrainersFn = createServerFn({ method: "GET" })
   .middleware([requireAuthMiddleware])
   .handler(async ({ context }): Promise<ClubOwnedTrainer[]> => {

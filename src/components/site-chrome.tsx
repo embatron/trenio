@@ -18,6 +18,7 @@ import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pag
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
 import { clubOpenFace, clubSlugFromPath } from "@/lib/clubs/workspace";
 import { listAdminClubsFn, listOwnClubsFn } from "@/lib/clubs/functions";
+import { listOwnTrainingClubsFn } from "@/lib/clubs/trainers";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
 import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
@@ -797,13 +798,13 @@ function withoutMine(label: string) {
   return next.charAt(0).toLocaleUpperCase("ru") + next.slice(1);
 }
 
-function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[] {
+function headerMenuFor(roles: UserRole[], ownedSlugs: string[], trainingClubs: boolean): HeaderMenuItem[] {
   if (isStaff(roles)) return ADMIN_MENU;
   if (hasAnyRole(roles, ["trainer", "club"])) {
     const clubOnly = hasAnyRole(roles, ["club"]) && !hasAnyRole(roles, ["trainer"]);
     return trainerMenu(ownedSlugs)
       .filter((item) => {
-        if (item.id === "clubs") return hasAnyRole(roles, ["club"]);
+        if (item.id === "clubs") return hasAnyRole(roles, ["club"]) || trainingClubs;
         if (item.id === "blog") return hasAnyRole(roles, ["trainer", "club"]);
         return true;
       })
@@ -1258,6 +1259,7 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
   const clubsRoot = staff ? "/admin/clubs" : "/me/clubs";
   const clubsOpen = pathname === clubsRoot || pathname.startsWith(`${clubsRoot}/`);
   const [clubMenu, setClubMenu] = useState<Array<{ slug: string; name: string; city: string; address: string }>>([]);
+  const [trainingClubs, setTrainingClubs] = useState(false);
   useEffect(() => {
     if (!menuOpen) setOpen(false);
   }, [menuOpen]);
@@ -1276,11 +1278,24 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
       live = false;
     };
   }, [clubsOpen, staff]);
+  useEffect(() => {
+    if (!user || staff || !hasAnyRole(user.roles, ["trainer"])) {
+      setTrainingClubs(false);
+      return;
+    }
+    let live = true;
+    void listOwnTrainingClubsFn().then((clubs) => {
+      if (live) setTrainingClubs(clubs.length > 0);
+    });
+    return () => {
+      live = false;
+    };
+  }, [staff, user]);
   if (!user) return null;
 
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
   const label = user.nick || name || "Кабинет";
-  const items = clubDeskMenu(headerMenuFor(user.roles, messaging.ownedSlugs), pathname, staff, clubMenu);
+  const items = clubDeskMenu(headerMenuFor(user.roles, messaging.ownedSlugs, trainingClubs), pathname, staff, clubMenu);
   const openClubSlug = clubSlugFromPath(pathname, staff ? "/admin/clubs" : "/me/clubs");
   const counts = menuCounts(
     user.roles,

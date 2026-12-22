@@ -54,6 +54,7 @@ test("one club trainer card stays one row when it stands on several halls", () =
   assert.equal(rows.length, 1);
   assert.equal(rows[0]?.clubSlug, "bronxgym_pushkina");
   assert.equal(rows[0]?.clubName, "Зал единоборств BronxGym, Зал единоборств BronxGym — копия");
+  assert.deepEqual(rows[0]?.clubNames, ["Зал единоборств BronxGym", "Зал единоборств BronxGym — копия"]);
 });
 
 test("a club trainer card does not ask for a city or an address", () => {

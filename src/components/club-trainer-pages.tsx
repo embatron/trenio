@@ -7,6 +7,7 @@ import { ClubOwnedTrainerForm } from "@/components/club-owned-trainer-form";
 import { ClubTrainerBind } from "@/components/club-trainer-bind";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { TrainerName } from "@/components/trainer-name";
+import { TrainerPageDialog } from "@/components/trainer-page-dialog";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/clubs/owned-trainers";
 import {
   addClubTrainerFn,
+  removeClubTrainerFn,
   searchClubTrainersFn,
   type ClubTrainerCard,
 } from "@/lib/clubs/trainers";
@@ -88,7 +90,29 @@ export function ClubOwnedTrainerTable({
   rows: ClubOwnedTrainer[];
   showClub?: boolean;
 }) {
+  const router = useRouter();
+  const removeTrainer = useAuthServerFn(removeClubTrainerFn);
+  const [preview, setPreview] = useState<ClubOwnedTrainer | null>(null);
+  const [ask, setAsk] = useState<ClubOwnedTrainer | null>(null);
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   if (rows.length === 0) return null;
+
+  async function unlink(trainer: ClubOwnedTrainer) {
+    const hall = clubSlug || trainer.clubSlug;
+    setPending(true);
+    try {
+      await removeTrainer({ data: { slug: hall, trainerSlug: trainer.slug } });
+      setAsk(null);
+      await router.invalidate();
+    } catch (error) {
+      setAsk(null);
+      setNotice(authErrorMessage(error));
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <div className="cabinet-table-wrap">
       <table className="cabinet-table cabinet-table--club cabinet-table--roster">
@@ -112,25 +136,15 @@ export function ClubOwnedTrainerTable({
                     {trainer.status === "deleted" ? (
                       <strong>{trainer.name}</strong>
                     ) : (
-                      <Link
+                      <button
+                        type="button"
                         className="cabinet-id__line"
-                        to="/trainers/$slug"
-                        params={{ slug: trainer.slug }}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Открыть публичный профиль"
+                        title="Открыть карточку"
+                        onClick={() => setPreview(trainer)}
                       >
                         <strong>{trainer.name}</strong>
-                        <span className="cabinet-id__open" aria-hidden="true">
-                          <svg viewBox="0 0 24 24">
-                            <path d="M14 5h5v5" />
-                            <path d="M13 11l6-6" />
-                            <path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />
-                          </svg>
-                        </span>
-                      </Link>
+                      </button>
                     )}
-                    {trainer.headline ? <span className="cabinet-person__meta">{trainer.headline}</span> : null}
                   </div>
                 </div>
               </td>
@@ -139,7 +153,15 @@ export function ClubOwnedTrainerTable({
                   {affiliationLabel(trainer.kind)}
                 </span>
               </td>
-              {showClub ? <td data-label="Клубы" className="is-club">{trainer.clubName}</td> : null}
+              {showClub ? (
+                <td data-label="Клубы" className="is-club">
+                  <ul className="cabinet-club-list">
+                    {(trainer.clubNames?.length ? trainer.clubNames : [trainer.clubName]).filter(Boolean).map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
+                </td>
+              ) : null}
               <td data-label="Город" className="is-city">{trainer.city || "—"}</td>
               <td data-label="Статус" className="is-status">
                 <span className={`cabinet-status cabinet-status--${statusTone(trainer.status)}`}>
@@ -166,19 +188,33 @@ export function ClubOwnedTrainerTable({
                           </svg>
                         </Link>
                       )}
-                      <Link
+                      <button
+                        type="button"
                         className="cabinet-icon-btn"
-                        to="/trainers/$slug"
-                        params={{ slug: trainer.slug }}
-                        target="_blank"
                         aria-label="Просмотр"
                         title="Просмотр"
+                        onClick={() => setPreview(trainer)}
                       >
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
-                      </Link>
+                      </button>
+                      {trainer.kind === "independent" && clubSlug ? (
+                        <button
+                          type="button"
+                          className="cabinet-icon-btn"
+                          aria-label="Убрать"
+                          title="Убрать"
+                          onClick={() => setAsk(trainer)}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 7h16" />
+                            <path d="M9 7V5h6v2" />
+                            <path d="M7 7l1 13h8l1-13" />
+                          </svg>
+                        </button>
+                      ) : null}
                     </>
                   )}
                 </div>
@@ -187,6 +223,35 @@ export function ClubOwnedTrainerTable({
           ))}
         </tbody>
       </table>
+      {preview ? (
+        <TrainerPageDialog slug={preview.slug} name={preview.name} onClose={() => setPreview(null)} />
+      ) : null}
+      {ask ? (
+        <CabinetModal onClick={() => (pending ? undefined : setAsk(null))}>
+          <div
+            className="cabinet-modal__card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="club-unlink-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DialogCloseButton disabled={pending} onClick={() => setAsk(null)} />
+            <h2 id="club-unlink-title">Убрать тренера</h2>
+            <p>
+              «{ask.name}» больше не будет указан на странице клуба. Карточка тренера останется его.
+            </p>
+            <div className="cabinet-actions">
+              <button type="button" className="cabinet-form__submit" disabled={pending} onClick={() => void unlink(ask)}>
+                {pending ? "Убираем…" : "Убрать"}
+              </button>
+              <button type="button" className="cabinet-form__ghost" disabled={pending} onClick={() => setAsk(null)}>
+                Отмена
+              </button>
+            </div>
+          </div>
+        </CabinetModal>
+      ) : null}
+      {notice ? <CabinetNotice title="Не удалось убрать" message={notice} onClose={() => setNotice(null)} /> : null}
     </div>
   );
 }

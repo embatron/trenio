@@ -225,6 +225,69 @@ export const listTrainerClubsFn = createServerFn({ method: "GET" })
     }));
   });
 
+export type OwnTrainingClub = {
+  slug: string;
+  name: string;
+  city: string;
+  district: string;
+  address: string;
+  logoPath: string;
+  status: string;
+  linkStatus: "pending" | "active";
+};
+
+/** Clubs where the signed-in trainer trains, including a request that still waits. */
+export const listOwnTrainingClubsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }): Promise<OwnTrainingClub[]> => {
+    try {
+      const rows = await getDb()
+        .select({
+          slug: catalogProfiles.slug,
+          name: clubBranches.name,
+          city: catalogProfiles.city,
+          district: clubBranches.district,
+          address: clubBranches.address,
+          logoPath: clubBranches.logoPath,
+          status: catalogProfiles.status,
+          linkStatus: trainerBranchLinks.status,
+        })
+        .from(trainerProfiles)
+        .innerJoin(trainerBranchLinks, eq(trainerBranchLinks.trainerProfileId, trainerProfiles.id))
+        .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
+        .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+        .where(
+          and(
+            eq(trainerProfiles.ownerUserId, context.user.id),
+            isNull(trainerProfiles.deletedAt),
+            or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+          ),
+        )
+        .orderBy(asc(clubBranches.name));
+      const seen = new Set<string>();
+      const clubs: OwnTrainingClub[] = [];
+      for (const row of rows) {
+        if (seen.has(row.slug)) continue;
+        seen.add(row.slug);
+        clubs.push({
+          slug: row.slug,
+          name: row.name,
+          city: row.city.trim(),
+          district: row.district.trim(),
+          address: row.address.trim(),
+          logoPath: row.logoPath,
+          status: row.status,
+          linkStatus: row.linkStatus === "pending" ? "pending" : "active",
+        });
+      }
+      return clubs;
+    } catch (error) {
+      logCaught("form", "club.trainer", error, { actorUserId: context.user.id });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось открыть клубы.", "VALIDATION");
+    }
+  });
+
 export const listClubTrainersFn = createServerFn({ method: "GET" })
   .middleware([optionalAuthMiddleware])
   .validator(z.object({ slug: slugSchema }))

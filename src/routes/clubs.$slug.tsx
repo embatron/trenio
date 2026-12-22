@@ -26,6 +26,7 @@ import { CLUB_PAGE_MORE_CSS } from "@/components/club-page-more";
 import { ClubFold } from "@/components/club-fold";
 import { CLUB_REVIEW_CSS, ClubRating, ClubReviewSection } from "@/components/club-reviews";
 import { CLUB_TRAINER_CSS, ClubTrainerList } from "@/components/club-trainers";
+import { TrainerPageDialog } from "@/components/trainer-page-dialog";
 import { ClubSeal } from "@/components/club-seal";
 import { clubCover, clubLogoSrc } from "@/lib/clubs/cover";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
@@ -49,15 +50,6 @@ export const Route = createFileRoute("/clubs/$slug")({
         ? search.trainer
         : undefined,
   }),
-  beforeLoad: ({ search }) => {
-    if (search.trainer) {
-      throw redirect({
-        to: "/trainers/$slug",
-        params: { slug: search.trainer },
-        search: { src: "catalog" },
-      });
-    }
-  },
   loader: async ({ params }) => {
     const club = await getClubPageFn({ data: { slug: params.slug } });
     if (!club) throw notFound();
@@ -67,7 +59,7 @@ export const Route = createFileRoute("/clubs/$slug")({
     const blog = await getClubPublicBlogFn({ data: { slug: params.slug } });
     return { club, reviews, trainers, blog };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const club = loaderData?.club;
     return clubPageHead(
       club
@@ -76,7 +68,7 @@ export const Route = createFileRoute("/clubs/$slug")({
             name: club.name,
             city: { slug: club.citySlug, label: club.city },
             address: club.address,
-            index: club.status === "published",
+            index: club.status === "published" && !match.search.trainer,
           }
         : null,
     );
@@ -176,24 +168,26 @@ const CSS = `
 .club-about__more:active { transform: translateY(0) scale(0.98); }
 .club-about__more:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .club-program { display: grid; margin: 0; padding: 0; list-style: none; }
-.club-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; padding: 12px 10px; border-top: 1px solid var(--line); border-radius: 12px; list-style: none; transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease; }
+.club-group { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 14px; margin: 0; padding: 12px 10px; border-top: 1px solid var(--line); border-radius: 12px; list-style: none; transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease; }
 .club-group:first-child { border-top: 0; padding-top: 12px; }
 .club-group:hover, .club-group:focus-within { background: var(--primary); border-top-color: transparent; color: #fff; }
 .club-group:hover + .club-group, .club-group:focus-within + .club-group { border-top-color: transparent; }
-.club-group__lead { flex: 1 1 12rem; min-width: 9rem; display: grid; gap: 6px; }
-.club-group__name { margin: 0; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.3; transition: color 0.22s ease; }
-.club-group__coach { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; color: var(--text); font-size: 13px; font-weight: var(--fw-body); line-height: 1.3; transition: color 0.22s ease; }
+.club-group__lead { display: contents; }
+.club-group__name { grid-column: 1; grid-row: 1; margin: 0; color: var(--dark); font-size: 15px; font-weight: var(--fw-title); line-height: 1.3; transition: color 0.22s ease; }
+.club-group__coach { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; color: var(--text); font-size: 13px; font-weight: var(--fw-body); line-height: 1.3; transition: color 0.22s ease; }
 .club-group__coach .user-avatar { flex: 0 0 auto; }
 .club-group__coach span { min-width: 0; overflow-wrap: anywhere; }
 .club-group:hover .club-group__name, .club-group:focus-within .club-group__name,
 .club-group:hover .club-group__coach, .club-group:focus-within .club-group__coach { color: #fff; }
-.club-group__days { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.club-day { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #f3f4f6; color: #9aa1ab; font-size: 12px; font-weight: var(--fw-title); line-height: 1; transition: background 0.22s ease, color 0.22s ease; }
-.club-day.is-on { width: auto; min-width: 52px; height: auto; min-height: 44px; padding: 5px 6px; border-radius: 12px; align-content: center; gap: 2px; background: #1f9d55; color: #fff; }
-.club-day__time { font-size: 12px; font-weight: var(--fw-title); font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1; }
+.club-group__days { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; align-self: center; max-width: 100%; }
+.club-group:has(.club-group__coach) .club-group__days { grid-row: 1 / span 2; }
+.club-day { box-sizing: border-box; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: #f3f4f6; color: #9aa1ab; font-size: 12px; font-weight: var(--fw-title); line-height: 1; transition: background 0.22s ease, color 0.22s ease; }
+.club-day.is-on { width: 48px; min-width: 48px; height: 40px; min-height: 40px; padding: 3px 4px; border-radius: 10px; align-content: center; gap: 1px; background: #1f9d55; color: #fff; }
+.club-day__time { font-size: 10px; font-weight: var(--fw-body); font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1; }
 .club-group:hover .club-day, .club-group:focus-within .club-day { background: rgba(255, 255, 255, 0.22); color: #fff; }
 .club-group:hover .club-day.is-on, .club-group:focus-within .club-day.is-on { background: #fff; color: var(--primary); }
-.club-group-book { flex: 0 0 auto; margin-left: auto; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); line-height: 1; white-space: nowrap; cursor: pointer; transition: background 0.22s ease, color 0.22s ease, transform 0.18s ease; }
+.club-group-book { grid-column: 3; grid-row: 1; align-self: center; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: var(--fw-title); line-height: 1; white-space: nowrap; cursor: pointer; transition: background 0.22s ease, color 0.22s ease, transform 0.18s ease; }
+.club-group:has(.club-group__coach) .club-group-book { grid-row: 1 / span 2; }
 .club-group-book:hover, .club-group-book:focus-visible { background: var(--primary-dark); transform: translateY(-1px); }
 .club-group-book:active { transform: translateY(0) scale(0.98); }
 .club-group:hover .club-group-book, .club-group:focus-within .club-group-book,
@@ -205,7 +199,7 @@ const CSS = `
 .club-group:hover .club-group-book.is-quiet, .club-group:focus-within .club-group-book.is-quiet,
 .club-group:hover .club-group-book.is-quiet:hover, .club-group:focus-within .club-group-book.is-quiet:hover,
 .club-group:hover .club-group-book.is-quiet:focus-visible, .club-group:focus-within .club-group-book.is-quiet:focus-visible { background: rgba(255, 255, 255, 0.88); color: var(--muted); transform: none; }
-.club-group-book svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.club-group-book svg { width: 14px; height: 14px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .club-schedule__empty { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 .club-panel p { margin: 0; line-height: 1.65; white-space: pre-wrap; }
 .club-panel { min-width: 0; }
@@ -455,8 +449,16 @@ ${CLUB_PAGE_MORE_CSS}
   .club-sheet__actions .contact-mini { width: 100%; }
   .club-actions { grid-template-columns: 1fr 1fr; }
 }
+@media (max-width: 767px) {
+  .club-group { grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); }
+  .club-group__name { align-self: start; padding-top: 10px; }
+  .club-group__days, .club-group:has(.club-group__coach) .club-group__days { grid-row: 1; justify-self: start; align-self: start; }
+  .club-group__coach { grid-column: 1 / -1; }
+  .club-group-book, .club-group:has(.club-group__coach) .club-group-book { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+  .club-group:has(.club-group__coach) .club-group-book { grid-row: 3; }
+}
 @media (max-width: 640px) { .club-gallery { aspect-ratio: 16/11; } .club-logo { width: 56px; height: 56px; } .club-panel, .club-contact { padding: 18px 16px; } .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .club-passes { grid-template-columns: 1fr; } .club-pass-dialog { padding: 20px 16px 16px; } .club-pass-dialog__price { padding-right: 40px; } .club-group__days { flex-wrap: wrap; } .club-day { width: 28px; height: 28px; } }
+@media (max-width: 480px) { .club-passes { grid-template-columns: 1fr; } .club-pass-dialog { padding: 20px 16px 16px; } .club-pass-dialog__price { padding-right: 40px; } .club-group__days { flex-wrap: wrap; gap: 5px; } .club-day { width: 32px; height: 32px; } .club-day.is-on { width: 46px; min-width: 46px; height: 38px; min-height: 38px; } }
 @media (max-width: 767px) { .review-item__text { font-size: 15px; } }
 `;
 
@@ -922,7 +924,10 @@ const EDIT_ICON = "M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"
 
 function ClubPage() {
   const { club, reviews, trainers, blog } = Route.useLoaderData();
+  const { trainer: openTrainer } = Route.useSearch();
+  const navigate = useNavigate();
   const { user } = useRouteContext({ from: "__root__" });
+  const opened = trainers.find((row) => row.slug === openTrainer) ?? null;
   const photos =
     club.photos.length > 0 ? club.photos : [{ path: clubCover(club), caption: "" }];
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -1335,6 +1340,9 @@ function ClubPage() {
                 trainers={trainers}
                 clubSlug={club.slug}
                 clubTrusted={club.trusted !== false}
+                onOpen={(slug) => {
+                  void navigate({ to: "/clubs/$slug", params: { slug: club.slug }, search: { trainer: slug } });
+                }}
               />
               {showPrices ? (
                 <ClubFold id="club-prices" titleId="club-prices-title" title="Абонементы и цены" className="club-panel">
@@ -1443,6 +1451,15 @@ function ClubPage() {
           lat={club.addressLat}
           lng={club.addressLng}
           onClose={() => setMapOpen(false)}
+        />
+      ) : null}
+      {opened ? (
+        <TrainerPageDialog
+          slug={opened.slug}
+          name={opened.name}
+          onClose={() => {
+            void navigate({ to: "/clubs/$slug", params: { slug: club.slug }, search: {} });
+          }}
         />
       ) : null}
     </div>

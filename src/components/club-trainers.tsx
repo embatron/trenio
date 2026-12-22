@@ -6,10 +6,9 @@ import { CatalogTrainerCard, type CatalogTrainerCardData } from "@/components/ca
 import { ClubPageMore } from "@/components/club-page-more";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
-import { trainerAffiliation, trainerAffiliationLabel } from "@/lib/clubs/entity";
+import { trainerAffiliationLabel } from "@/lib/clubs/entity";
 import {
   addClubTrainerFn,
-  removeClubTrainerFn,
   searchClubTrainersFn,
   type ClubTrainerCard,
 } from "@/lib/clubs/trainers";
@@ -55,10 +54,12 @@ export function ClubTrainerList({
   trainers,
   clubSlug,
   clubTrusted,
+  onOpen,
 }: {
   trainers: CatalogTrainerCardData[];
   clubSlug: string;
   clubTrusted: boolean;
+  onOpen?: (slug: string) => void;
 }) {
   if (trainers.length === 0) return null;
   return (
@@ -72,6 +73,7 @@ export function ClubTrainerList({
             <CatalogTrainerCard
               trainer={trainer}
               countImpression={false}
+              onOpen={onOpen}
               talk={{
                 bookSlug: clubSlug,
                 about: trainer.slug,
@@ -97,15 +99,12 @@ export function ClubTrainerList({
 
 export function ClubTrainerEditor({
   slug,
-  trainers,
   staff = false,
 }: {
   slug: string;
-  trainers: ClubTrainerCard[];
   staff?: boolean;
 }) {
   const navigate = useNavigate();
-  const [current, setCurrent] = useState(trainers);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ClubTrainerCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -142,51 +141,11 @@ export function ClubTrainerEditor({
       .finally(() => setPending(false));
   }
 
-  function remove(trainer: ClubTrainerCard) {
-    setPending(true);
-    setError(null);
-    void removeClubTrainerFn({ data: { slug, trainerSlug: trainer.slug } })
-      .then(() => setCurrent((rows) => rows.filter((row) => row.id !== trainer.id)))
-      .catch((err: unknown) => setError(authErrorMessage(err)))
-      .finally(() => setPending(false));
-  }
-
-  const groups = [
-    current.filter((trainer) => trainerAffiliation(trainer.createdSource) === "club"),
-    current.filter((trainer) => trainerAffiliation(trainer.createdSource) === "independent"),
-  ];
-
   return (
     <div className="club-trainer-edit">
-      <p className="cabinet-note">На странице видны опубликованные тренеры. Карточка тренера остаётся его.</p>
-      {groups.map((rows) => (
-        <div key={rows === groups[0] ? "club" : "independent"}>
-          <h3>{rows === groups[0] ? "Тренер от клуба" : "Самостоятельный тренер"}</h3>
-          {rows.length === 0 ? (
-            <p className="cabinet-note">Пока никого нет.</p>
-          ) : (
-            <ul className="club-trainer-edit__list">
-              {rows.map((trainer) => (
-                <li key={trainer.id} className="club-trainer-edit__row">
-                  <UserAvatar name={trainer.name} src={trainer.avatarPath} size={44} />
-                  <span>
-                    <strong>{trainer.name}</strong>
-                    <small>{trainer.sports || trainer.headline || trainer.city}</small>
-                  </span>
-                  <button
-                    type="button"
-                    className="cabinet-form__ghost"
-                    disabled={pending}
-                    onClick={() => remove(trainer)}
-                  >
-                    Убрать
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
+      <p className="cabinet-note">
+        Самостоятельный тренер появится на странице после подтверждения в сообщениях. Карточка остаётся его.
+      </p>
       <div className="club-trainer-edit__find">
         <input
           value={query}

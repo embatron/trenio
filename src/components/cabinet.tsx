@@ -1384,8 +1384,12 @@ a.cabinet-person:hover img, a.cabinet-person:hover .cabinet-person__mark { box-s
 .cabinet-kind--independent { color: var(--muted); font-weight: var(--fw-body); }
 .cabinet-table--club .cabinet-person__meta { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: var(--fw-body); line-height: 1.35; }
 .cabinet-table--club .cabinet-name-link { min-height: 32px; }
-.cabinet-table--club .cabinet-person a.cabinet-id__line { min-height: 32px; align-items: flex-start; }
-.cabinet-table--club .cabinet-person a.cabinet-id__line strong { overflow-wrap: anywhere; }
+.cabinet-table--club .cabinet-person a.cabinet-id__line,
+.cabinet-table--club .cabinet-person button.cabinet-id__line { min-height: 32px; align-items: flex-start; }
+.cabinet-table--club .cabinet-person a.cabinet-id__line strong,
+.cabinet-table--club .cabinet-person button.cabinet-id__line strong { overflow-wrap: anywhere; }
+.cabinet-table--club .cabinet-person button.cabinet-id__line { margin: 0; padding: 0; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.cabinet-table--club .cabinet-person button.cabinet-id__line:hover strong { color: var(--primary); }
 .cabinet-table--club .cabinet-person .cabinet-id__open { margin-top: -4px; }
 .cabinet-roster > h3 {
   margin: 0;
@@ -1417,9 +1421,11 @@ a.cabinet-person:hover img, a.cabinet-person:hover .cabinet-person__mark { box-s
   .cabinet-table--clubs th:last-child,
   .cabinet-table--clubs td:last-child { width: 20%; }
   .cabinet-table--roster { table-layout: fixed; }
-  .cabinet-table--roster .is-person { width: 26%; }
-  .cabinet-table--roster .is-kind { width: 18%; }
-  .cabinet-table--roster .is-club { width: 14%; }
+  .cabinet-table--roster .is-person { width: 24%; }
+  .cabinet-table--roster .is-kind { width: 16%; }
+  .cabinet-table--roster .is-club { width: 18%; }
+  .cabinet-club-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .cabinet-club-list li { line-height: 1.3; overflow-wrap: anywhere; }
   .cabinet-table--roster .is-city { width: 10%; }
   .cabinet-table--roster .is-status { width: 16%; }
   .cabinet-table--roster th:last-child,

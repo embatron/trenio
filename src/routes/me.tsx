@@ -15,6 +15,7 @@ import { clubMenuPages } from "@/lib/clubs/workspace";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { getUserCabinetFn } from "@/lib/cabinet";
 import { listOwnClubsFn } from "@/lib/clubs/functions";
+import { listOwnTrainingClubsFn } from "@/lib/clubs/trainers";
 import { listOwnClubMenuCountsFn } from "@/lib/clubs/pulse";
 import { listOwnClubReviewsFn, listOwnWrittenClubReviewsFn } from "@/lib/clubs/reviews";
 import { listTrainerPricesFn } from "@/lib/catalog/trainer-price";
@@ -77,7 +78,7 @@ export const Route = createFileRoute("/me")({
     const isTrainer = Boolean(context.user && hasAnyRole(context.user.roles, ["trainer"]));
     const isClub = Boolean(context.user && hasAnyRole(context.user.roles, ["club"]));
     const waitingForPassword = Boolean(context.user?.needsDoorPassword);
-    const [cabinet, ratings, prices, trainer, reviews, views, clubs, clubReviews, writtenClubReviews, clubCounts] = await Promise.all([
+    const [cabinet, ratings, prices, trainer, reviews, views, clubs, trainingClubs, clubReviews, writtenClubReviews, clubCounts] = await Promise.all([
       waitingForPassword
         ? Promise.resolve({
             phone: null,
@@ -95,11 +96,12 @@ export const Route = createFileRoute("/me")({
       isTrainer && !waitingForPassword ? listOwnTrainerReviewsFn() : Promise.resolve([]),
       isTrainer && !waitingForPassword ? getOwnTrainerViewStatsFn() : Promise.resolve(null),
       isClub && !waitingForPassword ? listOwnClubsFn() : Promise.resolve([]),
+      isTrainer && !waitingForPassword ? listOwnTrainingClubsFn() : Promise.resolve([]),
       isClub && !waitingForPassword ? listOwnClubReviewsFn() : Promise.resolve([]),
       waitingForPassword ? Promise.resolve([]) : listOwnWrittenClubReviewsFn(),
       isClub && !waitingForPassword ? listOwnClubMenuCountsFn() : Promise.resolve({ reviews: 0, likes: 0 }),
     ]);
-    return { cabinet, ratings, prices, trainer, reviews, views, clubs, clubReviews, writtenClubReviews, clubCounts };
+    return { cabinet, ratings, prices, trainer, reviews, views, clubs, trainingClubs, clubReviews, writtenClubReviews, clubCounts };
   },
   component: MeLayout,
 });
@@ -111,7 +113,7 @@ function withoutMine(label: string) {
 
 function MeLayout() {
   const { user } = Route.useRouteContext();
-  const { trainer, reviews, views, clubs, clubReviews = [], clubCounts = { reviews: 0, likes: 0 } } = Route.useLoaderData();
+  const { trainer, reviews, views, clubs, trainingClubs = [], clubReviews = [], clubCounts = { reviews: 0, likes: 0 } } = Route.useLoaderData();
   const messaging = useMessaging();
   const live = useCabinetLive();
   const favorites = useOptionalFavorites();
@@ -137,7 +139,7 @@ function MeLayout() {
   const face = trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
   const clubOnly = hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]);
   const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
-    .filter((item) => item.id !== "clubs" || clubs.length > 0)
+    .filter((item) => item.id !== "clubs" || clubs.length > 0 || trainingClubs.length > 0)
     .filter((item) => item.id !== "trainers" || clubs.length > 0)
     .filter((item) => item.id !== "blog" || hasAnyRole(user.roles, ["trainer", "club"]))
     .map((item) => {

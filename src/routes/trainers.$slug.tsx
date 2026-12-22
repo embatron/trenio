@@ -758,17 +758,20 @@ button.profile-spotlight__meta:hover, button.profile-spotlight__meta:focus-visib
 .profile-club-schedule { display: grid; gap: 6px; min-width: 0; padding-top: 4px; border: 0; }
 .profile-club-schedule__title { margin: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-title); line-height: 1.3; }
 .profile-club-schedule .club-program .club-group,
-.profile-club-schedule .club-group { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding-inline: 0; border: 0; border-top: 0; }
-.profile-club-schedule .club-group__lead { grid-column: 1 / -1; min-width: 0; }
-.profile-club-schedule .club-group__days { justify-self: start; }
-.profile-club-schedule .club-group-book { justify-self: end; margin-left: 0; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); line-height: 1; white-space: nowrap; cursor: pointer; }
+.profile-club-schedule .club-group { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; padding-inline: 0; border: 0; border-top: 0; }
+.profile-club-schedule .club-group__lead { display: contents; }
+.profile-club-schedule .club-group__name { grid-column: 1; grid-row: 1; }
+.profile-club-schedule .club-group__days { grid-column: 2; grid-row: 1; min-width: 0; max-width: 100%; }
+.profile-club-schedule .club-group-book { grid-column: 3; grid-row: 1; margin-left: 0; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: var(--fw-title); line-height: 1; white-space: nowrap; cursor: pointer; }
 .profile-club-schedule .club-group-book:hover, .profile-club-schedule .club-group-book:focus-visible { background: var(--primary-dark); color: #fff; }
 .profile-club-schedule .club-group-book.is-quiet, .profile-club-schedule .club-group-book.is-quiet:hover, .profile-club-schedule .club-group-book.is-quiet:focus-visible { background: #e6e8ee; color: var(--muted); }
-.profile-club-schedule .club-group-book svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.profile-club-schedule .club-group-book svg { width: 14px; height: 14px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {
   .profile-club-schedule .club-program .club-group,
-  .profile-club-schedule .club-group { grid-template-columns: minmax(0, 1fr); }
-  .profile-club-schedule .club-group-book { width: 100%; justify-self: stretch; }
+  .profile-club-schedule .club-group { grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); }
+  .profile-club-schedule .club-group__name { align-self: start; padding-top: 10px; }
+  .profile-club-schedule .club-group__days { justify-self: start; align-self: start; }
+  .profile-club-schedule .club-group-book { grid-column: 1 / -1; grid-row: 2; width: 100%; }
 }
 .club-program--view .club-group { cursor: default; }
 .club-program--view .club-group:hover, .club-program--view .club-group:focus-visible { background: transparent; color: inherit; border-top-color: var(--line); }

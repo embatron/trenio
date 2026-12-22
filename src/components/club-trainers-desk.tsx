@@ -2,18 +2,15 @@ import { ClubTrainerEditor, CLUB_TRAINER_CSS } from "@/components/club-trainers"
 import { ClubOwnedTrainerTable, ClubTrainerAddLink } from "@/components/club-trainer-pages";
 import { clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
 import type { ClubOwnedTrainer } from "@/lib/clubs/owned-trainers";
-import type { ClubTrainerCard } from "@/lib/clubs/trainers";
 
 /** Who stands on this club page, and the cards this club keeps. */
 export function ClubTrainersDesk({
   slug,
-  trainers,
   owned,
   writer,
   staff,
 }: {
   slug: string;
-  trainers: ClubTrainerCard[];
   owned: ClubOwnedTrainer[];
   writer: ClubWriter;
   staff: boolean;
@@ -36,7 +33,7 @@ export function ClubTrainersDesk({
           ) : (
             <ClubOwnedTrainerTable home={home} clubSlug={slug} rows={owned} />
           )}
-          <ClubTrainerEditor slug={slug} trainers={trainers} staff={staff} />
+          <ClubTrainerEditor slug={slug} staff={staff} />
         </>
       ) : (
         <p className="cabinet-note">Тренеров ведёт владелец или менеджер клуба.</p>
