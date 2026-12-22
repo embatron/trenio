@@ -12,7 +12,7 @@ description: >-
 
 # Direct messages
 
-Read `.cursor/rules/messages.mdc` first. Product copy and limits are in `docs/TECH_SPEC.md` §4.6. This skill is the edit map.
+Read `.cursor/rules/messages.mdc` first. Product copy and limits are in `docs/TECH_SPEC.md` §4.6. This skill is the edit map. A club asking an independent trainer to stand on the club page uses the same dialog card pattern as a training-time request. See `.cursor/rules/trainer-affiliation.mdc`.
 
 ## Files
 
@@ -32,7 +32,7 @@ Read `.cursor/rules/messages.mdc` first. Product copy and limits are in `docs/TE
 | Composer, editor, bubbles, live unread | `src/components/messages/` |
 | Header count | `MessageCount` in `src/components/site-chrome.tsx` |
 | Routes | `src/routes/account.messages*.tsx`, `me.messages*.tsx`, `admin.messages.tsx` |
-| Training time | `src/lib/messages/sessions.ts` (rules), `session-service.ts` (writes), `session-notice.ts` (channel, letter, SMS), `letter-delay.ts`. UI: `session-picker.tsx`, `session-card.tsx`, `session-list.tsx`, `book-session.tsx`. Apply `session_requests` and `offer_lines` with `npm run messages:install` |
+| Training time | `src/lib/messages/sessions.ts` (rules), `session-service.ts` (writes), `session-notice.ts` (channel, letter, SMS), `letter-delay.ts`. UI: `session-picker.tsx`, `session-card.tsx`, `session-list.tsx`, `book-session.tsx`. Apply `session_requests`, `offer_lines`, and `week_starts` with `npm run messages:install` |
 | Booking lists | `src/routes/account.bookings.tsx`, `me.bookings.tsx`, `admin.bookings.tsx`. Redirects: `deniedCabinetTarget` in `src/lib/auth/roles.ts` |
 
 Do not import `src/db/` or `src/auth/` from those client components. Do not hand-edit `src/routeTree.gen.ts`.
@@ -101,7 +101,7 @@ Message mutations log `domain: "message"` through `writeLog` in `src/lib/message
 Read the rule before editing. The map:
 
 1. `normalizeSlots` refuses an empty set, more than 8 slots, a step other than 15 minutes, a time outside 07:00–21:30 Europe/Minsk, a day outside the current month or the next month, and a slot more than 60 seconds in the past.
-2. `proposeSession` inserts one open row and the offer message in one transaction. `answerSessionRequest` confirms (`chosen_start`, status `confirmed`), strikes a line, or nests a counter under that line and flips `awaiting`. The message body uses `sessionParagraph`. Do not edit that message with the pencil.
+2. `proposeSession` inserts one open row and the offer message in one transaction. A schedule «Записаться» sends `weekStarts` (seven Monday-first clocks) and stores them in `week_starts`; dated `slots` stay empty. The form and the dialog card show those day and time marks. `answerSessionRequest` confirms (`chosen_start`, status `confirmed`), strikes a line, or nests a counter under that line and flips `awaiting`. A weekly offer is confirmed or declined as a whole. A counter replaces it with dated slots and clears `week_starts`. The message body uses `sessionParagraph` or `sessionWeekParagraph`. Do not edit that message with the pencil.
 3. `sessionHeadline` and `sessionWaitLabel` are the only status words. The list row uses `waitLabel` («Ваш ответ», «Ожидает ответа тренера», «Ожидает ответа клиента», «Подтверждено», «Отклонено»). The dialog uses `headline`.
 4. `readOfferLines` rebuilds the white rows from `slots` when `offer_lines` does not match the live starts. A nested replacement stays indented.
 5. Notices stay on `sendMessage`. `cabinetChannel` picks the trainer's letter or the short SMS. `sendClientTrainingSms` is immediate and only for the client confirmation. Do not add that sentence to `PHONE_SMS`. An admin sender skips the letter and both SMS texts.
@@ -116,6 +116,14 @@ if (isStaff(actor)) await answerSessionRequest(actor, input);
 const side = sessionSide(actor.id, conversation.userId, ownerId);
 if (!side) throw new AuthError("Запись доступна в диалоге с тренером.", "VALIDATION");
 ```
+
+## Club link
+
+1. `proposeClubLink` writes a `pending` link, opens the club–trainer dialog, and stores `club_link_requests` on that message. From an open trainer–club dialog, `proposeClubLinkInConversation` posts into that same thread.
+2. Only the club side of a trainer–club dialog may send the request. The trainer side does not.
+3. Only the trainer who owns the card confirms or declines. Confirm sets the link `active`. Decline sets it `rejected`.
+4. The public club page lists only `active` links. A pending request stays off that page. Every trainer card on that page keeps «Записаться», and that booking opens the club dialog.
+5. Apply the table with `npm run clubs:install`. Do not use `db:push`.
 
 ## After a behavior change
 

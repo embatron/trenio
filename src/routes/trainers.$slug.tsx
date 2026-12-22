@@ -67,6 +67,7 @@ import { ClubSeal } from "@/components/club-seal";
 import { ClubMapDialog } from "@/components/club-map-dialog";
 import { clubLogoSrc } from "@/lib/clubs/cover";
 import { listTrainerClubsFn, type TrainerClubCard } from "@/lib/clubs/trainers";
+import { SHORT_DAY } from "@/lib/clubs/schedule";
 import { TrainerContactIcons } from "@/components/messages/trainer-contact-icons";
 import {
   getPublicTrainerContactsFn,
@@ -148,6 +149,7 @@ type Trainer = {
   similar: CatalogTrainerCardData[];
   recent: CatalogTrainerCardData[];
   trusted: boolean;
+  createdSource: string;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -206,6 +208,7 @@ function toTrainer(
     firstName: trainer.firstName,
     lastName: trainer.lastName,
     trusted: trainer.trusted === true,
+    createdSource: trainer.createdSource ?? "",
     sports: textOnly ? [] : trainer.sports.map((sport) => sport.label),
     sportLabel: textOnly ? "" : sportLine(trainer),
     sportDatives: textOnly ? [] : trainerSportDatives(trainer.sports),
@@ -229,12 +232,12 @@ function toTrainer(
       groups: textOnly
         ? []
         : [
-        { label: "С кем я работаю:", brand: true, items: audienceLabels(trainer) },
+        { label: "С кем я работаю", brand: true, items: audienceLabels(trainer) },
         ...(trainer.formats.length
-          ? [{ label: "Формат занятий:", brand: true, items: trainer.formats.map(formatLabel) }]
+          ? [{ label: "Формат занятий", brand: true, items: trainer.formats.map(formatLabel) }]
           : []),
         {
-          label: "Стоимость персоналки:",
+          label: "Стоимость персоналки",
           brand: sessionPrice != null,
           quiet: sessionPrice == null,
           items: [sessionPrice != null ? `От ${sessionPrice} BYN` : NEGOTIABLE_PRICE_LABEL],
@@ -243,7 +246,7 @@ function toTrainer(
         ...(trainer.experience
           ? [
               {
-                label: "Мой тренерский стаж:",
+                label: "Мой тренерский стаж",
                 brand: true,
                 items: [
                   `${trainer.experience} ${pluralRu(trainer.experience, "год", "года", "лет")}`,
@@ -409,7 +412,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       editor: doorDraft && doorDraft.slug === published.slug ? doorDraft : null,
     };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const t = loaderData?.trainer;
     if (!t)
       return {
@@ -438,7 +441,7 @@ export const Route = createFileRoute("/trainers/$slug")({
       priceLines: textOnly ? [] : t.taxonomy.groups.flatMap((group) => group.items),
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
-      index: (loaderData?.access ?? "public") === "public",
+      index: (loaderData?.access ?? "public") === "public" && match.search.embed !== 1,
     });
     return seo;
   },
@@ -451,6 +454,7 @@ export const Route = createFileRoute("/trainers/$slug")({
     door?: string;
     created?: 1;
     src?: string;
+    embed?: 1;
   } => ({
     sport:
       typeof search.sport === "string" && /^[a-z0-9-]{1,30}$/.test(search.sport)
@@ -464,12 +468,14 @@ export const Route = createFileRoute("/trainers/$slug")({
       typeof search.src === "string" && (VISIT_SOURCES as readonly string[]).includes(search.src)
         ? search.src
         : undefined,
+    embed: search.embed === "1" || search.embed === 1 ? 1 : undefined,
   }),
   component: TrainerPage,
 });
 
 const CSS = `
 .trainer-page { background: var(--light-bg); --aside-w: minmax(360px, 38%); }
+.trainer-page--embed .trainer-page__inner { padding-block: 16px 28px; }
 .trainer-page__inner { padding-block: var(--layout-section-y) clamp(40px, 6vw, 72px); }
 
 .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
@@ -723,26 +729,53 @@ a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: va
   .profile-reach .contact-mini { padding: 0 8px; font-size: 12px; gap: 4px; }
 }
 
-.profile-spotlight { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 14px 16px; align-items: center; padding: 16px 18px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb),0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb),0.05); }
+.profile-spotlight { display: grid; gap: 12px; padding: 16px 18px; border-radius: var(--card-radius); background: var(--white); border: 0; box-shadow: 0 10px 32px rgba(var(--dark-rgb),0.05); }
+.profile-spotlight__head { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 14px 16px; align-items: center; min-width: 0; }
 .profile-spotlight__logo { position: relative; display: grid; place-items: center; width: 64px; height: 64px; overflow: visible; border-radius: var(--radius-tile); background: var(--dark); color: var(--white); font-size: 18px; font-weight: var(--fw-heading); letter-spacing: -0.04em; text-decoration: none; }
 .profile-spotlight__logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .profile-spotlight__logo .club-seal { width: 18px; height: 18px; right: -3px; bottom: -3px; }
-.profile-spotlight__copy { display: grid; gap: 6px; min-width: 0; }
+.profile-spotlight__copy { display: grid; gap: 2px; min-width: 0; align-content: center; }
 .profile-spotlight__title { display: block; margin: 0; color: var(--dark); font-size: 17px; font-weight: var(--fw-title); line-height: 1.25; letter-spacing: -0.02em; text-decoration: none; overflow-wrap: anywhere; }
 .profile-spotlight__title:hover, .profile-spotlight__title:focus-visible { color: var(--primary-dark); }
 .profile-spotlight__meta { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); line-height: 1.35; overflow-wrap: anywhere; }
-button.profile-spotlight__meta { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+button.profile-spotlight__meta { width: 100%; min-height: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+@media (pointer: coarse) {
+  button.profile-spotlight__meta { min-height: 44px; margin-block: -13px; }
+}
 button.profile-spotlight__meta:hover, button.profile-spotlight__meta:focus-visible { color: var(--primary); }
 .profile-spotlight__meta svg { width: 14px; height: 14px; display: block; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .profile-spotlight__action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(var(--primary-rgb), 0.08); color: var(--primary-dark); font-size: 13px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; white-space: nowrap; }
 .profile-spotlight__action:hover, .profile-spotlight__action:focus-visible { background: rgba(var(--primary-rgb), 0.14); color: var(--primary-dark); }
 .profile-spotlight__action svg { width: 16px; height: 16px; display: block; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {
-  .profile-spotlight { grid-template-columns: auto minmax(0, 1fr); padding: 14px 16px; }
+  .profile-spotlight { padding: 14px 16px; }
+  .profile-spotlight__head { grid-template-columns: auto minmax(0, 1fr); }
   .profile-spotlight__logo { width: 56px; height: 56px; }
   .profile-spotlight__title { font-size: 16px; }
   .profile-spotlight__action { grid-column: 1 / -1; width: 100%; }
 }
+.profile-club { display: grid; gap: 10px; min-width: 0; }
+.profile-club-schedule { display: grid; gap: 6px; min-width: 0; padding-top: 4px; border: 0; }
+.profile-club-schedule__title { margin: 0; color: var(--muted); font-size: 13px; font-weight: var(--fw-title); line-height: 1.3; }
+.profile-club-schedule .club-program .club-group,
+.profile-club-schedule .club-group { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding-inline: 0; border: 0; border-top: 0; }
+.profile-club-schedule .club-group__lead { grid-column: 1 / -1; min-width: 0; }
+.profile-club-schedule .club-group__days { justify-self: start; }
+.profile-club-schedule .club-group-book { justify-self: end; margin-left: 0; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); line-height: 1; white-space: nowrap; cursor: pointer; }
+.profile-club-schedule .club-group-book:hover, .profile-club-schedule .club-group-book:focus-visible { background: var(--primary-dark); color: #fff; }
+.profile-club-schedule .club-group-book.is-quiet, .profile-club-schedule .club-group-book.is-quiet:hover, .profile-club-schedule .club-group-book.is-quiet:focus-visible { background: #e6e8ee; color: var(--muted); }
+.profile-club-schedule .club-group-book svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 640px) {
+  .profile-club-schedule .club-program .club-group,
+  .profile-club-schedule .club-group { grid-template-columns: minmax(0, 1fr); }
+  .profile-club-schedule .club-group-book { width: 100%; justify-self: stretch; }
+}
+.club-program--view .club-group { cursor: default; }
+.club-program--view .club-group:hover, .club-program--view .club-group:focus-visible { background: transparent; color: inherit; border-top-color: var(--line); }
+.club-program--view li:first-child .club-group:hover, .club-program--view li:first-child .club-group:focus-visible { border-top-color: transparent; }
+.club-program--view .club-group:hover .club-group__name, .club-program--view .club-group:focus-visible .club-group__name { color: var(--dark); }
+.club-program--view .club-group:hover .club-day, .club-program--view .club-group:focus-visible .club-day { background: #f3f4f6; color: #9aa1ab; }
+.club-program--view .club-group:hover .club-day.is-on, .club-program--view .club-group:focus-visible .club-day.is-on { background: #1f9d55; color: #fff; }
 
 .review-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .review-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 18px 20px; border-radius: var(--card-radius); background: var(--white); border: 1px solid rgba(var(--dark-rgb), 0.06); box-shadow: 0 10px 32px rgba(var(--dark-rgb), 0.05); }
@@ -1256,7 +1289,7 @@ function TrainerPage() {
         : null;
   const reviewLabel = t.reviews.length === 0 ? "Сделать первый отзыв" : "Добавить отзыв";
   const staff = Boolean(user && isStaff(user.roles));
-  const { sport: fromSport } = Route.useSearch();
+  const { sport: fromSport, embed } = Route.useSearch();
   const crumbSport = trainerBreadcrumbSport(
     { primarySport: t.primarySport, sports: t.sportRefs },
     fromSport,
@@ -1504,10 +1537,10 @@ function TrainerPage() {
   }, [magicDoor]);
 
   return (
-    <div className="page-shell trainer-page">
+    <div className={`page-shell trainer-page${embed ? " trainer-page--embed" : ""}`}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-      <SiteHeader />
+      {embed ? null : <SiteHeader />}
 
       <main>
         <div className="layout-container trainer-page__inner">
@@ -1811,7 +1844,7 @@ function TrainerPage() {
                   <ul className="profile-taxonomy" aria-label="Характеристики тренера">
                     {t.taxonomy.main.length > 0 ? (
                       <li className="profile-taxonomy__group">
-                        <h2 className="profile-heading">Я тренирую:</h2>
+                        <h2 className="profile-heading">Я тренирую</h2>
                         <div className="profile-taxonomy__tags">
                           {t.taxonomy.main.map((tag) => (
                             <TrainerSportLink
@@ -1859,69 +1892,138 @@ function TrainerPage() {
                   {t.note ? <p className="profile-note">{t.note}</p> : null}
                 </section>
 
-                {t.places.length > 0 ? <TrainerAddressMap places={t.places} /> : null}
-
                 {clubs.length > 0 ? (
                   <section className="profile-block">
-                    <h2 className="profile-heading">{clubs.length > 1 ? "Клубы" : "Клуб"}</h2>
+                    <h2 className="profile-heading">
+                      {clubs.some((club) => club.groups.length > 0)
+                        ? clubs.length > 1
+                          ? "Клубы и расписание"
+                          : "Клуб и расписание"
+                        : clubs.length > 1
+                          ? "Клубы"
+                          : "Клуб"}
+                    </h2>
                     {clubs.map((club) => (
-                      <div key={club.slug} className="profile-spotlight">
-                        <Link
-                          className="profile-spotlight__logo"
-                          to="/clubs/$slug"
-                          params={{ slug: club.slug }}
-                          aria-label={club.name}
-                        >
-                          <img src={clubLogoSrc(club.logoPath)} alt="" />
-                          <ClubSeal trusted={club.trusted === true} />
-                        </Link>
-                        <div className="profile-spotlight__copy">
-                          <Link
-                            className="profile-spotlight__title"
-                            to="/clubs/$slug"
-                            params={{ slug: club.slug }}
-                          >
-                            {club.name}
-                          </Link>
-                          {[club.city, club.district, club.address].some((part) => part) ? (
-                            club.address && !club.onlineOnly ? (
-                              <button
-                                type="button"
-                                className="profile-spotlight__meta"
-                                aria-haspopup="dialog"
-                                onClick={() => setClubMap(club)}
+                      <div key={club.slug} className="profile-club">
+                        <div className="profile-spotlight">
+                          <div className="profile-spotlight__head">
+                            <Link
+                              className="profile-spotlight__logo"
+                              to="/clubs/$slug"
+                              params={{ slug: club.slug }}
+                              aria-label={club.name}
+                            >
+                              <img src={clubLogoSrc(club.logoPath)} alt="" />
+                              <ClubSeal trusted={club.trusted === true} />
+                            </Link>
+                            <div className="profile-spotlight__copy">
+                              <Link
+                                className="profile-spotlight__title"
+                                to="/clubs/$slug"
+                                params={{ slug: club.slug }}
                               >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                  <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
-                                  <circle cx="12" cy="9" r="2.4" />
-                                </svg>
-                                {[club.city, club.district, club.address].filter(Boolean).join(", ")}
-                              </button>
-                            ) : (
-                              <p className="profile-spotlight__meta">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                  <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
-                                  <circle cx="12" cy="9" r="2.4" />
-                                </svg>
-                                {[club.city, club.district, club.address].filter(Boolean).join(", ")}
-                              </p>
-                            )
+                                {club.name}
+                              </Link>
+                              {[club.city, club.district, club.address].some((part) => part) ? (
+                                club.address && !club.onlineOnly ? (
+                                  <button
+                                    type="button"
+                                    className="profile-spotlight__meta"
+                                    aria-haspopup="dialog"
+                                    onClick={() => setClubMap(club)}
+                                  >
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                      <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
+                                      <circle cx="12" cy="9" r="2.4" />
+                                    </svg>
+                                    {[club.city, club.district, club.address].filter(Boolean).join(", ")}
+                                  </button>
+                                ) : (
+                                  <p className="profile-spotlight__meta">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                      <path d="M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z" />
+                                      <circle cx="12" cy="9" r="2.4" />
+                                    </svg>
+                                    {[club.city, club.district, club.address].filter(Boolean).join(", ")}
+                                  </p>
+                                )
+                              ) : null}
+                            </div>
+                            <Link
+                              className="profile-spotlight__action"
+                              to="/clubs/$slug"
+                              params={{ slug: club.slug }}
+                            >
+                              Страница клуба
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M9 6l6 6-6 6" />
+                              </svg>
+                            </Link>
+                          </div>
+                          {club.groups.length > 0 ? (
+                            <div className="profile-club-schedule">
+                              <h3 className="profile-club-schedule__title">Расписание</h3>
+                              <ul className="club-program club-program--view">
+                                {club.groups.map((group) => {
+                                  const selected = SHORT_DAY.flatMap((name, index) => {
+                                    const start = group.starts[index];
+                                    return start ? [`${name} ${start}`] : [];
+                                  }).join(", ");
+                                  return (
+                                    <li className="club-group" key={group.id}>
+                                      <div className="club-group__lead">
+                                        <p className="club-group__name">{group.title}</p>
+                                      </div>
+                                      <span className="club-group__days" aria-label={selected}>
+                                        {SHORT_DAY.map((name, index) => {
+                                          const start = group.starts[index];
+                                          return (
+                                            <span key={name} className={start ? "club-day is-on" : "club-day"} aria-hidden="true">
+                                              <span>{name}</span>
+                                              {start ? <span className="club-day__time">{start}</span> : null}
+                                            </span>
+                                          );
+                                        })}
+                                      </span>
+                                      {isOwner ? null : t.createdSource === "branch_created" ? (
+                                        <ProfileBookButton
+                                          slug={club.slug}
+                                          home="club"
+                                          about={t.slug}
+                                          locked={club.trusted === false}
+                                          variant="group"
+                                          returnTo={`/trainers/${t.slug}`}
+                                          starts={group.starts}
+                                          groupId={group.id}
+                                          note={{
+                                            name: t.name,
+                                            photo: t.photo,
+                                            detail: [...t.sports.slice(0, 2), t.city.label].filter(Boolean).join(" · "),
+                                          }}
+                                        />
+                                      ) : (
+                                        <ProfileBookButton
+                                          slug={t.slug}
+                                          locked={!t.trusted}
+                                          variant="group"
+                                          returnTo={`/trainers/${t.slug}`}
+                                          starts={group.starts}
+                                          groupId={group.id}
+                                        />
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
                           ) : null}
                         </div>
-                        <Link
-                          className="profile-spotlight__action"
-                          to="/clubs/$slug"
-                          params={{ slug: club.slug }}
-                        >
-                          Страница клуба
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 6l6 6-6 6" />
-                          </svg>
-                        </Link>
                       </div>
                     ))}
                   </section>
                 ) : null}
+
+                {t.places.length > 0 ? <TrainerAddressMap places={t.places} /> : null}
 
                 <TrainerContactIcons
                   slug={t.slug}
@@ -2123,7 +2225,7 @@ function TrainerPage() {
           </button>
         </div>
       ) : null}
-      <SiteFooter />
+      {embed ? null : <SiteFooter />}
       {clubMap ? (
         <ClubMapDialog
           label={[clubMap.city, clubMap.district, clubMap.address].filter(Boolean).join(", ")}

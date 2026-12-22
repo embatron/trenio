@@ -142,7 +142,7 @@ A strong presentation usually answers some of these, not necessarily all:
 
 The name, headline, sports, city, formats, and audiences already appear elsewhere. Repeat them only when they belong naturally to the trainer's own text.
 
-## Stage 7 — Compose «Как проходят мои тренировки»
+## Stage 7 — Compose «Как проходят тренировки»
 
 Fill `training` only from evidence that explains process:
 

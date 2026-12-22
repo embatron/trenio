@@ -731,6 +731,9 @@ img.is-photo-pending {
 .trainer-card__hit, .sr-card__hit, .club-trainer-card__hit {
   position: absolute; inset: 0; z-index: 1;
 }
+button.trainer-card__hit {
+  margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+}
 .trainer-contacts { position: relative; z-index: 2; }
 .trainer-contacts { display: inline-flex; align-items: center; margin-left: auto; }
 .trainer-contacts__link {

@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { useNavigate } from "@tanstack/react-router";
+
 import { CatalogTrainerCard, type CatalogTrainerCardData } from "@/components/catalog-trainer-card";
 import { ClubPageMore } from "@/components/club-page-more";
 import { UserAvatar } from "@/components/user-avatar";
@@ -96,10 +98,13 @@ export function ClubTrainerList({
 export function ClubTrainerEditor({
   slug,
   trainers,
+  staff = false,
 }: {
   slug: string;
   trainers: ClubTrainerCard[];
+  staff?: boolean;
 }) {
+  const navigate = useNavigate();
   const [current, setCurrent] = useState(trainers);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ClubTrainerCard[] | null>(null);
@@ -125,9 +130,13 @@ export function ClubTrainerEditor({
     setPending(true);
     setError(null);
     void addClubTrainerFn({ data: { slug, trainerSlug: trainer.slug } })
-      .then(() => {
-        setCurrent((rows) => (rows.some((row) => row.id === trainer.id) ? rows : [...rows, trainer]));
+      .then((result) => {
         setHits((rows) => rows?.filter((row) => row.id !== trainer.id) ?? null);
+        if (staff) {
+          void navigate({ to: "/admin/messages", search: { conversation: result.conversationId } });
+        } else {
+          void navigate({ to: "/me/messages/$conversationId", params: { conversationId: result.conversationId } });
+        }
       })
       .catch((err: unknown) => setError(authErrorMessage(err)))
       .finally(() => setPending(false));
@@ -217,7 +226,7 @@ export function ClubTrainerEditor({
                 disabled={pending}
                 onClick={() => add(trainer)}
               >
-                Добавить
+                Предложить
               </button>
             </li>
           ))}

@@ -1,6 +1,6 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import { hashPassword } from "@/auth/password";
 import { closeDb, getDb } from "@/db";
@@ -9,11 +9,14 @@ import {
   clubBranches,
   clubMemberships,
   contactPoints,
+  trainerBranchLinks,
+  trainerProfiles,
   userRoles,
   users,
 } from "@/db/schema";
 import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
 import { clubSlug } from "@/lib/clubs/model";
+import { clubGroups, type ClubGroup } from "@/lib/clubs/rules";
 import type { ClubBranchType } from "@/db/schema/club-branches";
 
 const EMAIL = "club.preview@trenio.local";
@@ -178,7 +181,7 @@ async function ensureOwner() {
   return owner;
 }
 
-async function upsertClub(ownerId: string, mock: MockClub) {
+async function upsertClub(ownerId: string, mock: MockClub, groups: ClubGroup[] = []) {
   const db = getDb();
   const sports = trainerSportsFromSlugs(mock.sportSlugs).sports;
   if (sports.length !== mock.sportSlugs.length) throw new Error(`Unknown sport in ${mock.name}`);
@@ -218,6 +221,7 @@ async function upsertClub(ownerId: string, mock: MockClub) {
           priceFrom: mock.priceFrom,
           priceLabel: mock.priceLabel,
           photos: mock.photos,
+          groups,
           createdSource: "local",
           updatedAt: now,
         })
@@ -248,6 +252,7 @@ async function upsertClub(ownerId: string, mock: MockClub) {
         priceFrom: mock.priceFrom,
         priceLabel: mock.priceLabel,
         photos: mock.photos,
+        groups,
         createdSource: "local",
       });
     }
@@ -276,13 +281,322 @@ async function upsertClub(ownerId: string, mock: MockClub) {
   return slug;
 }
 
+type MockTrainer = {
+  slug: string;
+  firstName: string;
+  lastName: string;
+  headline: string;
+  status: "published";
+  experienceYears: number;
+  priceFrom: number;
+};
+
+/** Existing published independent cards. Local test links only; the cards stay SM. */
+const MOCK_LINKED_TRAINER_SLUGS = [
+  "elsakov_ivan",
+  "kriss_krezz",
+  "koteyka.fit",
+  "klimko_alexei",
+] as const;
+
+const BRONXGYM_SLUG = "bronxgym_pushkina";
+const BRONXGYM_MOCK_GROUP_PREFIX = "bronx-mock-";
+
+/** Original BronxGym rows stay with the trainers who already stand on that club. */
+const BRONXGYM_HOME_TRAINERS = [
+  "ar.boxing.by",
+  "andronik_kickboxing",
+  "hdv.muaythai.kids_coach",
+  "farkhad_akhmejanau",
+  "kazak_grigory",
+  "levsha_team",
+  "shum_ann",
+  "antipenko.training",
+  "ar.boxing.by",
+] as const;
+
+/** Extra local rows so each mock trainer has a BronxGym schedule line of their own. */
+const BRONXGYM_MOCK_GROUPS: ClubGroup[] = [
+  { id: "bronx-mock-kotov", title: "Бокс, макет", starts: ["18:00", "", "18:00", "", "18:00", "", ""], trainerSlug: "mock-kotov" },
+  { id: "bronx-mock-lesnaya", title: "Бокс, макет", starts: ["", "18:00", "", "18:00", "", "", ""], trainerSlug: "mock-lesnaya" },
+  { id: "bronx-mock-grin", title: "Бокс, макет", starts: ["18:30", "", "18:30", "", "18:30", "", ""], trainerSlug: "mock-grin" },
+  { id: "bronx-mock-danilov", title: "Бокс, макет", starts: ["", "18:30", "", "18:30", "", "", ""], trainerSlug: "mock-danilov" },
+  { id: "bronx-mock-elsakov", title: "Бокс, макет", starts: ["19:30", "", "19:30", "", "19:30", "", ""], trainerSlug: "elsakov_ivan" },
+  { id: "bronx-mock-krezz", title: "Кикбоксинг, макет", starts: ["", "19:30", "", "19:30", "", "", ""], trainerSlug: "kriss_krezz" },
+  { id: "bronx-mock-koteyka", title: "Тайский бокс, макет", starts: ["20:00", "", "20:00", "", "", "", ""], trainerSlug: "koteyka.fit" },
+  { id: "bronx-mock-klimko", title: "ОФП, макет", starts: ["", "", "", "", "", "09:00", ""], trainerSlug: "klimko_alexei" },
+];
+
+/** Stored groups for the local boxing club. Each row is assigned to a club-created trainer. */
+const MOCK_CLUB_GROUPS: ClubGroup[] = [
+  {
+    id: "ring-kotov-am",
+    title: "Бокс, утро",
+    starts: ["08:00", "08:00", "08:00", "08:00", "08:00", "", ""],
+    trainerSlug: "mock-kotov",
+  },
+  {
+    id: "ring-lesnaya-teen",
+    title: "Бокс, подростки",
+    starts: ["17:15", "", "17:15", "", "17:15", "", ""],
+    trainerSlug: "mock-lesnaya",
+  },
+  {
+    id: "ring-grin-spar",
+    title: "Спарринг",
+    starts: ["", "17:15", "", "17:15", "", "", ""],
+    trainerSlug: "mock-grin",
+  },
+  {
+    id: "ring-danilov-eve",
+    title: "Бокс, вечер",
+    starts: ["19:00", "", "19:00", "", "19:00", "", ""],
+    trainerSlug: "mock-danilov",
+  },
+  {
+    id: "ring-kotov-night",
+    title: "Бокс, поздняя группа",
+    starts: ["20:30", "", "20:30", "", "", "", ""],
+    trainerSlug: "mock-kotov",
+  },
+];
+
+const MOCK_CLUB_TRAINERS: MockTrainer[] = [
+  {
+    slug: "mock-kotov",
+    firstName: "Илья",
+    lastName: "Котов",
+    headline: "Бокс для взрослых и подростков",
+    status: "published",
+    experienceYears: 8,
+    priceFrom: 35,
+  },
+  {
+    slug: "mock-lesnaya",
+    firstName: "Мария",
+    lastName: "Лесная",
+    headline: "Групповые занятия и постановка удара",
+    status: "published",
+    experienceYears: 5,
+    priceFrom: 30,
+  },
+  {
+    slug: "mock-grin",
+    firstName: "Павел",
+    lastName: "Грин",
+    headline: "Индивидуальная подготовка к спаррингу",
+    status: "published",
+    experienceYears: 3,
+    priceFrom: 40,
+  },
+  {
+    slug: "mock-danilov",
+    firstName: "Кирилл",
+    lastName: "Данилов",
+    headline: "Утренняя группа, работа на мешках",
+    status: "published",
+    experienceYears: 6,
+    priceFrom: 28,
+  },
+];
+
+async function upsertClubTrainers(ownerId: string, clubProfileId: string) {
+  const db = getDb();
+  const sports = trainerSportsFromSlugs(["boks"]).sports;
+  if (sports.length !== 1) throw new Error("Boxing is missing from the sport list.");
+  const now = new Date();
+  for (const mock of MOCK_CLUB_TRAINERS) {
+    const [existing] = await db
+      .select({ id: trainerProfiles.id })
+      .from(trainerProfiles)
+      .where(eq(trainerProfiles.slug, mock.slug))
+      .limit(1);
+    const id = existing?.id ?? randomUUID();
+    const fullName = `${mock.firstName} ${mock.lastName}`;
+    const claimToken = randomBytes(16).toString("hex");
+    if (existing) {
+      await db
+        .update(trainerProfiles)
+        .set({
+          firstName: mock.firstName,
+          lastName: mock.lastName,
+          fullName,
+          headline: mock.headline,
+          status: mock.status,
+          verified: true,
+          claimStatus: "claimed",
+          createdSource: "branch_created",
+          ownerUserId: ownerId,
+          city: "Минск",
+          citySlug: "minsk",
+          sports,
+          primarySport: sports[0],
+          experienceYears: mock.experienceYears,
+          priceFrom: mock.priceFrom,
+          audiences: ["adult", "teen"],
+          formats: ["individual", "group"],
+          updatedAt: now,
+        })
+        .where(eq(trainerProfiles.id, id));
+    } else {
+      await db.insert(catalogProfiles).values({
+        id,
+        kind: "trainer",
+        slug: mock.slug,
+        status: mock.status,
+        city: "Минск",
+        citySlug: "minsk",
+      });
+      await db.insert(trainerProfiles).values({
+        id,
+        catalogProfileId: id,
+        slug: mock.slug,
+        instagramHandle: mock.slug,
+        sourceUrl: `https://trenio.local/trainers/${mock.slug}`,
+        status: mock.status,
+        verified: true,
+        claimStatus: "claimed",
+        createdSource: "branch_created",
+        ownerUserId: ownerId,
+        firstName: mock.firstName,
+        lastName: mock.lastName,
+        fullName,
+        headline: mock.headline,
+        bio: `${fullName} ведёт бокс в клубе «Ринг · макет». Локальная карточка для проверки списка тренеров клуба.`,
+        sports,
+        primarySport: sports[0],
+        audiences: ["adult", "teen"],
+        formats: ["individual", "group"],
+        city: "Минск",
+        citySlug: "minsk",
+        district: "Центральный",
+        address: "ул. Кальварийская, 21",
+        experienceYears: mock.experienceYears,
+        priceFrom: mock.priceFrom,
+        claimToken,
+        claimPath: `/trainers/claim/${claimToken}`,
+      });
+    }
+    await db
+      .update(catalogProfiles)
+      .set({ status: mock.status, city: "Минск", citySlug: "minsk", updatedAt: now })
+      .where(eq(catalogProfiles.id, id));
+    await db
+      .insert(trainerBranchLinks)
+      .values({
+        trainerProfileId: id,
+        clubBranchId: clubProfileId,
+        status: "active",
+        source: "branch_added",
+        isPrimary: true,
+      })
+      .onConflictDoUpdate({
+        target: [trainerBranchLinks.trainerProfileId, trainerBranchLinks.clubBranchId],
+        set: { status: "active", source: "branch_added", isPrimary: true, updatedAt: now },
+      });
+  }
+}
+
+async function linkTrainerToClub(clubProfileId: string, slug: string, independentOnly: boolean) {
+  const db = getDb();
+  const now = new Date();
+  const [trainer] = await db
+    .select({
+      id: trainerProfiles.id,
+      status: trainerProfiles.status,
+      createdSource: trainerProfiles.createdSource,
+    })
+    .from(trainerProfiles)
+    .where(
+      independentOnly
+        ? and(eq(trainerProfiles.slug, slug), ne(trainerProfiles.createdSource, "branch_created"))
+        : eq(trainerProfiles.slug, slug),
+    )
+    .limit(1);
+  if (!trainer || trainer.status !== "published") {
+    console.warn(`Skip club mock trainer: ${slug}`);
+    return false;
+  }
+  await db
+    .insert(trainerBranchLinks)
+    .values({
+      trainerProfileId: trainer.id,
+      clubBranchId: clubProfileId,
+      status: "active",
+      source: "branch_added",
+      isPrimary: false,
+    })
+    .onConflictDoUpdate({
+      target: [trainerBranchLinks.trainerProfileId, trainerBranchLinks.clubBranchId],
+      set: { status: "active", source: "branch_added", updatedAt: now },
+    });
+  return true;
+}
+
+async function upsertLinkedTrainers(clubProfileId: string) {
+  const linked: string[] = [];
+  for (const slug of MOCK_LINKED_TRAINER_SLUGS) {
+    if (await linkTrainerToClub(clubProfileId, slug, true)) linked.push(slug);
+  }
+  return linked;
+}
+
+async function upsertBronxgymMocks() {
+  const db = getDb();
+  const [club] = await db
+    .select({ id: catalogProfiles.id, groups: clubBranches.groups })
+    .from(catalogProfiles)
+    .innerJoin(clubBranches, eq(clubBranches.profileId, catalogProfiles.id))
+    .where(eq(catalogProfiles.slug, BRONXGYM_SLUG))
+    .limit(1);
+  if (!club) {
+    console.warn(`Skip BronxGym mocks: ${BRONXGYM_SLUG} is missing.`);
+    return { linked: [] as string[], groups: 0 };
+  }
+  const slugs = [...MOCK_CLUB_TRAINERS.map((trainer) => trainer.slug), ...MOCK_LINKED_TRAINER_SLUGS];
+  const linked: string[] = [];
+  for (const slug of slugs) {
+    if (await linkTrainerToClub(club.id, slug, false)) linked.push(slug);
+  }
+  const stored = clubGroups(club.groups).filter((group) => !group.id.startsWith(BRONXGYM_MOCK_GROUP_PREFIX));
+  const groups = [
+    ...stored.map((group, index) => ({
+      ...group,
+      trainerSlug: BRONXGYM_HOME_TRAINERS[index] ?? group.trainerSlug,
+    })),
+    ...BRONXGYM_MOCK_GROUPS,
+  ];
+  await db
+    .update(clubBranches)
+    .set({ groups, updatedAt: new Date() })
+    .where(eq(clubBranches.profileId, club.id));
+  return { linked, groups: groups.length };
+}
+
 async function main() {
   if (process.env.NODE_ENV === "production") throw new Error("Club mockups must stay local.");
   const owner = await ensureOwner();
   const slugs = [];
-  for (const mock of MOCK_CLUBS) slugs.push(await upsertClub(owner.id, mock));
+  for (const [index, mock] of MOCK_CLUBS.entries()) {
+    slugs.push(await upsertClub(owner.id, mock, index === 0 ? MOCK_CLUB_GROUPS : []));
+  }
+  const firstSlug = slugs[0];
+  if (!firstSlug) throw new Error("The local boxing club was not saved.");
+  const [club] = await getDb()
+    .select({ id: catalogProfiles.id })
+    .from(catalogProfiles)
+    .where(eq(catalogProfiles.slug, firstSlug))
+    .limit(1);
+  if (!club) throw new Error("The local boxing club is missing.");
+  await upsertClubTrainers(owner.id, club.id);
+  const linked = await upsertLinkedTrainers(club.id);
+  const bronx = await upsertBronxgymMocks();
   console.info(`Local club mockups: ${slugs.length}`);
   console.info(slugs.map((slug) => `/clubs/${slug}`).join("\n"));
+  console.info(`Local club trainers: ${MOCK_CLUB_TRAINERS.length}`);
+  console.info(`Local linked trainers: ${linked.length} ${linked.join(", ")}`);
+  console.info(`Local BronxGym mocks: ${bronx.linked.length} ${bronx.linked.join(", ")}`);
+  console.info(`Local BronxGym groups: ${bronx.groups}`);
   console.info(`Local cabinet account: ${EMAIL} / ${PASSWORD}`);
 }
 

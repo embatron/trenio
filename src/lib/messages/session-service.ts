@@ -26,11 +26,15 @@ import {
 import {
   nextDayNoticeDelayMs,
   normalizeSlots,
+  normalizeWeekStarts,
   openSession,
+  openWeekSession,
   readOfferLines,
+  readWeekStarts,
   sessionCard,
   sessionParagraph,
   sessionSide,
+  sessionWeekParagraph,
   type SessionCardDto,
   type SessionParty,
   type SessionStatus,
@@ -64,10 +68,12 @@ function asSlots(value: unknown): string[] {
 /** Opens the thread when needed and posts one offer. The other side answers. */
 export async function proposeSession(
   actor: MessageActor,
-  input: { conversationId?: string; trainerProfileSlug?: string; slots: string[]; clientId: string; aboutTrainerSlug?: string },
+  input: { conversationId?: string; trainerProfileSlug?: string; slots?: string[]; weekStarts?: (string | null)[]; clientId: string; aboutTrainerSlug?: string },
 ) {
-  const slots = normalizeSlots(input.slots);
-  if (!slots.ok) throw new AuthError(slots.message, "VALIDATION");
+  const week = input.weekStarts ? normalizeWeekStarts(input.weekStarts) : null;
+  if (week && !week.ok) throw new AuthError(week.message, "VALIDATION");
+  const slots = week ? null : normalizeSlots(input.slots ?? []);
+  if (slots && !slots.ok) throw new AuthError(slots.message, "VALIDATION");
   let conversationId = input.conversationId;
   if (!conversationId) {
     if (!input.trainerProfileSlug) throw new AuthError("Не указана переписка.", "VALIDATION");
@@ -79,14 +85,14 @@ export async function proposeSession(
   if (!side || !cardId || !loaded.profile.ownerUserId) {
     throw new AuthError("Запись доступна в диалоге с тренером или клубом.", "VALIDATION");
   }
-  const offer = openSession(side, slots.value);
+  const offer = week?.ok ? openWeekSession(side, week.value) : openSession(side, slots && slots.ok ? slots.value : []);
   if (!offer.awaiting) throw new AuthError("Не удалось отправить запрос.", "VALIDATION");
   const intro = side === "client" ? "Хочу записаться" : "Предлагаю время тренировки";
   const sent = await sendMessage(actor, {
     conversationId,
-    body: sessionParagraph(intro, offer.slots),
+    body: offer.weekStarts ? sessionWeekParagraph(intro, offer.weekStarts) : sessionParagraph(intro, offer.slots),
     clientId: input.clientId,
-    attachSession: { awaiting: offer.awaiting, slots: offer.slots },
+    attachSession: { awaiting: offer.awaiting, slots: offer.slots, weekStarts: offer.weekStarts },
     aboutTrainerSlug: input.aboutTrainerSlug,
     letterDelayMs: nextDayNoticeDelayMs(),
     noticeDetail: "Запись на тренировку",
@@ -157,6 +163,7 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       status: sessionRequests.status,
       awaiting: sessionRequests.awaiting,
       slots: sessionRequests.slots,
+      weekStarts: sessionRequests.weekStarts,
       offerLines: sessionRequests.offerLines,
       chosenStart: sessionRequests.chosenStart,
       updatedAt: sessionRequests.updatedAt,
@@ -219,6 +226,7 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       slots,
       chosen: row.chosenStart ? row.chosenStart.toISOString() : null,
       lines: readOfferLines(row.offerLines, slots, awaiting),
+      weekStarts: readWeekStarts(row.weekStarts),
     }, viewer, party);
     const clientName = personName(row.clientFirst, row.clientLast, row.clientEmail);
     const trainerName = club ? (row.clubName || "Клуб") : personName(row.trainerFirst, row.trainerLast, null);

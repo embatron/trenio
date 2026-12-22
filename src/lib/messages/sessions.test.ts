@@ -7,6 +7,9 @@ import {
   nextDayNoticeDelayMs,
   normalizeSlots,
   openSession,
+  formatWeekLabel,
+  normalizeWeekStarts,
+  openWeekSession,
   sessionCard,
 } from "./sessions";
 
@@ -37,6 +40,27 @@ test("slots stay on a quarter hour, inside this month and the next, and in the f
   assert.equal(normalizeSlots(many.slice(0, 8), NOW).ok, true);
 });
 
+test("a weekly schedule keeps the day and time marks", () => {
+  const starts = ["", "19:00", "", "19:00", "", "", ""];
+  const week = normalizeWeekStarts(starts);
+  assert.equal(week.ok, true);
+  if (week.ok) assert.equal(formatWeekLabel(week.value), "Вт 19:00, Чт 19:00");
+  assert.equal(normalizeWeekStarts(["", "", "", "", "", "", ""]).ok, false);
+  assert.equal(normalizeWeekStarts(["19:00"]).ok, false);
+  const open = openWeekSession("client", week.ok ? week.value : []);
+  const confirmed = answerSession(open, "trainer", "confirm", null, null);
+  assert.equal(confirmed.ok, true);
+  if (confirmed.ok) assert.equal(confirmed.value.state.status, "confirmed");
+  const card = sessionCard(
+    { id: "1", status: "open", awaiting: "trainer", slots: [], chosen: null, weekStarts: starts },
+    "trainer",
+  );
+  assert.equal(card.week?.[1]?.time, "19:00");
+  assert.equal(card.chosenLabel, "Вт 19:00, Чт 19:00");
+  assert.equal(card.headline, "Клиент запросил тренировку:");
+  assert.equal(card.yours, true);
+});
+
 test("a time that already passed cannot be confirmed, and a repeat of the same confirmation stays quiet", () => {
   const slots = ["2026-12-16T15:00:00.000Z"];
   const open = openSession("client", slots);
@@ -61,19 +85,19 @@ test("the ball moves to the other side, and only that side can close the offer",
   const slots = ["2026-12-16T15:00:00.000Z", "2026-12-17T07:00:00.000Z"];
   const open = openSession("client", slots);
   assert.equal(open.awaiting, "trainer");
-  assert.equal(answerSession(open, "client", "confirm", slots[0], null).ok, false);
-  const confirmed = answerSession(open, "trainer", "confirm", slots[0], null);
+  assert.equal(answerSession(open, "client", "confirm", slots[0], null, NOW).ok, false);
+  const confirmed = answerSession(open, "trainer", "confirm", slots[0], null, NOW);
   assert.equal(confirmed.ok, true);
   if (confirmed.ok) {
     assert.equal(confirmed.value.changed, true);
     assert.equal(confirmed.value.state.status, "confirmed");
     assert.equal(confirmed.value.state.chosen, slots[0]);
-    assert.equal(answerSession(confirmed.value.state, "trainer", "confirm", slots[0], null).ok && true, true);
+    assert.equal(answerSession(confirmed.value.state, "trainer", "confirm", slots[0], null, NOW).ok && true, true);
   }
-  const countered = answerSession(open, "trainer", "counter", null, [slots[1]]);
+  const countered = answerSession(open, "trainer", "counter", null, [slots[1]], NOW);
   assert.equal(countered.ok, true);
   if (countered.ok) assert.equal(countered.value.state.awaiting, "client");
-  const declined = answerSession(open, "trainer", "decline", null, null);
+  const declined = answerSession(open, "trainer", "decline", null, null, NOW);
   assert.equal(declined.ok, true);
   if (declined.ok) assert.equal(declined.value.state.status, "declined");
   const card = sessionCard(

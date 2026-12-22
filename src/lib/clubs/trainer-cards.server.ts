@@ -1,4 +1,4 @@
-import { and, asc, avg, count, eq, inArray } from "drizzle-orm";
+import { and, asc, avg, count, eq, inArray, isNull } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import {
@@ -57,6 +57,7 @@ export async function listClubCatalogTrainers(
         eq(trainerBranchLinks.clubBranchId, club.profileId),
         eq(trainerBranchLinks.status, "active"),
         eq(trainerProfiles.status, "published"),
+        isNull(trainerProfiles.deletedAt),
         listedTrainer(trainerProfiles.slug),
       ),
     )
@@ -95,6 +96,7 @@ export async function listClubCatalogTrainers(
           telegramVerifiedAt: trainerProfiles.telegramVerifiedAt,
           ownerUserId: trainerProfiles.ownerUserId,
           verified: trainerProfiles.verified,
+          createdSource: trainerProfiles.createdSource,
           accountEmail: users.email,
           accountEmailVerifiedAt: users.emailVerifiedAt,
           accountPhone: users.phone,
@@ -105,6 +107,7 @@ export async function listClubCatalogTrainers(
         .where(
           and(
             eq(trainerProfiles.status, "published"),
+            isNull(trainerProfiles.deletedAt),
             listedTrainer(trainerProfiles.slug),
             inArray(trainerProfiles.id, ids),
           ),
@@ -163,6 +166,7 @@ export async function listClubCatalogTrainers(
       district: trainer.district,
       experience: trainer.experience,
       price: statedTrainerPrice(trainer.priceFrom),
+      createdSource: loaded.find((row) => row.slug === trainer.slug)?.createdSource,
     };
   });
 }

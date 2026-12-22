@@ -5,7 +5,7 @@ import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { duplicateOwnClubFn } from "@/lib/clubs/functions";
 import { clubLogoSrc } from "@/lib/clubs/cover";
-import { CLUB_STATUS_LABEL, CLUB_TYPE_LABEL, type OwnClubRecord } from "@/lib/clubs/model";
+import { CLUB_STATUS_LABEL, type OwnClubRecord } from "@/lib/clubs/model";
 import { authErrorText } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
@@ -74,19 +74,16 @@ function OwnClubsPage() {
           Добавить клуб
         </Link>
       </h2>
-      <p className="cabinet-note club-list__note">Страницы клубов и секций, которыми вы управляете.</p>
       {clubs.length === 0 ? (
         <p className="cabinet-empty">
           Добавьте первый клуб: укажите адрес, направления и контакт для записи.
         </p>
       ) : (
         <div className="cabinet-table-wrap">
-          <table className="cabinet-table cabinet-table--club">
+          <table className="cabinet-table cabinet-table--club cabinet-table--clubs">
             <thead>
               <tr>
                 <th>Клуб</th>
-                <th>Адрес</th>
-                <th>Тип</th>
                 <th>Статус</th>
                 <th>Действия</th>
               </tr>
@@ -104,15 +101,11 @@ function OwnClubsPage() {
                         </span>
                         <div className="cabinet-person__text">
                           <strong>{club.name}</strong>
-                          <span className="cabinet-person__meta">
-                            {club.sports.map((sport) => sport.label).join(", ") || CLUB_TYPE_LABEL[club.type]}
-                          </span>
+                          <span className="cabinet-person__meta">{clubAddress(club)}</span>
                         </div>
                       </Link>
                     </td>
-                    <td data-label="Адрес">{clubAddress(club)}</td>
-                    <td data-label="Тип">{CLUB_TYPE_LABEL[club.type]}</td>
-                    <td data-label="Статус">
+                    <td data-label="Статус" className="is-status">
                       <span className={`cabinet-status cabinet-status--${club.status}`}>
                         {CLUB_STATUS_LABEL[club.status]}
                       </span>

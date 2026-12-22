@@ -2,26 +2,31 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 
 import { ClubOwnedTrainerTable } from "@/components/club-trainer-pages";
 import { uniqueOwnedTrainers } from "@/lib/clubs/owned-trainer-rows";
-import { listClubOwnedTrainersFn } from "@/lib/clubs/owned-trainers";
+import { listClubLinkedTrainersFn, listClubOwnedTrainersFn } from "@/lib/clubs/owned-trainers";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 const meRoute = getRouteApi("/me");
 
 export const Route = createFileRoute("/me/trainers/")({
-  loader: async () => uniqueOwnedTrainers(await listClubOwnedTrainersFn()),
+  loader: async () => ({
+    trainers: uniqueOwnedTrainers([
+      ...(await listClubOwnedTrainersFn()),
+      ...(await listClubLinkedTrainersFn()),
+    ]).sort((left, right) => left.name.localeCompare(right.name, "ru")),
+  }),
   head: () => ({ meta: [{ title: "Мои тренеры · личный кабинет · trenio.by" }, NOINDEX_FOLLOW] }),
   component: ClubTrainersPage,
 });
 
 function ClubTrainersPage() {
-  const trainers = Route.useLoaderData();
+  const { trainers } = Route.useLoaderData();
   const { clubs } = meRoute.useLoaderData();
   const canAdd = clubs.some((club) => club.membershipRole !== "editor");
   return (
-    <section className="cabinet-card">
+    <section className="cabinet-card cabinet-roster">
       <h2>Мои тренеры</h2>
       <p className="cabinet-note">
-        Одна карточка на все залы этого аккаунта. Её не нужно заводить отдельно для каждого зала.
+        Клуб создаёт карточку тренера сам. Самостоятельного тренера можно указать на странице клуба после его подтверждения в сообщениях.
       </p>
       {canAdd ? (
         <div className="cabinet-form__actions">

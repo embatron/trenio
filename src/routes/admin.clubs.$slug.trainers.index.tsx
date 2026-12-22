@@ -11,7 +11,7 @@ export const Route = createFileRoute("/admin/clubs/$slug/trainers/")({
     const owned = await listClubOwnedTrainersFn();
     return { owned: owned.filter((row) => row.clubSlug === params.slug) };
   },
-  head: () => ({ meta: [{ title: "Тренеры · клуб · кабинет администратора · trenio.by" }, NOINDEX_FOLLOW] }),
+  head: () => ({ meta: [{ title: "Тренеры клуба · кабинет администратора · trenio.by" }, NOINDEX_FOLLOW] }),
   component: AdminClubTrainersPage,
 });
 

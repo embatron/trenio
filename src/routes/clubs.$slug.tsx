@@ -43,6 +43,21 @@ import { CLUB_STATUS_LABEL, type ClubRecord } from "@/lib/clubs/model";
 import { clubBreadcrumbs, clubPageHead } from "@/lib/seo/pages";
 
 export const Route = createFileRoute("/clubs/$slug")({
+  validateSearch: (search: Record<string, unknown>): { trainer?: string } => ({
+    trainer:
+      typeof search.trainer === "string" && /^[a-z0-9._-]{1,30}$/.test(search.trainer)
+        ? search.trainer
+        : undefined,
+  }),
+  beforeLoad: ({ search }) => {
+    if (search.trainer) {
+      throw redirect({
+        to: "/trainers/$slug",
+        params: { slug: search.trainer },
+        search: { src: "catalog" },
+      });
+    }
+  },
   loader: async ({ params }) => {
     const club = await getClubPageFn({ data: { slug: params.slug } });
     if (!club) throw notFound();
@@ -505,6 +520,8 @@ function ClubGroupSchedule({
               locked={club.trusted === false}
               variant="group"
               keepForOwner
+              starts={row.starts}
+              groupId={`${row.title}-${row.starts.join(".")}`}
             />
           </li>
         );
@@ -1314,7 +1331,11 @@ function ClubPage() {
                   </ul>
                 </section>
               ) : null}
-              <ClubTrainerList trainers={trainers} clubSlug={club.slug} clubTrusted={club.trusted !== false} />
+              <ClubTrainerList
+                trainers={trainers}
+                clubSlug={club.slug}
+                clubTrusted={club.trusted !== false}
+              />
               {showPrices ? (
                 <ClubFold id="club-prices" titleId="club-prices-title" title="Абонементы и цены" className="club-panel">
                   <ClubPasses passes={club.passes} slug={club.slug} locked={club.trusted === false} />

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 
 import { ReceiptMarks } from "@/components/messages/receipt-marks";
 import { ReviewHtml } from "@/components/review-html";
+import { ClubLinkCard } from "@/components/messages/club-link-card";
 import { SessionCard } from "@/components/messages/session-card";
 import { passPriceParts, readGroupCard, readPassCard, type GroupCard, type PassCard } from "@/lib/messages/pass-card";
 import { reviewPlainText } from "@/lib/catalog/review-html";
@@ -207,6 +208,8 @@ export function MessageBubble({
   onSessionConfirm,
   onSessionDecline,
   onSessionCounter,
+  onClubLinkConfirm,
+  onClubLinkDecline,
 }: {
   message: MessageDto & {
     status?: "sending" | "failed";
@@ -228,6 +231,8 @@ export function MessageBubble({
   onSessionConfirm?: (start: string) => Promise<void>;
   onSessionDecline?: (start: string) => Promise<void>;
   onSessionCounter?: (start: string, slots: string[]) => Promise<void>;
+  onClubLinkConfirm?: () => Promise<void>;
+  onClubLinkDecline?: () => Promise<void>;
 }) {
   const [zoom, setZoom] = useState<number | null>(null);
   const pictures = gallery ?? messageImageFrames(message);
@@ -274,6 +279,12 @@ export function MessageBubble({
             onConfirm={message.session.yours ? onSessionConfirm : undefined}
             onDecline={message.session.yours ? onSessionDecline : undefined}
             onCounter={message.session.yours ? onSessionCounter : undefined}
+          />
+        ) : message.clubLink ? (
+          <ClubLinkCard
+            link={message.clubLink}
+            onConfirm={message.clubLink.yours ? onClubLinkConfirm : undefined}
+            onDecline={message.clubLink.yours ? onClubLinkDecline : undefined}
           />
         ) : (
           <MessageBody html={message.body} />

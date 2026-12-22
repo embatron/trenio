@@ -13,11 +13,11 @@ While the clubs section is open, the sidebar and the site menu list every club o
 
 The cabinet likes and reviews pages gather every club of that account. `/me/likes` names who marked which club. `/me/reviews` names which club the review is about. The received like list matches the public counts: every like except an active member of that club.
 
-The books are the account. `/me/finance` lists every club of that account. `/admin/finance` lists every club. Staff write each paid date there. The owner reads the tariff and the date. Old `/me/clubs/{slug}/finance` and `/admin/clubs/{slug}/finance` open those account pages. The card keeps the last 200 revisions. Staff see those diffs and the journal of saves in «История» on `/admin/clubs/{slug}`. The club cabinet does not show that fold. The journal row names field keys and keeps the about text and phones out. Install with `npm run clubs:revisions`. Do not use `db:push` for that table.
+The books are the account. `/me/finance` lists every club of that account under one tariff. `/admin/finance` lists every club account. Staff write the paid date once per account. The owner reads the tariff and the date. Old `/me/clubs/{slug}/finance` and `/admin/clubs/{slug}/finance` open those account pages. The card keeps the last 200 revisions. Staff see those diffs and the journal of saves in «История» on `/admin/clubs/{slug}`. The club cabinet does not show that fold. The journal row names field keys and keeps the about text and phones out. Install with `npm run clubs:revisions`. Do not use `db:push` for that table.
 
 ## Addresses
 
-One club has one address. The card and `/join/club` show one address field and no «До трех адресов» note. A save keeps the first place only. A trainer card still keeps up to three places.
+One club has one address. The card and `/join/club` show one address field and no «До трех адресов» note. A save keeps the first place only. A self-made trainer card still keeps up to three places. A club-created trainer has no address fields: the card takes the addresses of the halls it stands on.
 
 One club is one path, for the owner and for staff.
 
@@ -28,20 +28,20 @@ One club is one path, for the owner and for staff.
 - `/me/finance` — the account books
 - `/admin/finance` — the staff books
 
-`/me/trainers` lists each club-created card of this account once. A new card is added once and stands on every hall of that owner. `/me/trainers/new` creates that card. `/me/trainers/{slug}` redirects to the club path.
+`/me/trainers` lists each club-created card of this account once, and the independent trainers this account asked to stand on the club page. A new card is added once and stands on every hall of that owner. `/me/trainers/new` creates that card. `/me/trainers/{slug}` redirects to the club path. Binding an independent trainer starts from this page, or from an open trainer–club dialog, and waits for that trainer to confirm in messages. See `.cursor/rules/trainer-affiliation.mdc`.
 
 ## Paid
 
-`paid` or `unpaid` is `club_branches.promotion_until`. Europe/Minsk today through that date is paid. An empty or past date is unpaid. Staff write the date. The owner does not. Do not store a second flag.
+`paid` or `unpaid` is `users.club_promotion_until` of the club owner. Europe/Minsk today through that date is paid for every club of that account. An empty or past date is unpaid. Staff write the date. The owner does not. Do not store a second flag, and do not store the date on the club.
 
 ## Trainer affiliation
 
-A trainer is one of two states. They follow different logic.
+A trainer is one of two states. They follow different logic. Full rules: `.cursor/rules/trainer-affiliation.mdc`.
 
-- `club` («Тренер от клуба»): `created_source` is `branch_created` and the link to this club is active.
-- `independent` («Самостоятельный тренер»): every other card.
+- `club` («Тренер от клуба»): `created_source` is `branch_created` and the link to this club is active. The club created the card. Statistics belong to the club.
+- `independent` («Самостоятельный тренер», SM): every other card. Staff, the trainer, or an import created it. A club may ask that trainer to stand on the club page. The trainer confirms in messages. The trainer stays independent.
 
-On the public club page a trainer card has «Записаться» and no «Написать». That booking still opens the club dialog. Do not collapse the two states into one rule when their logic splits.
+On the public club page every trainer card has «Записаться» and no «Написать». That booking opens the club dialog, and the club handles it. The trainer's own page still books the trainer. A club-created trainer's statistics still belong to the club. Do not collapse the two states into one rule when their logic splits.
 
 ```ts
 // wrong: a second plan column, or one rule for every trainer

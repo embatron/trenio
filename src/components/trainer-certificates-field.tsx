@@ -201,7 +201,7 @@ export function TrainerCertificatesField({
           />
         </label>
       ) : null}
-      <p className="cabinet-note">Загружено {slots.filter((slot) => slot.path).length} из {MAX_TRAINER_CERTIFICATES}. PNG, JPG, PDF и другие файлы. Подпись станет текстом ссылки.</p>
+      <p className="cabinet-note">Загружено {slots.filter((slot) => slot.path).length} из {MAX_TRAINER_CERTIFICATES}</p>
       {status ? <p className="cabinet-note" role="status">{status}</p> : null}
     </div>
   );

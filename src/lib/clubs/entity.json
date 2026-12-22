@@ -1,10 +1,10 @@
 {
   "entity": "club",
   "paid": {
-    "stored": "club_branches.promotion_until",
+    "stored": "users.club_promotion_until",
     "values": ["paid", "unpaid"],
     "writers": ["staff"],
-    "rule": "The inclusive date is the status. Europe/Minsk today through that date is paid. An empty or past date is unpaid. There is no second flag."
+    "rule": "The inclusive date on the club owner account is the status of every club of that account. Europe/Minsk today through that date is paid. An empty or past date is unpaid. There is no second flag."
   },
   "trainerAffiliation": {
     "values": [
@@ -19,7 +19,7 @@
         "when": "any other trainer card"
       }
     ],
-    "rule": "The two states follow different logic. On the club page a trainer card still opens the club dialog."
+    "rule": "The two states follow different logic. Every trainer card on the club page opens the club dialog with «Записаться», and the club handles that booking. The trainer's own page still books the trainer. Binding an independent trainer waits for that trainer to confirm in messages."
   },
   "card": [
     { "key": "name", "label": "Название", "column": "club_branches.name", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
@@ -56,7 +56,7 @@
     { "key": "alias", "label": "Дополнительное название", "column": "club_branches.alias", "public": false, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "city", "label": "Город", "column": "catalog_profiles.city", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
     { "key": "status", "label": "Публикация", "column": "catalog_profiles.status", "public": false, "writers": ["owner", "staff"], "required": true },
-    { "key": "promotionUntil", "label": "Оплачено до", "column": "club_branches.promotion_until", "public": false, "writers": ["staff"], "required": false },
+    { "key": "promotionUntil", "label": "Оплачено до", "column": "users.club_promotion_until", "public": false, "writers": ["staff"], "required": false },
     { "key": "createdSource", "label": "Откуда создан", "column": "club_branches.created_source", "public": false, "writers": [], "required": false }
   ]
 }

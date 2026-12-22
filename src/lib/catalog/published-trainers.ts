@@ -52,6 +52,8 @@ export type PublishedTrainer = {
   updatedAt?: string;
   /** The owner confirmed a mailbox or a mobile, and staff verification is on. */
   trusted?: boolean;
+  /** `branch_created` is a club trainer. Any other source stays self-made. */
+  createdSource?: string;
 };
 
 export const PUBLISHED_TRAINERS: PublishedTrainer[] = [];

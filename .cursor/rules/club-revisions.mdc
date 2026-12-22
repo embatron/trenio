@@ -6,7 +6,7 @@ This is not the operational journal. `app_logs` still gets the save and the othe
 
 ## What is stored
 
-The snapshot is the visible card: nick, status, name, headline, about, city, address, sports, hours, passes, groups, questions, gallery paths and captions, logo path, public contacts, trainer names, and the paid-until date. A photo keeps its path.
+The snapshot is the visible card: nick, status, name, headline, about, city, address, sports, hours, passes, groups, questions, gallery paths and captions, logo path, public contacts, trainer names, and the paid-until date of the owner account. A photo keeps its path.
 
 ## Who can read it
 

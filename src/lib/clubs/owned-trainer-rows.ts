@@ -1,11 +1,16 @@
 export type ClubOwnedTrainer = {
   slug: string;
   name: string;
+  photo: string;
   headline: string;
   city: string;
   status: string;
   clubName: string;
   clubSlug: string;
+  /** `club` is a card this club created. `independent` is an SM trainer. */
+  kind?: "club" | "independent";
+  /** `pending` waits for the trainer. `active` is already on the club page. */
+  linkStatus?: "pending" | "active";
 };
 
 /** One card stays one row when the same trainer stands on several halls. */

@@ -12,7 +12,7 @@ description: >-
 ## Before coding
 
 1. When the feature is more than one step, read `.cursor/skills/trenio-sequential-thinking/SKILL.md` and finish that chain before the first edit.
-2. Read `docs/TECH_SPEC.md` and relevant product/account docs. For direct messages, also read `.cursor/skills/trenio-messages/SKILL.md`
+2. Read `docs/TECH_SPEC.md` and relevant product/account docs. For direct messages, also read `.cursor/skills/trenio-messages/SKILL.md`. For club trainers, also read `.cursor/rules/trainer-affiliation.mdc`.
 3. Confirm scope: route-only UI vs server fn + DB
 4. Plan mobile layout first (320px), then desktop
 

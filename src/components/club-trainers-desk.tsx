@@ -36,7 +36,7 @@ export function ClubTrainersDesk({
           ) : (
             <ClubOwnedTrainerTable home={home} clubSlug={slug} rows={owned} />
           )}
-          <ClubTrainerEditor slug={slug} trainers={trainers} />
+          <ClubTrainerEditor slug={slug} trainers={trainers} staff={staff} />
         </>
       ) : (
         <p className="cabinet-note">Тренеров ведёт владелец или менеджер клуба.</p>

@@ -47,6 +47,8 @@ export type CatalogTrainerCardData = {
   email?: string;
   /** Green seal: confirmed account and a verified card. Missing means the gray seal. */
   trusted?: boolean;
+  /** `branch_created` is a club-created card. Any other value is independent. */
+  createdSource?: string;
 };
 
 export type ClubCardNote = {
@@ -76,10 +78,13 @@ export function CatalogTrainerCard({
   photoHeight = 600,
   photoSizes,
   talk,
+  onOpen,
 }: {
   trainer: CatalogTrainerCardData;
   /** Club page: «Записаться» instead of the plane. Writing to the trainer stays off this card. */
   talk?: ClubTrainerTalk;
+  /** Club page: open the trainer without leaving the club. */
+  onOpen?: (slug: string) => void;
   marked?: boolean;
   countImpression?: boolean;
   onHover?: (slug: string | null) => void;
@@ -114,13 +119,22 @@ export function CatalogTrainerCard({
       onMouseEnter={onHover ? () => onHover(trainer.slug) : undefined}
       onMouseLeave={onHover ? () => onHover(null) : undefined}
     >
-      <Link
-        className="trainer-card__hit"
-        to="/trainers/$slug"
-        params={{ slug: trainer.slug }}
-        search={{ sport: fromSport || undefined, src: "catalog" }}
-        aria-label={trainer.name}
-      />
+      {onOpen ? (
+        <button
+          type="button"
+          className="trainer-card__hit"
+          aria-label={trainer.name}
+          onClick={() => onOpen(trainer.slug)}
+        />
+      ) : (
+        <Link
+          className="trainer-card__hit"
+          to="/trainers/$slug"
+          params={{ slug: trainer.slug }}
+          search={{ sport: fromSport || undefined, src: "catalog" }}
+          aria-label={trainer.name}
+        />
+      )}
       <div className="trainer-card__media">
         <PhotoImage className="trainer-card__photo" src={trainer.photo} alt={trainer.name} preset="card" width={photoWidth} height={photoHeight} sizes={photoSizes} loading="lazy" />
         {trainer.badge ? <span className="trainer-card__badge">{trainer.badge}</span> : null}

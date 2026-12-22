@@ -9,8 +9,6 @@ const card = {
   headline: "Тренер по боксу",
   bio: "Ёжик учит боксу спокойно и без спешки",
   sportSlugs: ["boks"],
-  city: "Минск",
-  places: [],
   instagram: "",
   telegram: "",
   priceFrom: null,
@@ -35,6 +33,7 @@ test("one club trainer card stays one row when it stands on several halls", () =
     {
       slug: "mark-probnyi-minsk",
       name: "Марк Пробный",
+      photo: "",
       headline: "Бокс",
       city: "Минск",
       status: "draft",
@@ -44,6 +43,7 @@ test("one club trainer card stays one row when it stands on several halls", () =
     {
       slug: "mark-probnyi-minsk",
       name: "Марк Пробный",
+      photo: "",
       headline: "Бокс",
       city: "Минск",
       status: "draft",
@@ -54,4 +54,9 @@ test("one club trainer card stays one row when it stands on several halls", () =
   assert.equal(rows.length, 1);
   assert.equal(rows[0]?.clubSlug, "bronxgym_pushkina");
   assert.equal(rows[0]?.clubName, "Зал единоборств BronxGym, Зал единоборств BronxGym — копия");
+});
+
+test("a club trainer card does not ask for a city or an address", () => {
+  const ok = clubTrainerCardSchema.safeParse({ ...card, firstName: "Марк" });
+  assert.equal(ok.success, true);
 });

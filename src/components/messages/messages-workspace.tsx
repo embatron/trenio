@@ -21,7 +21,9 @@ import {
   markConversationReadFn,
   reactMessageFn,
   reportMessageFn,
+  answerClubLinkFn,
   answerSessionFn,
+  proposeClubLinkFn,
   proposeSessionFn,
   clubTrainerNoteFn,
   sendMessageFn,
@@ -131,7 +133,9 @@ export function MessagesWorkspace({
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }
   const proposeFn = useServerFn(proposeSessionFn);
+  const proposeLinkFn = useServerFn(proposeClubLinkFn);
   const answerFn = useServerFn(answerSessionFn);
+  const answerLinkFn = useServerFn(answerClubLinkFn);
   const editFn = useServerFn(editMessageFn);
   const uploadFn = useServerFn(uploadMessageFileFn);
   const markFn = useServerFn(markConversationReadFn);
@@ -332,6 +336,7 @@ export function MessagesWorkspace({
       liked: false,
       peerLiked: false,
       session: null,
+      clubLink: null,
       about: aboutNote.data ?? null,
       editedAt: null,
       canEdit: false,
@@ -522,8 +527,25 @@ export function MessagesWorkspace({
           await threadQuery.refetch();
           await listQuery.refetch();
         }}
+        onLinkTrainer={async () => {
+          if (!conversationId) return;
+          setActionError(null);
+          try {
+            await proposeLinkFn({ data: { conversationId } });
+            await threadQuery.refetch();
+            await listQuery.refetch();
+          } catch (error) {
+            setActionError(authErrorMessage(error));
+            throw error;
+          }
+        }}
         onAnswer={async (requestId, action, slot, slots) => {
-          await answerFn({ data: { requestId, action, slot, slots } });
+          await answerFn({ data: { requestId, action, slot: slot || undefined, slots } });
+          await threadQuery.refetch();
+          await listQuery.refetch();
+        }}
+        onClubLinkAnswer={async (requestId, action) => {
+          await answerLinkFn({ data: { requestId, action } });
           await threadQuery.refetch();
           await listQuery.refetch();
         }}

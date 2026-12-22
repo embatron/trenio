@@ -56,10 +56,13 @@ import {
   answerSession,
   formatSlotLabel,
   normalizeSlots,
+  normalizeWeekStarts,
   readOfferLines,
+  readWeekStarts,
   sessionCard,
   sessionParagraph,
   sessionSide,
+  sessionWeekParagraph,
   type SessionCardDto,
   type SessionSide,
   type SessionState,
@@ -1031,6 +1034,7 @@ async function sessionCardsFor(ids: number[], viewer: SessionSide | null, party:
       slots,
       chosen: row.chosenStart ? iso(row.chosenStart) : null,
       lines: readOfferLines(row.offerLines, slots, awaiting),
+      weekStarts: readWeekStarts(row.weekStarts),
     }, viewer, party));
   }
   return map;
@@ -1046,7 +1050,7 @@ async function toMessageDto(row: {
   editedAt?: Date | string | null;
   deletedAt: Date | string | null;
   replyToId?: number | string | null;
-}, actor: MessageActor, conversationUserId: string, staffSeesBody: boolean, readUpTo: number | null, deliveredUpTo: number | null, files: MessageAttachmentDto[] = [], quote?: MessageQuoteDto | null, liked = false, peerLiked = false, session: SessionCardDto | null = null, about: TrainerSnippetDto | null = null): Promise<MessageDto> {
+}, actor: MessageActor, conversationUserId: string, staffSeesBody: boolean, readUpTo: number | null, deliveredUpTo: number | null, files: MessageAttachmentDto[] = [], quote?: MessageQuoteDto | null, liked = false, peerLiked = false, session: SessionCardDto | null = null, about: TrainerSnippetDto | null = null, clubLink: import("@/lib/clubs/club-link").ClubLinkCardDto | null = null): Promise<MessageDto> {
   const deleted = row.deletedAt != null;
   const id = asNumber(row.id);
   const mine = row.senderId === actor.id;
@@ -1060,7 +1064,7 @@ async function toMessageDto(row: {
     clientId: row.clientId,
     createdAt,
     editedAt: iso(row.editedAt ?? null),
-    canEdit: messageEditable(createdAt, mine, deleted) && !card,
+    canEdit: messageEditable(createdAt, mine, deleted) && !card && !clubLink,
     replyTo: deleted && !staffSeesBody ? null : quote ?? null,
     deleted,
     mine,
@@ -1071,6 +1075,7 @@ async function toMessageDto(row: {
     attachments: deleted && !staffSeesBody ? [] : files,
     session: card,
     about: deleted && !staffSeesBody ? null : about,
+    clubLink: deleted && !staffSeesBody ? null : clubLink,
   };
 }
 
@@ -1250,6 +1255,7 @@ function sessionRowState(row: {
   status: string;
   awaiting: string | null;
   slots: unknown;
+  weekStarts?: unknown;
   offerLines?: unknown;
   chosenStart: Date | null;
 }): SessionState {
@@ -1261,6 +1267,7 @@ function sessionRowState(row: {
     slots,
     chosen: row.chosenStart ? row.chosenStart.toISOString() : null,
     lines: readOfferLines(row.offerLines, slots, awaiting),
+    weekStarts: readWeekStarts(row.weekStarts),
   };
 }
 
@@ -1296,6 +1303,7 @@ async function applyLockedDecision(
       status: next.status,
       awaiting: next.awaiting,
       slots: next.slots,
+      weekStarts: next.weekStarts,
       offerLines: next.lines,
       chosenStart: next.chosen ? new Date(next.chosen) : null,
       updatedAt: new Date(),
@@ -1308,6 +1316,9 @@ async function applyLockedDecision(
     return { unchanged: false, body: sessionParagraph("Не получится", [decision.slot]) };
   }
   const intro = decision.action === "confirm" ? "Подтверждаю тренировку" : "Предлагаю другое время";
+  if (decision.action === "confirm" && next.weekStarts && !next.chosen) {
+    return { unchanged: false, body: sessionWeekParagraph(intro, next.weekStarts) };
+  }
   const shown = decision.action === "confirm" && next.chosen ? [next.chosen] : (decision.slots ?? next.slots);
   return { unchanged: false, body: sessionParagraph(intro, shown) };
 }
@@ -1324,7 +1335,7 @@ export async function sendMessage(
     /** Club trainer the message or booking is about. Only a club dialog accepts it. */
     aboutTrainerSlug?: string;
     /** Training offer stored on this message before anyone is told. */
-    attachSession?: { awaiting: SessionSide; slots: string[] };
+    attachSession?: { awaiting: SessionSide; slots: string[]; weekStarts?: (string | null)[] | null };
     /** Confirm, decline, or replace an offer in the same transaction as this message. */
     sessionDecision?: SessionDecision;
     /** Letter and Telegram wait this long. A training offer uses the next morning. */
@@ -1345,7 +1356,7 @@ export async function sendMessage(
     conversationId = (await ensureConversation(actor, input.trainerProfileSlug)).conversationId;
   }
   const loaded = await requireConversation(actor, conversationId, "write");
-  let sessionOffer: { awaiting: SessionSide; slots: string[] } | null = null;
+  let sessionOffer: { awaiting: SessionSide; slots: string[]; weekStarts: (string | null)[] | null } | null = null;
   if (input.attachSession) {
     const cardId = loaded.conversation.trainerProfileId || loaded.conversation.clubProfileId;
     if (!cardId || !loaded.profile.ownerUserId) {
@@ -1357,9 +1368,15 @@ export async function sendMessage(
     if (input.attachSession.awaiting !== expected) {
       throw new AuthError("Сейчас отвечает другая сторона.", "VALIDATION");
     }
-    const slots = normalizeSlots(input.attachSession.slots);
-    if (!slots.ok) throw new AuthError(slots.message, "VALIDATION");
-    sessionOffer = { awaiting: expected, slots: slots.value };
+    const week = input.attachSession.weekStarts ? normalizeWeekStarts(input.attachSession.weekStarts) : null;
+    if (week && !week.ok) throw new AuthError(week.message, "VALIDATION");
+    if (week?.ok) {
+      sessionOffer = { awaiting: expected, slots: [], weekStarts: week.value };
+    } else {
+      const slots = normalizeSlots(input.attachSession.slots);
+      if (!slots.ok) throw new AuthError(slots.message, "VALIDATION");
+      sessionOffer = { awaiting: expected, slots: slots.value, weekStarts: null };
+    }
   }
   const attachmentIds = input.attachmentIds ?? [];
   const deciding = input.sessionDecision != null;
@@ -1508,6 +1525,7 @@ export async function sendMessage(
           awaiting: sessionOffer.awaiting,
           status: "open",
           slots: sessionOffer.slots,
+          weekStarts: sessionOffer.weekStarts,
         });
       } catch (error) {
         if (isUniqueViolation(error)) throw new AuthError(OPEN_SESSION_MESSAGE, "VALIDATION");
@@ -1568,6 +1586,12 @@ export async function sendMessage(
       saved.row.aboutTrainerId
         ? (await snippetsByTrainerId([saved.row.aboutTrainerId])).get(saved.row.aboutTrainerId) ?? null
         : null,
+      (await (await import("@/lib/clubs/club-link.server")).clubLinkCardsFor(
+        [asNumber(saved.row.id)],
+        actor.id,
+        loaded.conversation.userId,
+        loaded.profile.ownerUserId,
+      )).get(asNumber(saved.row.id)) ?? null,
     ),
     duplicate: saved.duplicate,
   };
@@ -1642,6 +1666,7 @@ export async function editMessage(actor: MessageActor, input: { messageId: numbe
       saved.aboutTrainerId
         ? (await snippetsByTrainerId([saved.aboutTrainerId])).get(saved.aboutTrainerId) ?? null
         : null,
+      null,
     ),
   };
 }
@@ -2101,7 +2126,7 @@ export async function listMessages(
       logCaught("message", "message.deliver", error, { target: loaded.conversation.id });
     }
   }
-  const [cursors, viewerReadMessageId, files, quotes, states, likedIds, peerLikedIds, sessions, notes] = await Promise.all([
+  const [cursors, viewerReadMessageId, files, quotes, states, likedIds, peerLikedIds, sessions, notes, clubLinks] = await Promise.all([
     counterpartCursors(actor, loaded.conversation, loaded.profile.ownerUserId),
     viewerReadUpTo(actor.id, loaded.conversation.id),
     attachmentDtos(messageIds),
@@ -2111,6 +2136,9 @@ export async function listMessages(
     peerReactionMarks(messageIds, actor.id),
     sessionCardsFor(messageIds, viewerSide, loaded.profile.kind === "club" ? "club" : "trainer"),
     snippetsByTrainerId(page.flatMap((row) => row.aboutTrainerId ? [row.aboutTrainerId] : [])),
+    import("@/lib/clubs/club-link.server").then((mod) =>
+      mod.clubLinkCardsFor(messageIds, actor.id, loaded.conversation.userId, loaded.profile.ownerUserId),
+    ),
   ]);
   return {
     conversationId: loaded.conversation.id,
@@ -2143,6 +2171,11 @@ export async function listMessages(
       && Boolean(loaded.conversation.trainerProfileId || loaded.conversation.clubProfileId)
       && Boolean(loaded.profile.ownerUserId)
       && viewerSide != null,
+    canLinkTrainer: canWrite
+      ? await import("@/lib/clubs/club-link.server").then((mod) =>
+        mod.clubMayOfferLinkInThread(actor, loaded.conversation),
+      )
+      : false,
     canWrite,
     blocked: loaded.access.blocked,
     canClose: allows(actor, loaded.access, "close"),
@@ -2171,6 +2204,7 @@ export async function listMessages(
         peerLikedIds.has(asNumber(row.id)),
         sessions.get(asNumber(row.id)) ?? null,
         row.aboutTrainerId ? notes.get(row.aboutTrainerId) ?? null : null,
+        clubLinks.get(asNumber(row.id)) ?? null,
       );
     })),
     nextCursor: hasMore && oldest

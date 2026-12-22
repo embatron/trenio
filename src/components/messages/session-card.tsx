@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { ScheduleMarks } from "@/components/messages/book-session";
 import { SessionPicker } from "@/components/messages/session-picker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { authErrorMessage } from "@/lib/auth/errors";
@@ -42,6 +43,8 @@ const POPUP_CSS = `
 .session-picker__send { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
 .session-confirm__alt { min-height: 48px; border: 1px solid var(--primary); border-radius: 999px; background: var(--white); color: var(--primary-dark); font: inherit; font-size: 14px; cursor: pointer; }
 .session-picker__send:disabled, .session-confirm__back:disabled, .session-confirm__alt:disabled { opacity: 0.5; cursor: default; }
+.session-card__week { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.session-card__week-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 `;
 
 export function SessionCard({
@@ -74,6 +77,8 @@ export function SessionCard({
   const chosen = lines.find((line) => line.start === picked && !line.struck) ?? null;
   const confirming = lines.find((line) => line.start === confirmStart && !line.struck) ?? null;
   const declining = lines.find((line) => line.start === declineStart && !line.struck) ?? null;
+  const week = session.week;
+  const weekStarts = week?.map((item) => item.time) ?? [];
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -98,6 +103,11 @@ export function SessionCard({
   return (
     <div className={`session-card is-${session.status}${session.yours ? " is-yours" : ""}`}>
       <p className="session-card__state">{session.headline || session.waitLabel}</p>
+      {week ? (
+        <div className={`session-card__week${session.status === "declined" ? " is-struck" : ""}`}>
+          <ScheduleMarks starts={weekStarts} />
+        </div>
+      ) : (
       <ul className="session-card__slots">
         {lines.map((line, index) => {
           const actionable = line.yours && !line.struck && Boolean(onConfirm);
@@ -162,6 +172,36 @@ export function SessionCard({
           );
         })}
       </ul>
+      )}
+      {week && session.yours && onConfirm ? (
+        <div className="session-card__week-actions">
+          <button
+            type="button"
+            className="session-picker__send"
+            disabled={busy}
+            onClick={() => {
+              void run(async () => {
+                await onConfirm("");
+              });
+            }}
+          >
+            {busy ? "Отправка…" : "Подтвердить"}
+          </button>
+          {onDecline ? (
+            <button
+              type="button"
+              className="session-confirm__alt"
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setDeclineStart("week");
+              }}
+            >
+              Отклонить
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {error && !chosen && !confirming && !declining ? <p className="session-card__error">{error}</p> : null}
       <Dialog open={confirming != null} onOpenChange={(open) => { if (!open && !busy) setConfirmStart(null); }}>
         <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
@@ -194,38 +234,40 @@ export function SessionCard({
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog open={declining != null} onOpenChange={(open) => { if (!open && !busy) setDeclineStart(null); }}>
+      <Dialog open={declining != null || declineStart === "week"} onOpenChange={(open) => { if (!open && !busy) setDeclineStart(null); }}>
         <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
           <style>{POPUP_CSS}</style>
           <DialogHeader className="session-picker__head">
-            <DialogTitle>Отклонить это время?</DialogTitle>
+            <DialogTitle>{declineStart === "week" ? "Отклонить запись?" : "Отклонить это время?"}</DialogTitle>
           </DialogHeader>
           <div className="session-confirm">
-            <p>Клиент увидит это время зачёркнутым.</p>
-            {declining ? <ul><li>{declining.label}</li></ul> : null}
+            <p>{declineStart === "week" ? "Клиент увидит это расписание отклонённым." : "Клиент увидит это время зачёркнутым."}</p>
+            {declineStart === "week" ? <ScheduleMarks starts={weekStarts} /> : declining ? <ul><li>{declining.label}</li></ul> : null}
             {error ? <p className="session-card__error">{error}</p> : null}
             <div className="session-confirm__actions is-pair">
               <button
                 type="button"
                 className="session-confirm__back"
-                disabled={busy || !declining || !onDecline}
+                disabled={busy || (!declining && declineStart !== "week") || !onDecline}
                 onClick={() => {
-                  if (!declining || !onDecline) return;
+                  if (!onDecline) return;
+                  const start = declineStart === "week" ? "" : declining?.start;
+                  if (start == null) return;
                   void run(async () => {
-                    await onDecline(declining.start);
+                    await onDecline(start);
                     setDeclineStart(null);
                   });
                 }}
               >
                 {busy ? "Отправка…" : "Отклонить"}
               </button>
-              {onCounter && declining ? (
+              {onCounter && (declining || declineStart === "week") ? (
                 <button
                   type="button"
                   className="session-picker__send"
                   disabled={busy}
                   onClick={() => {
-                    setCounterStart(declining.start);
+                    setCounterStart(declineStart === "week" ? "week" : declining?.start ?? null);
                     setDeclineStart(null);
                   }}
                 >
@@ -329,7 +371,7 @@ export function SessionCard({
           onSubmit={async (slots) => {
             const start = counterStart;
             if (!start) return;
-            await onCounter(start, slots);
+            await onCounter(start === "week" ? "" : start, slots);
             setCounterStart(null);
           }}
         />

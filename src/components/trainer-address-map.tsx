@@ -24,7 +24,7 @@ function hasPoint(place: TrainerProfilePlace) {
 
 export function TrainerAddressMap({
   places,
-  heading = "Где я тренирую:",
+  heading = "Где я тренирую",
 }: {
   places: TrainerProfilePlace[];
   heading?: string;

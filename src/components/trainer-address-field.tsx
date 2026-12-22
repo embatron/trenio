@@ -488,7 +488,6 @@ export function TrainerPlacesField({
               </button>
             )
         : null}
-      {maxPlaces > 1 ? <p className="cabinet-note">До трех адресов</p> : null}
       {confirmIndex != null ? (
         <CabinetModal onClick={() => setConfirmIndex(null)}>
           <div

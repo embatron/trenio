@@ -115,6 +115,21 @@ function ProfileSection({
   );
 }
 
+function HideContact({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (hidden: boolean) => void;
+}) {
+  return (
+    <label className="cabinet-contact__hide">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span>Не показывать на странице</span>
+    </label>
+  );
+}
+
 function optionalYears(raw: string, max: number) {
   if (!raw.trim()) return 0;
   const value = Number(raw);
@@ -462,6 +477,8 @@ export function TrainerCardFields({
   signup = false,
   mode = "full",
   textOnly = false,
+  hidePlaces = false,
+  contactHide,
 }: {
   values: TrainerCardValues;
   onChange: (values: TrainerCardValues) => void;
@@ -483,6 +500,16 @@ export function TrainerCardFields({
   mode?: "full" | "profile" | "contacts";
   /** Project lead. The public page is a text description, without a sport or a price. */
   textOnly?: boolean;
+  /** Club-created card. The address comes from the assigned halls. */
+  hidePlaces?: boolean;
+  /** Club-created contacts. Same «Не показывать на странице» as a regular trainer. */
+  contactHide?: {
+    phone: boolean;
+    instagram: boolean;
+    telegram: boolean;
+    threads: boolean;
+    onChange: (channel: "phone" | "instagram" | "telegram" | "threads", hidden: boolean) => void;
+  };
 }) {
   function patch(partial: Partial<TrainerCardValues>) {
     onChange({ ...values, ...partial });
@@ -618,18 +645,13 @@ export function TrainerCardFields({
       {textOnly ? null : (
       <ProfileSection id="trainer-work" title="Тренировки">
         <div>
-          <span className="cabinet-media__label">Как проходят мои тренировки</span>
+          <span className="cabinet-media__label">Как проходят тренировки</span>
           <ReviewEditor
             value={values.about}
             onChange={(about) => patch({ about })}
-            placeholder="Как проходят мои тренировки"
+            placeholder="Как проходят тренировки"
           />
         </div>
-        <p className="cabinet-note">
-          {own
-            ? "Как и где проходят мои тренировки и чем они отличаются: место и формат."
-            : "Расскажите подробно, как и где проходят тренировки и чем они отличаются: место и формат."}
-        </p>
         <div>
           <span className={self || signup ? "cabinet-media__label is-required" : "cabinet-media__label"}>
             {own ? "Мои виды спорта" : "Виды спорта"}
@@ -639,35 +661,32 @@ export function TrainerCardFields({
             onChange={(sportSlugs) => patch({ sportSlugs })}
           />
         </div>
-        <p className="cabinet-note">Не больше пяти. Раздел, например фитнес, можно назначить целиком или выбрать вид внутри него.</p>
-        <label>
-          <span>{own ? "Мой тренерский стаж, лет" : "Общий тренерский стаж, лет"}</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={80}
-            step={1}
-            value={values.experienceYears >= 1 ? values.experienceYears : ""}
-            onChange={(event) => patch({ experienceYears: optionalYears(event.target.value, 80) })}
-          />
-        </label>
-        <label>
-          <span>{priceLabel}</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={1000000}
-            step={1}
-            value={values.priceFrom ?? ""}
-            onChange={(event) => patch({ priceFrom: optionalPrice(event.target.value) })}
-          />
-        </label>
-        <p className="cabinet-note">
-          Рекомендуем указать минимальную стоимость тренировки: на карточке будет «От N BYN». Если
-          сумму не указывать, останется «договорная».
-        </p>
+        <div className="cabinet-form__row cabinet-form__row--pair">
+          <label>
+            <span>{own ? "Мой тренерский стаж, лет" : "Общий тренерский стаж, лет"}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={80}
+              step={1}
+              value={values.experienceYears >= 1 ? values.experienceYears : ""}
+              onChange={(event) => patch({ experienceYears: optionalYears(event.target.value, 80) })}
+            />
+          </label>
+          <label>
+            <span>{priceLabel}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={1000000}
+              step={1}
+              value={values.priceFrom ?? ""}
+              onChange={(event) => patch({ priceFrom: optionalPrice(event.target.value) })}
+            />
+          </label>
+        </div>
         <div>
           <span className={signup ? "cabinet-media__label is-required" : "cabinet-media__label"}>
             {own ? "Формат моих тренировок" : "Формат занятий"}
@@ -711,6 +730,7 @@ export function TrainerCardFields({
         </div>
       </ProfileSection>
       )}
+      {hidePlaces ? null : (
       <ProfileSection id="trainer-places" title="Адреса" tone="place">
         <TrainerPlacesField
           city={values.city}
@@ -720,11 +740,18 @@ export function TrainerCardFields({
         />
         {afterAddress}
       </ProfileSection>
+      )}
       </>
       ) : null}
       {showContacts ? (
       <ProfileSection id="trainer-contacts" title="Контакты" plain={mode === "contacts"}>
         <PhoneField phone={phone} self={self} signup={signup} />
+        {contactHide && phone.value.trim() ? (
+          <HideContact
+            checked={contactHide.phone}
+            onChange={(hidden) => contactHide.onChange("phone", hidden)}
+          />
+        ) : null}
         <label>
           <span className="cabinet-form__label-row">
             <span>Instagram</span>
@@ -752,6 +779,12 @@ export function TrainerCardFields({
             <p className="cabinet-note">Ник Instagram менять нельзя. По нему открывается кабинет.</p>
           ) : null}
         </label>
+        {contactHide && values.instagram.trim() ? (
+          <HideContact
+            checked={contactHide.instagram}
+            onChange={(hidden) => contactHide.onChange("instagram", hidden)}
+          />
+        ) : null}
         <label>
           <span className="cabinet-form__label-row">
             <span>Telegram</span>
@@ -780,6 +813,12 @@ export function TrainerCardFields({
             </p>
           ) : null}
         </label>
+        {contactHide && values.telegram.trim() ? (
+          <HideContact
+            checked={contactHide.telegram}
+            onChange={(hidden) => contactHide.onChange("telegram", hidden)}
+          />
+        ) : null}
         {signup ? null : (
           <label>
             <span>Threads</span>
@@ -791,11 +830,17 @@ export function TrainerCardFields({
                 value={values.threads}
                 maxLength={300}
                 placeholder="https://www.threads.com/@…"
-                onChange={(event) => patch({ threads: event.target.value })}
-              />
-            </ContactControl>
-          </label>
+              onChange={(event) => patch({ threads: event.target.value })}
+            />
+          </ContactControl>
+        </label>
         )}
+        {contactHide && values.threads.trim() ? (
+          <HideContact
+            checked={contactHide.threads}
+            onChange={(hidden) => contactHide.onChange("threads", hidden)}
+          />
+        ) : null}
         {signup ? (
           <p className="cabinet-note">
             Телефон, Instagram и Telegram сохраняются на карточке. Телефон и Telegram подтверждаются в кабинете и до этого не показываются на странице.

@@ -932,7 +932,7 @@ export function EntityPulse({
       <div className="cabinet-period">
         <PeriodSwitch value={mode} label="Срок статистики" onChange={setMode} />
       </div>
-      <div className="cabinet-overview-tiles">
+      <div className="cabinet-overview-tiles cabinet-overview-tiles--four">
         {tiles.map(([title, value, detail, icon, tone]) => (
           <article key={title} className={`cabinet-overview-tile is-${tone}`}>
             <span className="cabinet-overview-tile__top">

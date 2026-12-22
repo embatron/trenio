@@ -579,7 +579,6 @@ export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoP
           </button>
         ) : null}
       </div>
-      <p className="cabinet-note">Одно изображение до 2 МБ, не меньше 480×480.</p>
       {path ? null : <p className="cabinet-note">Пока логотипа нет: на странице иконка trenio.</p>}
       {status ? <p className="club-photo-captions__status">{status}</p> : null}
       {confirm && path ? (

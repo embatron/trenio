@@ -200,6 +200,13 @@ const STATEMENTS = [
   "CREATE UNIQUE INDEX IF NOT EXISTS session_requests_one_open ON session_requests (conversation_id) WHERE status = 'open'",
   "ALTER TABLE session_requests ADD COLUMN IF NOT EXISTS offer_lines jsonb NOT NULL DEFAULT '[]'::jsonb",
   "COMMENT ON COLUMN session_requests.offer_lines IS 'Card lines: a struck time stays, and a replacement is nested under it.'",
+  "ALTER TABLE session_requests ADD COLUMN IF NOT EXISTS week_starts jsonb",
+  "COMMENT ON COLUMN session_requests.week_starts IS 'Monday-first clocks of a schedule booking. Empty for a dated offer.'",
+  "ALTER TABLE session_requests DROP CONSTRAINT IF EXISTS session_requests_slots",
+  `ALTER TABLE session_requests ADD CONSTRAINT session_requests_slots CHECK (
+     (jsonb_typeof(slots) = 'array' AND jsonb_array_length(slots) BETWEEN 1 AND 12)
+     OR (jsonb_typeof(week_starts) = 'array' AND jsonb_array_length(week_starts) = 7 AND jsonb_array_length(slots) = 0)
+   )`,
   "ALTER TABLE messages ADD COLUMN IF NOT EXISTS about_trainer_id uuid REFERENCES trainer_profiles(id) ON DELETE SET NULL",
   "COMMENT ON COLUMN messages.about_trainer_id IS 'Club trainer this message or booking is about. Empty for an ordinary message.'",
 ];

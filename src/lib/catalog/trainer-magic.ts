@@ -146,6 +146,7 @@ function profileToPublished(
       emailVerifiedAt: account?.emailVerifiedAt,
       phoneVerifiedAt: account?.phoneVerifiedAt,
     }),
+    createdSource: row.createdSource,
   };
 }
 
@@ -155,7 +156,7 @@ export const loadVisibleTrainerFn = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const db = getDb();
     const [row] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.slug, data.slug)).limit(1);
-    if (!row) return null;
+    if (!row || row.deletedAt) return null;
     const [account] = row.ownerUserId
       ? await db
         .select({ emailVerifiedAt: users.emailVerifiedAt, phoneVerifiedAt: users.phoneVerifiedAt })

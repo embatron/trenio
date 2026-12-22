@@ -167,12 +167,43 @@ export const proposeSessionFn = createServerFn({ method: "POST" })
     try {
       const result = await proposeSession(context.user, data);
       logMessage("message.session", context.user.id, "Запрос времени отправлен.", target, {
-        slots: data.slots.length,
+        slots: data.slots?.length ?? 0,
+        week: Boolean(data.weekStarts),
         about: Boolean(data.aboutTrainerSlug),
       });
       return result;
     } catch (error) {
-      rethrowMessage(error, "message.session", context.user.id, target, { slots: data.slots.length });
+      rethrowMessage(error, "message.session", context.user.id, target, { slots: data.slots?.length ?? 0 });
+    }
+  });
+
+export const proposeClubLinkFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ conversationId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    try {
+      const { proposeClubLinkInConversation } = await import("@/lib/clubs/club-link.server");
+      const result = await proposeClubLinkInConversation(context.user, data.conversationId);
+      logMessage("message.session", context.user.id, "Запрос привязки к клубу отправлен.", result.conversationId);
+      return result;
+    } catch (error) {
+      rethrowMessage(error, "message.session", context.user.id, data.conversationId);
+    }
+  });
+
+export const answerClubLinkFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ requestId: z.string().uuid(), action: z.enum(["confirm", "decline"]) }))
+  .handler(async ({ data, context }) => {
+    try {
+      const { answerClubLink } = await import("@/lib/clubs/club-link.server");
+      const result = await answerClubLink(context.user, data);
+      logMessage("message.session", context.user.id, "Ответ по привязке к клубу сохранён.", result.conversationId, {
+        action: data.action,
+      });
+      return result;
+    } catch (error) {
+      rethrowMessage(error, "message.session", context.user.id, data.requestId, { action: data.action });
     }
   });
 

@@ -255,6 +255,8 @@ export const sessionRequests = pgTable(
     awaiting: text("awaiting"),
     status: text("status").notNull(),
     slots: jsonb("slots").$type<string[]>().notNull(),
+    /** Monday-first clocks of a schedule booking. Empty for a dated offer. */
+    weekStarts: jsonb("week_starts").$type<(string | null)[] | null>(),
     /** Struck times and the replacements nested under them. Empty until the first answer. */
     offerLines: jsonb("offer_lines").$type<{ start: string; struck: boolean; for: "client" | "trainer" | null; nest: boolean }[]>().notNull().default([]),
     chosenStart: timestamp("chosen_start", { withTimezone: true }),
@@ -269,7 +271,7 @@ export const sessionRequests = pgTable(
     check("session_requests_awaiting", sql`${table.awaiting} is null or ${table.awaiting} in ('client', 'trainer')`),
     check(
       "session_requests_slots",
-      sql`jsonb_typeof(${table.slots}) = 'array' and jsonb_array_length(${table.slots}) between 1 and 12`,
+      sql`(jsonb_typeof(${table.slots}) = 'array' and jsonb_array_length(${table.slots}) between 1 and 12) or (jsonb_typeof(${table.weekStarts}) = 'array' and jsonb_array_length(${table.weekStarts}) = 7 and jsonb_array_length(${table.slots}) = 0)`,
     ),
   ],
 );

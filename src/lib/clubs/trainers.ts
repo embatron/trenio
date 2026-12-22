@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { optionalAuthMiddleware, requireAuthMiddleware } from "@/auth/middleware";
@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import {
   catalogProfiles,
   clubBranches,
+  clubLinkRequests,
   clubMemberships,
   trainerBranchLinks,
   trainerProfiles,
@@ -18,6 +19,7 @@ import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { CLUB_PATH_SLUG } from "./model";
 import { rememberClubRevision } from "./revision";
+import { clubGroups, type ClubGroup } from "./rules";
 
 const slugSchema = z
   .string()
@@ -155,6 +157,7 @@ export type TrainerClubCard = {
   onlineOnly: boolean;
   logoPath: string;
   trusted: boolean;
+  groups: Array<Pick<ClubGroup, "id" | "title" | "starts">>;
 };
 
 export const listTrainerClubsFn = createServerFn({ method: "GET" })
@@ -178,6 +181,7 @@ export const listTrainerClubsFn = createServerFn({ method: "GET" })
         addressLng: clubBranches.addressLng,
         onlineOnly: clubBranches.onlineOnly,
         logoPath: clubBranches.logoPath,
+        groups: clubBranches.groups,
         emailVerifiedAt: users.emailVerifiedAt,
         phoneVerifiedAt: users.phoneVerifiedAt,
       })
@@ -198,6 +202,7 @@ export const listTrainerClubsFn = createServerFn({ method: "GET" })
         and(
           eq(trainerProfiles.slug, data.slug),
           eq(trainerProfiles.status, "published"),
+          isNull(trainerProfiles.deletedAt),
           eq(trainerBranchLinks.status, "active"),
           eq(catalogProfiles.status, "published"),
         ),
@@ -214,6 +219,9 @@ export const listTrainerClubsFn = createServerFn({ method: "GET" })
       onlineOnly: row.onlineOnly,
       logoPath: row.logoPath,
       trusted: row.emailVerifiedAt != null || row.phoneVerifiedAt != null,
+      groups: clubGroups(row.groups)
+        .filter((group) => group.trainerSlug === data.slug)
+        .map((group) => ({ id: group.id, title: group.title, starts: group.starts })),
     }));
   });
 
@@ -233,6 +241,7 @@ export const listClubTrainersFn = createServerFn({ method: "GET" })
           eq(trainerBranchLinks.clubBranchId, club.profileId),
           eq(trainerBranchLinks.status, "active"),
           eq(trainerProfiles.status, "published"),
+          isNull(trainerProfiles.deletedAt),
           listedTrainer(trainerProfiles.slug),
         ),
       )
@@ -259,6 +268,7 @@ export const searchClubTrainersFn = createServerFn({ method: "POST" })
       .where(
         and(
           eq(trainerProfiles.status, "published"),
+          isNull(trainerProfiles.deletedAt),
           listedTrainer(trainerProfiles.slug),
           or(
             ilike(trainerProfiles.fullName, needle),
@@ -266,11 +276,12 @@ export const searchClubTrainersFn = createServerFn({ method: "POST" })
             ilike(trainerProfiles.lastName, needle),
             ilike(trainerProfiles.slug, needle),
           ),
+          ne(trainerProfiles.createdSource, "branch_created"),
           sql`not exists (
             select 1 from trainer_branch_links link
             where link.trainer_profile_id = ${trainerProfiles.id}
               and link.club_branch_id = ${club.profileId}
-              and link.status = 'active'
+              and link.status in ('active', 'pending')
           )`,
         ),
       )
@@ -294,64 +305,8 @@ export const addClubTrainerFn = createServerFn({ method: "POST" })
     const club = await clubBySlug(data.slug);
     if (!club) throw new AuthError("Клуб не найден.", "VALIDATION");
     await assertCanManage(club.profileId, context.user);
-    const [trainer] = await getDb()
-      .select({ id: trainerProfiles.id, slug: trainerProfiles.slug, status: trainerProfiles.status })
-      .from(trainerProfiles)
-      .where(and(eq(trainerProfiles.slug, data.trainerSlug), listedTrainer(trainerProfiles.slug)))
-      .limit(1);
-    if (!trainer || trainer.status !== "published") {
-      throw new AuthError("Можно добавить только опубликованного тренера.", "VALIDATION");
-    }
-    const [existing] = await getDb()
-      .select({ id: trainerBranchLinks.id, status: trainerBranchLinks.status })
-      .from(trainerBranchLinks)
-      .where(
-        and(
-          eq(trainerBranchLinks.clubBranchId, club.profileId),
-          eq(trainerBranchLinks.trainerProfileId, trainer.id),
-        ),
-      )
-      .limit(1);
-    if (existing?.status === "active") {
-      throw new AuthError("Этот тренер уже в клубе.", "VALIDATION");
-    }
-    try {
-      if (existing) {
-        await getDb()
-          .update(trainerBranchLinks)
-          .set({ status: "active", source: "branch_added", updatedAt: new Date() })
-          .where(eq(trainerBranchLinks.id, existing.id));
-      } else {
-        await getDb().insert(trainerBranchLinks).values({
-          trainerProfileId: trainer.id,
-          clubBranchId: club.profileId,
-          status: "active",
-          source: "branch_added",
-        });
-      }
-      await rememberClubRevision(club.profileId, {
-        actorUserId: context.user.id,
-        source: isStaff(context.user.roles) ? "admin" : "cabinet",
-      });
-      await writeLog({
-        level: "info",
-        domain: "form",
-        action: "club.trainer",
-        outcome: "success",
-        message: "Тренер добавлен в клуб",
-        actorUserId: context.user.id,
-        target: `${club.slug}/${trainer.slug}`,
-        route: "/me/clubs/$slug",
-      });
-      return { ok: true as const };
-    } catch (error) {
-      logCaught("form", "club.trainer", error, {
-        actorUserId: context.user.id,
-        target: `${club.slug}/${data.trainerSlug}`,
-      });
-      if (error instanceof AuthError) throw error;
-      throw new AuthError("Не удалось добавить тренера.", "VALIDATION");
-    }
+    const { proposeClubLink } = await import("./club-link.server");
+    return proposeClubLink(context.user, { clubSlug: data.slug, trainerSlug: data.trainerSlug });
   });
 
 export const removeClubTrainerFn = createServerFn({ method: "POST" })
@@ -383,7 +338,17 @@ export const removeClubTrainerFn = createServerFn({ method: "POST" })
           and(
             eq(trainerBranchLinks.clubBranchId, club.profileId),
             eq(trainerBranchLinks.trainerProfileId, trainer.id),
-            eq(trainerBranchLinks.status, "active"),
+            or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+          ),
+        );
+      await getDb()
+        .update(clubLinkRequests)
+        .set({ status: "declined", updatedAt: new Date() })
+        .where(
+          and(
+            eq(clubLinkRequests.clubBranchId, club.profileId),
+            eq(clubLinkRequests.trainerProfileId, trainer.id),
+            eq(clubLinkRequests.status, "open"),
           ),
         );
       await rememberClubRevision(club.profileId, {

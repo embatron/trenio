@@ -5,7 +5,7 @@ import { CLUB_ENTITY, clubAmenityList, clubFieldsFor, clubMayWrite, clubPaid, tr
 
 test("paid follows the inclusive date and is not a second flag", () => {
   assert.deepEqual(CLUB_ENTITY.paid.values, ["paid", "unpaid"]);
-  assert.equal(CLUB_ENTITY.paid.stored, "club_branches.promotion_until");
+  assert.equal(CLUB_ENTITY.paid.stored, "users.club_promotion_until");
   assert.equal(clubPaid("2099-01-01"), "paid");
   assert.equal(clubPaid("2000-01-01"), "unpaid");
   assert.equal(clubPaid(null), "unpaid");

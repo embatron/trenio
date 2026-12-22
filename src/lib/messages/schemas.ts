@@ -3,6 +3,7 @@ import { z } from "zod";
 import { reviewPlainText, reviewTextLength } from "@/lib/catalog/review-html";
 import { MESSAGE_ATTACHMENT_MAX_COUNT } from "@/lib/messages/attachments";
 import { groupCardPreview, passCardPreview, readGroupCard, readPassCard } from "@/lib/messages/pass-card";
+import type { ClubLinkCardDto } from "@/lib/clubs/club-link";
 import { SESSION_MAX_SLOTS, type SessionCardDto } from "@/lib/messages/sessions";
 
 export { MESSAGE_ATTACHMENT_MAX_COUNT };
@@ -64,12 +65,16 @@ export const proposeSessionSchema = z
   .object({
     conversationId: z.string().uuid().optional(),
     trainerProfileSlug: slugSchema.optional(),
-    slots: z.array(z.string().min(16).max(40)).min(1).max(SESSION_MAX_SLOTS),
+    slots: z.array(z.string().min(16).max(40)).max(SESSION_MAX_SLOTS).optional(),
+    weekStarts: z.array(z.string().max(5).nullable()).length(7).optional(),
     clientId: z.string().uuid("Некорректный идентификатор сообщения."),
     aboutTrainerSlug: slugSchema.optional(),
   })
   .refine((value) => Boolean(value.conversationId || value.trainerProfileSlug), {
     message: "Не указана переписка.",
+  })
+  .refine((value) => Boolean(value.weekStarts) || (value.slots?.length ?? 0) > 0, {
+    message: "Выберите хотя бы одно время.",
   });
 
 export const answerSessionSchema = z.object({
@@ -228,6 +233,8 @@ export type MessageDto = {
   attachments: MessageAttachmentDto[];
   /** A training-time offer drawn on this message. Empty for an ordinary message. */
   session: SessionCardDto | null;
+  /** A club asking this trainer to stand on the club page. Empty for an ordinary message. */
+  clubLink: ClubLinkCardDto | null;
 };
 
 /** Staff-only. The person named in the dialog header. */
@@ -244,6 +251,8 @@ export type ThreadResult = {
   trainerSeen: TrainerSeen | null;
   /** A participant may offer training times. A portal welcome has no card, so it stays false. */
   canBook: boolean;
+  /** The club side of a trainer–club dialog may ask that trainer to stand on the club page. */
+  canLinkTrainer: boolean;
   trainerName: string;
   trainerFirstName: string;
   trainerLastName: string;

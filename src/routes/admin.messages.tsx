@@ -21,9 +21,11 @@ import {
   unblockPairFn,
   closeConversationFn,
   dismissReportFn,
+  answerClubLinkFn,
   answerSessionFn,
   editMessageFn,
   ensureConversationFn,
+  proposeClubLinkFn,
   proposeSessionFn,
   clubTrainerNoteFn,
   listConversationsFn,
@@ -117,8 +119,10 @@ function StaffThreads() {
   const messagesFn = useServerFn(listMessagesFn);
   const sendFn = useServerFn(sendMessageFn);
   const proposeFn = useServerFn(proposeSessionFn);
+  const proposeLinkFn = useServerFn(proposeClubLinkFn);
   const noteFn = useServerFn(clubTrainerNoteFn);
   const answerFn = useServerFn(answerSessionFn);
+  const answerLinkFn = useServerFn(answerClubLinkFn);
   const editFn = useServerFn(editMessageFn);
   const uploadFn = useServerFn(uploadMessageFileFn);
   const queryClient = useQueryClient();
@@ -386,8 +390,19 @@ function StaffThreads() {
           await thread.refetch();
           await list.refetch();
         }}
+        onLinkTrainer={async () => {
+          if (!openId) return;
+          await proposeLinkFn({ data: { conversationId: openId } });
+          await thread.refetch();
+          await list.refetch();
+        }}
         onAnswer={async (requestId, action, slot, slots) => {
           await answerFn({ data: { requestId, action, slot, slots } });
+          await thread.refetch();
+          await list.refetch();
+        }}
+        onClubLinkAnswer={async (requestId, action) => {
+          await answerLinkFn({ data: { requestId, action } });
           await thread.refetch();
           await list.refetch();
         }}

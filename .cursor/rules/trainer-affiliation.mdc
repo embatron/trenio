@@ -1,0 +1,51 @@
+---
+description: Self-made trainers and club-created trainers follow different ownership
+alwaysApply: true
+---
+
+# Trainer affiliation
+
+A trainer is SelfMade (SM, «Самостоятельный тренер») or club-created («Тренер от клуба»). The stored source is `trainer_profiles.created_source`. Do not store a second flag.
+
+## Who is SM
+
+Staff create (`admin_created`), the trainer's own signup (`self`), and an import (`import`) are SM. The trainer owns the card, the messages, the account, and the statistics.
+
+## Who is club-created
+
+A club creates a trainer with the same card fields as a self-made profile, except the address. Add and edit use that same order: photos, main (headline, name, bio), documents, training (about, sports, experience, price, formats, audiences), then contacts (phone, Instagram, Telegram, Threads, email). The club form has no city or address fields. City and places come from the halls this card already stands on, at most three, and a club address save refreshes those cards. Under an added phone, Instagram, Telegram, or Threads the form shows «Не показывать на странице», checkbox first. Email has no checkbox. `ClubOwnedTrainerForm` renders `TrainerCardFields`. The source is `branch_created`. The owner account is the club. The card is verified at once. When the club account is confirmed, the card is published at once and stands on the public club page with the club plaque. `/me/trainers` keeps those cards. The club edits them. The club owns their views, likes, reviews, and other statistics. The cabinet page modes are the same three as any trainer: published, hidden, and archived. The club may delete a card it created. Delete sits in the same row as save, uses the trash icon, and asks for confirmation first. The row stays six months, then it is removed. While that hold is open the club can restore the card from the list. On the public club page a trainer card opens that trainer's public page.
+
+## Catalog and map
+
+An SM trainer stays on the general trainer cards, the map, search lists, and the sitemap.
+
+A club-created trainer stays on the club page either way. On a basic club account that trainer stays off the general trainer cards, the map, and the sitemap. On a paid account (`users.club_promotion_until` covers today in Europe/Minsk) that trainer enters the general catalog and the map.
+
+`listedInGeneralCatalog` in `src/lib/catalog/club-trainer-listing.ts` is the catalog filter. The map uses the same paid-account check.
+
+## Linking an SM trainer
+
+`/me/trainers` can ask an existing published SM trainer to stand on the club page. The club searches, then proposes. That send starts the club–trainer dialog. The club may also send the same request from an open personal dialog with that trainer, and only when the pair is trainer–club. The request is a card in that dialog, the same pattern as a training-time request. The trainer confirms or declines. Until the trainer confirms, the link stays `pending` and the public club page does not show that trainer.
+
+A linked SM trainer stays SM: catalog, map, own messages, own account, own statistics. The club does not take those views, does not promote that trainer, and does not receive that trainer's messages. On the trainer's own page, «Записаться» is handled by the trainer. On the club page every trainer card keeps «Записаться». That booking opens the club dialog, and the club handles it. A club-created card still books the club, and that trainer's statistics still belong to the club.
+
+When a trainer has an active club link, SM or club-created, the public trainer page shows the schedule of each group in that club whose `trainerSlug` is this trainer. When any of those rows is shown, the section heading is «Клуб и расписание». Those rows sit inside the club plaque, under the small heading «Расписание», with no borders. Each row has «Записаться». The form shows that group's day and time marks, the same marks as the schedule, and the request stores those marks. An SM trainer receives that request. A club-created trainer sends it to that club, with the trainer snippet. A group with no assignment stays off that page.
+
+```ts
+// wrong: the club attaches an SM trainer at once
+await addClubTrainer({ status: "active" });
+
+// right: the trainer confirms in the dialog
+await proposeClubLink({ clubSlug, trainerSlug });
+```
+
+## Do not
+
+- Treat `admin_created` or `import` as club-created.
+- Put an unpaid club-created trainer on general catalog cards or the map.
+- Activate an SM link before the trainer confirms.
+- Give the club the statistics of a linked SM trainer.
+- Send a club-page booking of a linked SM trainer to that trainer. That booking belongs to the club.
+- Show the link-request control in a dialog that is not trainer–club.
+- Ask a club-created trainer for a city or an address.
+- Show a club group on the trainer page when that trainer is not assigned to it.

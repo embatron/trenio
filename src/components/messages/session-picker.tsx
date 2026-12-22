@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { authErrorMessage } from "@/lib/auth/errors";
-import { SESSION_MAX_SLOTS, formatSlotLabel, sessionMonth, timesForDay, upcomingDays } from "@/lib/messages/sessions";
+import { SESSION_MAX_SLOTS, formatSlotLabel, minskParts, sessionMonth, timesForDay, upcomingDays } from "@/lib/messages/sessions";
 
 export function CalendarMark() {
   return (
@@ -421,6 +421,7 @@ export function SessionPicker({
   submitLabel,
   onSubmit,
   context,
+  initialSlots,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -429,6 +430,8 @@ export function SessionPicker({
   onSubmit: (slots: string[]) => Promise<void>;
   /** Trainer card this request came from. The thread stays with the club. */
   context?: { name: string; photo: string; detail: string } | null;
+  /** Times already chosen from a club schedule row. */
+  initialSlots?: readonly string[];
 }) {
   const [day, setDay] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -457,6 +460,7 @@ export function SessionPicker({
   const slot = times.find((item) => item.label === clock);
   const chosen = slot ? picked.includes(slot.start) : false;
   const atLimit = !chosen && picked.length >= SESSION_MAX_SLOTS;
+  const initialKey = (initialSlots ?? []).join("|");
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -482,20 +486,36 @@ export function SessionPicker({
 
   useEffect(() => {
     if (!open) return;
+    const ready = [...(initialSlots ?? [])].filter((start) => {
+      const at = new Date(start);
+      return !Number.isNaN(at.getTime()) && at.getTime() >= Date.now() - 60_000;
+    }).slice(0, SESSION_MAX_SLOTS);
+    const firstReady = ready[0] ? minskParts(new Date(ready[0])) : null;
     const first = upcomingDays()[0];
     const next = first ? timesForDay(first.key).find((item) => !item.past) : undefined;
-    setDay(first?.key ?? "");
-    setCalIndex(0);
-    if (next) {
+    const dayKey = firstReady
+      ? `${firstReady.year}-${String(firstReady.month).padStart(2, "0")}-${String(firstReady.day).padStart(2, "0")}`
+      : (first?.key ?? "");
+    setDay(dayKey);
+    const months: string[] = [];
+    for (const item of upcomingDays()) {
+      const stamp = item.key.slice(0, 7);
+      if (months[months.length - 1] !== stamp) months.push(stamp);
+    }
+    setCalIndex(Math.max(0, months.indexOf(dayKey.slice(0, 7))));
+    if (firstReady) {
+      setHour(firstReady.hour);
+      setMinute(firstReady.minute);
+    } else if (next) {
       const [nextHour, nextMinute] = next.label.split(":");
       setHour(Number(nextHour));
       setMinute(Number(nextMinute));
     }
-    setPicked([]);
+    setPicked(ready);
     setError(null);
     setBusy(false);
     setConfirmOpen(false);
-  }, [open]);
+  }, [open, initialKey]);
 
   useEffect(() => {
     if (!open || !active) return;

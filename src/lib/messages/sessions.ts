@@ -70,7 +70,11 @@ export type SessionState = {
   slots: string[];
   chosen: string | null;
   lines: OfferLine[];
+  /** Monday-first clocks of a schedule booking. Empty for a dated offer. */
+  weekStarts: (string | null)[] | null;
 };
+
+export const WEEK_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"] as const;
 
 export type SessionLine = {
   start: string;
@@ -93,6 +97,8 @@ export type SessionCardDto = {
   /** The sentence above the times in the dialog. */
   headline: string;
   lines: SessionLine[];
+  /** Schedule marks, Monday first. Empty for a dated offer. */
+  week: { day: string; time: string | null }[] | null;
 };
 
 type Ok<T> = { ok: true; value: T };
@@ -151,6 +157,39 @@ export function sessionParagraph(intro: string, slots: readonly string[]): strin
   const text = `${intro}: ${slots.map((slot) => formatSlotLabel(slot)).filter(Boolean).join("; ")}`;
   const safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<p>${safe}</p>`;
+}
+
+export function formatWeekLabel(starts: readonly (string | null | undefined)[]): string {
+  return WEEK_SHORT.flatMap((day, index) => {
+    const time = starts[index]?.trim();
+    return time ? [`${day} ${time}`] : [];
+  }).join(", ");
+}
+
+export function sessionWeekParagraph(intro: string, starts: readonly (string | null | undefined)[]): string {
+  const text = `${intro}: ${formatWeekLabel(starts)}`;
+  const safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<p>${safe}</p>`;
+}
+
+/** Seven Monday-first clocks. An empty day stays empty. At least one day must be on. */
+export function normalizeWeekStarts(raw: readonly (string | null | undefined)[]): Ok<(string | null)[]> | Fail {
+  if (raw.length !== 7) return { ok: false, message: "В расписании должно быть семь дней." };
+  const starts = raw.map((item) => {
+    const clock = weeklyClock(item);
+    if (!item || !String(item).trim()) return null;
+    if (!clock) return "";
+    return `${clock.hour}:${String(clock.minute).padStart(2, "0")}`;
+  });
+  if (starts.some((item) => item === "")) return { ok: false, message: "Некорректное время в расписании." };
+  if (!starts.some((item) => item)) return { ok: false, message: "В расписании нет времени." };
+  return { ok: true, value: starts };
+}
+
+export function readWeekStarts(value: unknown): (string | null)[] | null {
+  if (!Array.isArray(value) || value.length !== 7) return null;
+  const parsed = normalizeWeekStarts(value.map((item) => (typeof item === "string" ? item : null)));
+  return parsed.ok ? parsed.value : null;
 }
 
 /** Milliseconds until 09:00 Europe/Minsk on the next calendar day. */
@@ -214,6 +253,7 @@ function pack(lines: OfferLine[], status: SessionStatus, chosen: string | null, 
     slots: live.length > 0 ? live : fallback,
     chosen,
     lines,
+    weekStarts: null,
   };
 }
 
@@ -251,6 +291,19 @@ export function openSession(by: SessionSide, slots: readonly string[]): SessionS
     slots: [...slots],
     chosen: null,
     lines: linesFromSlots(slots, awaiting),
+    weekStarts: null,
+  };
+}
+
+export function openWeekSession(by: SessionSide, weekStarts: readonly (string | null)[]): SessionState {
+  const awaiting = by === "client" ? "trainer" : "client";
+  return {
+    status: "open",
+    awaiting,
+    slots: [],
+    chosen: null,
+    lines: [],
+    weekStarts: [...weekStarts],
   };
 }
 
@@ -262,11 +315,43 @@ export function answerSession(
   nextSlots: readonly string[] | null,
   now = Date.now(),
 ): Ok<{ state: SessionState; changed: boolean }> | Fail {
-  if (action === "confirm" && state.status === "confirmed" && state.chosen === slot) {
+  if (action === "confirm" && state.status === "confirmed" && (state.chosen === slot || (!slot && Boolean(state.weekStarts)))) {
     return { ok: true, value: { state, changed: false } };
   }
   if (action === "decline" && state.status === "declined") {
     return { ok: true, value: { state, changed: false } };
+  }
+  if (state.weekStarts && state.slots.length === 0) {
+    if (state.status !== "open") return { ok: false, message: "Этот запрос уже закрыт." };
+    if (state.awaiting !== actor) return { ok: false, message: "Сейчас отвечает другая сторона." };
+    if (action === "confirm") {
+      return {
+        ok: true,
+        value: { state: { ...state, status: "confirmed", awaiting: null }, changed: true },
+      };
+    }
+    if (action === "decline") {
+      return {
+        ok: true,
+        value: { state: { ...state, status: "declined", awaiting: null }, changed: true },
+      };
+    }
+    if (!nextSlots || nextSlots.length === 0) return { ok: false, message: "Выберите хотя бы одно время." };
+    const other: SessionSide = actor === "client" ? "trainer" : "client";
+    return {
+      ok: true,
+      value: {
+        state: {
+          status: "open",
+          awaiting: other,
+          slots: [...nextSlots],
+          chosen: null,
+          lines: linesFromSlots(nextSlots, other),
+          weekStarts: null,
+        },
+        changed: true,
+      },
+    };
   }
   const lines = state.lines.length > 0 ? state.lines : linesFromSlots(state.slots, state.awaiting);
   const live = liveStarts(lines);
@@ -390,10 +475,15 @@ export function sessionCard(
     slots: readonly string[];
     chosen: string | null;
     lines?: readonly OfferLine[];
+    weekStarts?: readonly (string | null)[] | null;
   },
   viewer: SessionSide | null,
   party: SessionParty = "trainer",
 ): SessionCardDto {
+  const weekStarts = row.weekStarts && row.slots.length === 0 ? readWeekStarts(row.weekStarts) : null;
+  const week = weekStarts
+    ? WEEK_SHORT.map((day, index) => ({ day, time: weekStarts[index] }))
+    : null;
   const lines = row.lines && row.lines.length > 0 ? row.lines : linesFromSlots(row.slots, row.awaiting);
   const view: SessionLine[] = row.status === "confirmed" && row.chosen
     ? [{ start: row.chosen, label: formatSlotLabel(row.chosen), struck: false, yours: false, nest: false }]
@@ -404,18 +494,24 @@ export function sessionCard(
       yours: row.status === "open" && !line.struck && viewer != null && line.for === viewer,
       nest: line.nest,
     }));
-  const yours = view.some((line) => line.yours);
+  const yours = week
+    ? row.status === "open" && viewer != null && row.awaiting === viewer
+    : view.some((line) => line.yours);
+  const weekLabel = weekStarts ? formatWeekLabel(weekStarts) : null;
   return {
     id: row.id,
     status: row.status,
     awaiting: row.awaiting,
     slots: row.slots.map((start) => ({ start, label: formatSlotLabel(start) })),
     chosen: row.chosen,
-    chosenLabel: row.chosen ? formatSlotLabel(row.chosen) : null,
+    chosenLabel: row.chosen ? formatSlotLabel(row.chosen) : weekLabel,
     yours,
     waitLabel: sessionWaitLabel(row.status, row.awaiting, yours, party),
-    headline: sessionHeadline(row.status, lines, party),
+    headline: week && row.status === "open"
+      ? (row.awaiting === "trainer" ? "Клиент запросил тренировку:" : `${cardOwnerWord(party)} предложил тренировку:`)
+      : sessionHeadline(row.status, lines, party),
     lines: view,
+    week,
   };
 }
 
@@ -454,6 +550,16 @@ export function upcomingDays(now = Date.now()): SessionDay[] {
     });
   }
   return days;
+}
+
+function weeklyClock(value: string | null | undefined) {
+  if (!value) return null;
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  return { hour, minute };
 }
 
 export function timesForDay(dayKeyValue: string, now = Date.now()): SessionTime[] {

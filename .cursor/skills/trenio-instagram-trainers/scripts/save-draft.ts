@@ -89,7 +89,7 @@ type ResolvedProfile = {
   presentationMode?: "source" | "adapted";
   presentation?: string;
   presentationQuotes?: string[];
-  /** Plain «Как проходят мои тренировки». Empty when the source never describes a session. */
+  /** Plain «Как проходят тренировки». Empty when the source never describes a session. */
   training?: string;
   trainingQuotes?: string[];
   sportQuotes?: string[];
@@ -1194,7 +1194,7 @@ async function saveOne(rawPath: string, settlements: string[]) {
   if (training && CTA_ONLY_TRAINING.test(training)) {
     fail(rawPath, "A booking invitation is not a training description. Leave training empty unless the source explains how a session works.");
   }
-  if (sessionInProfile && !training) fail(rawPath, "An approved source describes the session process. Write training («Как проходят мои тренировки»).");
+  if (sessionInProfile && !training) fail(rawPath, "An approved source describes the session process. Write training («Как проходят тренировки»).");
   if (!sessionInProfile && training && !trainingQuoted) fail(rawPath, "training describes a session that no approved training source supports.");
   if (training && !trainingQuotes.some((quote) => SESSION_CUE.test(quote)) && !trainingQuoted) {
     fail(rawPath, "trainingQuotes must include the line that describes the session.");

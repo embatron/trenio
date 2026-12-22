@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
 
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireAuthMiddleware } from "@/auth/middleware";
+import { normalizeEmail } from "@/auth/password";
 import { getDb } from "@/db";
 import {
   catalogProfiles,
@@ -15,17 +16,21 @@ import {
   users,
 } from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
+import { storedBelarusPhone } from "@/lib/auth/phone";
 import { isStaff } from "@/lib/auth/roles";
-import { assertBelarusCity } from "@/lib/catalog/belarus-city.server";
-import { reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
+import { readCertificates, type TrainerCertificate } from "@/lib/catalog/certificate-file";
+import { editorHtml, reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
 import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
-import { mirrorTrainingPlace, resolveTrainingPlaces } from "@/lib/geo/resolve";
-import { placesFromProfile, placesShape, type TrainerPlace } from "@/lib/geo/schemas";
+import { canonicalThreadsUrl } from "@/lib/catalog/threads-url";
+import { mirrorTrainingPlace } from "@/lib/geo/resolve";
+import { placesFromProfile, type TrainerPlace } from "@/lib/geo/schemas";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { blankTrainerPulse, loadProfilePulse } from "@/lib/catalog/trainer-views.server";
 import { clubSlugBase, CLUB_PATH_SLUG } from "./model";
 import type { ClubOwnedTrainer } from "./owned-trainer-rows";
 import { rememberClubRevision } from "./revision";
+import { clubTrainerHoldOpen } from "./trainer-hold";
+import { clubTrainerPlaces, placesFromHallIds } from "./trainer-places";
 
 export type { ClubOwnedTrainer };
 
@@ -43,11 +48,17 @@ export const clubTrainerCardSchema = z.object({
   lastName: z.string().trim().max(100, "Фамилия не длиннее 100 символов.").default(""),
   headline: z.string().trim().min(1, "Укажите заголовок.").max(200, "Заголовок не длиннее 200 символов."),
   bio: z.string().trim().max(8000),
+  about: z.string().trim().max(8000).default(""),
   sportSlugs: z.array(z.string().trim().min(1).max(40)).min(1, "Выберите вид спорта.").max(5),
-  city: z.string().trim().min(1, "Выберите город.").max(120),
-  places: placesShape.places.default([]),
   instagram: z.string().trim().max(300).default(""),
   telegram: z.string().trim().max(300).default(""),
+  threads: z.string().trim().max(300).default(""),
+  email: z.string().trim().max(320).default(""),
+  phone: z.string().trim().max(32).default(""),
+  hidePhone: z.boolean().default(false),
+  hideInstagram: z.boolean().default(false),
+  hideTelegram: z.boolean().default(false),
+  hideThreads: z.boolean().default(false),
   priceFrom: z.number().int().min(1).max(1_000_000).nullable().default(null),
   experienceYears: z.number().int().min(0).max(80).default(0),
   formats: z.array(z.enum(["individual", "group"])).max(2).default([]),
@@ -58,9 +69,13 @@ export type ClubTrainerDraft = z.infer<typeof clubTrainerCardSchema> & {
   slug: string;
   status: "draft" | "published" | "hidden" | "archived";
   photos: string[];
+  certificates: TrainerCertificate[];
   clubSlug: string;
   clubName: string;
   canPublish: boolean;
+  city: string;
+  district: string;
+  places: TrainerPlace[];
 };
 
 function fullName(firstName: string, lastName: string) {
@@ -163,7 +178,7 @@ async function hallsForNewCard(
   return halls;
 }
 
-async function ownedTrainer(userId: string, slug: string) {
+async function ownedTrainer(userId: string, slug: string, held = false) {
   const [row] = await getDb()
     .select()
     .from(trainerProfiles)
@@ -172,6 +187,7 @@ async function ownedTrainer(userId: string, slug: string) {
         eq(trainerProfiles.slug, slug),
         eq(trainerProfiles.ownerUserId, userId),
         eq(trainerProfiles.createdSource, "branch_created"),
+        held ? isNotNull(trainerProfiles.deletedAt) : isNull(trainerProfiles.deletedAt),
       ),
     )
     .limit(1);
@@ -188,6 +204,33 @@ async function accountCanPublish(userId: string) {
   return account?.emailVerifiedAt != null || account?.phoneVerifiedAt != null;
 }
 
+function storedAbout(value: string) {
+  const html = sanitizeReviewHtml(value);
+  return reviewPlainText(html) ? [html] : [];
+}
+
+function storedEmail(value: string) {
+  const email = normalizeEmail(value);
+  if (!email) return "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new AuthError("Укажите почту вида name@example.com.", "VALIDATION");
+  }
+  return email;
+}
+
+function hideFlags(
+  input: z.infer<typeof clubTrainerCardSchema>,
+  phone: string,
+  threads: string,
+) {
+  return {
+    hidePhone: Boolean(phone) && input.hidePhone,
+    hideInstagram: Boolean(input.instagram.trim()) && input.hideInstagram,
+    hideTelegram: Boolean(input.telegram.trim()) && input.hideTelegram,
+    hideThreads: Boolean(threads) && input.hideThreads,
+  };
+}
+
 function cleanCard(input: z.infer<typeof clubTrainerCardSchema>) {
   const bio = sanitizeReviewHtml(input.bio);
   if (reviewPlainText(bio).length < 10) {
@@ -195,7 +238,22 @@ function cleanCard(input: z.infer<typeof clubTrainerCardSchema>) {
   }
   const sports = trainerSportsFromSlugs(input.sportSlugs).sports;
   if (sports.length < 1) throw new AuthError("Выберите вид спорта.", "VALIDATION");
-  return { bio, sports };
+  const phone = input.phone.trim() ? storedBelarusPhone(input.phone) : "";
+  if (input.phone.trim() && !phone) {
+    throw new AuthError("Укажите мобильный номер Беларуси.", "VALIDATION");
+  }
+  const threads = canonicalThreadsUrl(input.threads);
+  if (threads == null) {
+    throw new AuthError("Укажите профиль Threads: https://www.threads.com/@имя", "VALIDATION");
+  }
+  return {
+    bio,
+    about: storedAbout(input.about),
+    sports,
+    phone: phone ?? "",
+    threads,
+    email: storedEmail(input.email),
+  };
 }
 
 export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
@@ -210,8 +268,11 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
         headline: trainerProfiles.headline,
         city: trainerProfiles.city,
         status: trainerProfiles.status,
+        avatarPath: trainerProfiles.avatarPath,
+        photos: trainerProfiles.photos,
         clubName: clubBranches.name,
         clubSlug: catalogProfiles.slug,
+        deletedAt: trainerProfiles.deletedAt,
       })
       .from(trainerProfiles)
       .innerJoin(
@@ -230,14 +291,66 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
         ),
       )
       .orderBy(asc(trainerProfiles.fullName));
+    return rows
+      .filter((row) => !row.deletedAt || clubTrainerHoldOpen(row.deletedAt))
+      .map((row) => ({
+        slug: row.slug,
+        name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+        photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
+        headline: row.headline,
+        city: row.city,
+        status: row.deletedAt ? "deleted" : row.status,
+        clubName: row.clubName,
+        clubSlug: row.clubSlug,
+        kind: "club" as const,
+        linkStatus: "active" as const,
+      }));
+  });
+
+export const listClubLinkedTrainersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }): Promise<ClubOwnedTrainer[]> => {
+    const halls = await writerHalls(context.user.id, context.user.roles);
+    if (halls.length === 0) return [];
+    const hallIds = halls.map((hall) => hall.profileId);
+    const rows = await getDb()
+      .select({
+        slug: trainerProfiles.slug,
+        firstName: trainerProfiles.firstName,
+        lastName: trainerProfiles.lastName,
+        fullName: trainerProfiles.fullName,
+        headline: trainerProfiles.headline,
+        city: trainerProfiles.city,
+        status: trainerProfiles.status,
+        avatarPath: trainerProfiles.avatarPath,
+        photos: trainerProfiles.photos,
+        clubName: clubBranches.name,
+        clubSlug: catalogProfiles.slug,
+        linkStatus: trainerBranchLinks.status,
+      })
+      .from(trainerBranchLinks)
+      .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
+      .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
+      .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+      .where(
+        and(
+          inArray(trainerBranchLinks.clubBranchId, hallIds),
+          ne(trainerProfiles.createdSource, "branch_created"),
+          or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+        ),
+      )
+      .orderBy(asc(trainerProfiles.fullName));
     return rows.map((row) => ({
       slug: row.slug,
       name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+      photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
       headline: row.headline,
       city: row.city,
-      status: row.status,
+      status: row.linkStatus === "pending" ? "pending" : row.status,
       clubName: row.clubName,
       clubSlug: row.clubSlug,
+      kind: "independent" as const,
+      linkStatus: row.linkStatus === "pending" ? "pending" as const : "active" as const,
     }));
   });
 
@@ -248,10 +361,11 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
     const halls = await hallsForNewCard(context.user.id, context.user.roles, data.clubSlug);
     const club = halls.find((hall) => hall.slug === data.clubSlug) ?? halls[0];
     if (!club) throw new AuthError("Добавлять тренеров может владелец клуба.", "FORBIDDEN");
-    const { bio, sports } = cleanCard(data);
-    const city = await assertBelarusCity(data.city);
-    if (!city) throw new AuthError("Выберите город.", "VALIDATION");
-    const places = await resolveTrainingPlaces(data.places, []);
+    const { bio, about, sports, phone, threads, email } = cleanCard(data);
+    const hidden = hideFlags(data, phone, threads);
+    const hallPlace = await placesFromHallIds(halls.map((hall) => hall.profileId));
+    const city = hallPlace.city;
+    const places = hallPlace.places;
     const mirror = mirrorTrainingPlace(places);
     const firstName = data.firstName.trim();
     const lastName = data.lastName.trim();
@@ -273,8 +387,8 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
             slug,
             instagramHandle: slug,
             sourceUrl: `https://trenio.by/trainers/${slug}`,
-            status: "draft",
-            verified: ready,
+            status: ready ? "published" : "draft",
+            verified: true,
             claimStatus: "claimed",
             createdSource: "branch_created",
             ownerUserId: context.user.id,
@@ -283,12 +397,14 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
             fullName: name,
             headline: data.headline.trim(),
             bio,
+            about,
             sports,
             primarySport: sports[0] ?? null,
             audiences: data.audiences,
             formats: data.formats,
             city,
-            citySlug: citySlug(city),
+            citySlug: city ? citySlug(city) : "",
+            district: hallPlace.district,
             trainingPlaces: places,
             address: mirror.address,
             addressLat: mirror.addressLat,
@@ -298,6 +414,10 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
             experienceYears: data.experienceYears,
             instagramUrl: data.instagram,
             telegram: data.telegram,
+            threads,
+            email,
+            phone,
+            ...hidden,
             claimToken,
             claimPath: `/trainers/claim/${claimToken}`,
             claimedAt: new Date(),
@@ -368,17 +488,27 @@ export const getClubTrainerFn = createServerFn({ method: "GET" })
       lastName: row.lastName,
       headline: row.headline,
       bio: row.bio,
+      about: editorHtml(row.about),
       sportSlugs: row.sports.map((sport) => sport.slug),
       city: row.city,
+      district: row.district,
       places: placesFromProfile(row),
       instagram: row.instagramUrl,
       telegram: row.telegram,
+      threads: row.threads,
+      email: row.email,
+      phone: row.phone,
+      hidePhone: row.hidePhone,
+      hideInstagram: row.hideInstagram,
+      hideTelegram: row.hideTelegram,
+      hideThreads: row.hideThreads,
       priceFrom: row.priceFrom,
       experienceYears: row.experienceYears,
       formats: row.formats,
       audiences: row.audiences,
       status,
       photos: row.photos,
+      certificates: readCertificates(row.certificates),
       clubSlug: link?.slug ?? "",
       clubName: link?.name ?? "",
       canPublish: await accountCanPublish(context.user.id),
@@ -390,10 +520,11 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
   .validator(clubTrainerCardSchema.extend({ slug: trainerSlugSchema }))
   .handler(async ({ data, context }) => {
     const row = await ownedTrainer(context.user.id, data.slug);
-    const { bio, sports } = cleanCard(data);
-    const city = await assertBelarusCity(data.city);
-    if (!city) throw new AuthError("Выберите город.", "VALIDATION");
-    const places = await resolveTrainingPlaces(data.places, placesFromProfile(row));
+    const { bio, about, sports, phone, threads, email } = cleanCard(data);
+    const hidden = hideFlags(data, phone, threads);
+    const hallPlace = await clubTrainerPlaces(row.id);
+    const city = hallPlace.city;
+    const places = hallPlace.places;
     const mirror = mirrorTrainingPlace(places);
     const firstName = data.firstName.trim();
     const lastName = data.lastName.trim();
@@ -406,12 +537,14 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
           fullName: fullName(firstName, lastName),
           headline: data.headline.trim(),
           bio,
+          about,
           sports,
           primarySport: sports[0] ?? null,
           audiences: data.audiences,
           formats: data.formats,
           city,
-          citySlug: citySlug(city),
+          citySlug: city ? citySlug(city) : "",
+          district: hallPlace.district,
           trainingPlaces: places,
           address: mirror.address,
           addressLat: mirror.addressLat,
@@ -421,6 +554,11 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
           experienceYears: data.experienceYears,
           instagramUrl: data.instagram,
           telegram: data.telegram,
+          threads,
+          email,
+          phone,
+          ...hidden,
+          verified: true,
           updatedAt: new Date(),
         })
         .where(and(eq(trainerProfiles.id, row.id), ne(trainerProfiles.createdSource, "self")));
@@ -458,7 +596,7 @@ export const setClubTrainerStatusFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       slug: trainerSlugSchema,
-      status: z.enum(["published", "hidden", "archived", "draft"]),
+      status: z.enum(["published", "hidden", "archived"]),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -488,6 +626,84 @@ export const setClubTrainerStatusFn = createServerFn({ method: "POST" })
       route: "/me/clubs/$slug/trainers/$trainerSlug",
     });
     return { ok: true as const, status: data.status };
+  });
+
+export const deleteClubTrainerFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: trainerSlugSchema }))
+  .handler(async ({ data, context }) => {
+    try {
+      const row = await ownedTrainer(context.user.id, data.slug);
+      const now = new Date();
+      await getDb()
+        .update(trainerProfiles)
+        .set({
+          heldStatus: row.status,
+          status: "hidden",
+          deletedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(trainerProfiles.id, row.id));
+      await writeLog({
+        level: "info",
+        domain: "form",
+        action: "club.trainer",
+        outcome: "success",
+        message: "Клуб удалил карточку тренера",
+        actorUserId: context.user.id,
+        target: row.slug,
+        route: "/me/clubs/$slug/trainers/$trainerSlug",
+        context: { holdMonths: 6 },
+      });
+      return { ok: true as const };
+    } catch (error) {
+      logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: data.slug });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось удалить карточку.", "VALIDATION");
+    }
+  });
+
+export const restoreClubTrainerFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: trainerSlugSchema }))
+  .handler(async ({ data, context }) => {
+    try {
+      const row = await ownedTrainer(context.user.id, data.slug, true);
+      if (!clubTrainerHoldOpen(row.deletedAt)) {
+        throw new AuthError("Срок хранения этой карточки уже истёк.", "VALIDATION");
+      }
+      const next =
+        row.heldStatus === "published" ||
+        row.heldStatus === "hidden" ||
+        row.heldStatus === "archived" ||
+        row.heldStatus === "draft"
+          ? row.heldStatus
+          : "hidden";
+      await getDb()
+        .update(trainerProfiles)
+        .set({
+          status: next,
+          heldStatus: null,
+          deletedAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(trainerProfiles.id, row.id));
+      await writeLog({
+        level: "info",
+        domain: "form",
+        action: "club.trainer",
+        outcome: "success",
+        message: "Клуб вернул карточку тренера",
+        actorUserId: context.user.id,
+        target: row.slug,
+        route: "/me/trainers",
+      });
+      return { ok: true as const };
+    } catch (error) {
+      logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: data.slug });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось вернуть карточку.", "VALIDATION");
+    }
   });
 
 /** The same pulse a trainer sees on /me, for a card this club created. */

@@ -207,7 +207,6 @@ export function TrainerMediaField({
 
   return (
     <div className="cabinet-media">
-      <p className="cabinet-note">Вертикальное фото 4:5, лучше 1200×1500. Первое становится главным на карточке.</p>
       {slots.length > 0 ? (
         <ul className="cabinet-photos" ref={listRef}>
           {slots.map((slot, index) => (

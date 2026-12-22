@@ -1,21 +1,29 @@
 import { useEffect, useId, useState } from "react";
 
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 
-import { CabinetModal } from "@/components/cabinet";
+import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { ClubOwnedTrainerForm } from "@/components/club-owned-trainer-form";
-import { EntityPulse } from "@/components/trainer-cabinet-pulse";
+import { ClubTrainerBind } from "@/components/club-trainer-bind";
+import { DialogCloseButton } from "@/components/dialog-close";
 import { TrainerName } from "@/components/trainer-name";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
-import type { TrainerCabinetPulse } from "@/lib/catalog/trainer-views";
-import type { ClubOwnedTrainer, ClubTrainerDraft } from "@/lib/clubs/owned-trainers";
+import { OWN_PROFILE_STATUSES, type OwnProfileStatus } from "@/lib/catalog/trainer-own";
+import {
+  deleteClubTrainerFn,
+  restoreClubTrainerFn,
+  setClubTrainerStatusFn,
+  type ClubOwnedTrainer,
+  type ClubTrainerDraft,
+} from "@/lib/clubs/owned-trainers";
 import {
   addClubTrainerFn,
   searchClubTrainersFn,
   type ClubTrainerCard,
 } from "@/lib/clubs/trainers";
+import { CLUB_ENTITY } from "@/lib/clubs/entity";
 
 type Home = "me" | "admin";
 
@@ -25,7 +33,35 @@ const STATUS_LABEL: Record<string, string> = {
   hidden: "Скрыта",
   archived: "Снята с публикации",
   declined: "Не опубликована",
+  pending: "Ждём ответа тренера",
+  deleted: "Удалена",
 };
+
+function statusTone(status: string) {
+  if (
+    status === "published" ||
+    status === "pending" ||
+    status === "draft" ||
+    status === "hidden" ||
+    status === "archived" ||
+    status === "declined" ||
+    status === "deleted"
+  ) {
+    return status;
+  }
+  return "draft";
+}
+
+const PAGE_MODE_LABEL: Record<OwnProfileStatus, string> = {
+  published: "Опубликована",
+  hidden: "Скрыта",
+  archived: "Снята с публикации",
+};
+
+function affiliationLabel(kind: ClubOwnedTrainer["kind"]) {
+  const id = kind === "independent" ? "independent" : "club";
+  return CLUB_ENTITY.trainerAffiliation.values.find((item) => item.id === id)?.label ?? "";
+}
 
 function trainersTo(home: Home) {
   return home === "admin" ? "/admin/clubs/$slug/trainers" : "/me/clubs/$slug/trainers";
@@ -55,40 +91,155 @@ export function ClubOwnedTrainerTable({
   if (rows.length === 0) return null;
   return (
     <div className="cabinet-table-wrap">
-      <table className="cabinet-table cabinet-table--club">
+      <table className="cabinet-table cabinet-table--club cabinet-table--roster">
         <thead>
           <tr>
-            <th>Тренер</th>
-            {showClub ? <th>Клуб</th> : null}
-            <th>Город</th>
-            <th>Статус</th>
+            <th className="is-person">Тренер</th>
+            <th className="is-kind">Принадлежность</th>
+            {showClub ? <th className="is-club">Клубы</th> : null}
+            <th className="is-city">Город</th>
+            <th className="is-status">Статус</th>
             <th>Действия</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((trainer) => (
             <tr key={trainer.slug}>
-              <td data-label="Тренер">
-                <strong>{trainer.name}</strong>
-                <span className="cabinet-person__meta">{trainer.headline}</span>
+              <td data-label="Тренер" className="is-person">
+                <div className="cabinet-person">
+                  <UserAvatar name={trainer.name} src={trainer.photo} size={44} />
+                  <div className="cabinet-person__text">
+                    {trainer.status === "deleted" ? (
+                      <strong>{trainer.name}</strong>
+                    ) : (
+                      <Link
+                        className="cabinet-id__line"
+                        to="/trainers/$slug"
+                        params={{ slug: trainer.slug }}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Открыть публичный профиль"
+                      >
+                        <strong>{trainer.name}</strong>
+                        <span className="cabinet-id__open" aria-hidden="true">
+                          <svg viewBox="0 0 24 24">
+                            <path d="M14 5h5v5" />
+                            <path d="M13 11l6-6" />
+                            <path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />
+                          </svg>
+                        </span>
+                      </Link>
+                    )}
+                    {trainer.headline ? <span className="cabinet-person__meta">{trainer.headline}</span> : null}
+                  </div>
+                </div>
               </td>
-              {showClub ? <td data-label="Клуб">{trainer.clubName}</td> : null}
-              <td data-label="Город">{trainer.city}</td>
-              <td data-label="Статус">{STATUS_LABEL[trainer.status] ?? "Не опубликована"}</td>
+              <td data-label="Принадлежность" className="is-kind">
+                <span className={`cabinet-kind cabinet-kind--${trainer.kind === "independent" ? "independent" : "club"}`}>
+                  {affiliationLabel(trainer.kind)}
+                </span>
+              </td>
+              {showClub ? <td data-label="Клубы" className="is-club">{trainer.clubName}</td> : null}
+              <td data-label="Город" className="is-city">{trainer.city || "—"}</td>
+              <td data-label="Статус" className="is-status">
+                <span className={`cabinet-status cabinet-status--${statusTone(trainer.status)}`}>
+                  {STATUS_LABEL[trainer.status] ?? "Не опубликована"}
+                </span>
+              </td>
               <td data-label="Действия">
-                <Link
-                  className="cabinet-form__ghost"
-                  to={editTo(home)}
-                  params={{ slug: clubSlug || trainer.clubSlug, trainerSlug: trainer.slug }}
-                >
-                  Карточка
-                </Link>
+                <div className="cabinet-actions">
+                  {trainer.status === "deleted" ? (
+                    <ClubTrainerRestore slug={trainer.slug} />
+                  ) : (
+                    <>
+                      {trainer.kind === "independent" ? null : (
+                        <Link
+                          className="cabinet-icon-btn"
+                          to={editTo(home)}
+                          params={{ slug: clubSlug || trainer.clubSlug, trainerSlug: trainer.slug }}
+                          aria-label="Редактировать"
+                          title="Редактировать"
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 20h8" />
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />
+                          </svg>
+                        </Link>
+                      )}
+                      <Link
+                        className="cabinet-icon-btn"
+                        to="/trainers/$slug"
+                        params={{ slug: trainer.slug }}
+                        target="_blank"
+                        aria-label="Просмотр"
+                        title="Просмотр"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </Link>
+                    </>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function ClubTrainerCreateChoice({
+  home,
+  clubSlug,
+  clubs,
+  back,
+}: {
+  home: Home;
+  clubSlug: string;
+  clubs: Array<{ slug: string; name: string }>;
+  back: { to: "/me/trainers" } | { to: "/me/clubs/$slug/trainers" | "/admin/clubs/$slug/trainers"; slug: string };
+}) {
+  const [mode, setMode] = useState<"card" | "bind">("card");
+  return (
+    <section className="cabinet-card">
+      <h2>Новый тренер</h2>
+      <p className="cabinet-note">
+        {mode === "card"
+          ? "Одна карточка на все залы этого аккаунта. Вход и имя клуба не меняются."
+          : "Самостоятельный тренер появится на странице клуба после подтверждения в сообщениях."}
+      </p>
+      <div className="cabinet-form__actions">
+        {back.to === "/me/trainers" ? (
+          <Link className="cabinet-form__ghost" to="/me/trainers">
+            Все тренеры
+          </Link>
+        ) : (
+          <Link className="cabinet-form__ghost" to={back.to} params={{ slug: back.slug }}>
+            Все тренеры
+          </Link>
+        )}
+      </div>
+      <div className="cabinet-choices club-trainer-add" role="group" aria-label="Как добавить тренера">
+        <button type="button" className={mode === "card" ? "is-on" : undefined} onClick={() => setMode("card")}>
+          Новая карточка
+        </button>
+        <button type="button" className={mode === "bind" ? "is-on" : undefined} onClick={() => setMode("bind")}>
+          Привязать самостоятельного тренера
+        </button>
+      </div>
+      {mode === "card" ? (
+        <ClubOwnedTrainerForm home={home} clubs={clubs} />
+      ) : clubSlug ? (
+        <div className="club-trainer-add__bind">
+          <ClubTrainerBind clubSlug={clubSlug} home={home} />
+        </div>
+      ) : (
+        <p className="cabinet-empty">Сначала добавьте клуб.</p>
+      )}
+    </section>
   );
 }
 
@@ -102,59 +253,219 @@ export function ClubTrainerCreatePage({
   name: string;
 }) {
   return (
-    <section className="cabinet-card">
-      <h2>Новый тренер</h2>
-      <p className="cabinet-note">Одна карточка на все залы этого аккаунта. Вход и имя клуба не меняются.</p>
-      <div className="cabinet-form__actions">
-        <Link className="cabinet-form__ghost" to={trainersTo(home)} params={{ slug }}>
-          Все тренеры
-        </Link>
-      </div>
-      <ClubOwnedTrainerForm home={home} clubs={[{ slug, name }]} />
-    </section>
+    <ClubTrainerCreateChoice
+      home={home}
+      clubSlug={slug}
+      clubs={[{ slug, name }]}
+      back={{ to: trainersTo(home), slug }}
+    />
   );
 }
 
-export function ClubAccountTrainerCreatePage() {
-  return (
-    <section className="cabinet-card">
-      <h2>Новый тренер</h2>
-      <p className="cabinet-note">Одна карточка на все залы этого аккаунта. Вход и имя клуба не меняются.</p>
-      <div className="cabinet-form__actions">
-        <Link className="cabinet-form__ghost" to="/me/trainers">
-          Все тренеры
-        </Link>
-      </div>
-      <ClubOwnedTrainerForm home="me" clubs={[]} />
-    </section>
-  );
+export function ClubAccountTrainerCreatePage({ clubSlug }: { clubSlug: string }) {
+  return <ClubTrainerCreateChoice home="me" clubSlug={clubSlug} clubs={[]} back={{ to: "/me/trainers" }} />;
 }
 
 export function ClubTrainerEditPage({
   home,
   trainer,
-  pulse,
 }: {
   home: Home;
   trainer: ClubTrainerDraft;
-  pulse: TrainerCabinetPulse;
 }) {
   return (
     <section className="cabinet-card">
       <h2>
         {trainer.firstName} {trainer.lastName}
       </h2>
-      <EntityPulse views={pulse} />
-      <div className="cabinet-form__actions">
-        <Link className="cabinet-form__ghost" to={trainersTo(home)} params={{ slug: trainer.clubSlug }}>
-          Все тренеры
-        </Link>
-        <Link className="cabinet-form__ghost" to="/trainers/$slug" params={{ slug: trainer.slug }} target="_blank">
-          Открыть страницу
-        </Link>
-      </div>
-      <ClubOwnedTrainerForm home={home} clubs={[{ slug: trainer.clubSlug, name: trainer.clubName }]} draft={trainer} />
+      <ClubTrainerPageStatus trainer={trainer} />
+      <ClubOwnedTrainerForm
+        home={home}
+        clubs={[{ slug: trainer.clubSlug, name: trainer.clubName }]}
+        draft={trainer}
+        besideSave={<ClubTrainerDelete home={home} trainer={trainer} />}
+      />
     </section>
+  );
+}
+
+function ClubTrainerPageStatus({ trainer }: { trainer: ClubTrainerDraft }) {
+  const router = useRouter();
+  const saveStatus = useAuthServerFn(setClubTrainerStatusFn);
+  const chosen = trainer.status;
+  const [pending, setPending] = useState(false);
+  const [asked, setAsked] = useState<OwnProfileStatus | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!asked) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !pending) setAsked(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [asked, pending]);
+  function ask(next: OwnProfileStatus) {
+    if (pending || next === chosen) return;
+    setAsked(next);
+  }
+  function apply() {
+    if (!asked || pending) return;
+    const next = asked;
+    setPending(true);
+    setError("");
+    void saveStatus({ data: { slug: trainer.slug, status: next } })
+      .then(() => {
+        setAsked(null);
+        return router.invalidate();
+      })
+      .catch((err: unknown) => setError(authErrorMessage(err) || "Не удалось сменить статус страницы."))
+      .finally(() => setPending(false));
+  }
+  return (
+    <div className="cabinet-page-status-block" id="trainer-page-status">
+      <div className="cabinet-page-status">
+        <h2>Страница</h2>
+        <span className={`cabinet-status cabinet-status--${chosen}`}>{STATUS_LABEL[chosen] ?? "Не опубликована"}</span>
+      </div>
+      <fieldset className="publish-pick" disabled={pending}>
+        <legend>Режим страницы</legend>
+        <div className="publish-pick__row" role="group" aria-label="Режим страницы">
+          {OWN_PROFILE_STATUSES.map((mode) => {
+            const on = chosen === mode;
+            return (
+              <label key={mode} className={`publish-pick__option is-${mode}${on ? " is-on" : ""}`}>
+                <input type="checkbox" checked={on} onChange={() => ask(mode)} />
+                <span className="publish-pick__box" aria-hidden="true" />
+                <span>{PAGE_MODE_LABEL[mode]}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      {!trainer.canPublish ? (
+        <p className="cabinet-note">Сначала подтвердите почту или телефон клуба.</p>
+      ) : null}
+      {asked ? (
+        <CabinetModal onClick={() => { if (!pending) setAsked(null); }}>
+          <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="club-page-status-title" onClick={(event) => event.stopPropagation()}>
+            <DialogCloseButton disabled={pending} onClick={() => setAsked(null)} />
+            <h2 id="club-page-status-title">Сохранить статус?</h2>
+            <p>
+              {`Страница станет «${PAGE_MODE_LABEL[asked]}». В каталоге она ${asked === "published" ? "будет видна" : "не будет видна"}.`}
+            </p>
+            <div className="cabinet-modal__actions">
+              <button type="button" onClick={apply} disabled={pending}>
+                {pending ? "Сохранение…" : "Сохранить"}
+              </button>
+              <button type="button" className="cabinet-form__ghost" onClick={() => setAsked(null)} disabled={pending}>
+                Отмена
+              </button>
+            </div>
+          </div>
+        </CabinetModal>
+      ) : null}
+      {error ? <CabinetNotice title="Не получилось" message={error} onClose={() => setError("")} /> : null}
+    </div>
+  );
+}
+
+function ClubTrainerDelete({ home, trainer }: { home: Home; trainer: ClubTrainerDraft }) {
+  const router = useRouter();
+  const remove = useAuthServerFn(deleteClubTrainerFn);
+  const [pending, setPending] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [error, setError] = useState("");
+  function apply() {
+    if (pending) return;
+    setPending(true);
+    setError("");
+    void remove({ data: { slug: trainer.slug } })
+      .then(async () => {
+        setAsked(false);
+        if (home === "admin") {
+          await router.navigate({ to: "/admin/clubs/$slug/trainers", params: { slug: trainer.clubSlug } });
+          return;
+        }
+        await router.navigate({ to: "/me/trainers" });
+      })
+      .catch((err: unknown) => setError(authErrorMessage(err) || "Не удалось удалить карточку."))
+      .finally(() => setPending(false));
+  }
+  return (
+    <>
+      <button type="button" className="cabinet-form__ghost club-trainer-delete" onClick={() => setAsked(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16" />
+          <path d="M10 7V5h4v2" />
+          <path d="M6 7l1 13h10l1-13" />
+          <path d="M10 11v6M14 11v6" />
+        </svg>
+        Удалить
+      </button>
+      {asked ? (
+        <CabinetModal onClick={() => { if (!pending) setAsked(false); }}>
+          <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="club-trainer-delete-title" onClick={(event) => event.stopPropagation()}>
+            <DialogCloseButton disabled={pending} onClick={() => setAsked(false)} />
+            <h2 id="club-trainer-delete-title">Удалить карточку?</h2>
+            <p>Карточка исчезнет со страницы клуба. В списке она останется 6 месяцев, потом данные стираются.</p>
+            <div className="cabinet-modal__actions">
+              <button type="button" onClick={apply} disabled={pending}>
+                {pending ? "Удаление…" : "Удалить"}
+              </button>
+              <button type="button" className="cabinet-form__ghost" onClick={() => setAsked(false)} disabled={pending}>
+                Отмена
+              </button>
+            </div>
+          </div>
+        </CabinetModal>
+      ) : null}
+      {error ? <CabinetNotice title="Не получилось" message={error} onClose={() => setError("")} /> : null}
+    </>
+  );
+}
+
+function ClubTrainerRestore({ slug }: { slug: string }) {
+  const router = useRouter();
+  const restore = useAuthServerFn(restoreClubTrainerFn);
+  const [pending, setPending] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [error, setError] = useState("");
+  function apply() {
+    if (pending) return;
+    setPending(true);
+    setError("");
+    void restore({ data: { slug } })
+      .then(async () => {
+        setAsked(false);
+        await router.invalidate();
+      })
+      .catch((err: unknown) => setError(authErrorMessage(err) || "Не удалось вернуть карточку."))
+      .finally(() => setPending(false));
+  }
+  return (
+    <>
+      <button type="button" className="cabinet-form__ghost" disabled={pending} onClick={() => setAsked(true)}>
+        Вернуть
+      </button>
+      {asked ? (
+        <CabinetModal onClick={() => { if (!pending) setAsked(false); }}>
+          <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="club-trainer-restore-title" onClick={(event) => event.stopPropagation()}>
+            <DialogCloseButton disabled={pending} onClick={() => setAsked(false)} />
+            <h2 id="club-trainer-restore-title">Вернуть карточку?</h2>
+            <p>Карточка снова появится в кабинете. На сайте она будет в том же режиме, что до удаления.</p>
+            <div className="cabinet-modal__actions">
+              <button type="button" onClick={apply} disabled={pending}>
+                {pending ? "Возврат…" : "Вернуть"}
+              </button>
+              <button type="button" className="cabinet-form__ghost" onClick={() => setAsked(false)} disabled={pending}>
+                Отмена
+              </button>
+            </div>
+          </div>
+        </CabinetModal>
+      ) : null}
+      {error ? <CabinetNotice title="Не получилось" message={error} onClose={() => setError("")} /> : null}
+    </>
   );
 }
 
@@ -201,6 +512,7 @@ export function ClubTrainerTags({
   onPickOpen: (open: boolean) => void;
   onAdded: (trainer: ClubTrainerCard) => void;
 }) {
+  const navigate = useNavigate();
   const search = useAuthServerFn(searchClubTrainersFn);
   const add = useAuthServerFn(addClubTrainerFn);
   const [query, setQuery] = useState("");
@@ -249,11 +561,15 @@ export function ClubTrainerTags({
     setPending(true);
     setNote("");
     void add({ data: { slug, trainerSlug: trainer.slug } })
-      .then(() => {
-        onAdded(trainer);
+      .then((result) => {
         setQuery("");
         setHits([]);
         onPickOpen(false);
+        if (staff) {
+          void navigate({ to: "/admin/messages", search: { conversation: result.conversationId } });
+        } else {
+          void navigate({ to: "/me/messages/$conversationId", params: { conversationId: result.conversationId } });
+        }
       })
       .catch((error: unknown) => setNote(authErrorMessage(error)))
       .finally(() => setPending(false));

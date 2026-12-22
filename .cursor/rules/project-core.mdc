@@ -40,7 +40,8 @@ Every implementation must consider:
 10. **Catalog filters** — option chips stay compact (`4px 12px`, 13px, no 44px minimum) in the sidebar, the collapsed bar, and the open panel. «Для ребёнка» matches children and teenagers together, from the homepage and from the filters. See `.cursor/rules/catalog-filters.mdc`
 11. **Trainer revisions** — each card keeps 100 post-images of its text and fields, including photo paths. Staff read the diff on the trainer page. See `.cursor/rules/trainer-revisions.mdc`
 12. **Header notices** — the header envelope opens messages and shows the unread total. The bell lists a new message, a like, blog activity, and a review or card change. Each row uses the mark of that subject, and the list loads the next page as it scrolls. The header has no favorites bookmark. See `.cursor/rules/notices.mdc`
-13. **Club plan** — a club is «Базовый» or «Продвижение» from one paid-until date. Staff set the date. Offers, the public FAQ, and club-created trainers on the shared map follow that date. See `.cursor/rules/club-plan.mdc`
+13. **Club plan** — a club account is «Базовый» or «Продвижение» from one paid-until date on the owner. That date covers every club of the account. Staff set the date. Offers, the public FAQ, and club-created trainers on the shared map and the general trainer cards follow that date. See `.cursor/rules/club-plan.mdc`
+14. **Trainer affiliation** — SM trainers and club-created trainers follow different ownership. A club binds an SM trainer only after that trainer confirms in messages. See `.cursor/rules/trainer-affiliation.mdc`
 
 ## Auth
 

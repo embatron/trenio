@@ -71,7 +71,9 @@ export function ConversationThread({
   onEarlier,
   onSend,
   onPropose,
+  onLinkTrainer,
   onAnswer,
+  onClubLinkAnswer,
   onEdit,
   onLike,
   onRetry,
@@ -98,7 +100,9 @@ export function ConversationThread({
   onEarlier: () => void;
   onSend: (body: string, files: ComposerFile[], replyToId?: number) => Promise<void>;
   onPropose?: (slots: string[]) => Promise<void>;
+  onLinkTrainer?: () => Promise<void>;
   onAnswer?: (requestId: string, action: "confirm" | "decline" | "counter", slot?: string, slots?: string[]) => Promise<void>;
+  onClubLinkAnswer?: (requestId: string, action: "confirm" | "decline") => Promise<void>;
   onEdit: (messageId: number, body: string) => Promise<void>;
   onLike?: (messageId: number) => void;
   onRetry: (message: ThreadMessage) => void;
@@ -135,6 +139,7 @@ export function ConversationThread({
   const openedMax = useRef(0);
   const logBox = useRef({ height: 0, firstId: null as number | null, conversationId: "" });
   const [reactionNotes, setReactionNotes] = useState<{ messageId: number; actorId: string; on: boolean }[]>([]);
+  const [linkOpen, setLinkOpen] = useState(false);
   useEffect(() => {
     setReactionNotes([]);
   }, [liveConversationId]);
@@ -739,6 +744,30 @@ export function ConversationThread({
               </form>
             </DialogContent>
           </Dialog>
+          <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Привязать к клубу</DialogTitle>
+              </DialogHeader>
+              <form
+                className="direct-report-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (busy || !onLinkTrainer) return;
+                  setLinkOpen(false);
+                  void onLinkTrainer();
+                }}
+              >
+                <p className="direct-report-form__note">
+                  Тренер получит карточку в этом диалоге. На странице клуба он появится после подтверждения.
+                </p>
+                <div className="direct-report-form__actions">
+                  <button type="button" onClick={() => setLinkOpen(false)}>Отмена</button>
+                  <button type="submit" className="direct-report-form__send" disabled={busy}>Отправить запрос</button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
           <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
             <DialogContent>
               <DialogHeader>
@@ -828,6 +857,8 @@ export function ConversationThread({
                     onSessionConfirm={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "confirm", start) : undefined}
                     onSessionDecline={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "decline", start) : undefined}
                     onSessionCounter={message.session && onAnswer ? (start, slots) => onAnswer(message.session!.id, "counter", start, slots) : undefined}
+                    onClubLinkConfirm={message.clubLink && onClubLinkAnswer ? () => onClubLinkAnswer(message.clubLink!.id, "confirm") : undefined}
+                    onClubLinkDecline={message.clubLink && onClubLinkAnswer ? () => onClubLinkAnswer(message.clubLink!.id, "decline") : undefined}
                     onFocusQuote={(id) => {
                       const node = threadRoot.current?.querySelector(`[data-message-id="${id}"]`);
                       if (!(node instanceof HTMLElement)) return;
@@ -864,6 +895,7 @@ export function ConversationThread({
             onCancelEdit={() => setEditing(null)}
             onActivity={(on) => notifyTyping(thread.conversationId, on)}
             onPropose={thread.canBook ? onPropose : undefined}
+            onLinkTrainer={thread.canLinkTrainer && onLinkTrainer ? () => setLinkOpen(true) : undefined}
             onSend={async (body, files) => {
               notifyTyping(thread.conversationId, false);
               if (editing) {

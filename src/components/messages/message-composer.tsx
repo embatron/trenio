@@ -30,6 +30,7 @@ export function MessageComposer({
   onSend,
   onActivity,
   onPropose,
+  onLinkTrainer,
 }: {
   limit: number;
   disabled: boolean;
@@ -42,6 +43,7 @@ export function MessageComposer({
   onSend: (body: string, files: ComposerFile[]) => Promise<void>;
   onActivity?: (typing: boolean) => void;
   onPropose?: (slots: string[]) => Promise<void>;
+  onLinkTrainer?: () => void;
 }) {
   const [html, setHtml] = useState(initialHtml);
   const [files, setFiles] = useState<ComposerFile[]>([]);
@@ -194,6 +196,21 @@ export function MessageComposer({
           >
             <CalendarMark />
             <span className="direct-composer__tip" aria-hidden="true">Предложить время</span>
+          </button>
+        ) : null}
+        {onLinkTrainer ? (
+          <button
+            type="button"
+            className="direct-composer__book"
+            aria-label="Привязать к клубу"
+            disabled={disabled || busy || editing}
+            onClick={onLinkTrainer}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.5.1l1.4-1.4a5 5 0 0 0-7.1-7.1L10.5 6" />
+              <path d="M14 11a5 5 0 0 0-7.5-.1L5.1 12.3a5 5 0 0 0 7.1 7.1L13.5 18" />
+            </svg>
+            <span className="direct-composer__tip" aria-hidden="true">Привязать к клубу</span>
           </button>
         ) : null}
         <SessionPicker

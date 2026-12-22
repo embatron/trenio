@@ -204,6 +204,8 @@ async function maybePurge(): Promise<void> {
   try {
     const { purgeExpiredAccounts } = await import("@/lib/account/delete-account");
     await purgeExpiredAccounts();
+    const { purgeExpiredClubTrainers } = await import("@/lib/clubs/trainer-hold.server");
+    await purgeExpiredClubTrainers();
   } catch (error) {
     console.error("[log] account purge failed", error instanceof Error ? error.message : "unknown");
   }
