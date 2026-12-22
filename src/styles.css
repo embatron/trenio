@@ -3931,7 +3931,7 @@ a.blog-comment__author:hover { color: var(--primary); }
 .club-day__time { font-size: 10px; font-weight: var(--fw-body); font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1; }
 .club-program .club-group:hover .club-day, .club-program .club-group:focus-visible .club-day { background: rgba(255, 255, 255, 0.22); color: #fff; }
 .club-program .club-group:hover .club-day.is-on, .club-program .club-group:focus-visible .club-day.is-on { background: #fff; color: var(--primary); }
-.club-group-editor { position: relative; display: grid; gap: 12px; width: min(440px, calc(100vw - 32px)); margin: auto; padding: 22px 22px 18px; border-radius: var(--card-radius); background: var(--white); color: var(--dark); }
+.club-group-editor { position: relative; display: grid; gap: 12px; width: min(560px, calc(100vw - 32px)); margin: auto; padding: 22px 22px 18px; border-radius: var(--card-radius); background: var(--white); color: var(--dark); }
 .club-group-editor__close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--dark); font-size: 22px; line-height: 1; cursor: pointer; }
 .club-group-editor__close:hover, .club-group-editor__close:focus-visible { color: var(--primary); }
 .club-group-editor label { display: grid; gap: 6px; min-width: 0; }

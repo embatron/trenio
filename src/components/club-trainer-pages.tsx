@@ -1,12 +1,12 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { ClubOwnedTrainerForm } from "@/components/club-owned-trainer-form";
 import { ClubTrainerBind } from "@/components/club-trainer-bind";
+import { ClubTrainerFace, ClubTrainerSortGrid } from "@/components/club-trainer-sort";
 import { DialogCloseButton } from "@/components/dialog-close";
-import { TrainerName } from "@/components/trainer-name";
 import { TrainerPageDialog } from "@/components/trainer-page-dialog";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
@@ -14,17 +14,13 @@ import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { OWN_PROFILE_STATUSES, type OwnProfileStatus } from "@/lib/catalog/trainer-own";
 import {
   deleteClubTrainerFn,
+  duplicateClubTrainerFn,
   restoreClubTrainerFn,
   setClubTrainerStatusFn,
   type ClubOwnedTrainer,
   type ClubTrainerDraft,
 } from "@/lib/clubs/owned-trainers";
-import {
-  addClubTrainerFn,
-  removeClubTrainerFn,
-  searchClubTrainersFn,
-  type ClubTrainerCard,
-} from "@/lib/clubs/trainers";
+import { removeClubTrainerFn, reorderClubTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
 import { CLUB_ENTITY } from "@/lib/clubs/entity";
 
 type Home = "me" | "admin";
@@ -92,10 +88,12 @@ export function ClubOwnedTrainerTable({
 }) {
   const router = useRouter();
   const removeTrainer = useAuthServerFn(removeClubTrainerFn);
+  const copyTrainer = useAuthServerFn(duplicateClubTrainerFn);
   const [preview, setPreview] = useState<ClubOwnedTrainer | null>(null);
   const [ask, setAsk] = useState<ClubOwnedTrainer | null>(null);
+  const [copyAsk, setCopyAsk] = useState<ClubOwnedTrainer | null>(null);
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   if (rows.length === 0) return null;
 
   async function unlink(trainer: ClubOwnedTrainer) {
@@ -107,7 +105,25 @@ export function ClubOwnedTrainerTable({
       await router.invalidate();
     } catch (error) {
       setAsk(null);
-      setNotice(authErrorMessage(error));
+      setNotice({ title: "Не удалось убрать", message: authErrorMessage(error) });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function copy(trainer: ClubOwnedTrainer) {
+    setPending(true);
+    try {
+      await copyTrainer({ data: { slug: trainer.slug } });
+      setCopyAsk(null);
+      await router.invalidate();
+      setNotice({
+        title: "Тренер скопирован",
+        message: "Черновик стоит в списке. Карточка, фото и контакты те же.",
+      });
+    } catch (error) {
+      setCopyAsk(null);
+      setNotice({ title: "Не удалось скопировать", message: authErrorMessage(error) });
     } finally {
       setPending(false);
     }
@@ -200,6 +216,21 @@ export function ClubOwnedTrainerTable({
                           <circle cx="12" cy="12" r="3" />
                         </svg>
                       </button>
+                      {trainer.kind === "independent" ? null : (
+                        <button
+                          type="button"
+                          className="cabinet-icon-btn"
+                          aria-label="Скопировать"
+                          title="Скопировать"
+                          disabled={pending}
+                          onClick={() => setCopyAsk(trainer)}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="8" y="8" width="12" height="12" rx="2" />
+                            <path d="M4 16V6a2 2 0 0 1 2-2h10" />
+                          </svg>
+                        </button>
+                      )}
                       {trainer.kind === "independent" && clubSlug ? (
                         <button
                           type="button"
@@ -251,7 +282,32 @@ export function ClubOwnedTrainerTable({
           </div>
         </CabinetModal>
       ) : null}
-      {notice ? <CabinetNotice title="Не удалось убрать" message={notice} onClose={() => setNotice(null)} /> : null}
+      {copyAsk ? (
+        <CabinetModal onClick={() => (pending ? undefined : setCopyAsk(null))}>
+          <div
+            className="cabinet-modal__card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="club-trainer-copy-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DialogCloseButton disabled={pending} onClick={() => setCopyAsk(null)} />
+            <h2 id="club-trainer-copy-title">Скопировать тренера</h2>
+            <p>
+              «{copyAsk.name}» станет черновиком. Карточка, фото и контакты останутся теми же.
+            </p>
+            <div className="cabinet-actions">
+              <button type="button" className="cabinet-form__submit" disabled={pending} onClick={() => void copy(copyAsk)}>
+                {pending ? "Копирование…" : "Скопировать"}
+              </button>
+              <button type="button" className="cabinet-form__ghost" disabled={pending} onClick={() => setCopyAsk(null)}>
+                Отмена
+              </button>
+            </div>
+          </div>
+        </CabinetModal>
+      ) : null}
+      {notice ? <CabinetNotice title={notice.title} message={notice.message} onClose={() => setNotice(null)} /> : null}
     </div>
   );
 }
@@ -564,204 +620,86 @@ export function ClubTrainerTags({
   trainers,
   canEdit,
   staff,
-  pickOpen,
-  onPickOpen,
-  onAdded,
+  onReorder,
 }: {
   slug: string;
   home: Home;
   trainers: ClubTrainerCard[];
   canEdit: boolean;
   staff: boolean;
-  pickOpen: boolean;
-  onPickOpen: (open: boolean) => void;
-  onAdded: (trainer: ClubTrainerCard) => void;
+  onReorder: (trainers: ClubTrainerCard[]) => void;
 }) {
-  const navigate = useNavigate();
-  const search = useAuthServerFn(searchClubTrainersFn);
-  const add = useAuthServerFn(addClubTrainerFn);
-  const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<ClubTrainerCard[]>([]);
+  const reorder = useAuthServerFn(reorderClubTrainersFn);
+  const savedOrder = useRef(trainers);
   const [note, setNote] = useState("");
-  const [pending, setPending] = useState(false);
-  const listId = useId();
 
   useEffect(() => {
-    if (!pickOpen) return;
-    setQuery("");
-    setHits([]);
-    setNote("");
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onPickOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onPickOpen, pickOpen]);
-
-  useEffect(() => {
-    if (!pickOpen) return;
-    const text = query.trim();
-    if (text.length < 2) {
-      setHits([]);
-      setNote(text ? "Введите хотя бы 2 буквы." : "");
-      return;
+    const current = trainers.map((row) => row.slug).join();
+    const saved = savedOrder.current.map((row) => row.slug).join();
+    if (current === saved || trainers.length !== savedOrder.current.length) {
+      savedOrder.current = trainers;
     }
-    const timer = window.setTimeout(() => {
-      setPending(true);
-      void search({ data: { slug, query: text } })
-        .then((rows) => {
-          setHits(rows);
-          setNote(rows.length === 0 ? "Такого тренера нет." : "");
-        })
-        .catch((error: unknown) => {
-          setHits([]);
-          setNote(authErrorMessage(error));
-        })
-        .finally(() => setPending(false));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [pickOpen, query, search, slug]);
+  }, [trainers]);
 
-  function choose(trainer: ClubTrainerCard) {
-    setPending(true);
-    setNote("");
-    void add({ data: { slug, trainerSlug: trainer.slug } })
-      .then((result) => {
-        setQuery("");
-        setHits([]);
-        onPickOpen(false);
-        if (staff) {
-          void navigate({ to: "/admin/messages", search: { conversation: result.conversationId } });
-        } else {
-          void navigate({ to: "/me/messages/$conversationId", params: { conversationId: result.conversationId } });
-        }
+  function saveOrder(next: ClubTrainerCard[]) {
+    const previous = savedOrder.current;
+    onReorder(next);
+    void reorder({ data: { slug, slugs: next.map((row) => row.slug) } })
+      .then(() => {
+        savedOrder.current = next;
+        setNote("");
       })
-      .catch((error: unknown) => setNote(authErrorMessage(error)))
-      .finally(() => setPending(false));
+      .catch((error: unknown) => {
+        onReorder(previous);
+        setNote(authErrorMessage(error));
+      });
   }
 
-  function openPick() {
-    setQuery("");
-    setHits([]);
-    setNote("");
-    onPickOpen(true);
+  if (trainers.length === 0) {
+    return (
+      <p className="club-trainer-cards__empty">
+        <Link to={trainersTo(home)} params={{ slug }}>
+          Добавить тренера
+        </Link>
+      </p>
+    );
   }
 
   return (
     <>
-    <ul className="club-trainer-cards">
-      {trainers.map((trainer) => {
-        const face = (
-          <>
-            <UserAvatar name={trainer.name} src={trainer.avatarPath} size={48} />
-            <TrainerName
-              firstName={trainer.firstName}
-              lastName={trainer.lastName}
-              empty={trainer.name}
-            />
-          </>
-        );
-        return (
-          <li key={trainer.id}>
-            {canEdit && staff ? (
+      <ClubTrainerSortGrid
+        trainers={trainers}
+        canDrag={canEdit && trainers.length > 1}
+        onReorder={onReorder}
+        onDrop={saveOrder}
+        renderCard={(trainer) => {
+          const face = <ClubTrainerFace trainer={trainer} />;
+          if (canEdit && staff) {
+            return (
               <Link
                 to="/admin/clubs/$slug/trainers/$trainerSlug"
                 params={{ slug, trainerSlug: trainer.slug }}
+                draggable={false}
               >
                 {face}
               </Link>
-            ) : canEdit ? (
-              <Link to={editTo(home)} params={{ slug, trainerSlug: trainer.slug }}>
+            );
+          }
+          if (canEdit) {
+            return (
+              <Link to={editTo(home)} params={{ slug, trainerSlug: trainer.slug }} draggable={false}>
                 {face}
               </Link>
-            ) : (
-              <span>{face}</span>
-            )}
-          </li>
-        );
-      })}
-      {canEdit ? (
-        <li className="club-trainer-cards__add">
-          <button
-            type="button"
-            className="club-trainer-cards__plus"
-            aria-label="Добавить тренера"
-            onClick={openPick}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-        </li>
-      ) : null}
-    </ul>
-    {pickOpen ? (
-      <CabinetModal
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onPickOpen(false);
+            );
+          }
+          return <span>{face}</span>;
         }}
-      >
-        <div
-          className="club-trainer-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="club-trainer-dialog-title"
-        >
-          <button
-            type="button"
-            className="club-trainer-dialog__close"
-            aria-label="Закрыть"
-            onClick={() => onPickOpen(false)}
-          >
-            ×
-          </button>
-          <h2 id="club-trainer-dialog-title">Добавление тренера</h2>
-          <div className="club-trainer-pick">
-            <input
-              value={query}
-              autoFocus
-              role="combobox"
-              aria-expanded={hits.length > 0 || note !== ""}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-label="Найти тренера"
-              placeholder="Имя или ник"
-              disabled={pending}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  if (hits[0]) choose(hits[0]);
-                }
-              }}
-            />
-            {hits.length > 0 || note ? (
-              <ul className="entity-menu" id={listId} role="listbox">
-                {hits.map((trainer) => (
-                  <li key={trainer.id}>
-                    <button
-                      type="button"
-                      role="option"
-                      onPointerDown={(event) => event.preventDefault()}
-                      onClick={() => choose(trainer)}
-                    >
-                      <UserAvatar name={trainer.name} src={trainer.avatarPath} size={36} />
-                      <span className="club-trainer-pick__name">{trainer.name}</span>
-                      <span>{trainer.city || trainer.slug}</span>
-                    </button>
-                  </li>
-                ))}
-                {note ? (
-                  <li className="entity-menu__hint">
-                    <p>{note}</p>
-                  </li>
-                ) : null}
-              </ul>
-            ) : null}
-          </div>
-        </div>
-      </CabinetModal>
-    ) : null}
+      />
+      {note ? (
+        <p className="cabinet-form__error" role="alert">
+          {note}
+        </p>
+      ) : null}
     </>
   );
 }

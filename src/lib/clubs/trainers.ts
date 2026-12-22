@@ -37,6 +37,7 @@ export type ClubTrainerCard = {
   avatarPath: string;
   sports: string;
   createdSource: string;
+  linkStatus: "pending" | "active";
 };
 
 function trainerName(row: { fullName: string; firstName: string; lastName: string }): string {
@@ -57,6 +58,7 @@ function cardFrom(row: {
   avatarPath: string;
   sports?: Array<{ label: string }>;
   createdSource: string;
+  linkStatus?: "pending" | "active";
 }): ClubTrainerCard {
   return {
     id: row.id,
@@ -68,6 +70,7 @@ function cardFrom(row: {
     city: row.city.trim(),
     avatarPath: row.avatarPath,
     createdSource: row.createdSource,
+    linkStatus: row.linkStatus === "pending" ? "pending" : "active",
     sports: (row.sports ?? [])
       .map((sport) => sport.label.trim())
       .filter(Boolean)
@@ -308,8 +311,102 @@ export const listClubTrainersFn = createServerFn({ method: "GET" })
           listedTrainer(trainerProfiles.slug),
         ),
       )
-      .orderBy(asc(trainerBranchLinks.createdAt));
-    return rows.map(cardFrom);
+      .orderBy(asc(trainerBranchLinks.sortOrder), asc(trainerBranchLinks.createdAt));
+    return rows.map((row) => cardFrom({ ...row, linkStatus: "active" }));
+  });
+
+export const listClubEditorTrainersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: slugSchema }))
+  .handler(async ({ data, context }): Promise<ClubTrainerCard[]> => {
+    const club = await clubBySlug(data.slug);
+    if (!club) return [];
+    if (!(await canSeeClub(club.profileId, club.status, context.user))) return [];
+    const rows = await getDb()
+      .select({ ...trainerColumns, linkStatus: trainerBranchLinks.status })
+      .from(trainerBranchLinks)
+      .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
+      .where(
+        and(
+          eq(trainerBranchLinks.clubBranchId, club.profileId),
+          or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+          isNull(trainerProfiles.deletedAt),
+          listedTrainer(trainerProfiles.slug),
+        ),
+      )
+      .orderBy(asc(trainerBranchLinks.sortOrder), asc(trainerBranchLinks.createdAt));
+    return rows.map((row) =>
+      cardFrom({ ...row, linkStatus: row.linkStatus === "pending" ? "pending" : "active" }),
+    );
+  });
+
+export const reorderClubTrainersFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: slugSchema,
+      slugs: z.array(z.string().trim().regex(/^[a-z0-9._-]{1,80}$/)).max(80),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const club = await clubBySlug(data.slug);
+    if (!club) throw new AuthError("Клуб не найден.", "VALIDATION");
+    await assertCanManage(club.profileId, context.user);
+    const { sameTrainerSlugs } = await import("./trainer-sort.server");
+    try {
+      const rows = await getDb()
+        .select({
+          id: trainerBranchLinks.id,
+          slug: trainerProfiles.slug,
+        })
+        .from(trainerBranchLinks)
+        .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
+        .where(
+          and(
+            eq(trainerBranchLinks.clubBranchId, club.profileId),
+            or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+            isNull(trainerProfiles.deletedAt),
+            listedTrainer(trainerProfiles.slug),
+          ),
+        );
+      if (!sameTrainerSlugs(rows.map((row) => row.slug), data.slugs)) {
+        throw new AuthError("Порядок тренеров не совпал со списком клуба.", "VALIDATION");
+      }
+      const bySlug = new Map(rows.map((row) => [row.slug, row.id]));
+      await getDb().transaction(async (tx) => {
+        for (const [index, slug] of data.slugs.entries()) {
+          const id = bySlug.get(slug);
+          if (!id) continue;
+          await tx
+            .update(trainerBranchLinks)
+            .set({ sortOrder: index + 1, updatedAt: new Date() })
+            .where(eq(trainerBranchLinks.id, id));
+        }
+      });
+      await rememberClubRevision(club.profileId, {
+        actorUserId: context.user.id,
+        source: isStaff(context.user.roles) ? "admin" : "cabinet",
+      });
+      await writeLog({
+        level: "info",
+        domain: "form",
+        action: "club.trainer",
+        outcome: "success",
+        message: "Порядок тренеров клуба сохранён",
+        actorUserId: context.user.id,
+        target: club.slug,
+        route: "/me/clubs/$slug",
+        context: { count: data.slugs.length },
+      });
+      return { ok: true as const };
+    } catch (error) {
+      logCaught("form", "club.trainer", error, {
+        actorUserId: context.user.id,
+        target: club.slug,
+      });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось сохранить порядок тренеров.", "VALIDATION");
+    }
   });
 
 export const searchClubTrainersFn = createServerFn({ method: "POST" })

@@ -3,7 +3,7 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { consumeRateLimit, RATE_LIMITED_MESSAGE } from "@/auth/rate-limit";
@@ -744,7 +744,8 @@ export const duplicateOwnClubFn = createServerFn({ method: "POST" })
     const links = await getDb()
       .select()
       .from(trainerBranchLinks)
-      .where(and(eq(trainerBranchLinks.clubBranchId, row.profileId), eq(trainerBranchLinks.status, "active")));
+      .where(and(eq(trainerBranchLinks.clubBranchId, row.profileId), eq(trainerBranchLinks.status, "active")))
+      .orderBy(asc(trainerBranchLinks.sortOrder), asc(trainerBranchLinks.createdAt));
     try {
       await getDb().transaction(async (tx) => {
         await tx.insert(catalogProfiles).values({
@@ -804,12 +805,13 @@ export const duplicateOwnClubFn = createServerFn({ method: "POST" })
         }
         if (links.length > 0) {
           await tx.insert(trainerBranchLinks).values(
-            links.map((link) => ({
+            links.map((link, index) => ({
               trainerProfileId: link.trainerProfileId,
               clubBranchId: id,
               status: "active" as const,
               source: "branch_added" as const,
               isPrimary: link.isPrimary,
+              sortOrder: link.sortOrder || index + 1,
             })),
           );
         }

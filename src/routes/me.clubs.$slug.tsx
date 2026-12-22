@@ -45,7 +45,7 @@ import {
   setAdminClubStatusFn,
   setOwnClubStatusFn,
 } from "@/lib/clubs/functions";
-import { listClubTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
+import { listClubEditorTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
 import { canOwnerPublishClub, clubNick, clubNickFromPlace, clubNickIssue, clubRequiredIssues, CLUB_HEADLINE_MAX, CLUB_NAME_MAX, CLUB_NICK_MAX, type OwnClubRecord } from "@/lib/clubs/model";
 import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
 import { isStaff } from "@/lib/auth/roles";
@@ -73,7 +73,7 @@ export const Route = createFileRoute("/me/clubs/$slug")({
     const club = await getOwnClubFn({ data: { slug: params.slug } });
     if (!club) throw notFound();
     if (club.slug !== params.slug) throw redirect({ to: "/me/clubs/$slug", params: { slug: club.slug } });
-    const trainers = await listClubTrainersFn({ data: { slug: params.slug } });
+    const trainers = await listClubEditorTrainersFn({ data: { slug: params.slug } });
     return { club, trainers };
   },
   head: ({ loaderData }) => ({
@@ -125,7 +125,6 @@ export function ClubEditor({
   const [passes, setPasses] = useState<ClubPass[]>(club.passes);
   const [groups, setGroups] = useState<ClubGroup[]>(club.groups);
   const [trainerRows, setTrainerRows] = useState(trainers);
-  const [trainerPick, setTrainerPick] = useState(false);
   const savedPhones = club.contacts
     .filter((contact) => contact.kind === "phone")
     .map((contact) => contact.value);
@@ -603,32 +602,14 @@ export function ClubEditor({
           </p>
         </ClubEditorFold>
         {mayOpenTrainers || trainerRows.length > 0 ? (
-          <ClubEditorFold
-            id="club-trainers"
-            title="Тренеры клуба"
-            aside={
-              mayOpenTrainers ? (
-                <ClubAddPlus
-                  label="Добавить тренера"
-                  onClick={(event) => {
-                    holdFold(event);
-                    setTrainerPick(true);
-                  }}
-                />
-              ) : null
-            }
-          >
+          <ClubEditorFold id="club-trainers" title="Тренеры клуба">
             <ClubTrainerTags
               slug={club.slug}
               home={staff ? "admin" : "me"}
               trainers={trainerRows}
               canEdit={mayOpenTrainers}
               staff={staff}
-              pickOpen={trainerPick}
-              onPickOpen={setTrainerPick}
-              onAdded={(trainer) =>
-                setTrainerRows((rows) => (rows.some((row) => row.id === trainer.id) ? rows : [...rows, trainer]))
-              }
+              onReorder={setTrainerRows}
             />
           </ClubEditorFold>
         ) : null}
@@ -643,9 +624,13 @@ export function ClubEditor({
               formats: club.formats,
               hours,
             })}
-            trainers={trainerRows.map((trainer) => ({
+            trainers={trainerRows
+              .filter((trainer) => trainer.linkStatus !== "pending")
+              .map((trainer) => ({
               slug: trainer.slug,
               name: trainer.name,
+              firstName: trainer.firstName,
+              lastName: trainer.lastName,
               photo: trainer.avatarPath,
               sports: trainer.sports
                 .split(",")

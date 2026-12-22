@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CabinetModal } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
+import { ClubTrainerCheck } from "@/components/club-trainer-sort";
 import { UserAvatar } from "@/components/user-avatar";
 import { CLUB_GROUP_LIMIT, clubGroupBlank, clubGroupIssue, newClubRowId, type ClubGroup } from "@/lib/clubs/rules";
 import { SHORT_DAY, withCoaches, type ScheduleRow } from "@/lib/clubs/schedule";
@@ -39,7 +40,14 @@ export function ClubGroupEditor({
   children?: ReactNode;
   groups: ClubGroup[];
   preview: ScheduleRow[];
-  trainers: Array<{ slug: string; name: string; photo: string; sports?: Array<{ label: string }> }>;
+  trainers: Array<{
+    slug: string;
+    name: string;
+    firstName?: string;
+    lastName?: string;
+    photo: string;
+    sports?: Array<{ label: string }>;
+  }>;
   onChange: (next: ClubGroup[]) => void;
   onCommit: () => void;
 }) {
@@ -237,23 +245,41 @@ export function ClubGroupEditor({
                 onBlur={() => commitOpen()}
               />
             </label>
-            <label>
+            <div className="club-group-editor__coach">
               <span>Тренер (кто ведёт)</span>
-              <select
-                value={open.trainerSlug}
-                onChange={(event) => {
-                  patch(open.id, { trainerSlug: event.target.value });
+              <button
+                type="button"
+                className={open.trainerSlug ? "club-group-editor__none" : "club-group-editor__none is-on"}
+                onClick={() => {
+                  patch(open.id, { trainerSlug: "" });
                   commitOpen();
                 }}
               >
-                <option value="">Не назначен</option>
-                {trainers.map((trainer) => (
-                  <option key={trainer.slug} value={trainer.slug}>
-                    {trainer.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Не назначен
+              </button>
+              <ul className="club-trainer-cards club-trainer-cards--pick">
+                {trainers.map((trainer) => {
+                  const on = open.trainerSlug === trainer.slug;
+                  return (
+                    <li key={trainer.slug}>
+                      <button
+                        type="button"
+                        className={on ? "is-on" : undefined}
+                        aria-pressed={on}
+                        onClick={() => {
+                          patch(open.id, { trainerSlug: trainer.slug });
+                          commitOpen();
+                        }}
+                      >
+                        <ClubTrainerCheck />
+                        <UserAvatar name={trainer.name} src={trainer.photo} size={48} />
+                        <span className="club-trainer-cards__name">{trainer.name}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
             <div className="club-group-editor__days">
               {SHORT_DAY.map((name, day) => (
                 <label key={name}>

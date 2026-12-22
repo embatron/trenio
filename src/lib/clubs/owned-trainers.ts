@@ -1,10 +1,13 @@
 import { randomBytes } from "node:crypto";
+import { access, copyFile, mkdir, readFile } from "node:fs/promises";
+import path from "node:path";
 
 import { createServerFn } from "@tanstack/react-start";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireAuthMiddleware } from "@/auth/middleware";
+import { consumeRateLimit, RATE_LIMITED_MESSAGE } from "@/auth/rate-limit";
 import { normalizeEmail } from "@/auth/password";
 import { getDb } from "@/db";
 import {
@@ -41,7 +44,7 @@ const clubSlugSchema = z
 const trainerSlugSchema = z
   .string()
   .trim()
-  .regex(/^[a-z0-9-]{1,30}$/);
+  .regex(/^[a-z0-9._-]{1,80}$/);
 
 export const clubTrainerCardSchema = z.object({
   firstName: z.string().trim().min(1, "Укажите имя.").max(100, "Имя не длиннее 100 символов."),
@@ -176,6 +179,108 @@ async function hallsForNewCard(
   const halls = await writerHalls(userId, roles);
   if (halls.length === 0) throw new AuthError("Добавлять тренеров может владелец клуба.", "FORBIDDEN");
   return halls;
+}
+
+function trainerCopyName(firstName: string, lastName: string) {
+  const suffix = " — копия";
+  if (lastName.trim()) {
+    return {
+      firstName: firstName.trim(),
+      lastName: `${lastName.trim().slice(0, 100 - suffix.length).trim()}${suffix}`,
+    };
+  }
+  const base = firstName.trim().slice(0, 100 - suffix.length).trim() || "Тренер";
+  return { firstName: `${base}${suffix}`, lastName: "" };
+}
+
+async function freeTrainerCopySlug(name: string, city: string) {
+  let slug = clubSlugBase(name, city).slice(0, 22).replace(/-+$/g, "") || "trainer";
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const [clash] = await getDb()
+      .select({ id: trainerProfiles.id })
+      .from(trainerProfiles)
+      .where(or(eq(trainerProfiles.slug, slug), eq(trainerProfiles.instagramHandle, slug)))
+      .limit(1);
+    if (!clash) return slug;
+    slug = `${clubSlugBase(name, city).slice(0, 21).replace(/-+$/g, "") || "trainer"}-${randomBytes(2).toString("hex")}`.slice(0, 30);
+  }
+  throw new AuthError("Не удалось скопировать тренера. Попробуйте ещё раз.", "VALIDATION");
+}
+
+async function copyTrainerMedia(toSlug: string, stored: string) {
+  const clean = stored.split("?")[0];
+  if (!clean.startsWith("/trainers/") || clean.includes("..")) return null;
+  const certificate = clean.includes("/certificates/") || clean.includes("/docs/");
+  const folder = certificate ? "certificates" : "photos";
+  const rawName = path.basename(clean);
+  const fileName = certificate ? rawName : `${rawName.replace(/\.[a-z0-9]+$/i, "") || "photo"}.jpg`;
+  let next = `/trainers/admin/${toSlug}/${folder}/${fileName}`;
+  const fromAbs = path.join(process.cwd(), "public", clean);
+  let toAbs = path.join(process.cwd(), "public", next);
+  await mkdir(path.dirname(toAbs), { recursive: true });
+  try {
+    try {
+      await access(toAbs);
+      const stem = fileName.replace(/\.[a-z0-9]+$/i, "");
+      const ext = certificate ? path.extname(fileName) : ".jpg";
+      next = `/trainers/admin/${toSlug}/${folder}/${stem}-${randomBytes(2).toString("hex")}${ext}`;
+      toAbs = path.join(process.cwd(), "public", next);
+    } catch {
+      // The destination name is free.
+    }
+    if (!certificate) {
+      const { writeImageSet } = await import("@/lib/images/store");
+      await writeImageSet(await readFile(fromAbs), toAbs);
+    } else {
+      await copyFile(fromAbs, toAbs);
+      const { storeCertificatePreviews } = await import("@/lib/catalog/certificate-preview.server");
+      await storeCertificatePreviews(next);
+    }
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+async function copyableTrainer(
+  user: { id: string; roles: Parameters<typeof isStaff>[0] },
+  slug: string,
+) {
+  const [row] = await getDb()
+    .select()
+    .from(trainerProfiles)
+    .where(
+      and(
+        eq(trainerProfiles.slug, slug),
+        eq(trainerProfiles.createdSource, "branch_created"),
+        isNull(trainerProfiles.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!row) throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
+  if (isStaff(user.roles) || row.ownerUserId === user.id) return row;
+  const halls = await getDb()
+    .select({ profileId: trainerBranchLinks.clubBranchId })
+    .from(trainerBranchLinks)
+    .where(and(eq(trainerBranchLinks.trainerProfileId, row.id), eq(trainerBranchLinks.status, "active")));
+  if (halls.length === 0) throw new AuthError("Копировать тренера может владелец или менеджер.", "FORBIDDEN");
+  const [access] = await getDb()
+    .select({ id: clubMemberships.id })
+    .from(clubMemberships)
+    .where(
+      and(
+        inArray(
+          clubMemberships.profileId,
+          halls.map((hall) => hall.profileId),
+        ),
+        eq(clubMemberships.userId, user.id),
+        eq(clubMemberships.status, "active"),
+        or(eq(clubMemberships.role, "owner"), eq(clubMemberships.role, "manager")),
+      ),
+    )
+    .limit(1);
+  if (!access) throw new AuthError("Копировать тренера может владелец или менеджер.", "FORBIDDEN");
+  return row;
 }
 
 async function ownedTrainer(userId: string, slug: string, held = false) {
@@ -574,15 +679,19 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
             claimedAt: new Date(),
           })
           .returning({ id: trainerProfiles.id });
-        await tx.insert(trainerBranchLinks).values(
-          halls.map((hall, index) => ({
+        const { nextClubTrainerSort } = await import("./trainer-sort.server");
+        const hallLinks = [];
+        for (const [index, hall] of halls.entries()) {
+          hallLinks.push({
             trainerProfileId: created.id,
             clubBranchId: hall.profileId,
             status: "active" as const,
             source: "branch_added" as const,
             isPrimary: index === 0,
-          })),
-        );
+            sortOrder: await nextClubTrainerSort(hall.profileId),
+          });
+        }
+        await tx.insert(trainerBranchLinks).values(hallLinks);
       });
       const { grantPlainUserLike } = await import("@/lib/catalog/plain-user-like.server");
       const [created] = await getDb()
@@ -777,6 +886,132 @@ export const setClubTrainerStatusFn = createServerFn({ method: "POST" })
       route: "/me/clubs/$slug/trainers/$trainerSlug",
     });
     return { ok: true as const, status: data.status };
+  });
+
+/** A new draft with the same card, photos, documents, and halls. */
+export const duplicateClubTrainerFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: trainerSlugSchema }))
+  .handler(async ({ data, context }) => {
+    const limit = await consumeRateLimit(`club-trainer:copy:${context.user.id}`, 60 * 60_000, 10);
+    if (!limit.ok) throw new AuthError(RATE_LIMITED_MESSAGE, "RATE_LIMITED");
+    const row = await copyableTrainer(context.user, data.slug);
+    const names = trainerCopyName(row.firstName, row.lastName);
+    const name = fullName(names.firstName, names.lastName);
+    const slug = await freeTrainerCopySlug(name, row.city);
+    const photos: string[] = [];
+    for (const photo of row.photos) {
+      const copied = await copyTrainerMedia(slug, photo);
+      if (copied) photos.push(copied);
+    }
+    const certificates: TrainerCertificate[] = [];
+    for (const item of readCertificates(row.certificates)) {
+      const copied = await copyTrainerMedia(slug, item.path);
+      if (copied) certificates.push({ path: copied, caption: item.caption });
+    }
+    const links = await getDb()
+      .select()
+      .from(trainerBranchLinks)
+      .where(and(eq(trainerBranchLinks.trainerProfileId, row.id), eq(trainerBranchLinks.status, "active")))
+      .orderBy(asc(trainerBranchLinks.sortOrder), asc(trainerBranchLinks.createdAt));
+    const claimToken = randomBytes(32).toString("base64url");
+    try {
+      await getDb().transaction(async (tx) => {
+        const { stampTrainerRevision } = await import("@/lib/catalog/trainer-revision");
+        await stampTrainerRevision(tx, isStaff(context.user.roles) ? "admin" : "cabinet", context.user.id);
+        const [created] = await tx
+          .insert(trainerProfiles)
+          .values({
+            slug,
+            instagramHandle: slug,
+            sourceUrl: `https://trenio.by/trainers/${slug}`,
+            status: "draft",
+            verified: true,
+            claimStatus: "claimed",
+            createdSource: "branch_created",
+            ownerUserId: row.ownerUserId,
+            firstName: names.firstName,
+            lastName: names.lastName,
+            fullName: name,
+            headline: row.headline,
+            bio: row.bio,
+            about: row.about,
+            sports: row.sports,
+            primarySport: row.primarySport,
+            audiences: row.audiences,
+            formats: row.formats,
+            city: row.city,
+            citySlug: row.citySlug,
+            district: row.district,
+            trainingPlaces: row.trainingPlaces,
+            address: row.address,
+            addressLat: row.addressLat,
+            addressLng: row.addressLng,
+            geocodeStatus: row.geocodeStatus,
+            priceFrom: row.priceFrom,
+            experienceYears: row.experienceYears,
+            instagramUrl: row.instagramUrl,
+            telegram: row.telegram,
+            threads: row.threads,
+            email: row.email,
+            phone: row.phone,
+            hidePhone: row.hidePhone,
+            hideInstagram: row.hideInstagram,
+            hideTelegram: row.hideTelegram,
+            hideThreads: row.hideThreads,
+            photos,
+            avatarPath: photos[0] ?? "",
+            certificates,
+            claimToken,
+            claimPath: `/trainers/claim/${claimToken}`,
+            claimedAt: new Date(),
+          })
+          .returning({ id: trainerProfiles.id });
+        if (links.length > 0) {
+          const { nextClubTrainerSort } = await import("./trainer-sort.server");
+          const hallLinks = [];
+          for (const link of links) {
+            hallLinks.push({
+              trainerProfileId: created.id,
+              clubBranchId: link.clubBranchId,
+              status: "active" as const,
+              source: "branch_added" as const,
+              isPrimary: link.isPrimary,
+              sortOrder: await nextClubTrainerSort(link.clubBranchId),
+            });
+          }
+          await tx.insert(trainerBranchLinks).values(hallLinks);
+        }
+      });
+      const { grantPlainUserLike } = await import("@/lib/catalog/plain-user-like.server");
+      const [created] = await getDb()
+        .select({ id: trainerProfiles.id })
+        .from(trainerProfiles)
+        .where(eq(trainerProfiles.slug, slug))
+        .limit(1);
+      if (created) await grantPlainUserLike(created.id);
+      for (const link of links) {
+        await rememberClubRevision(link.clubBranchId, {
+          actorUserId: context.user.id,
+          source: isStaff(context.user.roles) ? "admin" : "cabinet",
+        });
+      }
+      await writeLog({
+        level: "info",
+        domain: "form",
+        action: "club.trainer",
+        outcome: "success",
+        message: "Клуб скопировал карточку тренера",
+        actorUserId: context.user.id,
+        target: slug,
+        route: "/me/trainers",
+      });
+      return { ok: true as const, slug };
+    } catch (error) {
+      logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: data.slug });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось скопировать тренера. Попробуйте ещё раз.", "VALIDATION");
+    }
   });
 
 export const deleteClubTrainerFn = createServerFn({ method: "POST" })

@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, Outlet, redirect } from "@tanstack/react-router";
 
 import { getOwnClubFn } from "@/lib/clubs/functions";
-import { listClubTrainersFn } from "@/lib/clubs/trainers";
+import { listClubEditorTrainersFn } from "@/lib/clubs/trainers";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 export const Route = createFileRoute("/admin/clubs/$slug")({
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/admin/clubs/$slug")({
     const club = await getOwnClubFn({ data: { slug: params.slug } });
     if (!club) throw notFound();
     if (club.slug !== params.slug) throw redirect({ to: "/admin/clubs/$slug", params: { slug: club.slug } });
-    const trainers = await listClubTrainersFn({ data: { slug: params.slug } });
+    const trainers = await listClubEditorTrainersFn({ data: { slug: params.slug } });
     return { club, trainers };
   },
   head: ({ loaderData }) => ({

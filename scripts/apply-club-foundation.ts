@@ -151,6 +151,15 @@ const STATEMENTS = [
   "CREATE INDEX IF NOT EXISTS club_link_requests_conversation_idx ON club_link_requests (conversation_id, updated_at DESC)",
   "ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS deleted_at timestamptz",
   "CREATE INDEX IF NOT EXISTS trainer_profiles_deleted_at_idx ON trainer_profiles (deleted_at)",
+  "ALTER TABLE trainer_branch_links ADD COLUMN IF NOT EXISTS sort_order integer NOT NULL DEFAULT 0",
+  "CREATE INDEX IF NOT EXISTS trainer_branch_links_club_sort_idx ON trainer_branch_links (club_branch_id, sort_order)",
+  `UPDATE trainer_branch_links AS link
+   SET sort_order = ranked.n
+   FROM (
+     SELECT id, row_number() OVER (PARTITION BY club_branch_id ORDER BY created_at, id) AS n
+     FROM trainer_branch_links
+   ) AS ranked
+   WHERE link.id = ranked.id AND link.sort_order = 0`,
 ];
 
 async function main() {

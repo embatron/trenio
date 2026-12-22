@@ -61,7 +61,7 @@ export async function listClubCatalogTrainers(
         listedTrainer(trainerProfiles.slug),
       ),
     )
-    .orderBy(asc(trainerBranchLinks.createdAt));
+    .orderBy(asc(trainerBranchLinks.sortOrder), asc(trainerBranchLinks.createdAt));
   const ids = links.map((row) => row.id);
   const loaded = ids.length
     ? await db
