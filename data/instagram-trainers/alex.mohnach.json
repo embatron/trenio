@@ -1,0 +1,105 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/alex.mohnach/",
+  "handle": "alex.mohnach",
+  "slug": "alex.mohnach",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Алексей",
+  "lastName": "Мохнач",
+  "fullName": "Алексей Мохнач",
+  "gender": "male",
+  "nameQuotes": [
+    "Алексей Мохнач"
+  ],
+  "headline": "Тренер по футболу",
+  "sourceBio": "Personal Coach\n👤Тренер - методист детской футбольной школы «Урожайная» @fcurozhaynaya\n⚽️Группы: @skyteam2012 Минск\n📍Филиал «Озерцо»\n📄Тренерская лицензия «C» UEFA",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Алексей Мохнач",
+  "threadsUrl": "https://www.threads.com/@alex.mohnach",
+  "presentationMode": "adapted",
+  "bio": "Personal Coach. Тренер-методист детской футбольной школы. Тренерская лицензия «C» UEFA.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/alex.mohnach/p/DUocBydDeBM/",
+      "caption": "Раздали стиля чуть 🤟",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/alex.mohnach/p/C9pbQ73IVQN/",
+      "caption": "🇮🇹 Ciao ragazzi 🤟",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/alex.mohnach/p/C5Fyy9YIaae/",
+      "caption": "Дайте тепла ☀️",
+      "textRole": "none",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "futbol",
+      "parentSlug": "komandnye",
+      "label": "Футбол",
+      "evidence": "Футбол"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "futbol",
+    "parentSlug": "komandnye",
+    "label": "Футбол"
+  },
+  "city": "",
+  "address": "",
+  "cityCandidates": [
+    "Урожайная",
+    "Минск",
+    "Озерцо"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "group"
+  ],
+  "audiences": [
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/alex.mohnach.jpg",
+  "photos": [
+    "/trainers/instagram/alex.mohnach.jpg",
+    "/trainers/instagram/alex.mohnach-g2.jpg",
+    "/trainers/instagram/alex.mohnach-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/alex.mohnach/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@alex.mohnach",
+    "website": ""
+  },
+  "missing": [
+    "city",
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

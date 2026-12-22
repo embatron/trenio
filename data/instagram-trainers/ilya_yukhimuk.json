@@ -1,0 +1,84 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/ilya_yukhimuk/",
+  "handle": "ilya_yukhimuk",
+  "slug": "ilya_yukhimuk",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Илья",
+  "lastName": "Юрич",
+  "fullName": "Илья Юрич",
+  "gender": "male",
+  "nameQuotes": [
+    "Илья Юрич"
+  ],
+  "headline": "Тренер по фигурному катанию",
+  "sourceBio": "Belarusian Ice Dancer / Choreographer\n2x National Champion 🥇\nGP, European & World competitor 🌍\nМСМК 🇧🇾",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Илья Юрич",
+  "threadsUrl": "https://www.threads.com/@ilya_yukhimuk",
+  "presentationMode": "adapted",
+  "bio": "Индивидуальные тренировки по фигурному катанию. Для мальчишек и девчонок, а так же их родителей, желающих приобрести и повысить свой уровень катания. Мастер спорта международного класса по фигурному катанию. Более 20 лет в спорте. Обучаю технике скольжения, вращений.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/ilya_yukhimuk/p/Ch77K7PrTia/",
+      "caption": "📌ИНДИВИДУАЛЬНЫЕ ТРЕНИРОВКИ по фигурному катанию📌 •Для мальчишек и девчонок, а так же их родителей, желающих приобрести и повысить свой уровень катания! • Привет всем. Меня зовут Илья Юхимук и я являюсь Мастером спорта Международного класса РБ по фигурному катанию. 2-ух кратный чемпион РБ в танцах на льду. Участник этапов серии Гран-При, чемпионатов Мира и Европы. Более 4 лет тренировался в США у ведущих специалистов. Более 20 лет в спорте. • Помогу раскрыть Ваш потенциал вне зависимости от возраста и уровня Вашего катания. • Обучаю технике скольжения, вращений. • Помогу Вам в постановке программ, а так же подготовлю к тестам по скольжению! По всем вопросам в Директ📥 Увидимся на льду😉 #figureskating#фигурноекатание#тренерпофигурномукатанию#skatingskills",
+      "textRole": "about",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "figurnoe-katanie",
+      "parentSlug": "zima",
+      "label": "Фигурное катание",
+      "evidence": "Фигурное катание"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "figurnoe-katanie",
+    "parentSlug": "zima",
+    "label": "Фигурное катание"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/ilya_yukhimuk.jpg",
+  "photos": [
+    "/trainers/instagram/ilya_yukhimuk.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 1,
+    "candidates": 1,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 1
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/ilya_yukhimuk/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@ilya_yukhimuk",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

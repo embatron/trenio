@@ -1,0 +1,79 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/val_bovtrel/",
+  "handle": "val_bovtrel",
+  "slug": "val_bovtrel",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Валентин",
+  "lastName": "Бовтрель",
+  "fullName": "Валентин Бовтрель",
+  "gender": "male",
+  "nameQuotes": [
+    "Валентин",
+    "Бовтрель"
+  ],
+  "headline": "Тренер по лёгкой атлетике",
+  "sourceBio": "Тренировки по лёгкой атлетике в Жлобине",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Валентин Бовтрель",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Decathlete.\nТренировки по лёгкой атлетике в Жлобине.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "legkaya-atletika",
+      "parentSlug": "beg",
+      "label": "Лёгкая атлетика",
+      "evidence": "Лёгкая атлетика"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "legkaya-atletika",
+    "parentSlug": "beg",
+    "label": "Лёгкая атлетика"
+  },
+  "city": "Жлобин",
+  "address": "",
+  "cityCandidates": [
+    "Жлобин"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/val_bovtrel.jpg",
+  "photos": [
+    "/trainers/instagram/val_bovtrel.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/val_bovtrel/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

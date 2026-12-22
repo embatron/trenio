@@ -1,0 +1,89 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/track_and_field_gomel/",
+  "handle": "track_and_field_gomel",
+  "slug": "track_and_field_gomel",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "track_and_field_gomel",
+  "lastName": "",
+  "fullName": "track_and_field_gomel",
+  "gender": "male",
+  "nameQuotes": [],
+  "headline": "Тренер по лёгкой атлетике, бегу и общефизической подготовке",
+  "sourceBio": "Тренер по спорту.\nВысшая категория\nОтбор с 8 лет\nПодготовка к соревнованиям\nПодготовка в УОР\nБесплатные занятия",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Бег",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Тренер по спорту. Высшая категория. Отбор с 8 лет. Подготовка к соревнованиям. Подготовка в УОР. Бесплатные занятия.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "legkaya-atletika",
+      "parentSlug": "beg",
+      "label": "Лёгкая атлетика",
+      "evidence": "Лёгкая атлетика"
+    },
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    },
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "подготовка к соревнованиям"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "legkaya-atletika",
+    "parentSlug": "beg",
+    "label": "Лёгкая атлетика"
+  },
+  "city": "Гомель",
+  "address": "",
+  "cityCandidates": [
+    "Гомель"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/track_and_field_gomel.jpg",
+  "photos": [
+    "/trainers/instagram/track_and_field_gomel.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/track_and_field_gomel/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

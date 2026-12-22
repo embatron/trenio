@@ -1,0 +1,102 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/khatkovsky32/",
+  "handle": "khatkovsky32",
+  "slug": "khatkovsky32",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Антон",
+  "lastName": "",
+  "fullName": "Антон",
+  "gender": "male",
+  "nameQuotes": [
+    "Антон"
+  ],
+  "headline": "Тренер по футболу",
+  "sourceBio": "Тренер вратарей\n❗Любой уровень❗\n📋 Оффлайн и онлайн 📋\n👤 Индивидуальный подход 👤\n✍️ Вопросы в Direct✍️",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Антон",
+  "threadsUrl": "https://www.threads.com/@khatkovsky32",
+  "presentationMode": "adapted",
+  "bio": "Тренер вратарей. Любой уровень. Оффлайн и онлайн. Индивидуальный подход.",
+  "about": [
+    "Онлайн-тренировки для вратарей. Ставлю технику. Разбираю ошибки."
+  ],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/khatkovsky32/reel/DQGjgQfiIGf/",
+      "caption": "Твой прогресс не зависит от твоего города. Онлайн-тренировки для вратарей. ✅ Ставлю технику. ✅Разбираю ошибки. 🎯Твой прогресс — моя цель. Начни сегодня. Пиши в директ или Telegram: @kh_coach #тренервратарей #вратарь #футбол #подготовкавратаря #вратарская #онлайнтренер #прогресс",
+      "textRole": "training",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/khatkovsky32/reel/Cvb6ad3LQqs/",
+      "caption": "Вратарь твоего соперника - стена на пути к победе. Но что делает твоего вратаря особенным? Он единственный человек на планете, который способен пропустить только один удар в створ ворот и сделать это эпично! Отмечай вратаря в комментариях. #вратарь #видео #комедия #развлечения #юмор #футбол #тренды #популярно #креатив #смешно #вратарь #э",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/khatkovsky32/p/DKSFTi2slfi/",
+      "caption": "⚽🔥 Спасибо, что были частью этого пути Сегодня наша футбольная академия завершает работу, и я хочу поблагодарить тех, кто сделал этот год незабываемым: 💙 Воспитанники – ваша энергия, упорство и горящие глаза на тренировках вдохновляли каждый день. 🤝 Коллеги и сотрудники – горжусь, что работал вместе с вами 👪 Родители – без вашей поддержки ничего этого не было бы. Спасибо за доверие и совместную работу. До новых встреч! #ФутбольнаяАкадемия #ДетскийФутбол #СпасибоЗаВсе #Прощание #Команда",
+      "textRole": "facts",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "futbol",
+      "parentSlug": "komandnye",
+      "label": "Футбол",
+      "evidence": "Футбол"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "futbol",
+    "parentSlug": "komandnye",
+    "label": "Футбол"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/khatkovsky32.jpg",
+  "photos": [
+    "/trainers/instagram/khatkovsky32.jpg",
+    "/trainers/instagram/khatkovsky32-g2.jpg",
+    "/trainers/instagram/khatkovsky32-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/khatkovsky32/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/kh_coach",
+    "threads": "https://www.threads.com/@khatkovsky32",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email"
+  ]
+}

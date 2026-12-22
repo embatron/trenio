@@ -1,0 +1,76 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/dismas_lis/",
+  "handle": "dismas_lis",
+  "slug": "dismas_lis",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Дмитрий",
+  "lastName": "Липецкий",
+  "fullName": "Дмитрий Липецкий",
+  "gender": "male",
+  "nameQuotes": [
+    "Липецкий Дмитрий"
+  ],
+  "headline": "Тренер по плаванию",
+  "sourceBio": "Тренер циклических видов спорта",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Липецкий Дмитрий",
+  "threadsUrl": "https://www.threads.com/@dismas_lis",
+  "presentationMode": "source",
+  "bio": "Тренер циклических видов спорта.\nМС по современному пятиборью.\nТренер по современному пятиборью и плаванию.\nТриатлет-любитель.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "plavanie",
+      "parentSlug": "plavanie",
+      "label": "Плавание",
+      "evidence": "Плавание"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "plavanie",
+    "parentSlug": "plavanie",
+    "label": "Плавание"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/dismas_lis.jpg",
+  "photos": [
+    "/trainers/instagram/dismas_lis.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/dismas_lis/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@dismas_lis",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

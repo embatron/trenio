@@ -1,0 +1,89 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/alekseyfursa/",
+  "handle": "alekseyfursa",
+  "slug": "alekseyfursa",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Алексей",
+  "lastName": "Фурса",
+  "fullName": "Алексей Фурса",
+  "gender": "male",
+  "nameQuotes": [
+    "Алексей Фурса"
+  ],
+  "headline": "Тренер по футболу",
+  "sourceBio": "Head coach @fcbsu_girls Coach @univerfutsal UEFA coach license A\nCoach educator @belarusff @grassroots_by",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Алексей Фурса",
+  "threadsUrl": "https://www.threads.com/@alekseyfursa",
+  "presentationMode": "adapted",
+  "bio": "Head coach, coach. UEFA coach license A. Coach educator.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/grassroots_by/reel/DJE5tv2o2vX/",
+      "caption": "🤔Какими качествами должен обладать лидер массового футбола? 🗣️Рассказывает @alekseyfursa",
+      "textRole": "promotion",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/grassroots_by/reel/DHF2_KMIwh0/",
+      "caption": "⚽️Сегодня поговорим про курс «Лидер массового футбола УЕФА» 🔸Для кого подойдет курс? 🔸Как записаться? 🔸Для кого данный курс является обязательным? Ответ ищите в видео 🔝",
+      "textRole": "promotion",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "futbol",
+      "parentSlug": "komandnye",
+      "label": "Футбол",
+      "evidence": "Футбол"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "futbol",
+    "parentSlug": "komandnye",
+    "label": "Футбол"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/alekseyfursa.jpg",
+  "photos": [
+    "/trainers/instagram/alekseyfursa.jpg",
+    "/trainers/instagram/alekseyfursa-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 2,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/alekseyfursa/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@alekseyfursa",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

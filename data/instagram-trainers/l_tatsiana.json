@@ -1,0 +1,80 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/l_tatsiana/",
+  "handle": "l_tatsiana",
+  "slug": "l_tatsiana",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Татьяна",
+  "lastName": "Ловец",
+  "fullName": "Татьяна Ловец",
+  "gender": "female",
+  "nameQuotes": [
+    "Татьяна Ловец"
+  ],
+  "headline": "Тренер по общефизической подготовке",
+  "sourceBio": "⚪️Книга ➡️ Lavetspro.com\n⚪️Программы\n⚪️Обучение ⬇️\n💙Партнерство (анкета на сайте)\ntlkids.ru",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Татьяна Ловец",
+  "threadsUrl": "https://www.threads.com/@l_tatsiana",
+  "presentationMode": "adapted",
+  "bio": "ОФП. Книга, программы и обучение.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "ОФП"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "ofp",
+    "parentSlug": "fitnes",
+    "label": "ОФП"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/l_tatsiana.jpg",
+  "photos": [
+    "/trainers/instagram/l_tatsiana.jpg",
+    "/trainers/instagram/l_tatsiana-g2.jpg",
+    "/trainers/instagram/l_tatsiana-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/l_tatsiana/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@l_tatsiana",
+    "website": "https://tlkids.ru/"
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

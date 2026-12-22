@@ -1,0 +1,88 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/lavashik_21/",
+  "handle": "lavashik_21",
+  "slug": "lavashik_21",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Яна",
+  "lastName": "Новошинская",
+  "fullName": "Яна Новошинская",
+  "gender": "female",
+  "nameQuotes": [
+    "Яна Новошинская"
+  ],
+  "headline": "Тренер по боксу и общефизической подготовке",
+  "sourceBio": "МС по боксу | БГУФК\nТренирую взрослых и детей — с нуля и с опытом\nПохудеть, стать сильнее, освоить бокс\nЗал Lifestyle\nПиши СТАРТ в тг⬇️\nt.me/Lavashik_21",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Машерова 76 (Минск)",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "МС по боксу, БГУФК. Тренирую взрослых и детей — с нуля и с опытом. Похудеть, стать сильнее, освоить бокс.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "boks",
+      "parentSlug": "edinoborstva",
+      "label": "Бокс",
+      "evidence": "Бокс"
+    },
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "ОФП"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "boks",
+    "parentSlug": "edinoborstva",
+    "label": "Бокс"
+  },
+  "city": "Минск",
+  "address": "проспект Машерова, 76",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/lavashik_21.jpg",
+  "photos": [
+    "/trainers/instagram/lavashik_21.jpg",
+    "/trainers/instagram/lavashik_21-g2.jpg",
+    "/trainers/instagram/lavashik_21-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/lavashik_21/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/Lavashik_21",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "pinnedPosts"
+  ]
+}

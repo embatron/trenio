@@ -1,0 +1,80 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/polinabobr.pro/",
+  "handle": "polinabobr.pro",
+  "slug": "polinabobr.pro",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Полина",
+  "lastName": "Бобр",
+  "fullName": "Полина Бобр",
+  "gender": "female",
+  "nameQuotes": [
+    "Полина",
+    "Бобр Полина"
+  ],
+  "headline": "Нутрициолог",
+  "sourceBio": "PRO Нутрициолог Бобр Полина\nНутрициолог футбольной команды НИВА\nCGM-мониторинг глюкозы\nЛичная @polya_tixon",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Полина Гомель",
+  "threadsUrl": "https://www.threads.com/@polya_tixon",
+  "presentationMode": "adapted",
+  "bio": "Нутрициолог футбольной команды НИВА. CGM-мониторинг глюкозы.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "nutriciolog",
+      "parentSlug": "fitnes",
+      "label": "Питание",
+      "evidence": "нутрициолог"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "nutriciolog",
+    "parentSlug": "fitnes",
+    "label": "Питание"
+  },
+  "city": "Гомель",
+  "address": "",
+  "cityCandidates": [
+    "Гомель"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/polya_tixon.jpg",
+  "photos": [
+    "/trainers/instagram/polya_tixon.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/polinabobr.pro/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@polya_tixon",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

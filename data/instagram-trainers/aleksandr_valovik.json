@@ -1,0 +1,67 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/aleksandr_valovik/",
+  "handle": "aleksandr_valovik",
+  "slug": "aleksandr_valovik",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Александр",
+  "lastName": "Валовик",
+  "fullName": "Александр Валовик",
+  "gender": "male",
+  "nameQuotes": [
+    "Александр",
+    "Валовик"
+  ],
+  "headline": "",
+  "sourceBio": "тренер сборной",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Александр Валовик",
+  "threadsUrl": "https://www.threads.com/@aleksandr_valovik",
+  "presentationMode": "source",
+  "bio": "Тренер сборной.\nКМС,профессиональный спортсмен в прошлом.\nНаучу с нуля до эксперта.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/aleksandr_valovik.jpg",
+  "photos": [
+    "/trainers/instagram/aleksandr_valovik.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/aleksandr_valovik/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@aleksandr_valovik",
+    "website": ""
+  },
+  "missing": [
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

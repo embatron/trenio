@@ -1,0 +1,106 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/ksusha.fit_/",
+  "handle": "ksusha.fit_",
+  "slug": "ksusha.fit_",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Ксения",
+  "lastName": "",
+  "fullName": "Ксения",
+  "gender": "female",
+  "nameQuotes": [
+    "Ксения"
+  ],
+  "headline": "Тренер по бегу, фитнес-тренер и тренер по общефизической подготовке, гимнастике и акробатике",
+  "sourceBio": "Мастер спорта по лёгкой атлетике\nПомогаю девушкам стать сильными без жёстких ограничений\nВозвращаюсь к бегу спустя 10 лет\nОнлайн-тренировки",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Ксения Бег",
+  "threadsUrl": "https://www.threads.com/@ksusha.fit_",
+  "presentationMode": "source",
+  "bio": "Мастер спорта по лёгкой атлетике. Помогаю девушкам стать сильными без жёстких ограничений. Возвращаюсь к бегу спустя 10 лет. Онлайн-тренировки.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    },
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "Фитнес"
+    },
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "ОФП"
+    },
+    {
+      "slug": "gimnastika",
+      "parentSlug": "gimnastika",
+      "label": "Гимнастика",
+      "evidence": "Гимнастика"
+    }
+  ],
+  "practicedSports": [
+    {
+      "slug": "legkaya-atletika",
+      "label": "Лёгкая атлетика",
+      "quote": "лёгкой атлетике"
+    },
+    {
+      "slug": "tancy",
+      "label": "Танцы",
+      "quote": "Танцую"
+    }
+  ],
+  "primarySport": {
+    "slug": "beg",
+    "parentSlug": "beg",
+    "label": "Бег"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/ksusha.fit_.jpg",
+  "photos": [
+    "/trainers/instagram/ksusha.fit_.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/ksusha.fit_/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@ksusha.fit_",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

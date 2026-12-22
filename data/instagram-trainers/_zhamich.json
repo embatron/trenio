@@ -1,0 +1,102 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/_zhamich/",
+  "handle": "_zhamich",
+  "slug": "_zhamich",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Никита",
+  "lastName": "",
+  "fullName": "Никита",
+  "gender": "male",
+  "nameQuotes": [
+    "Никита"
+  ],
+  "headline": "Фитнес-тренер",
+  "sourceBio": "Fitness Trainer\nФитнес тренер со спортивным образованием\nПерсональные и групповые тренировки\nСо мной добьешься результата через дисциплину\nⓂ️Молодежная",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Никита",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "Фитнес тренер со спортивным образованием. Персональные и групповые тренировки. Со мной добьешься результата через дисциплину. На данный момент работаю фитнесс-тренером.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/_zhamich/p/DbskqFtCM4U/",
+      "caption": "❌Как я стал тренером❌ До получения профессии еще со школы я занимался футболом, пошел играть в ФК «Минск». На одной из игр получил травму колена, перенес операцию, но продолжал играть. дальше опять ситуация повторилась: травма - операция - игра. После 3 перенесенной операции, передо мной встал снова тот же выбор : продолжать играть, либо уйти из профессионального спорта. Как можно заметить, выбор был сделан не в пользу футбола. На данный момент я работаю фитнесс-тренером в одном из залов Минска и каждый день передаю свои знания вам. Провожу как групповые, так и индивидуальные тренировки и буду рад видеть вас на них) Помимо знаний и опыта в одном из профессиональных видов спорта, я имею диплом о высшем образовании в сфере тренерства. Если ты хочешь начать заниматься, но не знаешь с чего, тебе точно ко мне💪🏽.",
+      "textRole": "about",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/_zhamich/reel/DPEPVJDiPyX/",
+      "caption": "Почему с тренером эффективнее? Часто слышу: «Я сам (а) всё знаю, зачем платить тренеру?» Самостоятельные тренировки часто заканчиваются: Травмами из-за техники Отсутствием прогресса Потерей мотивации Что даёт тренер: План под твоё тело, не из интернета Контроль техники и мотивация Безопасность и реальный результат Хотите прогресс, а не просто усталость? Давайте работать вместе 📍Минск, Харьковская 8 (ст.м. Молодежная)",
+      "textRole": "promotion",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "fitness"
+    }
+  ],
+  "practicedSports": [
+    {
+      "slug": "futbol",
+      "label": "Футбол",
+      "quote": "футболом"
+    }
+  ],
+  "primarySport": {
+    "slug": "fitnes",
+    "parentSlug": "fitnes",
+    "label": "Фитнес"
+  },
+  "city": "Минск",
+  "address": "Харьковская улица, 8",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/_zhamich.jpg",
+  "photos": [
+    "/trainers/instagram/_zhamich.jpg",
+    "/trainers/instagram/_zhamich-g2.jpg",
+    "/trainers/instagram/_zhamich-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 2,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/_zhamich/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

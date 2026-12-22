@@ -1,0 +1,78 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/natakondratevva/",
+  "handle": "natakondratevva",
+  "slug": "natakondratevva",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Ната",
+  "lastName": "",
+  "fullName": "Ната",
+  "gender": "female",
+  "nameQuotes": [
+    "Ната"
+  ],
+  "headline": "Фитнес-тренер",
+  "sourceBio": "7+ лет в фитнесе\nЭстетика тела и осознанный спорт\nОнлайн-ведение 📲\nТг канал по ссылке ниже ⬇️",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "",
+  "threadsUrl": "https://www.threads.com/@natakondratevva",
+  "presentationMode": "source",
+  "bio": "7+ лет в фитнесе. Эстетика тела и осознанный спорт. Онлайн-ведение.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "Фитнес"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "fitnes",
+    "parentSlug": "fitnes",
+    "label": "Фитнес"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/natakondratevva.jpg",
+  "photos": [
+    "/trainers/instagram/natakondratevva.jpg",
+    "/trainers/instagram/natakondratevva-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/natakondratevva/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@natakondratevva",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

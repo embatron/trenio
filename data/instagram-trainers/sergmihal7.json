@@ -1,0 +1,79 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/sergmihal7/",
+  "handle": "sergmihal7",
+  "slug": "sergmihal7",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Сергей",
+  "lastName": "Михалевич",
+  "fullName": "Сергей Михалевич",
+  "gender": "male",
+  "nameQuotes": [
+    "Сергей Михалевич"
+  ],
+  "headline": "Тренер по футболу",
+  "sourceBio": "Futsal player⚽(Minsk)🇧🇾\nFootball coach📝(Minsk)🇧🇾\nИндивидуальные тренировки📈⚽🇧🇾\nТренерская Лицензия D диплом-UEFA📚\n@ggs_united\n(Viber,TG)\nt.me/SergMihal7",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Сергей Михалевич",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "Futsal player (Minsk). Football coach (Minsk). Индивидуальные тренировки. Тренерская Лицензия D диплом-UEFA.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "futbol",
+      "parentSlug": "komandnye",
+      "label": "Футбол",
+      "evidence": "football"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "futbol",
+    "parentSlug": "komandnye",
+    "label": "Футбол"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/sergmihal7.jpg",
+  "photos": [
+    "/trainers/instagram/sergmihal7.jpg",
+    "/trainers/instagram/sergmihal7-g2.jpg",
+    "/trainers/instagram/sergmihal7-g3.jpg",
+    "/trainers/instagram/sergmihal7-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 3,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/sergmihal7/",
+    "phone": "+375 25 764-27-97",
+    "email": "",
+    "telegram": "https://t.me/SergMihal7",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "email",
+    "pinnedPosts"
+  ]
+}

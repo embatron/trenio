@@ -1,0 +1,67 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/yuliya_kurytsyna/",
+  "handle": "yuliya_kurytsyna",
+  "slug": "yuliya_kurytsyna",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Юлия",
+  "lastName": "",
+  "fullName": "Юлия",
+  "gender": "female",
+  "nameQuotes": [
+    "Юлия"
+  ],
+  "headline": "",
+  "sourceBio": "Люблю шоколад с орехом",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Юлия",
+  "threadsUrl": "https://www.threads.com/@yuliya_kurytsyna",
+  "presentationMode": "adapted",
+  "bio": "Тренер. Люблю шоколад с орехом. Кручу роман с книгами.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/yuliya_kurytsyna.jpg",
+  "photos": [
+    "/trainers/instagram/yuliya_kurytsyna.jpg",
+    "/trainers/instagram/yuliya_kurytsyna-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/yuliya_kurytsyna/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/runlifejulia",
+    "threads": "https://www.threads.com/@yuliya_kurytsyna",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "pinnedPosts"
+  ]
+}

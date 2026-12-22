@@ -1,0 +1,104 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/o_tatarenko/",
+  "handle": "o_tatarenko",
+  "slug": "o_tatarenko",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "o_tatarenko",
+  "lastName": "",
+  "fullName": "o_tatarenko",
+  "gender": "",
+  "nameQuotes": [],
+  "headline": "Тренер по конькам и фитнес-тренер",
+  "sourceBio": "Форма в ритме общепита: без чувства вины и с реальным результатом",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "коньки",
+  "threadsUrl": "https://www.threads.com/@o_tatarenko",
+  "presentationMode": "source",
+  "bio": "Форма в ритме общепита: без чувства вины и с реальным результатом",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/o_tatarenko/p/DU2f1sFjJOk/",
+      "caption": "Теперь я дипломированный специалист! Этот диплом - заслуга не только моя , но и моих тренеров! @olka_22.09 и @dzmitry_yarmolenka Спасибо за любовь к спорту. Никто, кроме нас, не знает, через что мы прошли. Спасибо вам огромное",
+      "textRole": "facts",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/o_tatarenko/p/DOVAZgZjOiq/",
+      "caption": "",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/o_tatarenko/p/DPEF-MgjCgf/",
+      "caption": "Место, которое украло мое сердце. Дагестан",
+      "textRole": "none",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "konki",
+      "parentSlug": "zima",
+      "label": "Коньки",
+      "evidence": "Коньки"
+    },
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "персональный тренер"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "konki",
+    "parentSlug": "zima",
+    "label": "Коньки"
+  },
+  "city": "Бобруйск",
+  "address": "Ульяновская улица, 94",
+  "cityCandidates": [
+    "Бобруйск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/o_tatarenko.jpg",
+  "photos": [
+    "/trainers/instagram/o_tatarenko.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/o_tatarenko/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@o_tatarenko",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "gender"
+  ]
+}

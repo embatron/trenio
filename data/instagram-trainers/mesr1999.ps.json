@@ -1,0 +1,70 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/mesr1999.ps/",
+  "handle": "mesr1999.ps",
+  "slug": "mesr1999.ps",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Павел",
+  "lastName": "",
+  "fullName": "Павел",
+  "gender": "male",
+  "nameQuotes": [
+    "Павел"
+  ],
+  "headline": "",
+  "sourceBio": "Personal blog\nGoalkeeper coach of Belarus’s national futsal team🇧🇾Goalkeeper coach and player for FC \"Dorozhnik\" Minsk🇧🇾\nUEFA Futsal B Licence\n@joma_belarus",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Павел",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "Goalkeeper coach of Belarus’s national futsal team. Goalkeeper coach and player for FC Dorozhnik Minsk. UEFA Futsal B Licence.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/mesr1999.ps.jpg",
+  "photos": [
+    "/trainers/instagram/mesr1999.ps.jpg",
+    "/trainers/instagram/mesr1999.ps-g2.jpg",
+    "/trainers/instagram/mesr1999.ps-g3.jpg",
+    "/trainers/instagram/mesr1999.ps-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 3,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/mesr1999.ps/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

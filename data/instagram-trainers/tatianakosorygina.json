@@ -1,0 +1,73 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/tatianakosorygina/",
+  "handle": "tatianakosorygina",
+  "slug": "tatianakosorygina",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Татьяна",
+  "lastName": "Косорыгина",
+  "fullName": "Татьяна Косорыгина",
+  "gender": "female",
+  "nameQuotes": [
+    "Татьяна",
+    "Косорыгина"
+  ],
+  "headline": "",
+  "sourceBio": "Набор детей 8-12 лет в бесплатные тренировочные группы. Помощь взрослым в освоении беговых лыж/лыжероллеров.",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Татьяна Косорыгина Лыжи",
+  "threadsUrl": "https://www.threads.com/@tatianakosorygina",
+  "presentationMode": "source",
+  "bio": "Лыжники мы! Набор детей 8-12 лет в бесплатные тренировочные группы. Помощь взрослым в освоении беговых лыж/лыжероллеров.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "group"
+  ],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/tatianakosorygina.jpg",
+  "photos": [
+    "/trainers/instagram/tatianakosorygina.jpg",
+    "/trainers/instagram/tatianakosorygina-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/tatianakosorygina/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@tatianakosorygina",
+    "website": ""
+  },
+  "missing": [
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

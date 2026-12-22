@@ -1,0 +1,91 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/teresh_physical/",
+  "handle": "teresh_physical",
+  "slug": "teresh_physical",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Сергей",
+  "lastName": "Терешенок",
+  "fullName": "Сергей Терешенок",
+  "gender": "male",
+  "nameQuotes": [
+    "Сергей Терешенок"
+  ],
+  "headline": "Тренер по питанию, бегу и фитнес-тренер",
+  "sourceBio": "Онлайн/офлайн тренировки и консультации по питанию\nПосле меня не захочется менять тренера\nСделаем тело твоей мечты\nМой профиль делает людей здоровыми",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Сергей Терешенок Бег",
+  "threadsUrl": "https://www.threads.com/@teresh_physical",
+  "presentationMode": "source",
+  "bio": "Движение без боли. Онлайн/офлайн тренировки и консультации по питанию. После меня не захочется менять тренера. Сделаем тело твоей мечты. Мой профиль делает людей здоровыми.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "nutriciolog",
+      "parentSlug": "fitnes",
+      "label": "Питание",
+      "evidence": "Питание"
+    },
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    },
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "Фитнес"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "nutriciolog",
+    "parentSlug": "fitnes",
+    "label": "Питание"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/teresh_physical.jpg",
+  "photos": [
+    "/trainers/instagram/teresh_physical.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/teresh_physical/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/tereshhh_phisical",
+    "threads": "https://www.threads.com/@teresh_physical",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "pinnedPosts"
+  ]
+}

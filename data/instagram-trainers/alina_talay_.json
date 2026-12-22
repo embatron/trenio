@@ -1,0 +1,115 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/alina_talay_/",
+  "handle": "alina_talay_",
+  "slug": "alina_talay_",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Алина",
+  "lastName": "Талай",
+  "fullName": "Алина Талай",
+  "gender": "female",
+  "nameQuotes": [
+    "Алина",
+    "Талай"
+  ],
+  "headline": "Тренер по общефизической подготовке, спринту, бегу и лёгкой атлетике",
+  "sourceBio": "Тренер по легкой атлетике",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Алина Талай",
+  "threadsUrl": "https://www.threads.com/@alina_talay_",
+  "presentationMode": "source",
+  "bio": "Завершив спортивную карьеру, я начала обучение и работу в качестве тренера.\nЯ мастер спорта международного класса.\nСпециализация спринт и бег с барьерами.\nСейчас я тренер по ОФП, спринту и бегу с барьерами.\nРаботаю со спортсменами разного возраста и уровня подготовки.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/alina_talay_/p/DSRhpT-jPl6/",
+      "caption": "Завершив спортивную карьеру, я начала обучение и работу в качестве тренера. Я мастер спорта международного класса. Специализация спринт и бег с барьерами. Сейчас я тренер по ОФП, спринту и бегу с барьерами. Работаю со спортсменами разного возраста и уровня подготовки. Высшее образование тренер по лёгкой атлетике. Курсы персональный тренер.",
+      "textRole": "about",
+      "imageText": [
+        "Мой путь в спорте и тренерстве"
+      ]
+    },
+    {
+      "url": "https://www.instagram.com/alina_talay_/p/DBJQQHett-3/",
+      "caption": "Тренировки ОФП: Помогу разработать программы общего физического развития. Беговые программы: Создам специальные программы для бегунов, которые включают интервальные тренировки и восстановительные пробежки. Техника бега: Провожу тренировки с постановкой техники. Командные силовые и функциональные тренировки. Индивидуальные тренировки в тренажерном зале.",
+      "textRole": "facts",
+      "imageText": [
+        "Чем я могу быть полезна"
+      ]
+    }
+  ],
+  "sports": [
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "ОФП"
+    },
+    {
+      "slug": "sprint",
+      "parentSlug": "beg",
+      "label": "Спринт",
+      "evidence": "Спринт"
+    },
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "техника бега"
+    },
+    {
+      "slug": "legkaya-atletika",
+      "parentSlug": "beg",
+      "label": "Лёгкая атлетика",
+      "evidence": "Лёгкая атлетика"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "ofp",
+    "parentSlug": "fitnes",
+    "label": "ОФП"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/alina_talay_.jpg",
+  "photos": [
+    "/trainers/instagram/alina_talay_.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 2,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/alina_talay_/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@alina_talay_",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/irinasedach/",
+  "handle": "irinasedach",
+  "slug": "irinasedach",
+  "status": "published",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Ирина",
+  "lastName": "Седач",
+  "fullName": "Ирина Седач",
+  "gender": "female",
+  "nameQuotes": [
+    "Ирина Седач"
+  ],
+  "headline": "Тренер по фехтованию",
+  "sourceBio": "ТРЕНЕР ГРОДНО\nФЕХТОВАНИЕ\nВЫСШАЯ КАТЕГОРИЯ\nОПЫТ С 1998\nДЕТИ И ВЗРОСЛЫЕ\nГРУППА\nИНДИВИДУАЛЬНО\nЛЮБОЙ УРОВЕНЬ\nЛЮБОЙ ВОЗРАСТ",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Ирина Седач тренер по фехтованию дети и подростки опыт работы с 1998 Гродно Индусское шоссе 14 Коммунальная 3 тренер высшей квалификационной категории",
+  "threadsUrl": "https://www.threads.com/@irinasedach",
+  "presentationMode": "adapted",
+  "bio": "Тренер по фехтованию, высшей квалификационной категории. Опыт работы с 1998 года. Индивидуально и в группе, с детьми, подростками и взрослыми.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "fehtovanie",
+      "parentSlug": "klub",
+      "label": "Фехтование",
+      "evidence": "Фехтование"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "fehtovanie",
+    "parentSlug": "klub",
+    "label": "Фехтование"
+  },
+  "city": "Гродно",
+  "address": "Индусское шоссе 14 | Коммунальная улица, 3",
+  "cityCandidates": [
+    "Гродно"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [
+    "adult",
+    "kid",
+    "teen"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/irinasedach.jpg",
+  "photos": [
+    "/trainers/instagram/irinasedach.jpg",
+    "/trainers/instagram/irinasedach-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/irinasedach/",
+    "phone": "+375 29 782-67-98",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@irinasedach",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

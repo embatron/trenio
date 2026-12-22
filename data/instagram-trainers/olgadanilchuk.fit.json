@@ -1,0 +1,110 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/olgadanilchuk.fit/",
+  "handle": "olgadanilchuk.fit",
+  "slug": "olgadanilchuk.fit",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Ольга",
+  "lastName": "Данильчук",
+  "fullName": "Ольга Данильчук",
+  "gender": "female",
+  "nameQuotes": [
+    "Ольга Данильчук"
+  ],
+  "headline": "Фитнес-тренер, кроссфит-тренер и тренер по питанию",
+  "sourceBio": "Функциональный тренинг для активной жизни",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Ольга Данильчук",
+  "threadsUrl": "https://www.threads.com/@olgadanilchuk.fit",
+  "presentationMode": "source",
+  "bio": "Функциональный тренинг для активной жизни.\nГрупповые | индивидуальные тренировки + ведение по питанию.\nМинск.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/olgadanilchuk.fit/p/DgrpKWapbaV/",
+      "caption": "я нашла свой спорт — кроссфит продолжаю изучать новые техники и направления в фитнесе, биомеханику, восстановление и реабилитацию Сегодня, как нутрициолог, тренер и телесно-ориентированный специалист Мы вместе ставим реальные цели, идем адекватными шагами, сохраняем мышцы, здоровье и здоровый контакт тела с едой",
+      "textRole": "about",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/olgadanilchuk.fit/p/De6bNuDCGhX/",
+      "caption": "Открыта запись в группы/ индивидуально. Формат офлайн/онлайн/смешанный.",
+      "textRole": "promotion",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/olgadanilchuk.fit/p/Dd8qvr0Ag9w/",
+      "caption": "Привет, я Ольга. Предприниматель и тренер. И теперь помогаю другим пройти его бережно: без диет, без чувства вины, без насилия над собой.",
+      "textRole": "about",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "fitness"
+    },
+    {
+      "slug": "krossfit",
+      "parentSlug": "fitnes",
+      "label": "Кроссфит",
+      "evidence": "функциональный тренинг"
+    },
+    {
+      "slug": "nutriciolog",
+      "parentSlug": "fitnes",
+      "label": "Питание",
+      "evidence": "нутрициолог"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "fitnes",
+    "parentSlug": "fitnes",
+    "label": "Фитнес"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/olgadanilchuk.fit.jpg",
+  "photos": [
+    "/trainers/instagram/olgadanilchuk.fit.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/olgadanilchuk.fit/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/OligaDanilchukFit",
+    "threads": "https://www.threads.com/@olgadanilchuk.fit",
+    "website": "https://t.me/OligaDanilchukFit"
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email"
+  ]
+}

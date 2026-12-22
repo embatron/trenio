@@ -6,35 +6,36 @@
   "status": "draft",
   "claimStatus": "unclaimed",
   "createdSource": "import",
-  "firstName": "Владислав",
+  "firstName": "Влад",
   "lastName": "Знатнов",
-  "fullName": "Владислав Знатнов",
+  "fullName": "Влад Знатнов",
   "gender": "male",
   "nameQuotes": [
-    "Владислав Знатнов"
+    "Влад Знатнов"
   ],
-  "headline": "Тренер по водным видам спорта",
-  "sourceBio": "Твой проводник в мир плавания",
+  "headline": "Тренер по плаванию",
+  "sourceBio": "Мастер спорта\nМагистр педагогических наук\nТвой проводник в мир плавания\n@kosatka_swimclub",
   "sourceAbout": [],
   "sourceThreads": "",
-  "operatorNotes": "Владислав Знатнов, Плавание, Гродно",
-  "threadsUrl": "",
-  "bio": "Я Владислав Знатнов, тренер в Гродно. Веду плавание. Я мастер спорта и магистр педагогических наук.",
+  "operatorNotes": "Влад Знатнов",
+  "threadsUrl": "https://www.threads.com/@vlad_znatnov",
+  "presentationMode": "adapted",
+  "bio": "Мастер спорта. Магистр педагогических наук. Твой проводник в мир плавания.",
   "about": [],
   "pinned": [],
   "sports": [
     {
       "slug": "plavanie",
       "parentSlug": "plavanie",
-      "label": "Водные виды",
-      "evidence": "плавание"
+      "label": "Плавание",
+      "evidence": "Плавание"
     }
   ],
   "practicedSports": [],
   "primarySport": {
     "slug": "plavanie",
     "parentSlug": "plavanie",
-    "label": "Водные виды"
+    "label": "Плавание"
   },
   "city": "Гродно",
   "address": "",
@@ -66,6 +67,7 @@
     "phone": "",
     "email": "",
     "telegram": "",
+    "threads": "https://www.threads.com/@vlad_znatnov",
     "website": ""
   },
   "missing": [

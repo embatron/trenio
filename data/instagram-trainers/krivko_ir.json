@@ -1,0 +1,69 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/krivko_ir/",
+  "handle": "krivko_ir",
+  "slug": "krivko_ir",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Ирина",
+  "lastName": "Leschenko",
+  "fullName": "Ирина Leschenko",
+  "gender": "female",
+  "nameQuotes": [
+    "Ирина",
+    "Leschenko"
+  ],
+  "headline": "",
+  "sourceBio": "Biathlete from Belarus",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Ирина",
+  "threadsUrl": "https://www.threads.com/@krivko_ir",
+  "presentationMode": "source",
+  "bio": "Biathlete from Belarus.\nOlympic Champion 2018.\nEuropean championship.\nГрупповые тренировки.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/krivko_ir.jpg",
+  "photos": [
+    "/trainers/instagram/krivko_ir.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/krivko_ir/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@krivko_ir",
+    "website": ""
+  },
+  "missing": [
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

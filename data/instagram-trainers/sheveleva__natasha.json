@@ -6,22 +6,21 @@
   "status": "draft",
   "claimStatus": "unclaimed",
   "createdSource": "import",
-  "firstName": "Наташа",
+  "firstName": "Наталья",
   "lastName": "Шевелева",
-  "fullName": "Наташа Шевелева",
+  "fullName": "Наталья Шевелева",
   "gender": "female",
   "nameQuotes": [
-    "Наташа",
-    "Шевелева"
+    "Шевелева Наталья"
   ],
   "headline": "Инструктор по йоге и пилатесу",
-  "sourceBio": "",
+  "sourceBio": "Студия в тц «Зодиак» @sunrise_fitness_np ☀️\nВлюбляю в движение ♥️\nБесплатные тренировки в ТГ ⤵️\nt.me/+r3dXV2-uXyg2ZjE6",
   "sourceAbout": [],
   "sourceThreads": "",
-  "operatorNotes": "Наташа Шевелева Новополоцк",
-  "threadsUrl": "",
+  "operatorNotes": "Шевелева Наталья",
+  "threadsUrl": "https://www.threads.com/@sheveleva__natasha",
   "presentationMode": "adapted",
-  "bio": "Йога и пилатес. Новополоцк. Студия в тц «Зодиак». Влюбляю через движение в жизнь.",
+  "bio": "Студия в тц «Зодиак». Влюбляю в движение.",
   "about": [],
   "pinned": [],
   "sports": [
@@ -56,14 +55,16 @@
   "languages": [],
   "avatarPath": "/trainers/instagram/sheveleva__natasha.jpg",
   "photos": [
-    "/trainers/instagram/sheveleva__natasha.jpg"
+    "/trainers/instagram/sheveleva__natasha.jpg",
+    "/trainers/instagram/sheveleva__natasha-g2.jpg",
+    "/trainers/instagram/sheveleva__natasha-g3.jpg"
   ],
   "certificates": [],
   "photoSearch": {
     "face": true,
     "pinned": 0,
-    "candidates": 0,
-    "gallery": 0,
+    "candidates": 2,
+    "gallery": 2,
     "certificates": 0,
     "skipped": 0
   },
@@ -72,6 +73,7 @@
     "phone": "",
     "email": "",
     "telegram": "",
+    "threads": "https://www.threads.com/@sheveleva__natasha",
     "website": ""
   },
   "missing": [

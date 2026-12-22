@@ -1,0 +1,86 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/anya_anka__/",
+  "handle": "anya_anka__",
+  "slug": "anya_anka__",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Анна",
+  "lastName": "Дронь",
+  "fullName": "Анна Дронь",
+  "gender": "female",
+  "nameQuotes": [
+    "Анна",
+    "Дронь"
+  ],
+  "headline": "Тренер по бегу",
+  "sourceBio": "Тренер по бегу",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Анна Дронь",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Мастер Спорта.\nТренер по бегу.\nПровожу индивидуальные/групповые тренировки по бегу, для детей и взрослых.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "beg",
+    "parentSlug": "beg",
+    "label": "Бег"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/anya_anka__.jpg",
+  "photos": [
+    "/trainers/instagram/anya_anka__.jpg",
+    "/trainers/instagram/anya_anka__-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/anya_anka__/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

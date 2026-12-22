@@ -1,0 +1,79 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/skigagarin/",
+  "handle": "skigagarin",
+  "slug": "skigagarin",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Юрий",
+  "lastName": "",
+  "fullName": "Юрий",
+  "gender": "male",
+  "nameQuotes": [
+    "Юрий"
+  ],
+  "headline": "Тренер по роликам",
+  "sourceBio": "Тренер по горным лыжам и роликам",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Юрий",
+  "threadsUrl": "https://www.threads.com/@skigagarin",
+  "presentationMode": "source",
+  "bio": "Тренер по горным лыжам и роликам.\nУчастник Олимпийских Игр 2014 | 2018.\nЧемпион РБ 2026.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "roliki",
+      "parentSlug": "velo",
+      "label": "Ролики",
+      "evidence": "Ролики"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "roliki",
+    "parentSlug": "velo",
+    "label": "Ролики"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/skigagarin.jpg",
+  "photos": [
+    "/trainers/instagram/skigagarin.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/skigagarin/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@skigagarin",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

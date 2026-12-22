@@ -1,0 +1,87 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/mikhailava_procoach/",
+  "handle": "mikhailava_procoach",
+  "slug": "mikhailava_procoach",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "mikhailava_procoach",
+  "lastName": "",
+  "fullName": "mikhailava_procoach",
+  "gender": "male",
+  "nameQuotes": [
+    "mikhailava_procoach"
+  ],
+  "headline": "Тренер по конькам и общефизической подготовке",
+  "sourceBio": "🤓МСМК, Высшая тренерская категория\n⛸️ Индивидуальные тренировки по конькобежному спорту.\n⛸️ ОФП для хоккеистов и фигуристов.",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "МСМК, высшая тренерская категория. Индивидуальные тренировки по конькобежному спорту. ОФП для хоккеистов и фигуристов.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "konki",
+      "parentSlug": "zima",
+      "label": "Коньки",
+      "evidence": "конькобежный спорт"
+    },
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "ОФП"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "konki",
+    "parentSlug": "zima",
+    "label": "Коньки"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/mikhailava_procoach.jpg",
+  "photos": [
+    "/trainers/instagram/mikhailava_procoach.jpg",
+    "/trainers/instagram/mikhailava_procoach-g2.jpg",
+    "/trainers/instagram/mikhailava_procoach-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/mikhailava_procoach/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

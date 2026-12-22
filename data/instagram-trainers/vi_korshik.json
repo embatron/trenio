@@ -1,0 +1,116 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/vi_korshik/",
+  "handle": "vi_korshik",
+  "slug": "vi_korshik",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Виктория",
+  "lastName": "",
+  "fullName": "Виктория",
+  "gender": "female",
+  "nameQuotes": [
+    "Виктория"
+  ],
+  "headline": "Фитнес-тренер, кроссфит-тренер и тренер по питанию",
+  "sourceBio": "Тренер по фитнесу",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Виктория",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "МС WRPF.\nКроссфит/Функциональный фитнес.\nТренер по фитнесу.\nОнлайн ведение.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/vi_korshik/p/DQJzSrdgvu8/",
+      "caption": "У меня для вас очень важная новость!!! Ищу людей, которые хотят обрести уверенность в себе и в своих силах! Я помогу грамотно выстроить план тренировок и питания без жестких ограничений, диет и изнуряющих тренировок. Привить любовь как к себе, так и к хорошей еде. Набрать массу, похудеть, либо просто поддерживать себя в тонусе. За подробностями в ЛС",
+      "textRole": "promotion",
+      "imageText": [
+        "ФОРМАТЫ ВЕДЕНИЯ",
+        "Питание+оффлайн тренировки. Индивидуальный план питания. Программа тренировок для занятий в вашем зале или дома.",
+        "Питание+онлайн тренировки. Персональный план питания.",
+        "Персональные тренировки со мной оффлайн в Гродно."
+      ]
+    },
+    {
+      "url": "https://www.instagram.com/vi_korshik/reel/DFGTj3AthEM/",
+      "caption": "",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/vi_korshik/reel/DHvRvhGtvRd/",
+      "caption": "15 мин работы и пол часа дышишь в пол",
+      "textRole": "none",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "Фитнес"
+    },
+    {
+      "slug": "krossfit",
+      "parentSlug": "fitnes",
+      "label": "Кроссфит",
+      "evidence": "Кроссфит"
+    },
+    {
+      "slug": "nutriciolog",
+      "parentSlug": "fitnes",
+      "label": "Питание",
+      "evidence": "Питание"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "fitnes",
+    "parentSlug": "fitnes",
+    "label": "Фитнес"
+  },
+  "city": "Гродно",
+  "address": "",
+  "cityCandidates": [
+    "Гродно"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/vi_korshik.jpg",
+  "photos": [
+    "/trainers/instagram/vi_korshik.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/vi_korshik/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

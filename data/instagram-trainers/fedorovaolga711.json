@@ -1,0 +1,106 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/fedorovaolga711/",
+  "handle": "fedorovaolga711",
+  "slug": "fedorovaolga711",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Ольга",
+  "lastName": "Федорова",
+  "fullName": "Ольга Федорова",
+  "gender": "female",
+  "nameQuotes": [
+    "Ольга Федорова",
+    "Федорова Ольга"
+  ],
+  "headline": "Тренер по бегу",
+  "sourceBio": "Тренер по бегу и лыжным гонкам с высшим пед.образованием",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Федорова Ольга",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Тренер по бегу и лыжным гонкам с высшим пед.образованием.\nЖиву спортом и делюсь им.\nМС по биатлону, КМС по лыжным гонкам.\nПреподаватель теории и методики спортивной тренировки в училище олимпийского резерва г.Витебска.\nОфлайн/онлайн.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/fedorovaolga711/reel/De3pfC8NlGC/",
+      "caption": "В нашей школе будут и мастер-классы лучших тренеров по легкой атлетике в городе Витебске. Особенности таких тренировок: улучшают технику бега, укрепляют суставно-связочный аппарат. В моей беговой школе каждый атлет - особенный и подход к нему - индивидуальный. Бег станет для вас не просто «бег», вы будете ждать каждую тренировку и научитесь радоваться каждому километру.",
+      "textRole": "promotion",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/dva_tempavtb/p/De1PX2iIDlz/",
+      "caption": "Доброго времени суток! Настало время уточнить, а тренер кто?! На связи с вами, я - Ольга Федорова, МС по биатлону, КМС по лыжным гонкам, преподаватель теории и методики спортивной тренировки в училище олимпийского резерва г.Витебска, тренер по бегу и лыжным гонкам с высшим педагогическим образованием.",
+      "textRole": "about",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/fedorovaolga711/reel/De1KBYYtjmV/",
+      "caption": "С сегодняшнего дня, официально и с большим удовольствием, приглашаем вас на тренировки по кроссовой и лыжной подготовки в ВИТЕБСКЕ.",
+      "textRole": "promotion",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "техника бега"
+    }
+  ],
+  "practicedSports": [
+    {
+      "slug": "biatlon",
+      "label": "Биатлон",
+      "quote": "по биатлону"
+    }
+  ],
+  "primarySport": {
+    "slug": "beg",
+    "parentSlug": "beg",
+    "label": "Бег"
+  },
+  "city": "Витебск",
+  "address": "",
+  "cityCandidates": [
+    "Витебск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/fedorovaolga711.jpg",
+  "photos": [
+    "/trainers/instagram/fedorovaolga711.jpg",
+    "/trainers/instagram/fedorovaolga711-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/fedorovaolga711/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

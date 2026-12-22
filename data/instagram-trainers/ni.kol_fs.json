@@ -1,0 +1,75 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/ni.kol_fs/",
+  "handle": "ni.kol_fs",
+  "slug": "ni.kol_fs",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Николь",
+  "lastName": "Дворникова",
+  "fullName": "Николь Дворникова",
+  "gender": "male",
+  "nameQuotes": [
+    "Николь Дворникова"
+  ],
+  "headline": "Тренер по фигурному катанию",
+  "sourceBio": "figure skater & coach ⛸️\nMinsk, Belarus 🇧🇾\nchasing moments on & off the ice ✨",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Николь Дворникова фигурное катание",
+  "threadsUrl": "https://www.threads.com/@ni.kol_fs",
+  "presentationMode": "source",
+  "bio": "figure skater & coach. Minsk, Belarus. chasing moments on & off the ice.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "figurnoe-katanie",
+      "parentSlug": "zima",
+      "label": "Фигурное катание",
+      "evidence": "Фигурное катание"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "figurnoe-katanie",
+    "parentSlug": "zima",
+    "label": "Фигурное катание"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/ni.kol_fs.jpg",
+  "photos": [
+    "/trainers/instagram/ni.kol_fs.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/ni.kol_fs/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/nikoldvorn33",
+    "threads": "https://www.threads.com/@ni.kol_fs",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "pinnedPosts"
+  ]
+}

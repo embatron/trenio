@@ -1,0 +1,80 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/ekate.coach/",
+  "handle": "ekate.coach",
+  "slug": "ekate.coach",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Екатерина",
+  "lastName": "",
+  "fullName": "Екатерина",
+  "gender": "female",
+  "nameQuotes": [
+    "Екатерина"
+  ],
+  "headline": "Тренер по лёгкой атлетике",
+  "sourceBio": "КМС по лёгкой атлетике",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Екатерина",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "КМС по лёгкой атлетике.\nТренирую детей и взрослых.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "legkaya-atletika",
+      "parentSlug": "beg",
+      "label": "Лёгкая атлетика",
+      "evidence": "Лёгкая атлетика"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "legkaya-atletika",
+    "parentSlug": "beg",
+    "label": "Лёгкая атлетика"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/ekate.coach.jpg",
+  "photos": [
+    "/trainers/instagram/ekate.coach.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/ekate.coach/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

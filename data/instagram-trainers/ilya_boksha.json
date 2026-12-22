@@ -1,0 +1,93 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/ilya_boksha/",
+  "handle": "ilya_boksha",
+  "slug": "ilya_boksha",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Илья",
+  "lastName": "Бокша",
+  "fullName": "Илья Бокша",
+  "gender": "male",
+  "nameQuotes": [
+    "Илья Бокша"
+  ],
+  "headline": "Тренер по футболу",
+  "sourceBio": "Personal Coach\n📍Минск, Советский район\nОффлайн/Онлайн тренировки\n⚽Улучшаю футбольную технику\n🎩Обучаю красивым трюкам с мячом\n📩Запись/Консультация в Директ",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Илья Бокша",
+  "threadsUrl": "https://www.threads.com/@ilya_boksha",
+  "presentationMode": "adapted",
+  "bio": "Personal Coach. Оффлайн/Онлайн тренировки. Улучшаю футбольную технику. Обучаю красивым трюкам с мячом.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/ilya_boksha/p/Daz_TrsNoUO/",
+      "caption": "Бизнесмен😎🥷🏻🤙",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/ilya_boksha/p/DPB1Ml-jF7g/",
+      "caption": "😎",
+      "textRole": "none",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "futbol",
+      "parentSlug": "komandnye",
+      "label": "Футбол",
+      "evidence": "Футбол"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "futbol",
+    "parentSlug": "komandnye",
+    "label": "Футбол"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/ilya_boksha.jpg",
+  "photos": [
+    "/trainers/instagram/ilya_boksha.jpg",
+    "/trainers/instagram/ilya_boksha-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 2,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/ilya_boksha/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@ilya_boksha",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

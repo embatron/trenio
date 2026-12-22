@@ -1,0 +1,70 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/leo1_rub/",
+  "handle": "leo1_rub",
+  "slug": "leo1_rub",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Леонид",
+  "lastName": "Ruban",
+  "fullName": "Леонид Ruban",
+  "gender": "male",
+  "nameQuotes": [
+    "Леонид",
+    "Leonid Ruban"
+  ],
+  "headline": "",
+  "sourceBio": "🏒Тренер по хоккею\n🥅 Тренер вратарей\n🏆 HC Junost-Minsk",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Леонид",
+  "threadsUrl": "https://www.threads.com/@leo1_rub",
+  "presentationMode": "adapted",
+  "bio": "Тренер по хоккею. Тренер вратарей. HC Junost-Minsk.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/leo1_rub.jpg",
+  "photos": [
+    "/trainers/instagram/leo1_rub.jpg",
+    "/trainers/instagram/leo1_rub-g2.jpg",
+    "/trainers/instagram/leo1_rub-g3.jpg",
+    "/trainers/instagram/leo1_rub-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 3,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/leo1_rub/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@leo1_rub",
+    "website": ""
+  },
+  "missing": [
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

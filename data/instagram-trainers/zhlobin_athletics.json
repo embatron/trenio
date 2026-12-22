@@ -1,0 +1,83 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/zhlobin_athletics/",
+  "handle": "zhlobin_athletics",
+  "slug": "zhlobin_athletics",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Валентин",
+  "lastName": "Леонидович",
+  "fullName": "Валентин Леонидович",
+  "gender": "male",
+  "nameQuotes": [
+    "Валентин Леонидович"
+  ],
+  "headline": "Тренер по лёгкой атлетике и бегу",
+  "sourceBio": "Тренировки по л/а в г.Жлобине",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Валентин Леонидович Бег",
+  "threadsUrl": "https://www.threads.com/@zhlobin_athletics",
+  "presentationMode": "source",
+  "bio": "Тренировки по л/а в г.Жлобине. Бег, прыжки, метания, многоборье.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "legkaya-atletika",
+      "parentSlug": "beg",
+      "label": "Лёгкая атлетика",
+      "evidence": "Лёгкая атлетика"
+    },
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "legkaya-atletika",
+    "parentSlug": "beg",
+    "label": "Лёгкая атлетика"
+  },
+  "city": "Жлобин",
+  "address": "",
+  "cityCandidates": [
+    "Жлобин"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/zhlobin_athletics.jpg",
+  "photos": [
+    "/trainers/instagram/zhlobin_athletics.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/zhlobin_athletics/",
+    "phone": "+375 29 321-71-83",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@zhlobin_athletics",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

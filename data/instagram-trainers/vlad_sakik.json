@@ -1,0 +1,96 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/vlad_sakik/",
+  "handle": "vlad_sakik",
+  "slug": "vlad_sakik",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Владислав",
+  "lastName": "",
+  "fullName": "Владислав",
+  "gender": "male",
+  "nameQuotes": [
+    "Владислав"
+  ],
+  "headline": "Тренер по хоккею и конькам",
+  "sourceBio": "👋 🏒 Снимаю хоккейный контент и тренирую\n⛸ Поставлю на коньки с нуля взрослых и детей\n🎯 Разбор техники, пушечный бросок и руки\n📍 Минск / Онлайн\n👇 Пиши!",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Владислав",
+  "threadsUrl": "https://www.threads.com/@vlad_sakik",
+  "presentationMode": "adapted",
+  "bio": "Снимаю хоккейный контент и тренирую. Поставлю на коньки с нуля взрослых и детей. Разбор техники, пушечный бросок и руки.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/vlad_sakik/reel/DGm1AWdojgM/",
+      "caption": "Ледовая арена, центр круга, ужин на коньках... и момент, когда я опустился на одно колено, чтобы попросить тебя стать моей женой. 💍 Ты сказала «ДА», и теперь наша история обрела новый смысл. #ЛюбовьНавсегда #Предложение #Счастье",
+      "textRole": "none",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "hokkej",
+      "parentSlug": "zima",
+      "label": "Хоккей",
+      "evidence": "Хоккей"
+    },
+    {
+      "slug": "konki",
+      "parentSlug": "zima",
+      "label": "Коньки",
+      "evidence": "Коньки"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "hokkej",
+    "parentSlug": "zima",
+    "label": "Хоккей"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/vlad_sakik.jpg",
+  "photos": [
+    "/trainers/instagram/vlad_sakik.jpg",
+    "/trainers/instagram/vlad_sakik-g2.jpg",
+    "/trainers/instagram/vlad_sakik-g3.jpg",
+    "/trainers/instagram/vlad_sakik-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 1,
+    "candidates": 3,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/vlad_sakik/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/sakik47",
+    "threads": "https://www.threads.com/@vlad_sakik",
+    "website": "https://www.youtube.com/@sakik7970"
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email"
+  ]
+}

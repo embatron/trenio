@@ -1,0 +1,93 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/chudo.katik/",
+  "handle": "chudo.katik",
+  "slug": "chudo.katik",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Катя",
+  "lastName": "Чудо",
+  "fullName": "Катя Чудо",
+  "gender": "female",
+  "nameQuotes": [
+    "Катя Чудо"
+  ],
+  "headline": "Фитнес-тренер, массажист и тренер по питанию",
+  "sourceBio": "Катя Чудо - Тренер по здоровью 🐉\nТренировки, массаж, остеопатия, реабилитология, тейпы, энергия, нутрициология и МЛМ предпринимательство🍀",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Катя Чудо",
+  "threadsUrl": "https://www.threads.com/@chudo.katik",
+  "presentationMode": "adapted",
+  "bio": "Тренер по здоровью. Тренировки, массаж, остеопатия, реабилитология, тейпы, энергия, нутрициология и МЛМ предпринимательство.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "Фитнес"
+    },
+    {
+      "slug": "massazh",
+      "parentSlug": "reabilitaciya",
+      "label": "Массаж",
+      "evidence": "Массаж"
+    },
+    {
+      "slug": "nutriciolog",
+      "parentSlug": "fitnes",
+      "label": "Питание",
+      "evidence": "нутрициология"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "fitnes",
+    "parentSlug": "fitnes",
+    "label": "Фитнес"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/chudo.katik.jpg",
+  "photos": [
+    "/trainers/instagram/chudo.katik.jpg",
+    "/trainers/instagram/chudo.katik-g2.jpg",
+    "/trainers/instagram/chudo.katik-g3.jpg",
+    "/trainers/instagram/chudo.katik-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 3,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/chudo.katik/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@chudo.katik",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/anzhelika_golesheva/",
+  "handle": "anzhelika_golesheva",
+  "slug": "anzhelika_golesheva",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Анжелика",
+  "lastName": "Голешева",
+  "fullName": "Анжелика Голешева",
+  "gender": "female",
+  "nameQuotes": [
+    "Анжелика Голешева"
+  ],
+  "headline": "",
+  "sourceBio": "Art\nInternational Judge\nТренер ОМСРБ\nМеждународный судья ОМС\nАбсолютный чемпионРБ\nЗвание лучшего тренераРБ\nОбладатель награды ОМСUSA\nза вклад в развитие",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Анжелика Голешева",
+  "threadsUrl": "https://www.threads.com/@anzhelika_golesheva",
+  "presentationMode": "adapted",
+  "bio": "International Judge. Тренер ОМСРБ. Международный судья ОМС. Абсолютный чемпионРБ. Звание лучшего тренераРБ. Обладатель награды ОМСUSA за вклад в развитие.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/anzhelika_golesheva.jpg",
+  "photos": [
+    "/trainers/instagram/anzhelika_golesheva.jpg",
+    "/trainers/instagram/anzhelika_golesheva-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/anzhelika_golesheva/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@anzhelika_golesheva",
+    "website": ""
+  },
+  "missing": [
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

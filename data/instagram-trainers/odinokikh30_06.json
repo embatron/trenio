@@ -1,0 +1,98 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/odinokikh30_06/",
+  "handle": "odinokikh30_06",
+  "slug": "odinokikh30_06",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Анастасия",
+  "lastName": "Одиноких",
+  "fullName": "Анастасия Одиноких",
+  "gender": "female",
+  "nameQuotes": [
+    "Анастасия",
+    "Одиноких"
+  ],
+  "headline": "Тренер по лёгкой атлетике",
+  "sourceBio": "Тренер по лёгкой атлетике",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Анастасия",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Тренер по лёгкой атлетике.\nг. п. Октябрьский.\nЗанятия ведёт тренер Анастасия Валерьевна Одиноких.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/odinokikh30_06/reel/DY47sWVo9Ci/",
+      "caption": "Хочу оставить это тут, в голове сейчас одно.",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/odinokikh30_06/reel/DgNHWn9IkNi/",
+      "caption": "Пусть это останется здесь. Каждый из нас уникален по своему.",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/odinokikh30_06/reel/Dc_FWMRI7_o/",
+      "caption": "Приглашаем ребят и девушек в дружную команду легкоатлетов! В ДЮСШ г.п. Октябрьский открыт набор в группы начальной подготовки по легкой атлетике. Занятия ведёт тренер Анастасия Валерьевна Одиноких. Связь по телефону: +375 (33) 354-86-76.",
+      "textRole": "about",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "legkaya-atletika",
+      "parentSlug": "beg",
+      "label": "Лёгкая атлетика",
+      "evidence": "Лёгкая атлетика"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "legkaya-atletika",
+    "parentSlug": "beg",
+    "label": "Лёгкая атлетика"
+  },
+  "city": "Октябрьский",
+  "address": "",
+  "cityCandidates": [
+    "Октябрьский"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/odinokikh30_06.jpg",
+  "photos": [
+    "/trainers/instagram/odinokikh30_06.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/odinokikh30_06/",
+    "phone": "+375 33 354-86-76",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "email",
+    "telegram"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/coach_m.kotovich/",
+  "handle": "coach_m.kotovich",
+  "slug": "coach_m.kotovich",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Максим",
+  "lastName": "Котович",
+  "fullName": "Максим Котович",
+  "gender": "male",
+  "nameQuotes": [
+    "Максим Котович"
+  ],
+  "headline": "Тренер по футболу",
+  "sourceBio": "📚UEFA D DIPLOMA 2020 📚UEFA C DIPLOMA 2021 📚UEFA B DIPLOMA 2023.Инструктор по тренерскому образованию АБФФ 🇧🇾",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Максим Котович",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "Детско-юношеский футбол. Полоцк. UEFA D DIPLOMA 2020. UEFA C DIPLOMA 2021. UEFA B DIPLOMA 2023. Инструктор по тренерскому образованию АБФФ.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/p/DgzQsxbiDld/",
+      "caption": "Мы устроили «недетскую пресс-конференцию» для юных футболистов полоцкой СДЮШОР № 2 @polotskaya_sdyushor2 и их тренера Максима Котовича @coach_m.kotovich. Без подсказок взрослых ребята с максимально серьезным тренерским видом разобрали главный праздник года: 🍊 мандарины стоят ровно 7,99 руб., а на каникулы игроку нужно минимум 4 кг (на следующей тренировке парни пообещали проверить эту норму на практике); 💸 чтобы накрыть стол в Полоцке и купить всем подарки, хватит 700 рублей; 🎅 Деда Мороза в команде нужно ставить на ворота – в большой шубе он закроет полствора, а в нападении ему тяжело бегать; 🎄 главную городскую елку нельзя ставить на футбольном поле, потому что она будет мешать бить по воротам; 🎁 а идеальный подарок для тренера, чтобы он не ругался за плохие пасы, – «хорошее настроение». Полный предновогодний разбор от девятилетних экспертов – уже на сайте GOROD214.BY (активная ссылка в шапке профиля 👆). #gorod214 #gorod214by #gorod214news",
+      "textRole": "facts",
+      "imageText": [
+        "«Взрослые грустят, потому что делают салаты»: юные футболисты из Полоцка — о ценах на мандарины, ёлке тренера и дефиците снега"
+      ]
+    },
+    {
+      "url": "https://www.instagram.com/coach_m.kotovich/reel/C8yxK0EMvZh/",
+      "caption": "Каникулы, как время стать лучше! . В современном футболе огромную роль играет индивидуальное мастерство отдельно взятых футболистов и умение своевременно и рационально применить арсенал своих технических приёмов в игровых условиях. . Прокачай свою технику по максимуму! . Летние каникулы - это как раз то время, когда ты можешь ежедневно оттачивать индивидуальное мастерство!",
+      "textRole": "promotion",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/coach_m.kotovich/reel/DGBkLuAsm76/",
+      "caption": "Мы делаем то,что любим и любим то,что делаем⚽️ #детскийфутбол",
+      "textRole": "none",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "futbol",
+      "parentSlug": "komandnye",
+      "label": "Футбол",
+      "evidence": "Футбол"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "futbol",
+    "parentSlug": "komandnye",
+    "label": "Футбол"
+  },
+  "city": "Полоцк",
+  "address": "",
+  "cityCandidates": [
+    "Полоцк"
+  ],
+  "priceFrom": 99,
+  "experienceYears": null,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/coach_m.kotovich.jpg",
+  "photos": [
+    "/trainers/instagram/coach_m.kotovich.jpg",
+    "/trainers/instagram/coach_m.kotovich-g2.jpg",
+    "/trainers/instagram/coach_m.kotovich-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/coach_m.kotovich/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

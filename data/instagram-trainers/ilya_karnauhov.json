@@ -1,0 +1,94 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/ilya_karnauhov/",
+  "handle": "ilya_karnauhov",
+  "slug": "ilya_karnauhov",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Илья",
+  "lastName": "",
+  "fullName": "Илья",
+  "gender": "male",
+  "nameQuotes": [
+    "Илья"
+  ],
+  "headline": "Тренер по бегу",
+  "sourceBio": "Тренер по бегу",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Илья",
+  "threadsUrl": "https://www.threads.com/@ilya_karnauhov",
+  "presentationMode": "source",
+  "bio": "Тренер по бегу.\nНаучные методы тренировок.\nМастер спорта международного класса.\nСо мной бегают по всему миру.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/ilya_karnauhov/reel/DWZR32GDAi3/",
+      "caption": "",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/ilya_karnauhov/reel/DNXidP6IwaP/",
+      "caption": "Belarus National Championship",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/ilya_karnauhov/p/DTAlWYNDLVa/",
+      "caption": "2025 год был не самым объемным по количеству стартов.",
+      "textRole": "facts",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "beg",
+    "parentSlug": "beg",
+    "label": "Бег"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/ilya_karnauhov.jpg",
+  "photos": [
+    "/trainers/instagram/ilya_karnauhov.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/ilya_karnauhov/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/runningsteps",
+    "threads": "https://www.threads.com/@ilya_karnauhov",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email"
+  ]
+}

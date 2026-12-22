@@ -1,0 +1,89 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/yulia_coach_/",
+  "handle": "yulia_coach_",
+  "slug": "yulia_coach_",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Юлия",
+  "lastName": "Врублевская",
+  "fullName": "Юлия Врублевская",
+  "gender": "female",
+  "nameQuotes": [
+    "Юлия Врублевская"
+  ],
+  "headline": "Тренер по бегу",
+  "sourceBio": "Здесь про жизнь триатлетки",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Юлия Врублевская Бег",
+  "threadsUrl": "https://www.threads.com/@yulia_coach_",
+  "presentationMode": "source",
+  "bio": "Здесь про жизнь триатлетки.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    }
+  ],
+  "practicedSports": [
+    {
+      "slug": "triatlon",
+      "label": "Триатлон",
+      "quote": "Минск триатлон"
+    }
+  ],
+  "primarySport": {
+    "slug": "beg",
+    "parentSlug": "beg",
+    "label": "Бег"
+  },
+  "city": "",
+  "address": "",
+  "cityCandidates": [
+    "Гомель",
+    "Минск",
+    "Брест",
+    "Могилев",
+    "Дрогичин"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/yulia_coach_.jpg",
+  "photos": [
+    "/trainers/instagram/yulia_coach_.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/yulia_coach_/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@yulia_coach_",
+    "website": ""
+  },
+  "missing": [
+    "city",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

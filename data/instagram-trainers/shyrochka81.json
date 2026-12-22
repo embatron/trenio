@@ -1,0 +1,86 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/shyrochka81/",
+  "handle": "shyrochka81",
+  "slug": "shyrochka81",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "shyrochka81",
+  "lastName": "",
+  "fullName": "shyrochka81",
+  "gender": "",
+  "nameQuotes": [],
+  "headline": "",
+  "sourceBio": "ТВОЙ ФИЗРУК и мастер зарядок",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "",
+  "threadsUrl": "https://www.threads.com/@shyrochka81",
+  "presentationMode": "source",
+  "bio": "ТВОЙ ФИЗРУК и мастер зарядок.\nГрупповухи и индивидуалки.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/shyrochka81/reel/ChiQWNdoRky/",
+      "caption": "………#напамять",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/shyrochka81/reel/CgrSpK5I9MG/",
+      "caption": "Летний дождь",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/shyrochka81/reel/ChezBNYoN26/",
+      "caption": "7.092 километра по суше, 360 километров по морю, 8 стран, 13 городов, миллион впечатлений и лучших воспоминаний на всю жизнь. Каждый человек после отпуска выглядит иначе, чем до него.",
+      "textRole": "none",
+      "imageText": []
+    }
+  ],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/shyrochka81.jpg",
+  "photos": [
+    "/trainers/instagram/shyrochka81.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/shyrochka81/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@shyrochka81",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "gender"
+  ]
+}

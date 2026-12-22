@@ -1,0 +1,78 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/nadejda_lobachova/",
+  "handle": "nadejda_lobachova",
+  "slug": "nadejda_lobachova",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Надежда",
+  "lastName": "Лобачёва",
+  "fullName": "Надежда Лобачёва",
+  "gender": "female",
+  "nameQuotes": [
+    "Надежда Лобачёва"
+  ],
+  "headline": "Тренер по фигурному катанию",
+  "sourceBio": "⛸Минск тренер по фигурному катанию\n🙋‍♀️ Совмещаю материнство и каток\nЛюблю юмор\nВижу в людях добрые стороны",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Надежда Лобачёва",
+  "threadsUrl": "https://www.threads.com/@nadejda_lobachova",
+  "presentationMode": "source",
+  "bio": "Минск, тренер по фигурному катанию. Совмещаю материнство и каток. Люблю юмор. Вижу в людях добрые стороны.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "figurnoe-katanie",
+      "parentSlug": "zima",
+      "label": "Фигурное катание",
+      "evidence": "Фигурное катание"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "figurnoe-katanie",
+    "parentSlug": "zima",
+    "label": "Фигурное катание"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/nadejda_lobachova.jpg",
+  "photos": [
+    "/trainers/instagram/nadejda_lobachova.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/nadejda_lobachova/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@nadejda_lobachova",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

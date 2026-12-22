@@ -1,0 +1,118 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/makar_shupenko/",
+  "handle": "makar_shupenko",
+  "slug": "makar_shupenko",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Макар",
+  "lastName": "Шупенько",
+  "fullName": "Макар Шупенько",
+  "gender": "male",
+  "nameQuotes": [
+    "Макар",
+    "Макар Шупенько"
+  ],
+  "headline": "Тренер по общефизической подготовке, питанию, инструктор тренажёрного зала и фитнес-тренер",
+  "sourceBio": "➡️ Индивидуальные тренировки для любителей и проф.атлетов\n➡️ Тренер по физ.подготовке @salei_school24\n➡️ Помогаю достичь цели!\nБыстрая связь👇🏼\nt.me/Shupenya",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Макар",
+  "threadsUrl": "https://www.threads.com/@makar_shupenko",
+  "presentationMode": "adapted",
+  "bio": "Тренер по физической подготовке взрослых и подростков. Работаю с профессионалами и любителями: тренировки ОФП, ведение питания, консультации. Играл в хоккей, затем стал тренировать спортсменов в СДЮШОР имени Руслана Салея. Делаю акцент на индивидуальный подход и чёткий план действий.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/makar_shupenko/p/DSj3npJCJYe/",
+      "caption": "Привет, давай знакомиться! Меня зовут Макар Шупенько и я тренер по физической подготовке взрослых и подростков с опытом в спортивной сфере более 10 лет. Работаю как с профессионалами, так и с любителями по следующим направлениям: 1️⃣ Тренировки ОФП (общая физическая подготовка) 2️⃣ Ведение питания 3️⃣ Консультации Обо мне: ✅ Высшее образование по специальности «Тренер по хоккею» ✅ Обучался на «Инструктора тренажерного зала/персонального тренера» ✅ Считаю важным учиться всегда и продолжаю это делать заочно по специальности «Менеджер в спорте» Играл в хоккей с 4х до 22 лет, пройдя все этапы от детской школы до Экстралиги, после чего профессионально занялся тренерской деятельностью и тренирую спортсменов в СДЮШОР имени Руслана Салея Благодаря проделанному пути я знаю, с какими проблемами сталкиваются молодые ребята и на что важно обращать внимание тем, кто занимается спортом профессионально. В своей работе делаю акцент на индивидуальный подход и чёткий план действий.",
+      "textRole": "about",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "общая физическая подготовка"
+    },
+    {
+      "slug": "nutriciolog",
+      "parentSlug": "fitnes",
+      "label": "Питание",
+      "evidence": "Питание"
+    },
+    {
+      "slug": "trenazherka",
+      "parentSlug": "fitnes",
+      "label": "Тренажёрный зал",
+      "evidence": "Тренажёрный зал"
+    },
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "персональный тренер"
+    }
+  ],
+  "practicedSports": [
+    {
+      "slug": "hokkej",
+      "label": "Хоккей",
+      "quote": "хоккей"
+    }
+  ],
+  "primarySport": {
+    "slug": "ofp",
+    "parentSlug": "fitnes",
+    "label": "ОФП"
+  },
+  "city": "Минск",
+  "address": "Уровень 3",
+  "cityCandidates": [
+    "Минск",
+    "Быстрая"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [
+    "adult",
+    "kid",
+    "teen"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/makar_shupenko.jpg",
+  "photos": [
+    "/trainers/instagram/makar_shupenko.jpg",
+    "/trainers/instagram/makar_shupenko-g2.jpg",
+    "/trainers/instagram/makar_shupenko-g3.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 1,
+    "candidates": 2,
+    "gallery": 2,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/makar_shupenko/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/Shupenya",
+    "threads": "https://www.threads.com/@makar_shupenko",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email"
+  ]
+}

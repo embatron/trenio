@@ -1,0 +1,66 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/zh.vladim1r/",
+  "handle": "zh.vladim1r",
+  "slug": "zh.vladim1r",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Владимир",
+  "lastName": "Журавлев",
+  "fullName": "Владимир Журавлев",
+  "gender": "male",
+  "nameQuotes": [
+    "Владимир Журавлев"
+  ],
+  "headline": "",
+  "sourceBio": "Personal Coach",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Владимир Журавлев",
+  "threadsUrl": "https://www.threads.com/@zh.vladim1r",
+  "presentationMode": "source",
+  "bio": "Personal Coach.\nCoach T&F.\nCoach Daily Sport Club.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/zh.vladim1r.jpg",
+  "photos": [
+    "/trainers/instagram/zh.vladim1r.jpg",
+    "/trainers/instagram/zh.vladim1r-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/zh.vladim1r/",
+    "phone": "",
+    "email": "",
+    "telegram": "https://t.me/zh_vladim1r",
+    "threads": "https://www.threads.com/@zh.vladim1r",
+    "website": "https://t.me/zh_vladim1r"
+  },
+  "missing": [
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "pinnedPosts"
+  ]
+}

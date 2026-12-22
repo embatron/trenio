@@ -1,0 +1,94 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/nevmix/",
+  "handle": "nevmix",
+  "slug": "nevmix",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Михаил",
+  "lastName": "",
+  "fullName": "Михаил",
+  "gender": "male",
+  "nameQuotes": [
+    "Михаил"
+  ],
+  "headline": "Тренер по лыжным гонкам, бегу и общефизической подготовке",
+  "sourceBio": "ЛЫЖИ, ЛЫЖЕРОЛЛЕРЫ, БЕГ, ОФП, СКАНДИНАВСКАЯ ХОДЬБА",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Михаил беговые лыжи",
+  "threadsUrl": "https://www.threads.com/@nevmix",
+  "presentationMode": "source",
+  "bio": "Лыжи, лыжероллеры, бег, ОФП, скандинавская ходьба. Индивидуальный план. Подготовка к соревнованиям.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "lyzhnye-gonki",
+      "parentSlug": "zima",
+      "label": "Лыжные гонки",
+      "evidence": "беговые лыжи"
+    },
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    },
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "подготовка к соревнованиям"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "lyzhnye-gonki",
+    "parentSlug": "zima",
+    "label": "Лыжные гонки"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/nevmix.jpg",
+  "photos": [
+    "/trainers/instagram/nevmix.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/nevmix/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@nevmix",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

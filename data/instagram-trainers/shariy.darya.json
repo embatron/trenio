@@ -1,0 +1,106 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/shariy.darya/",
+  "handle": "shariy.darya",
+  "slug": "shariy.darya",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Дарья",
+  "lastName": "Шарий",
+  "fullName": "Дарья Шарий",
+  "gender": "female",
+  "nameQuotes": [
+    "Дарья Шарий",
+    "Шарий Дарья"
+  ],
+  "headline": "Фитнес-тренер",
+  "sourceBio": "Fitness Trainer\n📍Тренер в @gymexpressby и Online🤳\n🍑Крепкие ягодицы за 12 недель\nСо мной забудешь о боли в спине и плохом настроении\n❗️Покажу,как есть вкусно без диет\nteletype.in/@daryashariy/0302",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Шарий Дарья, Минск, фитнес",
+  "threadsUrl": "https://www.threads.com/@shariy.darya",
+  "presentationMode": "adapted",
+  "bio": "Крепкие ягодицы за 12 недель. Со мной забудешь о боли в спине и плохом настроении. Покажу, как есть вкусно без диет.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/shariy.darya/reel/DGPz1bFIR7n/",
+      "caption": "Делюсь полезностями у себя в Инстаграм @shariy.darya 🤝🏼",
+      "textRole": "promotion",
+      "imageText": [
+        "Возможно тебя и будут обсуждать за спиной, так дай им хороший вид сзади"
+      ]
+    },
+    {
+      "url": "https://www.instagram.com/shariy.darya/reel/DGLo2kJonfR/",
+      "caption": "После этого упражнения так и хочется упасть на колени😅 Подписывайся @shariy.darya , здесь много полезного 🍑",
+      "textRole": "promotion",
+      "imageText": [
+        "Разрыв твоих Glutes в одном упражнении"
+      ]
+    },
+    {
+      "url": "https://www.instagram.com/shariy.darya/reel/DFveEMbo64p/",
+      "caption": "Все для пропорций 🤌🏼 @shariy.darya",
+      "textRole": "promotion",
+      "imageText": [
+        "Девочка: боюсь раскачаться"
+      ]
+    }
+  ],
+  "sports": [
+    {
+      "slug": "fitnes",
+      "parentSlug": "fitnes",
+      "label": "Фитнес",
+      "evidence": "fitness"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "fitnes",
+    "parentSlug": "fitnes",
+    "label": "Фитнес"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/shariy.darya.jpg",
+  "photos": [
+    "/trainers/instagram/shariy.darya.jpg",
+    "/trainers/instagram/shariy.darya-g2.jpg",
+    "/trainers/instagram/shariy.darya-g3.jpg",
+    "/trainers/instagram/shariy.darya-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 4,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 1
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/shariy.darya/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@shariy.darya",
+    "website": "https://teletype.in/@daryashariy/0302"
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

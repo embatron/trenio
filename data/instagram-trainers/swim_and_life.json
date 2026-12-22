@@ -1,0 +1,108 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/swim_and_life/",
+  "handle": "swim_and_life",
+  "slug": "swim_and_life",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Татьяна",
+  "lastName": "Валерьяна",
+  "fullName": "Татьяна Валерьяна",
+  "gender": "female",
+  "nameQuotes": [
+    "Татьяна Валерьяна",
+    "Татьяна Валерьевна"
+  ],
+  "headline": "Тренер по плаванию",
+  "sourceBio": "ОБУЧЕНИЕ ПЛАВАНИЮ В МОГИЛЁВЕ",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Татьяна Валерьяна",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Обучение плаванию в Могилёве.\nИндивидуальное обучение взрослых, детей с 3-х лет.\nГрупповое обучение детей с 6 лет.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/swim_and_life/p/CnFsAitL-Pz/",
+      "caption": "Меня зовут Татьяна Валерьевна 9 лет я занималась современным пятиборьем (бег, плавание, фехтование, стрельба, конный спорт). вела группы по обучению плаванию, проводила индивидуальные занятия со взрослыми и детьми прошла курсы по грудничковому плаванию",
+      "textRole": "about",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "plavanie",
+      "parentSlug": "plavanie",
+      "label": "Плавание",
+      "evidence": "обучение плаванию"
+    }
+  ],
+  "practicedSports": [
+    {
+      "slug": "beg",
+      "label": "Бег",
+      "quote": "бег"
+    },
+    {
+      "slug": "fehtovanie",
+      "label": "Фехтование",
+      "quote": "фехтование"
+    },
+    {
+      "slug": "konnyj",
+      "label": "Конный спорт",
+      "quote": "конный спорт"
+    }
+  ],
+  "primarySport": {
+    "slug": "plavanie",
+    "parentSlug": "plavanie",
+    "label": "Плавание"
+  },
+  "city": "Могилёв",
+  "address": "улица Крупской, 137",
+  "cityCandidates": [
+    "Могилёв"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/swim_and_life.jpg",
+  "photos": [
+    "/trainers/instagram/swim_and_life.jpg",
+    "/trainers/instagram/swim_and_life-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 1,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/swim_and_life/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

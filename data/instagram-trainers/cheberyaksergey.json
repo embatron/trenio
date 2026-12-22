@@ -1,0 +1,80 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/cheberyaksergey/",
+  "handle": "cheberyaksergey",
+  "slug": "cheberyaksergey",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Сергей",
+  "lastName": "Чеберяк",
+  "fullName": "Сергей Чеберяк",
+  "gender": "male",
+  "nameQuotes": [
+    "Сергей Чеберяк"
+  ],
+  "headline": "Тренер по бегу",
+  "sourceBio": "Мастер спорта международного класса",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Сергей Чеберяк",
+  "threadsUrl": "https://www.threads.com/@cheberyaksergey",
+  "presentationMode": "adapted",
+  "bio": "Вице-чемпион Европы по кроссу. Мастер спорта международного класса. Основатель школы бега. Групповые и индивидуальные тренировки. Online.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "Бег"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "beg",
+    "parentSlug": "beg",
+    "label": "Бег"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/cheberyaksergey.jpg",
+  "photos": [
+    "/trainers/instagram/cheberyaksergey.jpg",
+    "/trainers/instagram/cheberyaksergey-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/cheberyaksergey/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@cheberyaksergey",
+    "website": "https://i-run.by/brest"
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

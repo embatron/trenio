@@ -1,0 +1,97 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/pasha.melesshko/",
+  "handle": "pasha.melesshko",
+  "slug": "pasha.melesshko",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Павел",
+  "lastName": "Мелешко",
+  "fullName": "Павел Мелешко",
+  "gender": "male",
+  "nameQuotes": [
+    "Павел",
+    "Мелешко"
+  ],
+  "headline": "Тренер по общефизической подготовке и коррекции фигуры",
+  "sourceBio": "Тренер ОФП/СФП",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Павел Мелешко",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Тренер ОФП/СФП.\nМСМK по Л/А.\nJavelin throw P.B.85.06.\nOlympian 2020 Tokio.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/pasha.melesshko/reel/DJFUPOmMoJQ/",
+      "caption": "",
+      "textRole": "none",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/pasha.melesshko/reel/DIG0QJPoAFy/",
+      "caption": "ОФП |СФП|Коррекция фигуры. Минск Когда я только начинал тренироваться, казалось, что в спорте всё просто.",
+      "textRole": "about",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "ofp",
+      "parentSlug": "fitnes",
+      "label": "ОФП",
+      "evidence": "ОФП"
+    },
+    {
+      "slug": "figura",
+      "parentSlug": "fitnes",
+      "label": "Коррекция фигуры",
+      "evidence": "Коррекция фигуры"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "ofp",
+    "parentSlug": "fitnes",
+    "label": "ОФП"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/pasha.melesshko.jpg",
+  "photos": [
+    "/trainers/instagram/pasha.melesshko.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 2,
+    "candidates": 0,
+    "gallery": 0,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/pasha.melesshko/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

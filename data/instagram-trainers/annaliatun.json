@@ -1,0 +1,80 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/annaliatun/",
+  "handle": "annaliatun",
+  "slug": "annaliatun",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Анна",
+  "lastName": "",
+  "fullName": "Анна",
+  "gender": "female",
+  "nameQuotes": [
+    "Анна"
+  ],
+  "headline": "Тренер по бегу",
+  "sourceBio": "📎5 км -16.56📎10км - 34.55\n📎21.097-1.19.14\nОснователь клуба @next_level.al\nCoach @sports_team_liatun_ 💕\n💪Участница шоу @geroi__show 5 сезон",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Анна Бег",
+  "threadsUrl": "https://www.threads.com/@annaliatun",
+  "presentationMode": "adapted",
+  "bio": "Тренер по бегу. 5 км — 16.56, 10 км — 34.55, 21.097 — 1.19.14. Основатель клуба. Участница шоу, 5 сезон.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "beg",
+      "parentSlug": "beg",
+      "label": "Бег",
+      "evidence": "running"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "beg",
+    "parentSlug": "beg",
+    "label": "Бег"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/annaliatun.jpg",
+  "photos": [
+    "/trainers/instagram/annaliatun.jpg",
+    "/trainers/instagram/annaliatun-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/annaliatun/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@annaliatun",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

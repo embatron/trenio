@@ -1,0 +1,115 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/swim__time_/",
+  "handle": "swim__time_",
+  "slug": "swim__time_",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Константин",
+  "lastName": "",
+  "fullName": "Константин",
+  "gender": "male",
+  "nameQuotes": [
+    "Константин"
+  ],
+  "headline": "Тренер по плаванию",
+  "sourceBio": "Индивидуальные и групповые занятия для взрослых и детей",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "",
+  "threadsUrl": "",
+  "presentationMode": "source",
+  "bio": "Обучение плаванию взрослых и детей.\nИндивидуальные и групповые занятия для взрослых и детей.\nПостановка техники.\nИзбавление от страха глубины.",
+  "about": [],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/swim__time_/reel/C7ME8vFNp8Z/",
+      "caption": "Вы можете получить удовольствие и хорошее настроение для себя и вашего ребенка. Swim Time даст вам разносторонние занятия для физического развития и тонуса.",
+      "textRole": "promotion",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/swim__time_/p/Cvtq-FsIc3M/",
+      "caption": "Меня зовут Константин и я тренер по плаванию Занимаюсь лыжными гонками и спортивным ориентированием Увлекаюсь триатлоном",
+      "textRole": "about",
+      "imageText": []
+    },
+    {
+      "url": "https://www.instagram.com/swim__time_/reel/C0WaE9yNjH6/",
+      "caption": "Научиться плавать никогда не поздно. Ждем вас в Swim Time Club.",
+      "textRole": "promotion",
+      "imageText": []
+    }
+  ],
+  "sports": [
+    {
+      "slug": "plavanie",
+      "parentSlug": "plavanie",
+      "label": "Плавание",
+      "evidence": "обучение плаванию"
+    }
+  ],
+  "practicedSports": [
+    {
+      "slug": "orientirovanie",
+      "label": "Ориентирование",
+      "quote": "спортивным ориентированием"
+    },
+    {
+      "slug": "triatlon",
+      "label": "Триатлон",
+      "quote": "триатлоном"
+    }
+  ],
+  "primarySport": {
+    "slug": "plavanie",
+    "parentSlug": "plavanie",
+    "label": "Плавание"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [
+    "adult",
+    "kid"
+  ],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/swim__time_.jpg",
+  "photos": [
+    "/trainers/instagram/swim__time_.jpg",
+    "/trainers/instagram/swim__time_-g2.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 3,
+    "candidates": 1,
+    "gallery": 1,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/swim__time_/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "price",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}

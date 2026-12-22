@@ -6,21 +6,19 @@
   "status": "draft",
   "claimStatus": "unclaimed",
   "createdSource": "import",
-  "firstName": "Сергей",
+  "firstName": "siarhei_ski",
   "lastName": "",
-  "fullName": "Сергей",
-  "gender": "male",
-  "nameQuotes": [
-    "Сергей"
-  ],
+  "fullName": "siarhei_ski",
+  "gender": "",
+  "nameQuotes": [],
   "headline": "Тренер по горным лыжам и сноуборду",
-  "sourceBio": "",
+  "sourceBio": "Объясняю простыми и доступными словами",
   "sourceAbout": [],
   "sourceThreads": "",
-  "operatorNotes": "Сергей Логойск Горнолыжный спорт",
-  "threadsUrl": "",
+  "operatorNotes": "",
+  "threadsUrl": "https://www.threads.com/@siarhei_ski",
   "presentationMode": "adapted",
-  "bio": "Инструктор по горным лыжам и сноуборду. Объясняю простыми и доступными словами.",
+  "bio": "Инструктор по горным лыжам и сноуборду. Объясняю простыми и доступными словами. Оказываю услугу по сервису горных лыж и сноуборда.",
   "about": [],
   "pinned": [],
   "sports": [
@@ -28,7 +26,7 @@
       "slug": "gornye-lyzhi",
       "parentSlug": "zima",
       "label": "Горные лыжи",
-      "evidence": "горнолыжный спорт"
+      "evidence": "Горные лыжи"
     },
     {
       "slug": "snoubord",
@@ -43,10 +41,11 @@
     "parentSlug": "zima",
     "label": "Горные лыжи"
   },
-  "city": "Логойск",
+  "city": "",
   "address": "",
   "cityCandidates": [
-    "Логойск"
+    "Силичи",
+    "Горные"
   ],
   "priceFrom": null,
   "experienceYears": null,
@@ -72,14 +71,17 @@
     "phone": "",
     "email": "",
     "telegram": "",
-    "website": ""
+    "threads": "https://www.threads.com/@siarhei_ski",
+    "website": "https://umawio.pl/book/firma"
   },
   "missing": [
     "lastName",
+    "city",
     "price",
     "phone",
     "email",
     "telegram",
+    "gender",
     "pinnedPosts"
   ]
 }

@@ -1,0 +1,71 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/kirill_mayorovich/",
+  "handle": "kirill_mayorovich",
+  "slug": "kirill_mayorovich",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Кирилл",
+  "lastName": "",
+  "fullName": "Кирилл",
+  "gender": "male",
+  "nameQuotes": [
+    "Кирилл",
+    "Kirill"
+  ],
+  "headline": "",
+  "sourceBio": "Hockey Coach 🏒🥅\n@m_k_icehockeyskills",
+  "sourceAbout": [],
+  "sourceThreads": "",
+  "operatorNotes": "Кирилл",
+  "threadsUrl": "https://www.threads.com/@kirill_mayorovich",
+  "presentationMode": "adapted",
+  "bio": "Кирилл. Hockey Coach.",
+  "about": [],
+  "pinned": [],
+  "sports": [],
+  "practicedSports": [],
+  "primarySport": null,
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/kirill_mayorovich.jpg",
+  "photos": [
+    "/trainers/instagram/kirill_mayorovich.jpg",
+    "/trainers/instagram/kirill_mayorovich-g2.jpg",
+    "/trainers/instagram/kirill_mayorovich-g3.jpg",
+    "/trainers/instagram/kirill_mayorovich-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 3,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/kirill_mayorovich/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "https://www.threads.com/@kirill_mayorovich",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "sport",
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

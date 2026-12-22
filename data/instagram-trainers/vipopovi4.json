@@ -1,0 +1,94 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/vipopovi4/",
+  "handle": "vipopovi4",
+  "slug": "vipopovi4",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Виолетта",
+  "lastName": "Попович",
+  "fullName": "Виолетта Попович",
+  "gender": "female",
+  "nameQuotes": [
+    "Виолетта Попович",
+    "Я, Виолетта Попович тренер, педагог и психолог."
+  ],
+  "headline": "Кроссфит-тренер и тренер по осанке",
+  "sourceBio": "Дипломированный специалист\nФункциональные тренировки для женщин\nЗдоровье•сила•мобильность•осанка\nИндивидуальные и групповые тренировки Онлайн/Офлайн",
+  "sourceAbout": [
+    "ОБО МНЕ",
+    "Я, Виолетта Попович тренер, педагог и психолог."
+  ],
+  "sourceThreads": "",
+  "operatorNotes": "Виолетта Попович, Минск",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "Дипломированный специалист. Тренер, педагог и психолог. Функциональные тренировки для женщин: здоровье, сила, мобильность, осанка. Индивидуальные и групповые тренировки, онлайн и офлайн.",
+  "about": [],
+  "pinned": [],
+  "sports": [
+    {
+      "slug": "krossfit",
+      "parentSlug": "fitnes",
+      "label": "Кроссфит",
+      "evidence": "функциональные тренировки"
+    },
+    {
+      "slug": "osanka",
+      "parentSlug": "reabilitaciya",
+      "label": "Осанка",
+      "evidence": "Осанка"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "krossfit",
+    "parentSlug": "fitnes",
+    "label": "Кроссфит"
+  },
+  "city": "Минск",
+  "address": "",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": null,
+  "experienceYears": null,
+  "formats": [
+    "individual",
+    "group"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/vipopovi4.jpg",
+  "photos": [
+    "/trainers/instagram/vipopovi4.jpg",
+    "/trainers/instagram/vipopovi4-g2.jpg",
+    "/trainers/instagram/vipopovi4-g3.jpg",
+    "/trainers/instagram/vipopovi4-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 0,
+    "candidates": 6,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 3
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/vipopovi4/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "price",
+    "phone",
+    "email",
+    "telegram",
+    "pinnedPosts"
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "source": "instagram",
+  "sourceUrl": "https://www.instagram.com/yurikrasni/",
+  "handle": "yurikrasni",
+  "slug": "yurikrasni",
+  "status": "draft",
+  "claimStatus": "unclaimed",
+  "createdSource": "import",
+  "firstName": "Юрий",
+  "lastName": "",
+  "fullName": "Юрий",
+  "gender": "male",
+  "nameQuotes": [
+    "Юрий",
+    "ЮРИЙ"
+  ],
+  "headline": "Тренер по бодибилдингу и питанию",
+  "sourceBio": "🔴 Персональные тренировки\n🔴 Тренерский стаж более 10 лет\n🔴 Высшее физ. культ образование\n🔴 ГЛАВНОЕ НАЧАТЬ !\nМетро Пл. Якуба Коласа, Minsk, Belarus",
+  "sourceAbout": [
+    "ДИПЛОМ",
+    "Проверка формы Пока всё идёт по плану"
+  ],
+  "sourceThreads": "",
+  "operatorNotes": "Юрий",
+  "threadsUrl": "",
+  "presentationMode": "adapted",
+  "bio": "Персональные тренировки. Тренерский стаж более 10 лет. Высшее физ. культ образование. Главное начать.",
+  "about": [
+    "Как проходят тренировки: в сообщениях разбираем цели и результат, и я подберу оптимальный план. Разберёмся с питанием и техникой упражнений и найдём то, что тебе мешает, затем корректируем планы тренировок и питания. В зале два часа: консультация по тренировкам, разбор техники на тренажёрах, намечаем план. Набор массы, похудение."
+  ],
+  "pinned": [
+    {
+      "url": "https://www.instagram.com/yurikrasni/reel/DWRSsFiDM48/",
+      "caption": "Жду тебя на тренировки в клубе @adrenalin_max",
+      "textRole": "training",
+      "imageText": [
+        "Как проходят тренировки",
+        "Уже в сообщениях",
+        "мы поймем твои",
+        "цели и результат,",
+        "хочешь прийти,",
+        "и я подберу оптимальный",
+        "план для твоего",
+        "Мы разберемся",
+        "с твоим питанием,",
+        "техникой упражнений",
+        "и найдем то,",
+        "что тебе мешает.",
+        "следить за твоим",
+        "корректировать",
+        "планы твоих тренировок",
+        "и питания.",
+        "Если хочешь записаться,",
+        "пиши в директ."
+      ]
+    },
+    {
+      "url": "https://www.instagram.com/yurikrasni/reel/DXjgKO-DFXs/",
+      "caption": "",
+      "textRole": "training",
+      "imageText": [
+        "2 ЧАСА В ЗАЛЕ, КОНСУЛЬТАЦИЯ ПО ТРЕНИРОВКАМ",
+        "РАЗБОР ТЕХНИКИ НА ТРЕНАЖЕРАХ",
+        "НАМЕЧАЕМ ПЛАН ТРЕНИРОВОК",
+        "НАБОР МАССЫ ПОХУДЕНИЕ",
+        "2 ЧАСА, 100 BYN, ПИШИ В ДИРЕКТ"
+      ]
+    }
+  ],
+  "sports": [
+    {
+      "slug": "bodibilding",
+      "parentSlug": "fitnes",
+      "label": "Бодибилдинг",
+      "evidence": "набор массы"
+    },
+    {
+      "slug": "nutriciolog",
+      "parentSlug": "fitnes",
+      "label": "Питание",
+      "evidence": "Питание"
+    }
+  ],
+  "practicedSports": [],
+  "primarySport": {
+    "slug": "bodibilding",
+    "parentSlug": "fitnes",
+    "label": "Бодибилдинг"
+  },
+  "city": "Минск",
+  "address": "улица Веры Хоружей",
+  "cityCandidates": [
+    "Минск"
+  ],
+  "priceFrom": 100,
+  "experienceYears": 10,
+  "formats": [
+    "individual"
+  ],
+  "audiences": [],
+  "languages": [],
+  "avatarPath": "/trainers/instagram/yurikrasni.jpg",
+  "photos": [
+    "/trainers/instagram/yurikrasni.jpg",
+    "/trainers/instagram/yurikrasni-g2.jpg",
+    "/trainers/instagram/yurikrasni-g3.jpg",
+    "/trainers/instagram/yurikrasni-g4.jpg"
+  ],
+  "certificates": [],
+  "photoSearch": {
+    "face": true,
+    "pinned": 2,
+    "candidates": 3,
+    "gallery": 3,
+    "certificates": 0,
+    "skipped": 0
+  },
+  "contacts": {
+    "instagram": "https://www.instagram.com/yurikrasni/",
+    "phone": "",
+    "email": "",
+    "telegram": "",
+    "threads": "",
+    "website": ""
+  },
+  "missing": [
+    "lastName",
+    "phone",
+    "email",
+    "telegram"
+  ]
+}
