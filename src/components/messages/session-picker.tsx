@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { authErrorMessage } from "@/lib/auth/errors";
-import { SESSION_MAX_SLOTS, formatSlotLabel, minskParts, sessionMonth, timesForDay, upcomingDays } from "@/lib/messages/sessions";
+import { formatSlotLabel, minskParts, sessionMonth, timesForDay, upcomingDays } from "@/lib/messages/sessions";
 
 export function CalendarMark() {
   return (
@@ -134,7 +134,7 @@ const PICKER_CSS = `
 .session-picker .session-wheels__take.is-on:hover:not(:disabled) {
   background-color: var(--primary); background-image: none; border-color: var(--primary); color: #fff;
 }
-.session-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.session-chips { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .session-chip { animation: session-chip-in 160ms ease; }
 .session-chip { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: none; padding: 0 0 0 10px; border-radius: 999px; background: #fff1ee; color: var(--primary-dark); }
 .session-chip span { min-width: 0; font-size: 13px; line-height: 1.2; }
@@ -172,16 +172,6 @@ const PICKER_CSS = `
 .session-picker__note { color: var(--muted); }
 .session-picker__note strong { color: var(--dark); font-weight: inherit; }
 .session-picker__error { color: var(--primary-dark); }
-.session-confirm { display: grid; gap: 12px; }
-.session-confirm p { margin: 0; font-size: 14px; color: var(--muted); }
-.session-confirm ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.session-confirm li {
-  display: block; margin: 0; padding: 2px 0 2px 8px; border-radius: 0;
-  border-left: 2px solid rgba(var(--dark-rgb), 0.22);
-  background: transparent; color: var(--muted); font-size: 14px; line-height: 1.35; text-align: left;
-}
-.session-confirm__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.session-confirm__back { min-height: 48px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
 @keyframes session-cal-in { from { opacity: 0.55; } to { opacity: 1; } }
 @keyframes session-chip-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
@@ -437,7 +427,6 @@ export function SessionPicker({
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const [calIndex, setCalIndex] = useState(0);
   const [hour, setHour] = useState(() => firstClock().hour);
   const [minute, setMinute] = useState(() => firstClock().minute);
@@ -459,7 +448,6 @@ export function SessionPicker({
   const clock = clockLabel(hour, minute);
   const slot = times.find((item) => item.label === clock);
   const chosen = slot ? picked.includes(slot.start) : false;
-  const atLimit = !chosen && picked.length >= SESSION_MAX_SLOTS;
   const initialKey = (initialSlots ?? []).join("|");
 
   useLayoutEffect(() => {
@@ -489,7 +477,7 @@ export function SessionPicker({
     const ready = [...(initialSlots ?? [])].filter((start) => {
       const at = new Date(start);
       return !Number.isNaN(at.getTime()) && at.getTime() >= Date.now() - 60_000;
-    }).slice(0, SESSION_MAX_SLOTS);
+    }).slice(0, 1);
     const firstReady = ready[0] ? minskParts(new Date(ready[0])) : null;
     const first = upcomingDays()[0];
     const next = first ? timesForDay(first.key).find((item) => !item.past) : undefined;
@@ -514,7 +502,6 @@ export function SessionPicker({
     setPicked(ready);
     setError(null);
     setBusy(false);
-    setConfirmOpen(false);
   }, [open, initialKey]);
 
   useEffect(() => {
@@ -539,18 +526,8 @@ export function SessionPicker({
   }
 
   function toggle(start: string) {
-    setPicked((current) => {
-      if (current.includes(start)) return current.filter((item) => item !== start);
-      if (current.length >= SESSION_MAX_SLOTS) return current;
-      return [...current, start].sort();
-    });
+    setPicked((current) => (current.includes(start) ? [] : [start]));
     setError(null);
-  }
-
-  function askConfirm() {
-    if (picked.length === 0 || busy) return;
-    setError(null);
-    setConfirmOpen(true);
   }
 
   async function submit() {
@@ -559,54 +536,21 @@ export function SessionPicker({
     setError(null);
     try {
       await onSubmit(picked);
-      setConfirmOpen(false);
       onOpenChange(false);
     } catch (caught) {
-      setConfirmOpen(false);
       setError(authErrorMessage(caught));
     } finally {
       setBusy(false);
     }
   }
 
-  function requestClose(next: boolean) {
-    if (!next && confirmOpen) {
-      setConfirmOpen(false);
-      return;
-    }
-    onOpenChange(next);
-  }
-
-  const takeLabel = !slot ? "Это время недоступно" : slot.past ? "Это время уже прошло" : atLimit ? `Уже ${SESSION_MAX_SLOTS} вариантов` : `Добавить ${clock}`;
+  const takeLabel = !slot ? "Это время недоступно" : slot.past ? "Это время уже прошло" : `Выбрать ${clock}`;
 
   return (
-    <Dialog open={open} onOpenChange={requestClose}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
         <style>{PICKER_CSS}</style>
         <div className="session-picker__scroll">
-        {confirmOpen ? (
-          <>
-            <DialogHeader className="session-picker__head">
-              <DialogTitle>{submitLabel === "Предложить" ? "Предложить это время?" : "Отправить запрос?"}</DialogTitle>
-            </DialogHeader>
-            <div className="session-confirm">
-              <ul>
-                {picked.map((start) => (
-                  <li key={start}>{formatSlotLabel(start)}</li>
-                ))}
-              </ul>
-              <div className="session-confirm__actions">
-                <button type="button" className="session-confirm__back" disabled={busy} onClick={() => setConfirmOpen(false)}>
-                  Назад
-                </button>
-                <button type="button" className="session-picker__send" disabled={busy} onClick={() => void submit()}>
-                  {busy ? "Отправка…" : "Отправить"}
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
         <DialogHeader className="session-picker__head">
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -623,7 +567,7 @@ export function SessionPicker({
               </p>
             ) : null}
             <p className="session-picker__note">
-              Выбирайте <strong>до {SESSION_MAX_SLOTS} вариантов</strong> дат и времени.
+              Выберите <strong>дату и время</strong>.
             </p>
           </div>
           {shownMonth ? (
@@ -687,7 +631,7 @@ export function SessionPicker({
             <button
               type="button"
               className="session-wheels__take"
-              disabled={chosen || !slot || slot.past || atLimit}
+              disabled={chosen || !slot || slot.past}
               onClick={() => slot && !chosen && toggle(slot.start)}
             >
               {takeLabel}
@@ -706,12 +650,10 @@ export function SessionPicker({
             </ul>
           ) : null}
           {error ? <p className="session-picker__error">{error}</p> : null}
-          <button type="button" className="session-picker__send" disabled={busy || picked.length === 0} onClick={askConfirm}>
-            {submitLabel}
+          <button type="button" className="session-picker__send" disabled={busy || picked.length === 0} onClick={() => void submit()}>
+            {busy ? "Отправка…" : submitLabel}
           </button>
         </div>
-          </>
-        )}
         </div>
       </DialogContent>
     </Dialog>

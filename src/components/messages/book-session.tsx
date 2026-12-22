@@ -12,7 +12,9 @@ import { reviewTextLength } from "@/lib/catalog/review-html";
 import { newMessageClientId } from "@/lib/messages/attachments";
 import { proposeSessionFn } from "@/lib/messages/functions";
 import { FIRST_MESSAGE_MAX_LENGTH } from "@/lib/messages/schemas";
-import { WEEK_SHORT } from "@/lib/messages/sessions";
+import { groupBookDraft, WEEK_SHORT } from "@/lib/messages/sessions";
+
+export { groupBookDraft };
 
 function bookKey(home: "trainer" | "club", slug: string, group?: string) {
   return group ? `trenio-book:${home}:${slug}:${group}` : `trenio-book:${home}:${slug}`;
@@ -32,24 +34,6 @@ function scheduleLine(starts: readonly (string | null | undefined)[]) {
     const time = starts[index]?.trim();
     return time ? [`${day} ${time}`] : [];
   }).join(", ");
-}
-
-function plainName(value: string) {
-  return value.replace(/\s+/g, " ").trim();
-}
-
-/** Default text of the group form. The recipient sees the group, the clocks, and the club. */
-export function groupBookDraft(
-  groupName: string,
-  clubName: string,
-  starts: readonly (string | null | undefined)[],
-) {
-  const group = plainName(groupName) || "группу";
-  const club = plainName(clubName);
-  const schedule = scheduleLine(starts);
-  const where = club ? ` в клубе ${club}` : "";
-  const when = schedule ? `: ${schedule}` : "";
-  return `Здравствуйте,\nхочу записаться на группу «${group}» с таким расписанием${where}${when}.`;
 }
 
 export function ScheduleMarks({ starts }: { starts: readonly (string | null | undefined)[] }) {
@@ -86,7 +70,7 @@ const SCHEDULE_CSS = `
 .schedule-book__field { display: grid; gap: 6px; min-width: 0; }
 .schedule-book__field span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .schedule-book__field textarea {
-  width: 100%; min-height: 96px; max-height: 180px; resize: vertical; box-sizing: border-box;
+  width: 100%; min-height: 210px; max-height: 260px; resize: vertical; box-sizing: border-box;
   padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
   background: #fff; color: var(--dark); font: inherit; font-size: 15px; line-height: 1.4;
 }
@@ -287,7 +271,7 @@ export function ProfileBookButton({
                     <span>Сообщение</span>
                     <textarea
                       value={draft}
-                      rows={4}
+                      rows={6}
                       onChange={(event) => setDraft(event.target.value)}
                     />
                   </label>

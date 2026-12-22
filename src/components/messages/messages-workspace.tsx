@@ -760,6 +760,33 @@ export const DIRECT_CSS = `
 .direct-bubble.is-user.is-quoted { background: #c4ebe6; }
 .direct-bubble.is-trainer.is-quoted { background: #f6d4d0; }
 .direct-bubble.is-quoted:not(.is-user):not(.is-trainer) { background: #efe8e4; }
+.direct-bubble.is-awaiting, .direct-bubble.is-settling { position: relative; overflow: hidden; }
+.direct-bubble.is-awaiting > *, .direct-bubble.is-settling > * { position: relative; z-index: 1; }
+.direct-bubble.is-awaiting::before, .direct-bubble.is-settling::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-size: 220% 220%; opacity: 1; transition: opacity 0.7s ease;
+}
+.direct-bubble.is-awaiting::before { animation: direct-flow 3.4s ease-in-out infinite alternate; }
+.direct-bubble.is-settling::before { animation: none; opacity: 0; }
+.direct-bubble.is-user.is-awaiting::before, .direct-bubble.is-user.is-settling::before {
+  background-image: linear-gradient(128deg, #d7f4f1 0%, #8fd9d0 28%, #ffffff 52%, #a8e4dc 76%, #d7f4f1 100%);
+}
+.direct-bubble.is-user.is-quoted.is-awaiting::before, .direct-bubble.is-user.is-quoted.is-settling::before {
+  background-image: linear-gradient(128deg, #c4ebe6 0%, #7ecfc6 28%, #f4fffd 52%, #96d8d0 76%, #c4ebe6 100%);
+}
+.direct-bubble.is-trainer.is-awaiting::before, .direct-bubble.is-trainer.is-settling::before {
+  background-image: linear-gradient(128deg, #fde8e6 0%, #f0a8a2 28%, #ffffff 52%, #f4b8b2 76%, #fde8e6 100%);
+}
+.direct-bubble.is-trainer.is-quoted.is-awaiting::before, .direct-bubble.is-trainer.is-quoted.is-settling::before {
+  background-image: linear-gradient(128deg, #f6d4d0 0%, #e89a94 28%, #fff8f7 52%, #eeaaa4 76%, #f6d4d0 100%);
+}
+.direct-bubble.is-awaiting:not(.is-user):not(.is-trainer)::before, .direct-bubble.is-settling:not(.is-user):not(.is-trainer)::before {
+  background-image: linear-gradient(128deg, #f4f1ef 0%, #e7e0dc 28%, #fffcfb 52%, #ebe4e0 76%, #f4f1ef 100%);
+}
+@keyframes direct-flow {
+  from { background-position: 0% 40%; }
+  to { background-position: 100% 60%; }
+}
 .direct-bubble.is-user .review-html a { color: #0f766e; }
 .direct-bubble.is-trainer .review-html a { color: var(--primary-dark); }
 .direct-bubble p, .direct-bubble__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: inherit; }
@@ -855,43 +882,45 @@ export const DIRECT_CSS = `
 .session-card.is-yours .session-card__state { color: var(--primary-dark); }
 .session-card.is-confirmed .session-card__state { color: #1f9d55; }
 .session-card.is-declined .session-card__state { color: var(--muted); }
-.session-card__slots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.session-card__note { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.4; color: var(--dark); }
+.session-card__week, .session-card__week-row { display: grid; gap: 8px; min-width: 0; }
+.session-card__slots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .session-card__row {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px;
+  display: grid; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px;
   border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.72); box-sizing: border-box;
 }
-.session-card__open {
-  flex: 1; min-width: 0; min-height: 44px; margin: -6px 0; padding: 6px 0; border: 0; background: transparent;
-  font: inherit; color: inherit; text-align: left; cursor: pointer;
-}
-.session-card__open:disabled { opacity: 0.5; cursor: default; }
 .session-card__row.is-nest { margin-left: 16px; width: calc(100% - 16px); }
 .session-card__label { min-width: 0; font-size: 14px; line-height: 1.3; }
 .session-card__row.is-struck .session-card__label { color: var(--muted); text-decoration: line-through; }
-.session-card__marks { display: none; margin-left: auto; flex: 0 0 auto; }
+.session-card__marks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .session-card__mark {
-  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent;
-  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+  min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: #fff; color: var(--dark); font: inherit; font-size: 13px; font-weight: var(--fw-body); line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
-.session-card__mark svg { width: 20px; height: 20px; }
-.session-card__mark.is-yes { color: #1f9d55; }
-.session-card__mark.is-no { color: var(--primary); }
-.session-card__mark:hover:not(:disabled), .session-card__mark:focus-visible:not(:disabled) {
-  background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06);
+.session-card__mark svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
+.session-card__mark.is-yes { color: #1f9d55; border-color: rgba(31, 157, 85, 0.35); }
+.session-card__mark.is-no { color: var(--primary-dark); border-color: rgba(var(--primary-rgb), 0.35); }
+.session-card__mark.is-yes:hover:not(:disabled), .session-card__mark.is-yes:focus-visible:not(:disabled) {
+  background: rgba(31, 157, 85, 0.08); border-color: #1f9d55;
 }
+.session-card__mark.is-no:hover:not(:disabled), .session-card__mark.is-no:focus-visible:not(:disabled) {
+  background: rgba(var(--primary-rgb), 0.08); border-color: var(--primary);
+}
+.session-card__mark.is-yes:focus-visible { outline: 2px solid #1f9d55; outline-offset: 2px; }
+.session-card__mark.is-no:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .session-card__mark:disabled { opacity: 0.45; cursor: default; }
-@media (hover: hover) and (min-width: 768px) {
-  .session-card__marks { display: flex; }
-  .session-card__row.has-marks .session-card__open,
-  .session-card__week-row.has-marks .session-card__week-open { pointer-events: none; cursor: default; }
-  .session-card__row.has-marks .session-card__marks,
-  .session-card__week-row.has-marks .session-card__marks { opacity: 0; }
-  .session-card__row.has-marks:hover .session-card__marks,
-  .session-card__row.has-marks:focus-within .session-card__marks,
-  .session-card__week-row.has-marks:hover .session-card__marks,
-  .session-card__week-row.has-marks:focus-within .session-card__marks { opacity: 1; }
+.session-card__result {
+  margin: 0; min-height: 44px; padding: 0 12px; width: 100%; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff;
+  font-size: 13px; font-weight: var(--fw-body); line-height: 1.2;
 }
+.session-card__result svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
+.session-card__result.is-yes { color: #1f9d55; border-color: rgba(31, 157, 85, 0.35); }
+.session-card__result.is-no { color: var(--primary-dark); border-color: rgba(var(--primary-rgb), 0.35); }
 .session-card__error { margin: 0; font-size: 12px; color: var(--primary-dark); }
 .direct-field-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; }
 .direct-field { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; overflow: auto; padding: 11px 4px 11px 14px; font: inherit; font-size: 16px; font-weight: 400; line-height: 1.35; color: var(--dark); outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -945,8 +974,15 @@ export const DIRECT_CSS = `
 .direct-report-form button.direct-report-form__send:disabled { opacity: 0.55; cursor: default; }
 .direct-more { margin: 8px auto; }
 @media (min-width: 768px) {
-  .direct:not(.is-mobile) { grid-template-rows: minmax(560px, 70vh); }
-  .direct:not(.is-mobile) .direct-list { border-bottom: 0; }
+  .layout-with-sidebar:has(> .cabinet-side):has(.direct) { align-items: stretch; gap: 16px; }
+  .layout-with-sidebar:has(> .cabinet-side):has(.direct) > .cabinet-side { align-self: start; }
+  .direct:not(.is-mobile) {
+    grid-template-rows: minmax(0, 1fr);
+    height: 0; min-height: 100%; overflow: hidden;
+  }
+  .direct:not(.is-mobile) .direct-list { border-bottom: 0; min-height: 0; height: 100%; overflow: hidden; }
+  .direct:not(.is-mobile) .direct-list ul { flex: 1; min-height: 0; }
+  .direct:not(.is-mobile) .direct-thread { min-height: 0; height: 100%; }
   .direct:not(.is-mobile).is-open { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }
   .direct:not(.is-mobile).is-open .direct-list { border-right: 1px solid var(--line); }
   .direct:not(.is-mobile):not(.is-open) .direct-thread { display: none; }
@@ -1027,6 +1063,6 @@ export const DIRECT_CSS = `
   .direct.is-suggest:not(.is-thread) .direct-list { min-height: 0; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .direct-thread__pane, .direct.is-thread, .direct.is-thread .direct-thread, .is-arriving, .is-arriving > .direct-row, .direct-thread__typing, .direct-banner, .direct-menu__list, .direct-day, .direct-cleared, .direct-bubble__like, .direct-bubble__reply, .direct-bubble__edit, .direct-composer__attach, .direct-composer__book, .direct-emoji, .direct-thread__actions button.direct-icon, .direct-thread__actions .direct-menu__btn, .direct-back, .direct-lightbox__bar button, .direct-lightbox__close, .direct-draft button, .session-card__mark { animation: none; transition: none; }
+  .direct-thread__pane, .direct.is-thread, .direct.is-thread .direct-thread, .is-arriving, .is-arriving > .direct-row, .direct-thread__typing, .direct-banner, .direct-menu__list, .direct-day, .direct-cleared, .direct-bubble__like, .direct-bubble__reply, .direct-bubble__edit, .direct-bubble.is-awaiting, .direct-bubble.is-awaiting::before, .direct-bubble.is-settling::before, .direct-composer__attach, .direct-composer__book, .direct-emoji, .direct-thread__actions button.direct-icon, .direct-thread__actions .direct-menu__btn, .direct-back, .direct-lightbox__bar button, .direct-lightbox__close, .direct-draft button, .session-card__mark { animation: none; transition: none; }
 }
 `;

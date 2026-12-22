@@ -184,7 +184,7 @@ export const proposeClubLinkFn = createServerFn({ method: "POST" })
     try {
       const { proposeClubLinkInConversation } = await import("@/lib/clubs/club-link.server");
       const result = await proposeClubLinkInConversation(context.user, data.conversationId);
-      logMessage("message.session", context.user.id, "Запрос привязки к клубу отправлен.", result.conversationId);
+      logMessage("message.session", context.user.id, "Запрос привязки отправлен.", result.conversationId);
       return result;
     } catch (error) {
       rethrowMessage(error, "message.session", context.user.id, data.conversationId);

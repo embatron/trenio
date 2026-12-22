@@ -241,6 +241,22 @@ export function MessageBubble({
   const sending = message.status === "sending" || pending;
 
   const receipt = !mine || message.deleted || failed || sending ? null : message.receipt;
+  const awaiting = !message.deleted && (
+    message.session?.status === "open"
+    || message.clubLink?.status === "open"
+  );
+  const [settling, setSettling] = useState(false);
+  const wasAwaiting = useRef(awaiting);
+  useEffect(() => {
+    if (wasAwaiting.current && !awaiting) {
+      setSettling(true);
+      wasAwaiting.current = false;
+      const timer = window.setTimeout(() => setSettling(false), 700);
+      return () => window.clearTimeout(timer);
+    }
+    wasAwaiting.current = awaiting;
+    if (awaiting) setSettling(false);
+  }, [awaiting]);
 
   const replyButton = onQuote ? (
     <button type="button" className="direct-bubble__reply" onClick={onQuote} aria-label="Ответить">
@@ -252,7 +268,7 @@ export function MessageBubble({
     <div className={`direct-row${mine ? " is-mine" : ""}`}>
       {mine ? replyButton : null}
       <div
-        className={`direct-bubble is-${message.side}${mine ? " is-mine" : ""}${message.deleted ? " is-deleted" : ""}${quoted ? " is-quoted" : ""}`}
+        className={`direct-bubble is-${message.side}${mine ? " is-mine" : ""}${message.deleted ? " is-deleted" : ""}${quoted ? " is-quoted" : ""}${awaiting ? " is-awaiting" : settling ? " is-settling" : ""}`}
         onClick={(event) => {
           const spoiler = (event.target as HTMLElement).closest?.(".tg-spoiler");
           if (spoiler) spoiler.classList.toggle("is-open");

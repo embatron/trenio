@@ -1,20 +1,24 @@
 export type ClubLinkStatus = "open" | "confirmed" | "declined";
 
+export type ClubLinkAsker = "club" | "trainer";
+
 export type ClubLinkCardDto = {
   id: string;
   status: ClubLinkStatus;
   clubName: string;
   trainerName: string;
-  /** The trainer may confirm or decline while the request is open. */
+  /** Who sent the request. The other side answers. */
+  askedBy: ClubLinkAsker;
+  /** This viewer may confirm or decline while the request is open. */
   yours: boolean;
 };
 
-/** Only a published independent trainer can be asked. A club-created card is already the club's. */
+/** Only a published independent trainer can be asked, or ask. A club-created card is already the club's. */
 export function canProposeClubLink(createdSource: string, status: string, ownerUserId: string | null): boolean {
   return createdSource !== "branch_created" && status === "published" && Boolean(ownerUserId);
 }
 
-/** Only the club side of a trainer–club dialog may send the request. The trainer does not. */
+/** Only the club side of a trainer–club dialog may send the club's request. */
 export function clubMayOfferLink(input: {
   actorManagesClub: boolean;
   actorIsClubSide: boolean;
@@ -28,13 +32,46 @@ export function clubMayOfferLink(input: {
   return canProposeClubLink(input.createdSource, input.status, input.ownerUserId);
 }
 
-export function clubLinkHeadline(status: ClubLinkStatus, yours: boolean): string {
+/** Only the trainer who owns the card may ask the club, and only from their side of the dialog. */
+export function trainerMayAskClub(input: {
+  actorOwnsTrainer: boolean;
+  actorIsTrainerSide: boolean;
+  createdSource: string;
+  status: string;
+  ownerUserId: string | null;
+  actorId: string;
+}): boolean {
+  if (!input.actorOwnsTrainer || !input.actorIsTrainerSide) return false;
+  if (input.ownerUserId !== input.actorId) return false;
+  return canProposeClubLink(input.createdSource, input.status, input.ownerUserId);
+}
+
+export function clubLinkAskedBy(proposerId: string, trainerOwnerId: string | null): ClubLinkAsker {
+  return trainerOwnerId != null && proposerId === trainerOwnerId ? "trainer" : "club";
+}
+
+export function clubLinkHeadline(status: ClubLinkStatus, yours: boolean, askedBy: ClubLinkAsker = "club"): string {
   if (status === "confirmed") return "Тренер указан на странице клуба";
   if (status === "declined") return "Привязка отклонена";
+  if (askedBy === "trainer") {
+    return yours ? "Тренер просит указать его на странице клуба" : "Ждём ответа клуба";
+  }
   return yours ? "Клуб просит указать вас как своего тренера" : "Ждём ответа тренера";
 }
 
-/** The trainer who owns the card answers. The club waits, including when the thread sits on the club card. */
-export function clubLinkYours(status: ClubLinkStatus, viewerId: string, trainerOwnerId: string | null): boolean {
-  return status === "open" && Boolean(trainerOwnerId) && viewerId === trainerOwnerId;
+/**
+ * The side that did not ask answers an open request.
+ * A club-initiated request waits for the trainer who owns the card.
+ * A trainer-initiated request waits for someone who manages that club.
+ */
+export function clubLinkYours(
+  status: ClubLinkStatus,
+  viewerId: string,
+  trainerOwnerId: string | null,
+  askedBy: ClubLinkAsker = "club",
+  viewerManagesClub = false,
+): boolean {
+  if (status !== "open") return false;
+  if (askedBy === "trainer") return viewerManagesClub && viewerId !== trainerOwnerId;
+  return Boolean(trainerOwnerId) && viewerId === trainerOwnerId;
 }

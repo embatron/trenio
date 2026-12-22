@@ -257,8 +257,14 @@ export type ThreadResult = {
   canLinkTrainer: boolean;
   /** Either side of a trainer–club dialog may drop an active independent link. */
   canUnlinkTrainer: boolean;
-  /** Club side of a trainer dialog keeps the bind items even when the action is refused. */
+  /** Trainer–club dialog keeps the matching bind item even when the action is refused. */
   clubTrainerMenu: boolean;
+  /** Bind is shown while the trainer is not on the club page. */
+  showLinkTrainer: boolean;
+  /** Unbind is shown while the trainer is already on the club page. */
+  showUnlinkTrainer: boolean;
+  /** «Привязать тренера» on the club side, «Привязать к клубу» on the trainer side. */
+  linkMenuLabel: string;
   linkTrainerNote: string | null;
   unlinkTrainerNote: string | null;
   /** Set when this club cannot report its own trainer. */

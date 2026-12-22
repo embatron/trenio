@@ -60,9 +60,10 @@ import {
   readOfferLines,
   readWeekStarts,
   sessionCard,
+  sessionConfirmHtml,
   sessionParagraph,
   sessionSide,
-  sessionWeekParagraph,
+  weekConfirmLines,
   type SessionCardDto,
   type SessionSide,
   type SessionState,
@@ -1339,12 +1340,15 @@ async function applyLockedDecision(
   if (decision.action === "decline" && decision.slot) {
     return { unchanged: false, body: withDecisionNote(sessionParagraph("Не получится", [decision.slot]), decision.note) };
   }
-  const intro = decision.action === "confirm" ? "Подтверждаю тренировку" : "Предлагаю другое время";
   if (decision.action === "confirm" && next.weekStarts && !next.chosen) {
-    return { unchanged: false, body: withDecisionNote(sessionWeekParagraph(intro, next.weekStarts), decision.note) };
+    return { unchanged: false, body: withDecisionNote(sessionConfirmHtml("group", weekConfirmLines(next.weekStarts)), decision.note) };
   }
-  const shown = decision.action === "confirm" && next.chosen ? [next.chosen] : (decision.slots ?? next.slots);
-  return { unchanged: false, body: withDecisionNote(sessionParagraph(intro, shown), decision.note) };
+  if (decision.action === "confirm") {
+    const shown = next.chosen ? [next.chosen] : (decision.slots ?? next.slots);
+    const lines = shown.map((slot) => formatSlotLabel(slot)).filter(Boolean);
+    return { unchanged: false, body: withDecisionNote(sessionConfirmHtml("personal", lines), decision.note) };
+  }
+  return { unchanged: false, body: withDecisionNote(sessionParagraph("Предлагаю другое время", decision.slots ?? next.slots), decision.note) };
 }
 
 function withDecisionNote(body: string, note?: string | null) {
@@ -2203,8 +2207,9 @@ export async function listMessages(
       && Boolean(loaded.profile.ownerUserId)
       && viewerSide != null,
     canLinkTrainer: canWrite
-      ? await import("@/lib/clubs/club-link.server").then((mod) =>
-        mod.clubMayOfferLinkInThread(actor, loaded.conversation),
+      ? await import("@/lib/clubs/club-link.server").then(async (mod) =>
+        (await mod.clubMayOfferLinkInThread(actor, loaded.conversation))
+        || (await mod.trainerMayAskClubInThread(actor, loaded.conversation)),
       )
       : false,
     canUnlinkTrainer: canWrite
@@ -2216,6 +2221,9 @@ export async function listMessages(
       const menu = await mod.clubTrainerMenu(actor, loaded.conversation);
       return {
         clubTrainerMenu: menu.show,
+        showLinkTrainer: menu.showLink,
+        showUnlinkTrainer: menu.showUnlink,
+        linkMenuLabel: menu.linkLabel,
         linkTrainerNote: menu.linkNote,
         unlinkTrainerNote: menu.unlinkNote,
         reportNote: menu.reportNote,

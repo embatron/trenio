@@ -31,9 +31,16 @@ export function clientTrainingConfirmedSms(label: string, party: "trainer" | "cl
   return `Отлично! Ваша тренировка на ${label} подтверждена ${party === "club" ? "клубом" : "тренером"}!`;
 }
 
+/** A confirmation quote, including messages stored before the list wording. */
+export function isSessionConfirmQuote(quote: string): boolean {
+  return quote.startsWith("Подтверждаем запись на групповую тренировку")
+    || quote.startsWith("Подтверждаем запись на персональную тренировку")
+    || quote.startsWith("Подтверждаю тренировку");
+}
+
 /** A short SMS for a trainer whose cabinet was confirmed by phone. Null for an ordinary chat line. */
 export function trainerSessionSms(quote: string): string | null {
-  if (quote.startsWith("Подтверждаю тренировку")) return "Trenio.by: клиент подтвердил тренировку.";
+  if (isSessionConfirmQuote(quote)) return "Trenio.by: клиент подтвердил тренировку.";
   if (quote.startsWith("Хочу записаться")) return "Trenio.by: клиент просит тренировку.";
   if (quote.startsWith("Предлагаю время") || quote.startsWith("Предлагаю другое время")) {
     return "Trenio.by: предложили другое время.";
@@ -44,7 +51,7 @@ export function trainerSessionSms(quote: string): string | null {
 
 /** Letter title for a training message. Null keeps the ordinary «написал вам». */
 export function sessionLetterCopy(quote: string): { title: string; subject: string } | null {
-  const title = quote.startsWith("Подтверждаю тренировку")
+  const title = isSessionConfirmQuote(quote)
     ? "Тренировка подтверждена"
     : quote.startsWith("Хочу записаться")
       ? "Запрос на тренировку"

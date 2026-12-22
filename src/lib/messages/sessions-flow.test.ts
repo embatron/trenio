@@ -85,7 +85,7 @@ test("one open request, a past confirm, and the morning letter stay consistent",
 
     const opened = await proposeSession(client, {
       trainerProfileSlug: slug,
-      slots: [SLOT, OTHER],
+      slots: [SLOT],
       clientId: randomUUID(),
     });
     const conversationId = opened.conversationId;

@@ -618,7 +618,7 @@ export function ConversationThread({
                   </button>
                   {moreOpen ? (
                     <div className="direct-menu__list" role="menu">
-                      {thread.clubTrainerMenu || (thread.canLinkTrainer && onLinkTrainer) ? (
+                      {(thread.showLinkTrainer || (thread.canLinkTrainer && onLinkTrainer)) ? (
                         <button
                           type="button"
                           role="menuitem"
@@ -628,10 +628,10 @@ export function ConversationThread({
                             else setLinkOpen(true);
                           }}
                         >
-                          Привязать тренера
+                          {thread.linkMenuLabel || "Привязать тренера"}
                         </button>
                       ) : null}
-                      {thread.clubTrainerMenu || (thread.canUnlinkTrainer && onUnlinkTrainer) ? (
+                      {(thread.showUnlinkTrainer || (thread.canUnlinkTrainer && onUnlinkTrainer)) ? (
                         <button
                           type="button"
                           role="menuitem"
@@ -785,7 +785,7 @@ export function ConversationThread({
           <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Привязать тренера</DialogTitle>
+                <DialogTitle>{thread?.linkMenuLabel || "Привязать тренера"}</DialogTitle>
               </DialogHeader>
               <form
                 className="direct-report-form"
@@ -797,7 +797,9 @@ export function ConversationThread({
                 }}
               >
                 <p className="direct-report-form__note">
-                  Тренер получит карточку в этом диалоге. На странице клуба он появится после подтверждения.
+                  {thread?.linkMenuLabel === "Привязать к клубу"
+                    ? "Клуб получит карточку в этом диалоге. На странице клуба вы появитесь после подтверждения."
+                    : "Тренер получит карточку в этом диалоге. На странице клуба он появится после подтверждения."}
                 </p>
                 <div className="direct-report-form__actions">
                   <button type="button" onClick={() => setLinkOpen(false)}>Отмена</button>

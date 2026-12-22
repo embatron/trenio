@@ -7,7 +7,7 @@ import { messages } from "./messages";
 import { trainerProfiles } from "./trainer-profiles";
 import { users } from "./users";
 
-/** One club asking an independent trainer to stand on the club page. The trainer answers in the dialog. */
+/** One side asking the other to put an independent trainer on the club page. The other side answers in the dialog. */
 export const clubLinkRequests = pgTable(
   "club_link_requests",
   {

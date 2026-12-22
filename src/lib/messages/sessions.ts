@@ -1,6 +1,7 @@
 /** Training-slot offers inside a direct thread. Pure rules, no database. */
 
-export const SESSION_MAX_SLOTS = 8;
+/** One dated request carries one time. */
+export const SESSION_MAX_SLOTS = 1;
 export const SESSION_STEP_MIN = 15;
 /** 07:00 Europe/Minsk. */
 export const SESSION_DAY_START_MIN = 7 * 60;
@@ -161,11 +162,50 @@ export function sessionParagraph(intro: string, slots: readonly string[]): strin
   return `<p>${safe}</p>`;
 }
 
-export function formatWeekLabel(starts: readonly (string | null | undefined)[]): string {
+export function weekConfirmLines(starts: readonly (string | null | undefined)[]): string[] {
   return WEEK_SHORT.flatMap((day, index) => {
     const time = starts[index]?.trim();
     return time ? [`${day} ${time}`] : [];
-  }).join(", ");
+  });
+}
+
+export function formatWeekLabel(starts: readonly (string | null | undefined)[]): string {
+  return weekConfirmLines(starts).join(", ");
+}
+
+function plainBookName(value: string) {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+/** Default text of the group form. The club follows the group, then each day is a bullet. */
+export function groupBookDraft(
+  groupName: string,
+  clubName: string,
+  starts: readonly (string | null | undefined)[],
+) {
+  const group = plainBookName(groupName) || "группу";
+  const club = plainBookName(clubName);
+  const days = weekConfirmLines(starts).map((line) => `• ${line}`);
+  const where = club ? ` в клубе ${club}` : "";
+  const when = days.length ? ` с таким расписанием:\n${days.join("\n")}` : "";
+  return `Здравствуйте,\nхочу записаться на группу «${group}»${where}${when}`;
+}
+
+export const SESSION_CONFIRM_GROUP = "Подтверждаем запись на групповую тренировку";
+export const SESSION_CONFIRM_PERSONAL = "Подтверждаем запись на персональную тренировку";
+
+function escapeSessionText(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** Confirmation message: the kind of training, then each day and time as a list item. */
+export function sessionConfirmHtml(kind: "group" | "personal", lines: readonly string[]): string {
+  const intro = kind === "group" ? SESSION_CONFIRM_GROUP : SESSION_CONFIRM_PERSONAL;
+  const items = lines.map((line) => line.trim()).filter(Boolean);
+  const list = items.length
+    ? `<ul>${items.map((line) => `<li>${escapeSessionText(line)}</li>`).join("")}</ul>`
+    : "";
+  return `<p>${escapeSessionText(intro)}</p>${list}`;
 }
 
 export function sessionWeekParagraph(intro: string, starts: readonly (string | null | undefined)[]): string {
@@ -204,7 +244,7 @@ export function nextDayNoticeDelayMs(now = Date.now()): number {
 
 export function normalizeSlots(raw: readonly string[], now = Date.now()): Ok<string[]> | Fail {
   if (raw.length < 1) return { ok: false, message: "Выберите хотя бы одно время." };
-  if (raw.length > SESSION_MAX_SLOTS) return { ok: false, message: `Можно выбрать не больше ${SESSION_MAX_SLOTS} вариантов.` };
+  if (raw.length > SESSION_MAX_SLOTS) return { ok: false, message: "Можно выбрать только одно время." };
   const today = minskParts(new Date(now));
   const end = sessionWindowEnd(now);
   if (!today || !end) return { ok: false, message: "Не удалось прочитать дату." };
@@ -339,6 +379,7 @@ export function answerSession(
       };
     }
     if (!nextSlots || nextSlots.length === 0) return { ok: false, message: "Выберите хотя бы одно время." };
+    if (nextSlots.length > SESSION_MAX_SLOTS) return { ok: false, message: "Можно выбрать только одно время." };
     const other: SessionSide = actor === "client" ? "trainer" : "client";
     return {
       ok: true,
@@ -403,15 +444,13 @@ export function answerSession(
     };
   }
   if (!nextSlots || nextSlots.length === 0) return { ok: false, message: "Выберите хотя бы одно время." };
+  if (nextSlots.length > SESSION_MAX_SLOTS) return { ok: false, message: "Можно выбрать только одно время." };
   const next = slot
     ? nestReplacement(lines, slot, actor, other, nextSlots)
     : [
       ...lines.map((line) => (line.struck ? line : { ...line, struck: true, for: null })),
       ...nextSlots.map((start) => ({ start, struck: false, for: other, nest: true })),
     ];
-  if (liveStarts(next).length > SESSION_MAX_SLOTS) {
-    return { ok: false, message: `Можно выбрать не больше ${SESSION_MAX_SLOTS} вариантов.` };
-  }
   return { ok: true, value: { state: pack(next, "open", null, state.slots), changed: true } };
 }
 

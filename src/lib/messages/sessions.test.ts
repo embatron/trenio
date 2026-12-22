@@ -8,9 +8,12 @@ import {
   normalizeSlots,
   openSession,
   formatWeekLabel,
+  groupBookDraft,
   normalizeWeekStarts,
   openWeekSession,
   sessionCard,
+  sessionConfirmHtml,
+  weekConfirmLines,
 } from "./sessions";
 
 const NOW = Date.parse("2026-12-14T12:00:00.000Z");
@@ -21,9 +24,10 @@ test("a slot is written in Minsk and the letter waits until the next morning", (
 });
 
 test("slots stay on a quarter hour, inside this month and the next, and in the future", () => {
-  const ok = normalizeSlots(["2026-12-16T15:00:00.000Z", "2026-12-14T15:30:00.000Z"], NOW);
+  const ok = normalizeSlots(["2026-12-16T15:00:00.000Z"], NOW);
   assert.equal(ok.ok, true);
-  if (ok.ok) assert.deepEqual(ok.value, ["2026-12-14T15:30:00.000Z", "2026-12-16T15:00:00.000Z"]);
+  if (ok.ok) assert.deepEqual(ok.value, ["2026-12-16T15:00:00.000Z"]);
+  assert.equal(normalizeSlots(["2026-12-16T15:00:00.000Z", "2026-12-14T15:30:00.000Z"], NOW).ok, false);
   assert.equal(normalizeSlots(["2026-12-16T03:00:00.000Z"], NOW).ok, false);
   assert.equal(normalizeSlots(["2026-12-16T15:15:00.000Z"], NOW).ok, true);
   assert.equal(normalizeSlots(["2026-12-16T15:10:00.000Z"], NOW).ok, false);
@@ -32,12 +36,6 @@ test("slots stay on a quarter hour, inside this month and the next, and in the f
   assert.equal(normalizeSlots(["2027-01-31T15:00:00.000Z"], NOW).ok, true);
   assert.equal(normalizeSlots(["2027-02-01T15:00:00.000Z"], NOW).ok, false);
   assert.equal(normalizeSlots([], NOW).ok, false);
-  const many = Array.from({ length: 9 }, (_, index) => {
-    const minute = 7 * 60 + index * 30;
-    return new Date(Date.UTC(2026, 11, 16, Math.floor(minute / 60) - 3, minute % 60)).toISOString();
-  });
-  assert.equal(normalizeSlots(many, NOW).ok, false);
-  assert.equal(normalizeSlots(many.slice(0, 8), NOW).ok, true);
 });
 
 test("a weekly schedule keeps the day and time marks", () => {
@@ -45,6 +43,21 @@ test("a weekly schedule keeps the day and time marks", () => {
   const week = normalizeWeekStarts(starts);
   assert.equal(week.ok, true);
   if (week.ok) assert.equal(formatWeekLabel(week.value), "Вт 19:00, Чт 19:00");
+  assert.equal(
+    groupBookDraft("Бокс", "Зал единоборств BronxGym", ["16:00", "", "16:00", "", "16:00", "", ""]),
+    "Здравствуйте,\nхочу записаться на группу «Бокс» в клубе Зал единоборств BronxGym с таким расписанием:\n• Пн 16:00\n• Ср 16:00\n• Пт 16:00",
+  );
+  if (week.ok) {
+    assert.deepEqual(weekConfirmLines(week.value), ["Вт 19:00", "Чт 19:00"]);
+    assert.equal(
+      sessionConfirmHtml("group", weekConfirmLines(week.value)),
+      "<p>Подтверждаем запись на групповую тренировку</p><ul><li>Вт 19:00</li><li>Чт 19:00</li></ul>",
+    );
+  }
+  assert.equal(
+    sessionConfirmHtml("personal", [formatSlotLabel("2026-12-16T15:00:00.000Z")]),
+    "<p>Подтверждаем запись на персональную тренировку</p><ul><li>16 декабря, ср, 18:00</li></ul>",
+  );
   assert.equal(normalizeWeekStarts(["", "", "", "", "", "", ""]).ok, false);
   assert.equal(normalizeWeekStarts(["19:00"]).ok, false);
   const open = openWeekSession("client", week.ok ? week.value : []);
@@ -65,6 +78,11 @@ test("a weekly schedule keeps the day and time marks", () => {
   );
   assert.equal(accepted.headline, "Принято");
   assert.equal(accepted.waitLabel, "Принято");
+  const two = answerSession(open, "trainer", "counter", null, ["2026-12-16T15:00:00.000Z", "2026-12-17T07:00:00.000Z"], NOW);
+  assert.equal(two.ok, false);
+  const one = answerSession(open, "trainer", "counter", null, ["2026-12-16T15:00:00.000Z"], NOW);
+  assert.equal(one.ok, true);
+  if (one.ok) assert.deepEqual(one.value.state.slots, ["2026-12-16T15:00:00.000Z"]);
 });
 
 test("a time that already passed cannot be confirmed, and a repeat of the same confirmation stays quiet", () => {
@@ -141,6 +159,8 @@ test("the ball moves to the other side, and only that side can close the offer",
     assert.deepEqual(one.value.state.slots, [slots[1]]);
     assert.equal(one.value.state.lines[0]?.struck, true);
   }
+  const two = answerSession(open, "trainer", "counter", slots[0], ["2026-12-18T07:00:00.000Z", "2026-12-18T08:00:00.000Z"]);
+  assert.equal(two.ok, false);
   const swapped = answerSession(open, "trainer", "counter", slots[0], ["2026-12-18T07:00:00.000Z"]);
   assert.equal(swapped.ok, true);
   if (swapped.ok) {

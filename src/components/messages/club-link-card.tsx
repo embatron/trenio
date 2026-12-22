@@ -31,7 +31,7 @@ export function ClubLinkCard({
 
   return (
     <div className="direct-session">
-      <p className="direct-session__head">{clubLinkHeadline(link.status, link.yours)}</p>
+      <p className="direct-session__head">{clubLinkHeadline(link.status, link.yours, link.askedBy)}</p>
       <p className="direct-session__wait">
         {link.clubName} · {link.trainerName}
       </p>

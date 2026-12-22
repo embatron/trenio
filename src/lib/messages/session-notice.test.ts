@@ -36,6 +36,8 @@ test("the client confirmation names the date, and the trainer texts stay one SMS
   assert.equal(clientTrainingConfirmedSms(label), `Отлично! Ваша тренировка на ${label} подтверждена тренером!`);
   assert.equal(clientTrainingConfirmedSms(label, "club"), `Отлично! Ваша тренировка на ${label} подтверждена клубом!`);
   for (const quote of [
+    "Подтверждаем запись на групповую тренировку Вт 19:00 Чт 19:00",
+    "Подтверждаем запись на персональную тренировку 16 декабря, ср, 18:00",
     "Подтверждаю тренировку: 16 декабря, ср, 18:00",
     "Хочу записаться: 16 декабря, ср, 18:00",
     "Предлагаю время тренировки: 16 декабря, ср, 18:00",
@@ -50,5 +52,7 @@ test("the client confirmation names the date, and the trainer texts stay one SMS
   }
   assert.equal(trainerSessionSms("Добрый день"), null);
   assert.equal(sessionLetterCopy("Подтверждаю тренировку: 16 декабря")?.title, "Тренировка подтверждена");
+  assert.equal(sessionLetterCopy("Подтверждаем запись на групповую тренировку Пн 16:00")?.title, "Тренировка подтверждена");
+  assert.equal(sessionLetterCopy("Подтверждаем запись на персональную тренировку 16 декабря")?.title, "Тренировка подтверждена");
   assert.equal(sessionLetterCopy("Обычное сообщение"), null);
 });
