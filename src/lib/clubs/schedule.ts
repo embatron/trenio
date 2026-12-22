@@ -163,7 +163,7 @@ export function clubProgram(club: Pick<ClubRecord, "sports" | "audiences" | "hou
   return rows;
 }
 
-export type ScheduleCoach = { name: string; photo: string };
+export type ScheduleCoach = { name: string; photo: string; slug: string };
 
 function sameDirection(title: string, label: string) {
   return title.trim().toLocaleLowerCase("ru") === label.trim().toLocaleLowerCase("ru");
@@ -178,7 +178,7 @@ export function withCoaches<
     const assigned = row.trainerSlug
       ? trainers.find((trainer) => trainer.slug === row.trainerSlug)
       : undefined;
-    if (assigned) return { ...row, coach: { name: assigned.name, photo: assigned.photo } };
+    if (assigned) return { ...row, coach: { name: assigned.name, photo: assigned.photo, slug: assigned.slug ?? "" } };
     const matches = trainers.filter((trainer) =>
       (trainer.sports ?? []).some((sport) => sameDirection(row.title, sport.label)),
     );
@@ -186,6 +186,6 @@ export function withCoaches<
     const index = turn.get(row.title) ?? 0;
     turn.set(row.title, index + 1);
     const trainer = matches[index % matches.length];
-    return { ...row, coach: { name: trainer.name, photo: trainer.photo } };
+    return { ...row, coach: { name: trainer.name, photo: trainer.photo, slug: trainer.slug ?? "" } };
   });
 }

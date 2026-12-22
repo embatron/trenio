@@ -99,6 +99,8 @@ export type SessionCardDto = {
   lines: SessionLine[];
   /** Schedule marks, Monday first. Empty for a dated offer. */
   week: { day: string; time: string | null }[] | null;
+  /** The client's group message. Empty for a dated offer. */
+  note: string;
 };
 
 type Ok<T> = { ok: true; value: T };
@@ -476,6 +478,7 @@ export function sessionCard(
     chosen: string | null;
     lines?: readonly OfferLine[];
     weekStarts?: readonly (string | null)[] | null;
+    note?: string | null;
   },
   viewer: SessionSide | null,
   party: SessionParty = "trainer",
@@ -506,12 +509,15 @@ export function sessionCard(
     chosen: row.chosen,
     chosenLabel: row.chosen ? formatSlotLabel(row.chosen) : weekLabel,
     yours,
-    waitLabel: sessionWaitLabel(row.status, row.awaiting, yours, party),
-    headline: week && row.status === "open"
-      ? (row.awaiting === "trainer" ? "Клиент запросил тренировку:" : `${cardOwnerWord(party)} предложил тренировку:`)
-      : sessionHeadline(row.status, lines, party),
+    waitLabel: week && row.status === "confirmed" ? "Принято" : sessionWaitLabel(row.status, row.awaiting, yours, party),
+    headline: week && row.status === "confirmed"
+      ? "Принято"
+      : week && row.status === "open"
+        ? (row.awaiting === "trainer" ? "Клиент запросил запись в группу:" : `${cardOwnerWord(party)} предложил запись в группу:`)
+        : sessionHeadline(row.status, lines, party),
     lines: view,
     week,
+    note: week ? (row.note ?? "").trim() : "",
   };
 }
 

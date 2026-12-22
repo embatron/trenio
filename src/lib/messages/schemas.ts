@@ -67,6 +67,7 @@ export const proposeSessionSchema = z
     trainerProfileSlug: slugSchema.optional(),
     slots: z.array(z.string().min(16).max(40)).max(SESSION_MAX_SLOTS).optional(),
     weekStarts: z.array(z.string().max(5).nullable()).length(7).optional(),
+    note: z.string().trim().max(MESSAGE_HTML_MAX_LENGTH, "Сообщение слишком длинное.").optional(),
     clientId: z.string().uuid("Некорректный идентификатор сообщения."),
     aboutTrainerSlug: slugSchema.optional(),
   })
@@ -82,6 +83,7 @@ export const answerSessionSchema = z.object({
   action: z.enum(["confirm", "decline", "counter"]),
   slot: z.string().min(16).max(40).optional(),
   slots: z.array(z.string().min(16).max(40)).max(SESSION_MAX_SLOTS).optional(),
+  note: z.string().trim().max(MESSAGE_MAX_LENGTH, "Сообщение слишком длинное.").optional(),
 });
 
 export const sendMessageSchema = z
@@ -253,6 +255,14 @@ export type ThreadResult = {
   canBook: boolean;
   /** The club side of a trainer–club dialog may ask that trainer to stand on the club page. */
   canLinkTrainer: boolean;
+  /** Either side of a trainer–club dialog may drop an active independent link. */
+  canUnlinkTrainer: boolean;
+  /** Club side of a trainer dialog keeps the bind items even when the action is refused. */
+  clubTrainerMenu: boolean;
+  linkTrainerNote: string | null;
+  unlinkTrainerNote: string | null;
+  /** Set when this club cannot report its own trainer. */
+  reportNote: string | null;
   trainerName: string;
   trainerFirstName: string;
   trainerLastName: string;

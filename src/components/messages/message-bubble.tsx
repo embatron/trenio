@@ -228,8 +228,8 @@ export function MessageBubble({
   likeFlash?: boolean;
   /** Photos of the open dialog, in message order. Arrows page this list in a loop. */
   gallery?: { src: string; name: string }[];
-  onSessionConfirm?: (start: string) => Promise<void>;
-  onSessionDecline?: (start: string) => Promise<void>;
+  onSessionConfirm?: (start: string, note?: string) => Promise<void>;
+  onSessionDecline?: (start: string, note?: string) => Promise<void>;
   onSessionCounter?: (start: string, slots: string[]) => Promise<void>;
   onClubLinkConfirm?: () => Promise<void>;
   onClubLinkDecline?: () => Promise<void>;
@@ -262,7 +262,7 @@ export function MessageBubble({
           <a className="direct-about" href={`/trainers/${message.about.slug}`} target="_blank" rel="noopener noreferrer">
             {message.about.photo ? <img src={message.about.photo} alt="" /> : <span aria-hidden="true">{message.about.name.slice(0, 1)}</span>}
             <span>
-              <small>С карточки клуба · в этот диалог</small>
+              <small>С карточки клуба</small>
               <strong>{message.about.name}</strong>
               {message.about.detail ? <em>{message.about.detail}</em> : null}
             </span>

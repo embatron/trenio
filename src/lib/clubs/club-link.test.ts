@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canProposeClubLink, clubLinkHeadline, clubMayOfferLink } from "./club-link";
+import { canProposeClubLink, clubLinkHeadline, clubLinkYours, clubMayOfferLink } from "./club-link";
 
 test("a club asks only a published independent trainer who has an account", () => {
   assert.equal(canProposeClubLink("self", "published", "user-1"), true);
@@ -33,4 +33,11 @@ test("the trainer sees the request, and the club waits", () => {
   assert.equal(clubLinkHeadline("open", false), "Ждём ответа тренера");
   assert.equal(clubLinkHeadline("confirmed", false), "Тренер указан на странице клуба");
   assert.equal(clubLinkHeadline("declined", true), "Привязка отклонена");
+});
+
+test("only the trainer who owns the card answers an open link request", () => {
+  assert.equal(clubLinkYours("open", "trainer-1", "trainer-1"), true);
+  assert.equal(clubLinkYours("open", "club-1", "trainer-1"), false);
+  assert.equal(clubLinkYours("confirmed", "trainer-1", "trainer-1"), false);
+  assert.equal(clubLinkYours("open", "trainer-1", null), false);
 });

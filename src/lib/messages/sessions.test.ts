@@ -57,8 +57,14 @@ test("a weekly schedule keeps the day and time marks", () => {
   );
   assert.equal(card.week?.[1]?.time, "19:00");
   assert.equal(card.chosenLabel, "Вт 19:00, Чт 19:00");
-  assert.equal(card.headline, "Клиент запросил тренировку:");
+  assert.equal(card.headline, "Клиент запросил запись в группу:");
   assert.equal(card.yours, true);
+  const accepted = sessionCard(
+    { id: "1", status: "confirmed", awaiting: null, slots: [], chosen: null, weekStarts: starts },
+    "trainer",
+  );
+  assert.equal(accepted.headline, "Принято");
+  assert.equal(accepted.waitLabel, "Принято");
 });
 
 test("a time that already passed cannot be confirmed, and a repeat of the same confirmation stays quiet", () => {

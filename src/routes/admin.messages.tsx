@@ -26,6 +26,7 @@ import {
   editMessageFn,
   ensureConversationFn,
   proposeClubLinkFn,
+  unlinkClubTrainerFn,
   proposeSessionFn,
   clubTrainerNoteFn,
   listConversationsFn,
@@ -120,6 +121,7 @@ function StaffThreads() {
   const sendFn = useServerFn(sendMessageFn);
   const proposeFn = useServerFn(proposeSessionFn);
   const proposeLinkFn = useServerFn(proposeClubLinkFn);
+  const unlinkFn = useServerFn(unlinkClubTrainerFn);
   const noteFn = useServerFn(clubTrainerNoteFn);
   const answerFn = useServerFn(answerSessionFn);
   const answerLinkFn = useServerFn(answerClubLinkFn);
@@ -396,8 +398,14 @@ function StaffThreads() {
           await thread.refetch();
           await list.refetch();
         }}
-        onAnswer={async (requestId, action, slot, slots) => {
-          await answerFn({ data: { requestId, action, slot, slots } });
+        onUnlinkTrainer={async () => {
+          if (!openId) return;
+          await unlinkFn({ data: { conversationId: openId } });
+          await thread.refetch();
+          await list.refetch();
+        }}
+        onAnswer={async (requestId, action, slot, slots, note) => {
+          await answerFn({ data: { requestId, action, slot, slots, note: note?.trim() || undefined } });
           await thread.refetch();
           await list.refetch();
         }}

@@ -1998,6 +1998,8 @@ function TrainerPage() {
                                           returnTo={`/trainers/${t.slug}`}
                                           starts={group.starts}
                                           groupId={group.id}
+                                          groupName={group.title}
+                                          clubName={club.name}
                                           note={{
                                             name: t.name,
                                             photo: t.photo,
@@ -2012,6 +2014,8 @@ function TrainerPage() {
                                           returnTo={`/trainers/${t.slug}`}
                                           starts={group.starts}
                                           groupId={group.id}
+                                          groupName={group.title}
+                                          clubName={club.name}
                                         />
                                       )}
                                     </li>

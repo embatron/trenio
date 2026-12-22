@@ -72,6 +72,7 @@ export function ConversationThread({
   onSend,
   onPropose,
   onLinkTrainer,
+  onUnlinkTrainer,
   onAnswer,
   onClubLinkAnswer,
   onEdit,
@@ -101,7 +102,8 @@ export function ConversationThread({
   onSend: (body: string, files: ComposerFile[], replyToId?: number) => Promise<void>;
   onPropose?: (slots: string[]) => Promise<void>;
   onLinkTrainer?: () => Promise<void>;
-  onAnswer?: (requestId: string, action: "confirm" | "decline" | "counter", slot?: string, slots?: string[]) => Promise<void>;
+  onUnlinkTrainer?: () => Promise<void>;
+  onAnswer?: (requestId: string, action: "confirm" | "decline" | "counter", slot?: string, slots?: string[], note?: string) => Promise<void>;
   onClubLinkAnswer?: (requestId: string, action: "confirm" | "decline") => Promise<void>;
   onEdit: (messageId: number, body: string) => Promise<void>;
   onLike?: (messageId: number) => void;
@@ -140,6 +142,8 @@ export function ConversationThread({
   const logBox = useRef({ height: 0, firstId: null as number | null, conversationId: "" });
   const [reactionNotes, setReactionNotes] = useState<{ messageId: number; actorId: string; on: boolean }[]>([]);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [menuNote, setMenuNote] = useState<string | null>(null);
   useEffect(() => {
     setReactionNotes([]);
   }, [liveConversationId]);
@@ -499,7 +503,7 @@ export function ConversationThread({
 
   const profileHref = thread?.counterpart.href ?? null;
   const trainerCardHref = thread?.counterpart.kind === "user" ? thread.trainerHref : null;
-  const showMenu = Boolean(thread && (thread.canBlock || thread.canReport || thread.canDelete));
+  const showMenu = Boolean(thread && (thread.canBlock || thread.canReport || thread.canDelete || thread.clubTrainerMenu || thread.canLinkTrainer || thread.canUnlinkTrainer));
   const name = thread ? (
     <TrainerName firstName={thread.counterpart.firstName} lastName={thread.counterpart.lastName} empty={thread.counterpart.name} />
   ) : null;
@@ -614,8 +618,42 @@ export function ConversationThread({
                   </button>
                   {moreOpen ? (
                     <div className="direct-menu__list" role="menu">
+                      {thread.clubTrainerMenu || (thread.canLinkTrainer && onLinkTrainer) ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMoreOpen(false);
+                            if (thread.linkTrainerNote) setMenuNote(thread.linkTrainerNote);
+                            else setLinkOpen(true);
+                          }}
+                        >
+                          Привязать тренера
+                        </button>
+                      ) : null}
+                      {thread.clubTrainerMenu || (thread.canUnlinkTrainer && onUnlinkTrainer) ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMoreOpen(false);
+                            if (thread.unlinkTrainerNote) setMenuNote(thread.unlinkTrainerNote);
+                            else setUnlinkOpen(true);
+                          }}
+                        >
+                          Отвязать тренера
+                        </button>
+                      ) : null}
                       {thread.canReport ? (
-                        <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); setReportOpen(true); }}>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMoreOpen(false);
+                            if (thread.reportNote) setMenuNote(thread.reportNote);
+                            else setReportOpen(true);
+                          }}
+                        >
                           Пожаловаться
                         </button>
                       ) : null}
@@ -747,7 +785,7 @@ export function ConversationThread({
           <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Привязать к клубу</DialogTitle>
+                <DialogTitle>Привязать тренера</DialogTitle>
               </DialogHeader>
               <form
                 className="direct-report-form"
@@ -766,6 +804,41 @@ export function ConversationThread({
                   <button type="submit" className="direct-report-form__send" disabled={busy}>Отправить запрос</button>
                 </div>
               </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={unlinkOpen} onOpenChange={setUnlinkOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Отвязать тренера</DialogTitle>
+              </DialogHeader>
+              <form
+                className="direct-report-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (busy || !onUnlinkTrainer) return;
+                  setUnlinkOpen(false);
+                  void onUnlinkTrainer();
+                }}
+              >
+                <p className="direct-report-form__note">
+                  Карточка пропадёт со страницы клуба. В диалог уйдёт сообщение об отвязке.
+                </p>
+                <div className="direct-report-form__actions">
+                  <button type="button" onClick={() => setUnlinkOpen(false)}>Отмена</button>
+                  <button type="submit" className="direct-report-form__send" disabled={busy}>Отвязать</button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={menuNote != null} onOpenChange={(open) => { if (!open) setMenuNote(null); }}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Так сделать нельзя</DialogTitle>
+              </DialogHeader>
+              <p className="direct-report-form__note">{menuNote}</p>
+              <div className="direct-report-form__actions">
+                <button type="button" className="direct-report-form__send" onClick={() => setMenuNote(null)}>Понятно</button>
+              </div>
             </DialogContent>
           </Dialog>
           <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -854,8 +927,8 @@ export function ConversationThread({
                       setReply(null);
                       setEditing({ id: message.id, body: message.body });
                     } : undefined}
-                    onSessionConfirm={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "confirm", start) : undefined}
-                    onSessionDecline={message.session && onAnswer ? (start) => onAnswer(message.session!.id, "decline", start) : undefined}
+                    onSessionConfirm={message.session && onAnswer ? (start, note) => onAnswer(message.session!.id, "confirm", start, undefined, note) : undefined}
+                    onSessionDecline={message.session && onAnswer ? (start, note) => onAnswer(message.session!.id, "decline", start, undefined, note) : undefined}
                     onSessionCounter={message.session && onAnswer ? (start, slots) => onAnswer(message.session!.id, "counter", start, slots) : undefined}
                     onClubLinkConfirm={message.clubLink && onClubLinkAnswer ? () => onClubLinkAnswer(message.clubLink!.id, "confirm") : undefined}
                     onClubLinkDecline={message.clubLink && onClubLinkAnswer ? () => onClubLinkAnswer(message.clubLink!.id, "decline") : undefined}
@@ -875,7 +948,7 @@ export function ConversationThread({
               <a className="direct-about" href={`/trainers/${about.slug}`} target="_blank" rel="noopener noreferrer">
                 {about.photo ? <img src={about.photo} alt="" /> : <span aria-hidden="true">{about.name.slice(0, 1)}</span>}
                 <span>
-                  <small>С карточки клуба · в этот диалог</small>
+                  <small>С карточки клуба</small>
                   <strong>{about.name}</strong>
                   {about.detail ? <em>{about.detail}</em> : null}
                 </span>
@@ -895,7 +968,6 @@ export function ConversationThread({
             onCancelEdit={() => setEditing(null)}
             onActivity={(on) => notifyTyping(thread.conversationId, on)}
             onPropose={thread.canBook ? onPropose : undefined}
-            onLinkTrainer={thread.canLinkTrainer && onLinkTrainer ? () => setLinkOpen(true) : undefined}
             onSend={async (body, files) => {
               notifyTyping(thread.conversationId, false);
               if (editing) {

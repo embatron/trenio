@@ -24,6 +24,7 @@ import {
   answerClubLinkFn,
   answerSessionFn,
   proposeClubLinkFn,
+  unlinkClubTrainerFn,
   proposeSessionFn,
   clubTrainerNoteFn,
   sendMessageFn,
@@ -134,6 +135,7 @@ export function MessagesWorkspace({
   }
   const proposeFn = useServerFn(proposeSessionFn);
   const proposeLinkFn = useServerFn(proposeClubLinkFn);
+  const unlinkFn = useServerFn(unlinkClubTrainerFn);
   const answerFn = useServerFn(answerSessionFn);
   const answerLinkFn = useServerFn(answerClubLinkFn);
   const editFn = useServerFn(editMessageFn);
@@ -539,8 +541,20 @@ export function MessagesWorkspace({
             throw error;
           }
         }}
-        onAnswer={async (requestId, action, slot, slots) => {
-          await answerFn({ data: { requestId, action, slot: slot || undefined, slots } });
+        onUnlinkTrainer={async () => {
+          if (!conversationId) return;
+          setActionError(null);
+          try {
+            await unlinkFn({ data: { conversationId } });
+            await threadQuery.refetch();
+            await listQuery.refetch();
+          } catch (error) {
+            setActionError(authErrorMessage(error));
+            throw error;
+          }
+        }}
+        onAnswer={async (requestId, action, slot, slots, note) => {
+          await answerFn({ data: { requestId, action, slot: slot || undefined, slots, note: note?.trim() || undefined } });
           await threadQuery.refetch();
           await listQuery.refetch();
         }}
@@ -869,10 +883,14 @@ export const DIRECT_CSS = `
 .session-card__mark:disabled { opacity: 0.45; cursor: default; }
 @media (hover: hover) and (min-width: 768px) {
   .session-card__marks { display: flex; }
-  .session-card__row.has-marks .session-card__open { pointer-events: none; cursor: default; }
-  .session-card__row.has-marks .session-card__marks { opacity: 0; }
+  .session-card__row.has-marks .session-card__open,
+  .session-card__week-row.has-marks .session-card__week-open { pointer-events: none; cursor: default; }
+  .session-card__row.has-marks .session-card__marks,
+  .session-card__week-row.has-marks .session-card__marks { opacity: 0; }
   .session-card__row.has-marks:hover .session-card__marks,
-  .session-card__row.has-marks:focus-within .session-card__marks { opacity: 1; }
+  .session-card__row.has-marks:focus-within .session-card__marks,
+  .session-card__week-row.has-marks:hover .session-card__marks,
+  .session-card__week-row.has-marks:focus-within .session-card__marks { opacity: 1; }
 }
 .session-card__error { margin: 0; font-size: 12px; color: var(--primary-dark); }
 .direct-field-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; }

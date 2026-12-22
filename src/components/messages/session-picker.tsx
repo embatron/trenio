@@ -616,7 +616,7 @@ export function SessionPicker({
               <p className="session-picker__context">
                 {context.photo ? <img src={context.photo} alt="" /> : <span aria-hidden="true">{context.name.slice(0, 1)}</span>}
                 <span>
-                  <small>С карточки клуба · в этот диалог</small>
+                  <small>С карточки клуба</small>
                   <strong>{context.name}</strong>
                   {context.detail ? <em>{context.detail}</em> : null}
                 </span>

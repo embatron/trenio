@@ -15,6 +15,7 @@ import {
   users,
 } from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
+import { plainToEditorHtml } from "@/lib/messages/breaks";
 import { storedGivenName } from "@/lib/auth/login-name";
 import { messageNoticePath } from "@/lib/notices/logic";
 import {
@@ -68,7 +69,7 @@ function asSlots(value: unknown): string[] {
 /** Opens the thread when needed and posts one offer. The other side answers. */
 export async function proposeSession(
   actor: MessageActor,
-  input: { conversationId?: string; trainerProfileSlug?: string; slots?: string[]; weekStarts?: (string | null)[]; clientId: string; aboutTrainerSlug?: string },
+  input: { conversationId?: string; trainerProfileSlug?: string; slots?: string[]; weekStarts?: (string | null)[]; note?: string; clientId: string; aboutTrainerSlug?: string },
 ) {
   const week = input.weekStarts ? normalizeWeekStarts(input.weekStarts) : null;
   if (week && !week.ok) throw new AuthError(week.message, "VALIDATION");
@@ -88,14 +89,20 @@ export async function proposeSession(
   const offer = week?.ok ? openWeekSession(side, week.value) : openSession(side, slots && slots.ok ? slots.value : []);
   if (!offer.awaiting) throw new AuthError("Не удалось отправить запрос.", "VALIDATION");
   const intro = side === "client" ? "Хочу записаться" : "Предлагаю время тренировки";
+  const note = offer.weekStarts ? (input.note ?? "").trim() : "";
+  if (offer.weekStarts && !note) throw new AuthError("Введите сообщение.", "VALIDATION");
   const sent = await sendMessage(actor, {
     conversationId,
-    body: offer.weekStarts ? sessionWeekParagraph(intro, offer.weekStarts) : sessionParagraph(intro, offer.slots),
+    body: note
+      ? plainToEditorHtml(note)
+      : offer.weekStarts
+        ? sessionWeekParagraph(intro, offer.weekStarts)
+        : sessionParagraph(intro, offer.slots),
     clientId: input.clientId,
     attachSession: { awaiting: offer.awaiting, slots: offer.slots, weekStarts: offer.weekStarts },
     aboutTrainerSlug: input.aboutTrainerSlug,
     letterDelayMs: nextDayNoticeDelayMs(),
-    noticeDetail: "Запись на тренировку",
+    noticeDetail: offer.weekStarts ? "Запись в группу" : "Запись на тренировку",
   });
   return { conversationId, message: sent.message };
 }
@@ -103,7 +110,7 @@ export async function proposeSession(
 /** Confirm one offered time, decline the offer, or replace it. The decision and its message commit together. */
 export async function answerSessionRequest(
   actor: MessageActor,
-  input: { requestId: string; action: "confirm" | "decline" | "counter"; slot?: string; slots?: string[] },
+  input: { requestId: string; action: "confirm" | "decline" | "counter"; slot?: string; slots?: string[]; note?: string },
 ) {
   const [row] = await getDb()
     .select({ conversationId: sessionRequests.conversationId })
@@ -127,6 +134,7 @@ export async function answerSessionRequest(
       action: input.action,
       slot: input.slot ?? null,
       slots: input.slots ?? null,
+      note: input.note ?? null,
     },
   });
   return { conversationId: row.conversationId, session: null as SessionCardDto | null };

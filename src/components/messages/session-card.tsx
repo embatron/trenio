@@ -44,7 +44,17 @@ const POPUP_CSS = `
 .session-confirm__alt { min-height: 48px; border: 1px solid var(--primary); border-radius: 999px; background: var(--white); color: var(--primary-dark); font: inherit; font-size: 14px; cursor: pointer; }
 .session-picker__send:disabled, .session-confirm__back:disabled, .session-confirm__alt:disabled { opacity: 0.5; cursor: default; }
 .session-card__week { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.session-card__week-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.session-card__note { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.4; color: var(--dark); }
+.session-card__week-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.session-card__week-open { display: flex; flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.session-confirm textarea {
+  width: 100%; min-height: 72px; max-height: 140px; resize: vertical; box-sizing: border-box;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; color: var(--dark); font: inherit; font-size: 15px; line-height: 1.4;
+}
+@media (max-width: 767px) {
+  .session-confirm textarea { font-size: 16px; }
+}
 `;
 
 export function SessionCard({
@@ -54,8 +64,8 @@ export function SessionCard({
   onCounter,
 }: {
   session: SessionCardDto;
-  onConfirm?: (start: string) => Promise<void>;
-  onDecline?: (start: string) => Promise<void>;
+  onConfirm?: (start: string, note?: string) => Promise<void>;
+  onDecline?: (start: string, note?: string) => Promise<void>;
   onCounter?: (start: string, slots: string[]) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -64,6 +74,8 @@ export function SessionCard({
   const [confirmStart, setConfirmStart] = useState<string | null>(null);
   const [declineStart, setDeclineStart] = useState<string | null>(null);
   const [counterStart, setCounterStart] = useState<string | null>(null);
+  const [decisionNote, setDecisionNote] = useState("");
+  const [weekChoice, setWeekChoice] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lines: SessionLine[] = session.lines?.length
     ? session.lines
@@ -103,10 +115,61 @@ export function SessionCard({
   return (
     <div className={`session-card is-${session.status}${session.yours ? " is-yours" : ""}`}>
       <p className="session-card__state">{session.headline || session.waitLabel}</p>
+      {session.note ? <p className="session-card__note">{session.note}</p> : null}
       {week ? (
-        <div className={`session-card__week${session.status === "declined" ? " is-struck" : ""}`}>
-          <ScheduleMarks starts={weekStarts} />
-        </div>
+        session.yours && onConfirm ? (
+          <div className={`session-card__week-row has-marks${session.status === "declined" ? " is-struck" : ""}`}>
+            <button
+              type="button"
+              className="session-card__week-open"
+              disabled={busy}
+              onClick={() => {
+                if (desktopMarks()) return;
+                setError(null);
+                setDecisionNote("");
+                setWeekChoice(true);
+              }}
+            >
+              <span className={`session-card__week${session.status === "declined" ? " is-struck" : ""}`}>
+                <ScheduleMarks starts={weekStarts} />
+              </span>
+            </button>
+            <span className="session-card__marks">
+              <button
+                type="button"
+                className="session-card__mark is-yes"
+                aria-label="Принять запись"
+                disabled={busy}
+                onClick={() => {
+                  setError(null);
+                  setDecisionNote("");
+                  setConfirmStart("week");
+                }}
+              >
+                <Mark kind="yes" />
+              </button>
+              {onDecline ? (
+                <button
+                  type="button"
+                  className="session-card__mark is-no"
+                  aria-label="Отклонить запись"
+                  disabled={busy}
+                  onClick={() => {
+                    setError(null);
+                    setDecisionNote("");
+                    setDeclineStart("week");
+                  }}
+                >
+                  <Mark kind="no" />
+                </button>
+              ) : null}
+            </span>
+          </div>
+        ) : (
+          <div className={`session-card__week${session.status === "declined" ? " is-struck" : ""}`}>
+            <ScheduleMarks starts={weekStarts} />
+          </div>
+        )
       ) : (
       <ul className="session-card__slots">
         {lines.map((line, index) => {
@@ -173,44 +236,61 @@ export function SessionCard({
         })}
       </ul>
       )}
-      {week && session.yours && onConfirm ? (
-        <div className="session-card__week-actions">
-          <button
-            type="button"
-            className="session-picker__send"
-            disabled={busy}
-            onClick={() => {
-              void run(async () => {
-                await onConfirm("");
-              });
-            }}
-          >
-            {busy ? "Отправка…" : "Подтвердить"}
-          </button>
-          {onDecline ? (
-            <button
-              type="button"
-              className="session-confirm__alt"
-              disabled={busy}
-              onClick={() => {
-                setError(null);
-                setDeclineStart("week");
-              }}
-            >
-              Отклонить
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      {error && !chosen && !confirming && !declining ? <p className="session-card__error">{error}</p> : null}
-      <Dialog open={confirming != null} onOpenChange={(open) => { if (!open && !busy) setConfirmStart(null); }}>
+      {error && !chosen && !confirming && !declining && confirmStart !== "week" && !weekChoice ? <p className="session-card__error">{error}</p> : null}
+      <Dialog open={weekChoice} onOpenChange={(open) => { if (!open && !busy) setWeekChoice(false); }}>
         <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
           <style>{POPUP_CSS}</style>
           <DialogHeader className="session-picker__head">
-            <DialogTitle>Подтвердить это время?</DialogTitle>
+            <DialogTitle>Запись в группу</DialogTitle>
           </DialogHeader>
           <div className="session-confirm">
-            {confirming ? <ul><li>{confirming.label}</li></ul> : null}
+            <ScheduleMarks starts={weekStarts} />
+            {error ? <p className="session-card__error">{error}</p> : null}
+            <div className="session-confirm__actions is-pair">
+              <button
+                type="button"
+                className="session-confirm__back"
+                disabled={busy || !onDecline}
+                onClick={() => {
+                  setWeekChoice(false);
+                  setDecisionNote("");
+                  setDeclineStart("week");
+                }}
+              >
+                Отклонить
+              </button>
+              <button
+                type="button"
+                className="session-picker__send"
+                disabled={busy || !onConfirm}
+                onClick={() => {
+                  setWeekChoice(false);
+                  setDecisionNote("");
+                  setConfirmStart("week");
+                }}
+              >
+                Принять
+              </button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={confirming != null || confirmStart === "week"} onOpenChange={(open) => { if (!open && !busy) setConfirmStart(null); }}>
+        <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
+          <style>{POPUP_CSS}</style>
+          <DialogHeader className="session-picker__head">
+            <DialogTitle>{confirmStart === "week" ? "Принять запись?" : "Подтвердить это время?"}</DialogTitle>
+          </DialogHeader>
+          <div className="session-confirm">
+            {confirmStart === "week" ? <ScheduleMarks starts={weekStarts} /> : confirming ? <ul><li>{confirming.label}</li></ul> : null}
+            {confirmStart === "week" ? (
+              <textarea
+                value={decisionNote}
+                rows={3}
+                placeholder="Текст к решению"
+                onChange={(event) => setDecisionNote(event.target.value)}
+              />
+            ) : null}
             {error ? <p className="session-card__error">{error}</p> : null}
             <div className="session-confirm__actions is-pair">
               <button type="button" className="session-confirm__back" disabled={busy} onClick={() => setConfirmStart(null)}>
@@ -219,16 +299,19 @@ export function SessionCard({
               <button
                 type="button"
                 className="session-picker__send"
-                disabled={busy || !confirming || !onConfirm}
+                disabled={busy || (!confirming && confirmStart !== "week") || !onConfirm}
                 onClick={() => {
-                  if (!confirming || !onConfirm) return;
+                  if (!onConfirm) return;
+                  const start = confirmStart === "week" ? "" : confirming?.start;
+                  if (start == null) return;
                   void run(async () => {
-                    await onConfirm(confirming.start);
+                    await onConfirm(start, confirmStart === "week" ? decisionNote : undefined);
                     setConfirmStart(null);
+                    setDecisionNote("");
                   });
                 }}
               >
-                {busy ? "Отправка…" : "Подтвердить"}
+                {busy ? "Отправка…" : confirmStart === "week" ? "Принять" : "Подтвердить"}
               </button>
             </div>
           </div>
@@ -243,6 +326,14 @@ export function SessionCard({
           <div className="session-confirm">
             <p>{declineStart === "week" ? "Клиент увидит это расписание отклонённым." : "Клиент увидит это время зачёркнутым."}</p>
             {declineStart === "week" ? <ScheduleMarks starts={weekStarts} /> : declining ? <ul><li>{declining.label}</li></ul> : null}
+            {declineStart === "week" ? (
+              <textarea
+                value={decisionNote}
+                rows={3}
+                placeholder="Текст к решению"
+                onChange={(event) => setDecisionNote(event.target.value)}
+              />
+            ) : null}
             {error ? <p className="session-card__error">{error}</p> : null}
             <div className="session-confirm__actions is-pair">
               <button
@@ -254,8 +345,9 @@ export function SessionCard({
                   const start = declineStart === "week" ? "" : declining?.start;
                   if (start == null) return;
                   void run(async () => {
-                    await onDecline(start);
+                    await onDecline(start, declineStart === "week" ? decisionNote : undefined);
                     setDeclineStart(null);
+                    setDecisionNote("");
                   });
                 }}
               >

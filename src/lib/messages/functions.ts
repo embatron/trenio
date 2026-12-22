@@ -191,6 +191,20 @@ export const proposeClubLinkFn = createServerFn({ method: "POST" })
     }
   });
 
+export const unlinkClubTrainerFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ conversationId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    try {
+      const { unlinkClubTrainerInConversation } = await import("@/lib/clubs/club-link.server");
+      const result = await unlinkClubTrainerInConversation(context.user, data.conversationId);
+      logMessage("message.session", context.user.id, "Привязка тренера к клубу снята.", result.conversationId);
+      return result;
+    } catch (error) {
+      rethrowMessage(error, "message.session", context.user.id, data.conversationId);
+    }
+  });
+
 export const answerClubLinkFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
   .validator(z.object({ requestId: z.string().uuid(), action: z.enum(["confirm", "decline"]) }))

@@ -33,3 +33,8 @@ export function clubLinkHeadline(status: ClubLinkStatus, yours: boolean): string
   if (status === "declined") return "Привязка отклонена";
   return yours ? "Клуб просит указать вас как своего тренера" : "Ждём ответа тренера";
 }
+
+/** The trainer who owns the card answers. The club waits, including when the thread sits on the club card. */
+export function clubLinkYours(status: ClubLinkStatus, viewerId: string, trainerOwnerId: string | null): boolean {
+  return status === "open" && Boolean(trainerOwnerId) && viewerId === trainerOwnerId;
+}

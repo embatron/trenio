@@ -29,7 +29,7 @@ import { reviewPlainText, reviewTextLength, sanitizeReviewHtml } from "@/lib/cat
 import type { TrainerSnippetDto } from "@/lib/messages/schemas";
 import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { instagramAccountNeedle } from "@/lib/instagram/account-query";
-import { collapseMessageHtml } from "@/lib/messages/breaks";
+import { collapseMessageHtml, plainToEditorHtml } from "@/lib/messages/breaks";
 import { isGodUser } from "@/lib/auth/god";
 import { isStaff } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
@@ -568,6 +568,7 @@ type ProfileRow = {
   lastName: string;
   avatarPath: string;
   kind: ProfileKind;
+  createdSource: string;
 };
 
 function clubProfile(row: {
@@ -588,6 +589,7 @@ function clubProfile(row: {
     lastName: "",
     avatarPath: row.logoPath,
     kind: "club",
+    createdSource: "",
   };
 }
 
@@ -608,6 +610,7 @@ async function profileBySlug(slug: string): Promise<ProfileRow | null> {
       firstName: trainerProfiles.firstName,
       lastName: trainerProfiles.lastName,
       avatarPath: trainerProfiles.avatarPath,
+      createdSource: trainerProfiles.createdSource,
     })
     .from(trainerProfiles)
     .where(eq(trainerProfiles.slug, slug))
@@ -664,6 +667,7 @@ async function profileById(id: string): Promise<ProfileRow | null> {
       firstName: trainerProfiles.firstName,
       lastName: trainerProfiles.lastName,
       avatarPath: trainerProfiles.avatarPath,
+      createdSource: trainerProfiles.createdSource,
     })
     .from(trainerProfiles)
     .where(eq(trainerProfiles.id, id))
@@ -690,6 +694,7 @@ async function portalProfile(hostUserId: string | null): Promise<ProfileRow | nu
     lastName: "",
     avatarPath: user.avatarPath,
     kind: "trainer",
+    createdSource: "",
   };
 }
 
@@ -766,6 +771,12 @@ export async function requireConversation(actor: MessageActor, conversationId: s
     loaded.access.reported = await conversationHasReport(loaded.conversation.id);
   }
   assertConversationAccess(actor, loaded.access, mode);
+  if (mode === "write") {
+    const { clubOwnsCreatedTrainer } = await import("@/lib/clubs/club-link.server");
+    if (await clubOwnsCreatedTrainer(actor.id, loaded.profile)) {
+      throw new AuthError("С клубным тренером своего клуба диалог не ведётся.", "FORBIDDEN");
+    }
+  }
   return loaded;
 }
 
@@ -814,6 +825,10 @@ async function openOrCreate(actorId: string, profile: ProfileRow) {
     readyMessage: profile.kind === "club" ? "Написать можно, когда аккаунт клуба подтверждён." : undefined,
   });
   if (!gate.ok) throw new AuthError(gate.message, "FORBIDDEN");
+  const { clubOwnsCreatedTrainer } = await import("@/lib/clubs/club-link.server");
+  if (await clubOwnsCreatedTrainer(actorId, profile)) {
+    throw new AuthError("С клубным тренером своего клуба диалог не ведётся.", "FORBIDDEN");
+  }
 
   const existing = await findOpen(actorId, profile);
   if (existing) {
@@ -1023,6 +1038,13 @@ async function sessionCardsFor(ids: number[], viewer: SessionSide | null, party:
   const map = new Map<number, SessionCardDto>();
   if (ids.length === 0) return map;
   const rows = await getDb().select().from(sessionRequests).where(inArray(sessionRequests.messageId, ids));
+  const bodies = rows.length === 0
+    ? []
+    : await getDb()
+      .select({ id: messages.id, body: messages.body })
+      .from(messages)
+      .where(inArray(messages.id, rows.map((row) => row.messageId)));
+  const noteByMessage = new Map(bodies.map((row) => [asNumber(row.id), reviewPlainText(row.body)]));
   for (const row of rows) {
     const status = row.status === "confirmed" || row.status === "declined" ? row.status : "open";
     const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
@@ -1035,6 +1057,7 @@ async function sessionCardsFor(ids: number[], viewer: SessionSide | null, party:
       chosen: row.chosenStart ? iso(row.chosenStart) : null,
       lines: readOfferLines(row.offerLines, slots, awaiting),
       weekStarts: readWeekStarts(row.weekStarts),
+      note: noteByMessage.get(asNumber(row.messageId)) ?? "",
     }, viewer, party));
   }
   return map;
@@ -1249,6 +1272,7 @@ type SessionDecision = {
   action: "confirm" | "decline" | "counter";
   slot?: string | null;
   slots?: string[] | null;
+  note?: string | null;
 };
 
 function sessionRowState(row: {
@@ -1310,17 +1334,23 @@ async function applyLockedDecision(
     })
     .where(eq(sessionRequests.id, row.id));
   if (decision.action === "decline" && next.status === "declined") {
-    return { unchanged: false, body: "<p>Не получится в это время.</p>" };
+    return { unchanged: false, body: withDecisionNote("<p>Не получится в это время.</p>", decision.note) };
   }
   if (decision.action === "decline" && decision.slot) {
-    return { unchanged: false, body: sessionParagraph("Не получится", [decision.slot]) };
+    return { unchanged: false, body: withDecisionNote(sessionParagraph("Не получится", [decision.slot]), decision.note) };
   }
   const intro = decision.action === "confirm" ? "Подтверждаю тренировку" : "Предлагаю другое время";
   if (decision.action === "confirm" && next.weekStarts && !next.chosen) {
-    return { unchanged: false, body: sessionWeekParagraph(intro, next.weekStarts) };
+    return { unchanged: false, body: withDecisionNote(sessionWeekParagraph(intro, next.weekStarts), decision.note) };
   }
   const shown = decision.action === "confirm" && next.chosen ? [next.chosen] : (decision.slots ?? next.slots);
-  return { unchanged: false, body: sessionParagraph(intro, shown) };
+  return { unchanged: false, body: withDecisionNote(sessionParagraph(intro, shown), decision.note) };
+}
+
+function withDecisionNote(body: string, note?: string | null) {
+  const text = (note ?? "").trim();
+  if (!text) return body;
+  return `${body}${plainToEditorHtml(text)}`;
 }
 
 export async function sendMessage(
@@ -1589,8 +1619,6 @@ export async function sendMessage(
       (await (await import("@/lib/clubs/club-link.server")).clubLinkCardsFor(
         [asNumber(saved.row.id)],
         actor.id,
-        loaded.conversation.userId,
-        loaded.profile.ownerUserId,
       )).get(asNumber(saved.row.id)) ?? null,
     ),
     duplicate: saved.duplicate,
@@ -2087,7 +2115,10 @@ export async function listMessages(
   const hasMore = rows.length > MESSAGE_PAGE_SIZE;
   const page = hasMore ? rows.slice(0, MESSAGE_PAGE_SIZE) : rows;
   const staff = isStaff(actor.roles);
-  const canWrite = allows(actor, loaded.access, "write");
+  const ownClubTrainer = await import("@/lib/clubs/club-link.server").then((mod) =>
+    mod.clubOwnsCreatedTrainer(actor.id, loaded.profile),
+  );
+  const canWrite = allows(actor, loaded.access, "write") && !ownClubTrainer;
   let composeLimit = canWrite ? 4000 : 0;
   if (canWrite && actor.id === loaded.conversation.userId) {
     const [prior] = await getDb()
@@ -2137,7 +2168,7 @@ export async function listMessages(
     sessionCardsFor(messageIds, viewerSide, loaded.profile.kind === "club" ? "club" : "trainer"),
     snippetsByTrainerId(page.flatMap((row) => row.aboutTrainerId ? [row.aboutTrainerId] : [])),
     import("@/lib/clubs/club-link.server").then((mod) =>
-      mod.clubLinkCardsFor(messageIds, actor.id, loaded.conversation.userId, loaded.profile.ownerUserId),
+      mod.clubLinkCardsFor(messageIds, actor.id),
     ),
   ]);
   return {
@@ -2176,6 +2207,20 @@ export async function listMessages(
         mod.clubMayOfferLinkInThread(actor, loaded.conversation),
       )
       : false,
+    canUnlinkTrainer: canWrite
+      ? await import("@/lib/clubs/club-link.server").then((mod) =>
+        mod.clubMayUnlinkInThread(actor, loaded.conversation),
+      )
+      : false,
+    ...(await import("@/lib/clubs/club-link.server").then(async (mod) => {
+      const menu = await mod.clubTrainerMenu(actor, loaded.conversation);
+      return {
+        clubTrainerMenu: menu.show,
+        linkTrainerNote: menu.linkNote,
+        unlinkTrainerNote: menu.unlinkNote,
+        reportNote: menu.reportNote,
+      };
+    })),
     canWrite,
     blocked: loaded.access.blocked,
     canClose: allows(actor, loaded.access, "close"),
@@ -2308,6 +2353,10 @@ export async function reportMessage(actor: MessageActor, input: { conversationId
   if (!isParticipant(actor.id, loaded.access)) {
     throw new AuthError("Пожаловаться может только участник переписки.", "FORBIDDEN");
   }
+  const reportNote = await import("@/lib/clubs/club-link.server").then((mod) =>
+    mod.clubTrainerMenu(actor, loaded.conversation),
+  );
+  if (reportNote.reportNote) throw new AuthError(reportNote.reportNote, "FORBIDDEN");
   const reason = REPORT_REASONS.find((item) => item.id === input.reason);
   if (!reason) throw new AuthError("Укажите причину.", "VALIDATION");
   const comment = reviewPlainText(input.comment);

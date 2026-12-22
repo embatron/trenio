@@ -473,7 +473,7 @@ function ClubGroupSchedule({
   club,
   trainers,
 }: {
-  club: Pick<ClubRecord, "slug" | "trusted" | "sports" | "audiences" | "hours" | "formats" | "groups">;
+  club: Pick<ClubRecord, "slug" | "name" | "trusted" | "sports" | "audiences" | "hours" | "formats" | "groups">;
   trainers: CatalogTrainerCardData[];
 }) {
   const program = club.groups.length
@@ -524,6 +524,10 @@ function ClubGroupSchedule({
               keepForOwner
               starts={row.starts}
               groupId={`${row.title}-${row.starts.join(".")}`}
+              groupName={row.title}
+              clubName={club.name}
+              about={row.coach?.slug || undefined}
+              note={row.coach ? { name: row.coach.name, photo: row.coach.photo, detail: "" } : null}
             />
           </li>
         );

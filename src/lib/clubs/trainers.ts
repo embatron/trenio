@@ -388,11 +388,14 @@ export const removeClubTrainerFn = createServerFn({ method: "POST" })
     if (!club) throw new AuthError("Клуб не найден.", "VALIDATION");
     await assertCanManage(club.profileId, context.user);
     const [trainer] = await getDb()
-      .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
+      .select({ id: trainerProfiles.id, slug: trainerProfiles.slug, createdSource: trainerProfiles.createdSource })
       .from(trainerProfiles)
       .where(eq(trainerProfiles.slug, data.trainerSlug))
       .limit(1);
     if (!trainer) throw new AuthError("Тренер не найден.", "VALIDATION");
+    if (trainer.createdSource === "branch_created") {
+      throw new AuthError("Клубного тренера отвязать нельзя.", "VALIDATION");
+    }
     try {
       await getDb()
         .update(trainerBranchLinks)

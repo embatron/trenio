@@ -101,7 +101,7 @@ Message mutations log `domain: "message"` through `writeLog` in `src/lib/message
 Read the rule before editing. The map:
 
 1. `normalizeSlots` refuses an empty set, more than 8 slots, a step other than 15 minutes, a time outside 07:00–21:30 Europe/Minsk, a day outside the current month or the next month, and a slot more than 60 seconds in the past.
-2. `proposeSession` inserts one open row and the offer message in one transaction. A schedule «Записаться» sends `weekStarts` (seven Monday-first clocks) and stores them in `week_starts`; dated `slots` stay empty. The form and the dialog card show those day and time marks. `answerSessionRequest` confirms (`chosen_start`, status `confirmed`), strikes a line, or nests a counter under that line and flips `awaiting`. A weekly offer is confirmed or declined as a whole. A counter replaces it with dated slots and clears `week_starts`. The message body uses `sessionParagraph` or `sessionWeekParagraph`. Do not edit that message with the pencil.
+2. `proposeSession` inserts one open row and the offer message in one transaction. Personal «Записаться» and the composer calendar send dated `slots`. A schedule «Записаться» sends `weekStarts` and the textarea as `note`. From the club page it also sends the group trainer as `aboutTrainerSlug` when that row has a coach. The card shows that note, the day marks, and the trainer portrait. The open headline is «Клиент запросил запись в группу:». The answering side uses the check and the cross. Confirm and decline may add a note, which is appended to the decision message. A confirmed group card says «Принято». `answerSessionRequest` confirms (`chosen_start`, status `confirmed`), strikes a line, or nests a counter under that line and flips `awaiting`. A weekly offer is confirmed or declined as a whole. A counter replaces it with dated slots and clears `week_starts`. Do not edit that message with the pencil.
 3. `sessionHeadline` and `sessionWaitLabel` are the only status words. The list row uses `waitLabel` («Ваш ответ», «Ожидает ответа тренера», «Ожидает ответа клиента», «Подтверждено», «Отклонено»). The dialog uses `headline`.
 4. `readOfferLines` rebuilds the white rows from `slots` when `offer_lines` does not match the live starts. A nested replacement stays indented.
 5. Notices stay on `sendMessage`. `cabinetChannel` picks the trainer's letter or the short SMS. `sendClientTrainingSms` is immediate and only for the client confirmation. Do not add that sentence to `PHONE_SMS`. An admin sender skips the letter and both SMS texts.
@@ -119,11 +119,13 @@ if (!side) throw new AuthError("Запись доступна в диалоге 
 
 ## Club link
 
-1. `proposeClubLink` writes a `pending` link, opens the club–trainer dialog, and stores `club_link_requests` on that message. From an open trainer–club dialog, `proposeClubLinkInConversation` posts into that same thread.
-2. Only the club side of a trainer–club dialog may send the request. The trainer side does not.
-3. Only the trainer who owns the card confirms or declines. Confirm sets the link `active`. Decline sets it `rejected`.
-4. The public club page lists only `active` links. A pending request stays off that page. Every trainer card on that page keeps «Записаться», and that booking opens the club dialog.
-5. Apply the table with `npm run clubs:install`. Do not use `db:push`.
+1. `proposeClubLink` writes a `pending` link, opens the club–trainer dialog, and stores `club_link_requests` on that message. From an open trainer–club dialog, the «…» item «Привязать тренера» calls `proposeClubLinkInConversation` and posts into that same thread.
+2. Only the club side of a trainer–club dialog may send the request. The trainer side does not. A club-created trainer cannot be asked.
+3. Only the trainer who owns the card confirms or declines. Confirm sets the link `active`. Decline sets it `rejected`. Each answer posts a standard message.
+4. After the link is active, either side may call `unlinkClubTrainerInConversation` from «Отвязать тренера». The link becomes `archived` and a standard message is posted. A club-created trainer cannot be unbound.
+5. In a dialog with its own club-created trainer the club still sees bind, unbind, and report. Each opens a popup that the action cannot be done. `reportMessage` refuses that report.
+6. The public club page lists only `active` links. A pending request stays off that page. Every trainer card on that page keeps «Записаться», and that booking opens the club dialog.
+7. Apply the table with `npm run clubs:install`. Do not use `db:push`.
 
 ## After a behavior change
 

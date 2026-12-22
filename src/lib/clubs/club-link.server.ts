@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { getDb } from "@/db";
 import {
@@ -10,16 +11,15 @@ import {
   clubMemberships,
   trainerBranchLinks,
   trainerProfiles,
+  users,
 } from "@/db/schema";
 import { AuthError } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
-import { canProposeClubLink, clubMayOfferLink, type ClubLinkCardDto, type ClubLinkStatus } from "@/lib/clubs/club-link";
+import { canProposeClubLink, clubLinkYours, clubMayOfferLink, type ClubLinkCardDto, type ClubLinkStatus } from "@/lib/clubs/club-link";
 import { rememberClubRevision } from "@/lib/clubs/revision";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { ensureConversation, requireConversation, sendMessage, type MessageActor } from "@/lib/messages/service";
-import { sessionSide } from "@/lib/messages/sessions";
-
 function asStatus(value: string): ClubLinkStatus {
   if (value === "confirmed" || value === "declined") return value;
   return "open";
@@ -93,8 +93,6 @@ async function hallsOfOwner(profileId: string) {
 export async function clubLinkCardsFor(
   ids: number[],
   viewerId: string,
-  conversationUserId: string,
-  ownerUserId: string | null,
 ): Promise<Map<number, ClubLinkCardDto>> {
   const map = new Map<number, ClubLinkCardDto>();
   if (ids.length === 0) return map;
@@ -107,12 +105,12 @@ export async function clubLinkCardsFor(
       firstName: trainerProfiles.firstName,
       lastName: trainerProfiles.lastName,
       fullName: trainerProfiles.fullName,
+      ownerUserId: trainerProfiles.ownerUserId,
     })
     .from(clubLinkRequests)
     .innerJoin(clubBranches, eq(clubBranches.profileId, clubLinkRequests.clubBranchId))
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, clubLinkRequests.trainerProfileId))
     .where(inArray(clubLinkRequests.messageId, ids));
-  const side = sessionSide(viewerId, conversationUserId, ownerUserId);
   for (const row of rows) {
     const status = asStatus(row.status);
     map.set(row.messageId, {
@@ -120,7 +118,7 @@ export async function clubLinkCardsFor(
       status,
       clubName: row.clubName,
       trainerName: personName(row.firstName, row.lastName, row.fullName),
-      yours: status === "open" && side === "trainer",
+      yours: clubLinkYours(status, viewerId, row.ownerUserId),
     });
   }
   return map;
@@ -236,6 +234,31 @@ async function clubLinkPair(
   return { clubSlug: club.slug, trainerSlug: trainer.slug, trainerId: trainer.id, clubProfileId: club.profileId };
 }
 
+/** A club account, or a manager of that club, cannot dialog with its own club-created trainer. */
+export async function clubOwnsCreatedTrainer(
+  actorId: string,
+  profile: { kind: string; createdSource: string; ownerUserId: string | null },
+) {
+  if (profile.kind !== "trainer" || profile.createdSource !== "branch_created" || !profile.ownerUserId) return false;
+  if (profile.ownerUserId === actorId) return true;
+  const ownerSeat = alias(clubMemberships, "club_owner_seat");
+  const [row] = await getDb()
+    .select({ profileId: clubMemberships.profileId })
+    .from(clubMemberships)
+    .innerJoin(
+      ownerSeat,
+      and(
+        eq(ownerSeat.profileId, clubMemberships.profileId),
+        eq(ownerSeat.role, "owner"),
+        eq(ownerSeat.userId, profile.ownerUserId),
+        eq(ownerSeat.status, "active"),
+      ),
+    )
+    .where(and(eq(clubMemberships.userId, actorId), eq(clubMemberships.status, "active")))
+    .limit(1);
+  return Boolean(row);
+}
+
 /** True when this open thread is trainer–club and the club may still ask. */
 export async function clubMayOfferLinkInThread(
   actor: MessageActor,
@@ -249,6 +272,225 @@ export async function clubMayOfferLinkInThread(
   if (!pair) return false;
   const halls = await hallsOfOwner(pair.clubProfileId);
   return !(await linkBusy(pair.trainerId, halls));
+}
+
+async function activeIndependentLink(trainerId: string, halls: string[]) {
+  if (halls.length === 0) return false;
+  const rows = await getDb()
+    .select({ status: trainerBranchLinks.status })
+    .from(trainerBranchLinks)
+    .where(
+      and(
+        eq(trainerBranchLinks.trainerProfileId, trainerId),
+        inArray(trainerBranchLinks.clubBranchId, halls),
+      ),
+    );
+  return rows.some((row) => row.status === "active");
+}
+
+/** The trainer–club pair of this thread, including an already linked independent trainer. */
+async function clubTrainerPair(
+  actor: MessageActor,
+  conversation: {
+    userId: string;
+    trainerProfileId: string | null;
+    clubProfileId: string | null;
+  },
+): Promise<(ClubLinkPair & { createdSource: string }) | null> {
+  const clubs = await managedClubs(actor.id);
+  if (conversation.trainerProfileId) {
+    if (clubs.length === 0 || actor.id !== conversation.userId) return null;
+    const trainer = await trainerById(conversation.trainerProfileId);
+    const club = clubs[0];
+    if (!trainer || !club || trainer.ownerUserId === actor.id) return null;
+    return {
+      clubSlug: club.slug,
+      trainerSlug: trainer.slug,
+      trainerId: trainer.id,
+      clubProfileId: club.profileId,
+      createdSource: trainer.createdSource,
+    };
+  }
+  if (!conversation.clubProfileId) return null;
+  if (actor.id === conversation.userId) {
+    const trainer = await trainerOwnedBy(actor.id);
+    if (!trainer) return null;
+    return {
+      clubSlug: "",
+      trainerSlug: trainer.slug,
+      trainerId: trainer.id,
+      clubProfileId: conversation.clubProfileId,
+      createdSource: trainer.createdSource,
+    };
+  }
+  const club = clubs.find((row) => row.profileId === conversation.clubProfileId);
+  if (!club) return null;
+  const trainer = await trainerOwnedBy(conversation.userId);
+  if (!trainer) return null;
+  return {
+    clubSlug: club.slug,
+    trainerSlug: trainer.slug,
+    trainerId: trainer.id,
+    clubProfileId: club.profileId,
+    createdSource: trainer.createdSource,
+  };
+}
+
+async function createdTrainerForAccount(clubProfileId: string, userId: string) {
+  const halls = await hallsOfOwner(clubProfileId);
+  if (halls.length === 0) return null;
+  const [account] = await getDb()
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const email = account?.email?.trim().toLowerCase() ?? "";
+  const rows = await getDb()
+    .select({
+      id: trainerProfiles.id,
+      slug: trainerProfiles.slug,
+      ownerUserId: trainerProfiles.ownerUserId,
+      email: trainerProfiles.email,
+    })
+    .from(trainerProfiles)
+    .innerJoin(trainerBranchLinks, eq(trainerBranchLinks.trainerProfileId, trainerProfiles.id))
+    .where(
+      and(
+        eq(trainerProfiles.createdSource, "branch_created"),
+        inArray(trainerBranchLinks.clubBranchId, halls),
+        listedTrainer(trainerProfiles.slug),
+      ),
+    );
+  return rows.find((row) => row.ownerUserId === userId || (email && row.email.trim().toLowerCase() === email)) ?? null;
+}
+
+/** Club side of a dialog with a trainer. Blocked actions stay in the menu and explain themselves. */
+export async function clubTrainerMenu(
+  actor: MessageActor,
+  conversation: {
+    userId: string;
+    trainerProfileId: string | null;
+    clubProfileId: string | null;
+  },
+): Promise<{
+  show: boolean;
+  linkNote: string | null;
+  unlinkNote: string | null;
+  reportNote: string | null;
+}> {
+  const empty = { show: false, linkNote: null, unlinkNote: null, reportNote: null };
+  const clubs = await managedClubs(actor.id);
+  if (clubs.length === 0) return empty;
+  let clubProfileId = "";
+  let otherUserId = "";
+  if (conversation.trainerProfileId && actor.id === conversation.userId) {
+    clubProfileId = clubs[0]?.profileId ?? "";
+    const trainer = await trainerById(conversation.trainerProfileId);
+    otherUserId = trainer?.ownerUserId ?? "";
+    if (trainer?.createdSource === "branch_created") {
+      return {
+        show: true,
+        linkNote: "Клубного тренера привязать нельзя.",
+        unlinkNote: "Клубного тренера отвязать нельзя.",
+        reportNote: "На своего тренера пожаловаться нельзя.",
+      };
+    }
+  } else if (conversation.clubProfileId && actor.id !== conversation.userId) {
+    const club = clubs.find((row) => row.profileId === conversation.clubProfileId);
+    if (!club) return empty;
+    clubProfileId = club.profileId;
+    otherUserId = conversation.userId;
+  } else {
+    return empty;
+  }
+  if (!clubProfileId || !otherUserId) return empty;
+  const created = await createdTrainerForAccount(clubProfileId, otherUserId);
+  if (created) {
+    return {
+      show: true,
+      linkNote: "Клубного тренера привязать нельзя.",
+      unlinkNote: "Клубного тренера отвязать нельзя.",
+      reportNote: "На своего тренера пожаловаться нельзя.",
+    };
+  }
+  const trainer = await trainerOwnedBy(otherUserId);
+  if (!trainer || !canProposeClubLink(trainer.createdSource, trainer.status, trainer.ownerUserId)) return empty;
+  const halls = await hallsOfOwner(clubProfileId);
+  const linked = await activeIndependentLink(trainer.id, halls);
+  const busy = await linkBusy(trainer.id, halls);
+  return {
+    show: true,
+    linkNote: linked ? "Этот тренер уже в клубе." : busy ? "Запрос уже отправлен. Тренер ответит в сообщениях." : null,
+    unlinkNote: linked ? null : "Этот тренер не привязан к клубу.",
+    reportNote: null,
+  };
+}
+
+/** Either side may drop an active independent link. A club-created trainer stays. */
+export async function clubMayUnlinkInThread(
+  actor: MessageActor,
+  conversation: {
+    userId: string;
+    trainerProfileId: string | null;
+    clubProfileId: string | null;
+  },
+): Promise<boolean> {
+  const pair = await clubTrainerPair(actor, conversation);
+  if (!pair || pair.createdSource === "branch_created") return false;
+  const halls = await hallsOfOwner(pair.clubProfileId);
+  return activeIndependentLink(pair.trainerId, halls);
+}
+
+/** Drop the active link and post the standard note in this dialog. */
+export async function unlinkClubTrainerInConversation(actor: MessageActor, conversationId: string) {
+  const loaded = await requireConversation(actor, conversationId, "write");
+  const pair = await clubTrainerPair(actor, loaded.conversation);
+  if (!pair || pair.createdSource === "branch_created") {
+    throw new AuthError("Клубного тренера отвязать нельзя.", "FORBIDDEN");
+  }
+  const halls = await hallsOfOwner(pair.clubProfileId);
+  if (!(await activeIndependentLink(pair.trainerId, halls))) {
+    throw new AuthError("Этот тренер не привязан к клубу.", "VALIDATION");
+  }
+  const clubSide = (await managedClubs(actor.id)).some((row) => row.profileId === pair.clubProfileId);
+  try {
+    await getDb()
+      .update(trainerBranchLinks)
+      .set({ status: "archived", updatedAt: new Date() })
+      .where(
+        and(
+          eq(trainerBranchLinks.trainerProfileId, pair.trainerId),
+          inArray(trainerBranchLinks.clubBranchId, halls),
+          eq(trainerBranchLinks.status, "active"),
+        ),
+      );
+    await sendMessage(actor, {
+      conversationId,
+      body: clubSide
+        ? "Клуб снял привязку. Карточка больше не стоит на странице клуба."
+        : "Тренер снял привязку к клубу.",
+      clientId: randomUUID(),
+      noticeDetail: "Привязка к клубу снята",
+    });
+    for (const hallId of halls) {
+      await rememberClubRevision(hallId, { actorUserId: actor.id, source: "cabinet" });
+    }
+    await writeLog({
+      level: "info",
+      domain: "form",
+      action: "club.trainer",
+      outcome: "success",
+      message: "Привязка тренера к клубу снята",
+      actorUserId: actor.id,
+      target: pair.trainerSlug,
+      route: "/me/messages",
+    });
+    return { ok: true as const, conversationId };
+  } catch (error) {
+    logCaught("form", "club.trainer", error, { actorUserId: actor.id, target: pair.trainerSlug });
+    if (error instanceof AuthError) throw error;
+    throw new AuthError("Не удалось снять привязку.", "VALIDATION");
+  }
 }
 
 /** Club asks from an open trainer–club dialog. The card stays in that same thread. */
