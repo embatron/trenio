@@ -205,24 +205,21 @@ export function AccountProfileForm({
         <div className="cabinet-avatar">
           <UserAvatar name={[firstName, lastName].filter(Boolean).join(" ")} src={avatarUrl} size={72} />
           {profilePhoto ? (
-            <p className="cabinet-note">Аватар — моё главное фото из профиля. Квадрат от 512×512, на сайте он круглый.</p>
+            <p className="cabinet-note">Аватар — моё главное фото из профиля.</p>
           ) : (
-            <>
-              <label className="cabinet-edit">
-                Изменить фото
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={avatarBusy}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (file) setCropFile(file);
-                  }}
-                />
-              </label>
-              <p className="cabinet-note">Квадрат от 512×512, на сайте он круглый.</p>
-            </>
+            <label className="cabinet-edit">
+              Изменить фото
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={avatarBusy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) setCropFile(file);
+                }}
+              />
+            </label>
           )}
         </div>
         {cropFile ? (

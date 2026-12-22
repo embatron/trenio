@@ -665,7 +665,6 @@ export function BlogEditor({
         {pending || note ? <span>{pending ? "Сохранение…" : note}</span> : null}
       </div>
       <div className="blog-editor__cover-wrap">
-        <p className="cabinet-note">Обложка 16:10, лучше 1600×1000. На статье края обрезаются.</p>
         {cover ? (
           <div
             className={`blog-editor__cover has-photo${moving ? " is-moving" : ""}`}
