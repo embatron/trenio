@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { reviewPlainText } from "@/lib/catalog/review-html";
 import { logCaught, writeLog } from "@/lib/log/logger";
+import { clubAccountUntilByProfileIds } from "./account-plan.server";
 import { clubCabinetStatus } from "./model";
 import {
   CLUB_REVISION_KEEP,
@@ -211,7 +212,7 @@ async function clubRevisionSnapshot(profileId: string): Promise<{ slug: string; 
     promotions: lineList(
       (card.promotions ?? []).map((item) => [item.title, item.text, item.until].filter(Boolean).join(" · ")),
     ),
-    planUntil: card.promotionUntil ?? "",
+    planUntil: (await clubAccountUntilByProfileIds([profileId])).get(profileId) ?? "",
   };
   return { slug: card.slug, snapshot };
 }

@@ -17,5 +17,5 @@ export const Route = createFileRoute("/admin/finance")({
 
 function AdminFinancePage() {
   const data = Route.useLoaderData();
-  return <ClubAccountBooks clubs={data.clubs} staff />;
+  return <ClubAccountBooks accounts={data.accounts} staff />;
 }

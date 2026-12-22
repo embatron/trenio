@@ -12,16 +12,9 @@ import { isSpecificAddress, placesFromProfile, SPECIFIC_ADDRESS_SQL } from "@/li
 import { MAP_CLUSTER_CAP, MAP_PAGE_SIZE, MAP_PIN_CAP, MAP_TOOLTIP_CAP, mapClusterStep } from "@/lib/catalog/map-limits";
 import { withCurrentSportLabel } from "@/lib/catalog/sport-taxonomy";
 import { listedTrainer, UNLISTED_TRAINER_SLUG } from "@/lib/catalog/unlisted-trainer";
+import { ensureClubAccountPlan } from "@/lib/clubs/account-plan.server";
 
 const SLUG_CAP = 200;
-
-let clubPlanColumnReady = false;
-
-async function ensureClubPlanColumn() {
-  if (clubPlanColumnReady) return;
-  await getDb().execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotion_until date`);
-  clubPlanColumnReady = true;
-}
 
 export type MapTrainerPlace = {
   city: string;
@@ -239,10 +232,14 @@ function profileWhere(filters: AreaFilters, applyPrice: boolean): SQL {
     OR EXISTS (
       SELECT 1
       FROM trainer_branch_links link
-      INNER JOIN club_branches branch ON branch.profile_id = link.club_branch_id
+      INNER JOIN club_memberships owner
+        ON owner.profile_id = link.club_branch_id
+       AND owner.role = 'owner'
+       AND owner.status = 'active'
+      INNER JOIN users owner_account ON owner_account.id = owner.user_id
       WHERE link.trainer_profile_id = tp.id
         AND link.status = 'active'
-        AND branch.promotion_until >= (timezone('Europe/Minsk', now()))::date
+        AND owner_account.club_promotion_until >= (timezone('Europe/Minsk', now()))::date
     )
   )`);
   return sql.join(parts, sql` AND `);
@@ -696,7 +693,7 @@ async function unlocatedPage(filters: AreaFilters, cities: string[], cursor: num
 }
 
 export async function loadMapArea(input: MapAreaInput): Promise<MapArea> {
-  await ensureClubPlanColumn();
+  await ensureClubAccountPlan();
   const bounds = normalizeBounds(input.south, input.west, input.north, input.east);
   const filters: AreaFilters = {
     sports: input.sports ?? [],
@@ -781,7 +778,7 @@ export async function loadMapArea(input: MapAreaInput): Promise<MapArea> {
 
 /** Catalog cities with the most published trainers. The map filter shows this row and does not reorder it. */
 export async function loadRepresentedMapCities(): Promise<string[]> {
-  await ensureClubPlanColumn();
+  await ensureClubAccountPlan();
   const rows = await queryRows(sql`
     SELECT city, count(DISTINCT slug)::int AS total
     FROM (

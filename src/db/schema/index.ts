@@ -18,6 +18,7 @@ export * from "./trainer-reviews";
 export * from "./club-reviews";
 export * from "./review-images";
 export * from "./trainer-branch-links";
+export * from "./club-link-requests";
 export * from "./club-pulse";
 export * from "./user-favorites";
 export * from "./account-likes";

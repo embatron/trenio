@@ -101,7 +101,22 @@ const STATEMENTS = [
   )`,
   "CREATE UNIQUE INDEX IF NOT EXISTS contact_points_profile_kind_value_unique ON contact_points (profile_id, kind, value)",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS places jsonb NOT NULL DEFAULT '[]'::jsonb",
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS club_promotion_until date",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotion_until date",
+  `UPDATE users AS account
+   SET club_promotion_until = src.max_until
+   FROM (
+     SELECT membership.user_id, MAX(branch.promotion_until) AS max_until
+     FROM club_memberships AS membership
+     INNER JOIN club_branches AS branch ON branch.profile_id = membership.profile_id
+     WHERE membership.role = 'owner'
+       AND membership.status = 'active'
+       AND branch.promotion_until IS NOT NULL
+     GROUP BY membership.user_id
+   ) AS src
+   WHERE account.id = src.user_id
+     AND account.club_promotion_until IS NULL`,
+  "ALTER TABLE club_branches DROP COLUMN IF EXISTS promotion_until",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS questions jsonb NOT NULL DEFAULT '[]'::jsonb",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS groups jsonb NOT NULL DEFAULT '[]'::jsonb",
   `UPDATE club_branches AS branch
@@ -118,6 +133,24 @@ const STATEMENTS = [
      AND branch.places = '[]'::jsonb
      AND btrim(branch.address) <> ''`,
   "UPDATE catalog_profiles SET status = 'draft', updated_at = now() WHERE kind = 'club_branch' AND status = 'archived'",
+  "UPDATE trainer_profiles SET verified = true, updated_at = now() WHERE created_source = 'branch_created' AND verified = false",
+  `CREATE TABLE IF NOT EXISTS club_link_requests (
+     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+     message_id bigint NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+     club_branch_id uuid NOT NULL REFERENCES club_branches(profile_id) ON DELETE CASCADE,
+     trainer_profile_id uuid NOT NULL REFERENCES trainer_profiles(id) ON DELETE CASCADE,
+     proposer_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     status text NOT NULL,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     updated_at timestamptz NOT NULL DEFAULT now(),
+     CONSTRAINT club_link_requests_status CHECK (status IN ('open', 'confirmed', 'declined'))
+   )`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS club_link_requests_message_unique ON club_link_requests (message_id)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS club_link_requests_one_open ON club_link_requests (club_branch_id, trainer_profile_id) WHERE status = 'open'",
+  "CREATE INDEX IF NOT EXISTS club_link_requests_conversation_idx ON club_link_requests (conversation_id, updated_at DESC)",
+  "ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS deleted_at timestamptz",
+  "CREATE INDEX IF NOT EXISTS trainer_profiles_deleted_at_idx ON trainer_profiles (deleted_at)",
 ];
 
 async function main() {

@@ -13,6 +13,7 @@ import { assertStaff } from "@/lib/admin/access";
 import { AuthError } from "@/lib/auth/errors";
 import { editorHtml } from "@/lib/catalog/review-html";
 import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
+import { clubTrainerPlacesForSlug } from "@/lib/clubs/trainer-places";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { addressQueryReady } from "@/lib/geo/normalize";
 import { mirrorTrainingPlace, resolveTrainingPlaces, suggestCachedOrRemote } from "@/lib/geo/resolve";
@@ -103,6 +104,7 @@ export const getTrainerAddressFn = createServerFn({ method: "GET" })
         addressLng: trainerProfiles.addressLng,
         geocodeStatus: trainerProfiles.geocodeStatus,
         about: trainerProfiles.about,
+        createdSource: trainerProfiles.createdSource,
       })
       .from(trainerProfiles)
       .where(eq(trainerProfiles.slug, data.slug))
@@ -114,9 +116,10 @@ export const getTrainerAddressFn = createServerFn({ method: "GET" })
       return { places: [], about: "" };
     }
     if (isUnlistedTrainer(data.slug)) return { places: [], about: editorHtml(row?.about ?? []) };
-    const stored = placesFromProfile(row ?? {});
+    const live = row?.createdSource === "branch_created" ? await clubTrainerPlacesForSlug(data.slug) : null;
+    const stored = live ? live.places : placesFromProfile(row ?? {});
     const specific = stored.filter((place) => isSpecificAddress(place.address));
-    const cityName = (row?.city ?? "").trim();
+    const cityName = (live?.city || row?.city || "").trim();
     const shown = specific.length > 0
       ? specific
       : stored.length > 0

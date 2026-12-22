@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { trainerProfiles } from "@/db/schema";
+import { listedInGeneralCatalog } from "@/lib/catalog/club-trainer-listing";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 
 export type HomeStats = {
@@ -22,7 +23,7 @@ export const getHomeStatsFn = createServerFn({ method: "GET" }).handler(async ()
       experienceYears: trainerProfiles.experienceYears,
     })
     .from(trainerProfiles)
-    .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
+    .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), listedInGeneralCatalog()));
 
   const sports = new Set<string>();
   const cities = new Set<string>();

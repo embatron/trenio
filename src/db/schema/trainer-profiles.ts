@@ -68,6 +68,8 @@ export const trainerProfiles = pgTable(
     unclearHold: boolean("unclear_hold").notNull().default(false),
     /** Status to put back when a deleted owner restores the account. */
     heldStatus: varchar("held_status", { length: 16 }),
+    /** Club-created card hold. The row stays six months, then it is removed. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     claimStatus: trainerClaimStatusEnum("claim_status").notNull().default("unclaimed"),
     createdSource: trainerCreatedSourceEnum("created_source").notNull().default("import"),
     ownerUserId: uuid("owner_user_id").references(() => users.id, { onDelete: "set null" }),
@@ -175,6 +177,7 @@ export const trainerProfiles = pgTable(
     index("trainer_profiles_city_slug_idx").on(table.citySlug),
     index("trainer_profiles_owner_user_id_idx").on(table.ownerUserId),
     index("trainer_profiles_address_coords_idx").on(table.addressLat, table.addressLng),
+    index("trainer_profiles_deleted_at_idx").on(table.deletedAt),
   ],
 );
 

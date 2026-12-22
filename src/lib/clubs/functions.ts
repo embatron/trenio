@@ -36,6 +36,7 @@ import { placesFromProfile, placesShape, type TrainerPlace } from "@/lib/geo/sch
 import { readBlogImage } from "@/lib/blog/document";
 import { imagePixelSize, writeImageSet } from "@/lib/images/store";
 import { logCaught, writeLog } from "@/lib/log/logger";
+import { syncClubCreatedTrainersForHall } from "./trainer-places";
 import {
   listClubActionViews,
   listClubRevisionViews,
@@ -60,6 +61,11 @@ import {
   type OwnClubRecord,
 } from "./model";
 import { clubPlanLabel, clubPlanOf, clubPromotionActive } from "./plan";
+import {
+  ensureClubAccountPlan,
+  ownedClubProfileIds,
+  withAccountPlan,
+} from "./account-plan.server";
 import {
   CLUB_GALLERY_LIMIT,
   CLUB_PLACE_LIMIT,
@@ -187,8 +193,8 @@ function clubFromRow(row: ClubRow, contacts: ClubContact[] = []): ClubRecord {
     promotions: clubPromotions(row.promotions, row.slug),
     passes: clubPasses(row.passes),
     groups: clubGroups(row.groups),
-    promotionUntil: row.promotionUntil ?? null,
-    plan: clubPlanOf(row.promotionUntil),
+    promotionUntil: null,
+    plan: clubPlanOf(null),
     questions: clubQuestions(row.questions),
     photos: clubGalleryPhotos(row.photos),
     logoPath: row.logoPath,
@@ -218,7 +224,7 @@ async function ensureClubOffers() {
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS headline varchar(160) NOT NULL DEFAULT ''`);
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS sheet_line varchar(240) NOT NULL DEFAULT ''`);
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS alias varchar(80) NOT NULL DEFAULT ''`);
-  await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotion_until date`);
+  await ensureClubAccountPlan();
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS questions jsonb NOT NULL DEFAULT '[]'::jsonb`);
   await db.execute(sql`ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS groups jsonb NOT NULL DEFAULT '[]'::jsonb`);
   clubOffersReady = true;
@@ -775,7 +781,6 @@ export const duplicateOwnClubFn = createServerFn({ method: "POST" })
           promotions: row.promotions ?? [],
           passes: row.passes ?? [],
           groups: row.groups ?? [],
-          promotionUntil: null,
           questions: row.questions ?? [],
           photos: row.photos ?? [],
           logoPath: row.logoPath,
@@ -847,7 +852,8 @@ export const listPublicClubsFn = createServerFn({ method: "GET" }).handler(
         .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
         .where(eq(catalogProfiles.status, "published"))
         .orderBy(desc(catalogProfiles.createdAt));
-      return withClubTrust(await withPublicLikeCounts(rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))))));
+      const clubs = await withAccountPlan(rows.map((row) => clubFromRow(flattenClubRow(row))));
+      return withClubTrust(await withPublicLikeCounts(clubs.map((club) => forPublic(club))));
     } catch (error) {
       logCaught("catalog", "club.list", error);
       throw error;
@@ -879,17 +885,18 @@ export const getClubPageFn = createServerFn({ method: "GET" })
     const contacts = await publicContacts(row.profileId);
     const viewer = await clubPageViewer(row.profileId, context.user);
     const { clubLikeCount } = await import("./pulse.server");
-    return {
-      ...forPublic(
-        clubFromRow(
-          row,
-          contacts.map((contact) => ({
-            kind: contact.kind,
-            value: contact.value,
-            verified: contact.verifiedAt != null,
-          })),
-        ),
+    const [club] = await withAccountPlan([
+      clubFromRow(
+        row,
+        contacts.map((contact) => ({
+          kind: contact.kind,
+          value: contact.value,
+          verified: contact.verifiedAt != null,
+        })),
       ),
+    ]);
+    return {
+      ...forPublic(club!),
       trusted: await clubAccountReady(row.profileId),
       likeCount: await clubLikeCount(row.profileId),
       ...viewer,
@@ -906,10 +913,12 @@ export const listOwnClubsFn = createServerFn({ method: "GET" })
       .innerJoin(clubBranches, eq(clubBranches.profileId, clubMemberships.profileId))
       .where(and(eq(clubMemberships.userId, context.user.id), eq(clubMemberships.status, "active")))
       .orderBy(desc(clubMemberships.createdAt));
-    const clubs = rows.map((row) => ({
-      ...clubFromRow(flattenClubRow(row)),
-      membershipRole: row.club_memberships.role,
-    }));
+    const clubs = await withAccountPlan(
+      rows.map((row) => ({
+        ...clubFromRow(flattenClubRow(row)),
+        membershipRole: row.club_memberships.role,
+      })),
+    );
     const ready = await clubReadyIds(clubs.map((club) => club.id));
     return clubs.map((club) => ({ ...club, trusted: ready.has(club.id) }));
   });
@@ -929,8 +938,8 @@ export const getOwnClubFn = createServerFn({ method: "GET" })
     if (!row) return null;
     const access = await assertClubRead(row.profileId, context.user);
     const contacts = await publicContacts(row.profileId);
-    return {
-      ...clubFromRow(
+    const [club] = await withAccountPlan([
+      clubFromRow(
         row,
         contacts.map((contact) => ({
           kind: contact.kind,
@@ -938,6 +947,9 @@ export const getOwnClubFn = createServerFn({ method: "GET" })
           verified: contact.verifiedAt != null,
         })),
       ),
+    ]);
+    return {
+      ...club!,
       membershipRole: access.role,
       trusted: await clubAccountReady(row.profileId),
     };
@@ -1035,6 +1047,11 @@ export const saveOwnClubFn = createServerFn({ method: "POST" })
         .where(eq(catalogProfiles.id, row.profileId));
       await insertPublicContacts(row.profileId, data, account, tx);
     });
+    try {
+      await syncClubCreatedTrainersForHall(row.profileId);
+    } catch (error) {
+      logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: row.slug });
+    }
     let slug = row.slug;
     if (nextNick !== row.slug) {
       const fresh = await clubRowBySlug(row.slug);
@@ -1683,17 +1700,15 @@ export const listPublicClubsBySlugsFn = createServerFn({ method: "POST" })
       .from(clubBranches)
       .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
       .where(and(eq(catalogProfiles.status, "published"), inArray(catalogProfiles.slug, slugs)));
-    return withClubTrust(await withPublicLikeCounts(rows.map((row) => forPublic(clubFromRow(flattenClubRow(row))))));
+    const clubs = await withAccountPlan(rows.map((row) => clubFromRow(flattenClubRow(row))));
+    return withClubTrust(await withPublicLikeCounts(clubs.map((club) => forPublic(club))));
   });
 
 export const saveClubPlanFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
   .validator(
     z.object({
-      slug: z
-        .string()
-        .trim()
-        .regex(CLUB_PATH_SLUG),
+      userId: z.string().uuid(),
       until: z
         .string()
         .trim()
@@ -1702,14 +1717,21 @@ export const saveClubPlanFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     assertStaff(context.user.roles);
-    const row = await clubRowBySlug(data.slug);
-    if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
+    await ensureClubAccountPlan();
+    const profileIds = await ownedClubProfileIds(data.userId);
+    if (profileIds.length === 0) throw new AuthError("Клубный аккаунт не найден.", "VALIDATION");
     const until = data.until || null;
+    const [account] = await getDb()
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, data.userId))
+      .limit(1);
+    if (!account) throw new AuthError("Клубный аккаунт не найден.", "VALIDATION");
     await getDb()
-      .update(clubBranches)
-      .set({ promotionUntil: until, updatedAt: new Date() })
-      .where(eq(clubBranches.profileId, row.profileId));
-    await noteClubCard(row.profileId, context.user);
+      .update(users)
+      .set({ clubPromotionUntil: until, updatedAt: new Date() })
+      .where(eq(users.id, data.userId));
+    for (const profileId of profileIds) await noteClubCard(profileId, context.user);
     const plan = clubPlanOf(until);
     void writeLog({
       level: "info",
@@ -1720,8 +1742,10 @@ export const saveClubPlanFn = createServerFn({ method: "POST" })
         ? `Тариф «${clubPlanLabel(plan)}», оплачено до ${until}.`
         : "Тариф «Базовый».",
       actorUserId: context.user.id,
-      target: data.slug,
-      route: "/admin/clubs",
+      subject: account.email,
+      target: data.userId,
+      route: "/admin/finance",
+      context: { clubs: profileIds.length },
     });
     return { ok: true as const, plan, until };
   });

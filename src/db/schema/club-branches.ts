@@ -1,7 +1,6 @@
 import {
   boolean,
   doublePrecision,
-  date,
   integer,
   jsonb,
   pgTable,
@@ -82,9 +81,7 @@ export const clubBranches = pgTable("club_branches", {
     .$type<Array<{ id: string; title: string; starts: string[] }>>()
     .notNull()
     .default([]),
-  /** Inclusive last paid day. Empty means the free plan. The status is this date, not a second flag. */
-  promotionUntil: date("promotion_until"),
-  /** Answers shown on the public page only while promotionUntil covers today. */
+  /** Answers shown on the public page only while the owner account paid date covers today. */
   questions: jsonb("questions")
     .$type<Array<{ id: string; question: string; answer: string }>>()
     .notNull()

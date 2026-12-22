@@ -11,6 +11,7 @@ import {
   bigint,
   boolean,
   integer,
+  date,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -91,6 +92,8 @@ export const users = pgTable(
     pushMessages: boolean("push_messages").notNull().default(true),
     /** Basic trainer card from /join/account, applied when the confirmation letter is opened. */
     trainerSignupDraft: text("trainer_signup_draft"),
+    /** Inclusive last paid day of this club account. Empty means every club of the account is on the free plan. */
+    clubPromotionUntil: date("club_promotion_until"),
   },
   (table) => [
     uniqueIndex("users_email_unique").on(table.email),

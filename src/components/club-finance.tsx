@@ -5,17 +5,10 @@ import { CabinetNotice } from "@/components/cabinet";
 import { authErrorText } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { saveClubPlanFn } from "@/lib/clubs/functions";
+import type { ClubFinanceAccount } from "@/lib/clubs/finance-view";
 import { clubPlanLabel, clubPlanOf, formatClubPlanDate } from "@/lib/clubs/plan";
 
-export type ClubBookRow = {
-  slug: string;
-  name: string;
-  city: string;
-  address: string;
-  promotionUntil: string | null;
-};
-
-function placeOf(club: ClubBookRow) {
+function placeOf(club: ClubFinanceAccount["clubs"][number]) {
   const place = [club.city, club.address].map((part) => part.trim()).filter(Boolean).join(", ");
   return place || "Адрес не указан";
 }
@@ -25,69 +18,70 @@ function untilLabel(until: string | null) {
   return formatClubPlanDate(until) || "—";
 }
 
-/** Every club of one account. Staff write each paid date. The owner reads the tariff. */
-export function ClubAccountBooks({ clubs, staff }: { clubs: ClubBookRow[]; staff: boolean }) {
+/** One tariff per club account. Staff write that date. The owner reads it. */
+export function ClubAccountBooks({ accounts, staff }: { accounts: ClubFinanceAccount[]; staff: boolean }) {
   return (
     <section className="cabinet-card">
-      <style>{`.club-book-date { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 16px; }`}</style>
+      <style>{`.club-book-date { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 16px; } .club-book-account { display: grid; gap: 12px; } .club-book-account + .club-book-account { margin-top: 24px; }`}</style>
       <h2>Бухгалтерия</h2>
       <p className="cabinet-note">
         {staff
-          ? "Тарифы всех клубов. Дата стоит на клубе, список — на весь аккаунт."
-          : "Тарифы всех ваших клубов. Дату ставит сотрудник."}
+          ? "Тариф стоит на аккаунте и покрывает все клубы этого владельца."
+          : "Тариф вашего аккаунта покрывает все ваши клубы. Дату ставит сотрудник."}
       </p>
-      {clubs.length === 0 ? (
+      {accounts.length === 0 ? (
         <p className="cabinet-empty">Клубов пока нет.</p>
       ) : (
-        <div className="cabinet-table-wrap">
-          <table className="cabinet-table cabinet-table--club">
-            <thead>
-              <tr>
-                <th>Клуб</th>
-                <th>Адрес</th>
-                <th>Тариф</th>
-                <th>До</th>
-                {staff ? <th>Оплачено до</th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {clubs.map((club) => (
-                <tr key={club.slug}>
-                  <td data-label="Клуб">
-                    <Link to="/clubs/$slug" params={{ slug: club.slug }} target="_blank">
-                      {club.name}
-                    </Link>
-                  </td>
-                  <td data-label="Адрес">{placeOf(club)}</td>
-                  <td data-label="Тариф">{clubPlanLabel(clubPlanOf(club.promotionUntil))}</td>
-                  <td data-label="До">{untilLabel(club.promotionUntil)}</td>
-                  {staff ? (
-                    <td data-label="Оплачено до">
-                      <ClubBookDate club={club} />
-                    </td>
-                  ) : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        accounts.map((account) => (
+          <article className="club-book-account" key={account.userId ?? account.clubs[0]?.slug ?? account.login}>
+            <h3>{account.name}</h3>
+            <p className="cabinet-note">{account.login}</p>
+            <p>
+              Тариф: {clubPlanLabel(clubPlanOf(account.promotionUntil))}. До {untilLabel(account.promotionUntil)}.
+            </p>
+            {staff && account.userId ? <ClubBookDate account={account} /> : null}
+            <div className="cabinet-table-wrap">
+              <table className="cabinet-table cabinet-table--club">
+                <thead>
+                  <tr>
+                    <th>Клуб</th>
+                    <th>Адрес</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {account.clubs.map((club) => (
+                    <tr key={club.slug}>
+                      <td data-label="Клуб">
+                        <Link to="/clubs/$slug" params={{ slug: club.slug }} target="_blank">
+                          {club.name}
+                        </Link>
+                      </td>
+                      <td data-label="Адрес">{placeOf(club)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        ))
       )}
     </section>
   );
 }
 
-function ClubBookDate({ club }: { club: ClubBookRow }) {
+function ClubBookDate({ account }: { account: ClubFinanceAccount }) {
   const savePlan = useAuthServerFn(saveClubPlanFn);
   const router = useRouter();
-  const [until, setUntil] = useState(club.promotionUntil ?? "");
+  const [until, setUntil] = useState(account.promotionUntil ?? "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   function store(next: string) {
+    if (!account.userId) return;
     setPending(true);
     setError(null);
-    void savePlan({ data: { slug: club.slug, until: next } })
+    void savePlan({ data: { userId: account.userId, until: next } })
       .then(async () => {
         setUntil(next);
         setNotice(next ? "Дата сохранена." : "Оплата снята.");
@@ -102,7 +96,7 @@ function ClubBookDate({ club }: { club: ClubBookRow }) {
       <input
         className="club-book-date"
         type="date"
-        aria-label={`Оплачено до, ${club.name}`}
+        aria-label={`Оплачено до, ${account.name}`}
         value={until}
         onChange={(event) => setUntil(event.target.value)}
       />
@@ -114,7 +108,7 @@ function ClubBookDate({ club }: { club: ClubBookRow }) {
       >
         Сохранить
       </button>
-      {club.promotionUntil ? (
+      {account.promotionUntil ? (
         <button type="button" className="cabinet-form__ghost" disabled={pending} onClick={() => store("")}>
           Снять
         </button>

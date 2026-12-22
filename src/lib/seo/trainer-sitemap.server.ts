@@ -8,6 +8,7 @@ import { cardFace } from "@/lib/catalog/account-face";
 import { publicTrainerCityLabel } from "@/lib/catalog/trainer-city";
 import { getDb } from "@/db";
 import { trainerProfiles } from "@/db/schema/trainer-profiles";
+import { listedInGeneralCatalog } from "@/lib/catalog/club-trainer-listing";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { logCaught } from "@/lib/log/logger";
 import { trainerDocumentPhrase, trainerShareImagePath } from "@/lib/seo/trainer";
@@ -53,7 +54,7 @@ export async function listIndexableCatalogPaths(): Promise<string[]> {
         primarySport: trainerProfiles.primarySport,
       })
       .from(trainerProfiles)
-      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
+      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), listedInGeneralCatalog()));
     return catalogPathsForSitemap(indexableCitySportPaths(rows.map(citySportPresence)));
   } catch (error) {
     logCaught("catalog", "catalog.sitemap", error);
@@ -82,7 +83,7 @@ export async function listPublishedTrainerSitemapEntries(): Promise<SitemapTrain
         headline: trainerProfiles.headline,
       })
       .from(trainerProfiles)
-      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
+      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), listedInGeneralCatalog()));
 
     const entries: SitemapTrainer[] = [];
     for (const row of rows) {

@@ -13,6 +13,7 @@ import { popularityChecklist } from "@/lib/catalog/trainer-popularity";
 import { logCaught } from "@/lib/log/logger";
 import { readVisitorId } from "@/lib/catalog/trainer-visitor";
 import { listViewerTrainerProfileIds } from "@/lib/catalog/trainer-views.server";
+import { listedInGeneralCatalog } from "@/lib/catalog/club-trainer-listing";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { readSessionToken } from "@/auth/session";
 import { getSessionUserFromToken } from "@/auth/service";
@@ -154,7 +155,7 @@ export const listCatalogTrainersFn = createServerFn({ method: "GET" }).handler(a
       .select(catalogRowSelect)
       .from(trainerProfiles)
       .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
-      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug)));
+      .where(and(eq(trainerProfiles.status, "published"), listedTrainer(trainerProfiles.slug), listedInGeneralCatalog()));
     return rows.map((row) => catalogTrainerFromSources(row, catalogAccount(row)));
   } catch (error) {
     logCaught("catalog", "catalog.list", error);
@@ -241,6 +242,7 @@ export const listRecentViewedTrainersFn = createServerFn({ method: "GET" })
         .where(and(
           eq(trainerProfiles.status, "published"),
           listedTrainer(trainerProfiles.slug),
+          listedInGeneralCatalog(),
           inArray(trainerProfiles.id, seenIds),
         ));
       return rows

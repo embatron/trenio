@@ -1,37 +1,39 @@
 ---
-description: Internal club tariff is one paid-until date
+description: Internal club tariff is one paid-until date on the club account
 alwaysApply: true
 ---
 
 # Club plan
 
-A club is «Базовый» or «Продвижение». That status is the paid-until date, not a second stored flag and not a public badge. `/pricing` explains the price and does not take payment.
+A club account is «Базовый» or «Продвижение». That status is the paid-until date on the owner account, not a date on each club and not a second stored flag. One account may own several clubs. The date covers every club of that account. `/pricing` explains the price and does not take payment.
 
 ## What is stored
 
-`club_branches.promotion_until` is an inclusive date (`YYYY-MM-DD`) or empty. Europe/Minsk today through that date is «Продвижение». An empty or past date is «Базовый». The past date stays on the row so staff can see that the payment ended.
+`users.club_promotion_until` is an inclusive date (`YYYY-MM-DD`) or empty. Europe/Minsk today through that date is «Продвижение» for every club that account owns. An empty or past date is «Базовый». The past date stays on the account so staff can see that the payment ended. A club with no owner stays «Базовый».
 
-Staff set the date with `saveClubPlanFn`. The owner cannot. `saveOwnClubFn` does not write the column. The owner reads every club of the account on `/me/finance` and has no date field. Staff write each date on `/admin/finance`.
+Staff set the date with `saveClubPlanFn`. The owner cannot. `saveOwnClubFn` does not write the column. The owner reads the account tariff on `/me/finance` and has no date field. Staff write the date once per account on `/admin/finance`.
 
 ```ts
-// wrong: a flag that can disagree with the date
-if (plan === "promotion") showFaq();
+// wrong: a date on one club, or a flag that can disagree with the date
+if (club.plan === "promotion") showFaq();
+await setClubPromotionUntil(club.slug, until);
 
-// right: the date is the status
-if (clubPromotionActive(until, minskDate())) showFaq();
+// right: the account date is the status of every club of that owner
+if (clubPromotionActive(account.clubPromotionUntil, minskDate())) showFaq();
 ```
 
 ## What the date opens
 
-While the date covers today:
+While the date covers today, every club of that account:
 
 - The public page shows «Акции» and «Вопросы и ответы». The server omits that text otherwise. The editor still loads the stored rows.
-- A trainer the club created (`created_source = branch_created`) appears on the shared trainer map. An independent trainer stays on the map either way. The club's own address map, the club catalog, the trainer list on the club page, photos, passes, reviews, contacts, messages, and booking ignore the date.
+- A trainer the club created (`created_source = branch_created`) appears on the shared trainer map and on the general trainer cards. An independent trainer stays on the map and the general cards either way, including when that trainer is linked to the club. The club's own address map, the club catalog, the trainer list on the club page, photos, passes, reviews, contacts, messages, and booking ignore the date.
 
 Other lines on `/pricing` stay listed and stay off until that feature exists. Each one uses this same date check.
 
 ## Do not
 
+- Store the paid date on `club_branches`.
 - Store a plan enum beside the date.
 - Put the date or a plan badge on the public page.
 - Let an owner save set or clear the date.

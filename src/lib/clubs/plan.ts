@@ -1,4 +1,4 @@
-/** Inclusive last paid day, `YYYY-MM-DD`, or empty when the club is on the free plan. */
+/** Inclusive last paid day, `YYYY-MM-DD`, or empty when the club account is on the free plan. */
 export type ClubPlan = "base" | "promotion";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

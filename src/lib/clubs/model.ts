@@ -43,9 +43,9 @@ export type ClubRecord = {
   passes: ClubPass[];
   /** Stored group rows. Empty means the public page still builds the program. */
   groups: ClubGroup[];
-  /** Inclusive paid day. Empty on a public page, so the date stays in the cabinet. */
+  /** Inclusive paid day of the owner account. Empty on a public page, so the date stays in the cabinet. */
   promotionUntil: string | null;
-  /** «Базовый» unless promotionUntil covers today in Europe/Minsk. */
+  /** «Базовый» unless the owner account date covers today in Europe/Minsk. */
   plan: ClubPlan;
   questions: ClubQuestion[];
   photos: ClubPhoto[];
