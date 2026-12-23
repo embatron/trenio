@@ -630,9 +630,11 @@ export function ClubTrainerTags({
   onReorder: (trainers: ClubTrainerCard[]) => void;
 }) {
   const reorder = useAuthServerFn(reorderClubTrainersFn);
+  const saveStatus = useAuthServerFn(setClubTrainerStatusFn);
   const savedOrder = useRef(trainers);
   const [note, setNote] = useState("");
   const [warn, setWarn] = useState(false);
+  const [busy, setBusy] = useState("");
 
   useEffect(() => {
     const current = trainers.map((row) => row.slug).join();
@@ -641,6 +643,25 @@ export function ClubTrainerTags({
       savedOrder.current = trainers;
     }
   }, [trainers]);
+
+  function toggleActivity(trainer: ClubTrainerCard) {
+    if (!canEdit || busy || trainer.linkStatus === "pending") return;
+    if (trainer.createdSource !== "branch_created") {
+      setNote("Статус страницы самостоятельного тренера меняет сам тренер.");
+      return;
+    }
+    const next = trainer.status === "published" ? "hidden" : "published";
+    const previous = trainers;
+    setBusy(trainer.slug);
+    setNote("");
+    onReorder(trainers.map((row) => (row.slug === trainer.slug ? { ...row, status: next } : row)));
+    void saveStatus({ data: { slug: trainer.slug, status: next } })
+      .catch((error: unknown) => {
+        onReorder(previous);
+        setNote(authErrorMessage(error) || "Не удалось сменить активность тренера.");
+      })
+      .finally(() => setBusy(""));
+  }
 
   function saveOrder(next: ClubTrainerCard[]) {
     const previous = savedOrder.current;
@@ -679,7 +700,13 @@ export function ClubTrainerTags({
         onDrop={saveOrder}
         add={plus}
         renderCard={(trainer) => {
-          const face = <ClubTrainerFace trainer={trainer} drag={canEdit && trainers.length > 1} />;
+          const face = (
+            <ClubTrainerFace
+              trainer={trainer}
+              drag={canEdit && trainers.length > 1}
+              onToggle={canEdit ? () => toggleActivity(trainer) : undefined}
+            />
+          );
           if (canEdit && staff) {
             return (
               <Link

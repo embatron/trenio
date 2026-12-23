@@ -38,6 +38,7 @@ export type ClubTrainerCard = {
   sports: string;
   createdSource: string;
   linkStatus: "pending" | "active";
+  status: string;
 };
 
 function trainerName(row: { fullName: string; firstName: string; lastName: string }): string {
@@ -59,6 +60,7 @@ function cardFrom(row: {
   sports?: Array<{ label: string }>;
   createdSource: string;
   linkStatus?: "pending" | "active";
+  status?: string;
 }): ClubTrainerCard {
   return {
     id: row.id,
@@ -71,6 +73,7 @@ function cardFrom(row: {
     avatarPath: row.avatarPath,
     createdSource: row.createdSource,
     linkStatus: row.linkStatus === "pending" ? "pending" : "active",
+    status: row.status ?? "published",
     sports: (row.sports ?? [])
       .map((sport) => sport.label.trim())
       .filter(Boolean)
@@ -147,6 +150,7 @@ const trainerColumns = {
   avatarPath: trainerProfiles.avatarPath,
   sports: trainerProfiles.sports,
   createdSource: trainerProfiles.createdSource,
+  status: trainerProfiles.status,
 };
 
 export type TrainerClubCard = {

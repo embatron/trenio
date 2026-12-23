@@ -625,7 +625,7 @@ export function ClubEditor({
               hours,
             })}
             trainers={trainerRows
-              .filter((trainer) => trainer.linkStatus !== "pending")
+              .filter((trainer) => trainer.linkStatus !== "pending" && trainer.status === "published")
               .map((trainer) => ({
               slug: trainer.slug,
               name: trainer.name,

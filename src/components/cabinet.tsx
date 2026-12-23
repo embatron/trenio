@@ -1364,6 +1364,7 @@ html.is-trainer-drag, html.is-trainer-drag * { cursor: grabbing !important; }
 .cabinet-form .club-trainer-cards__check,
 .club-group-editor .club-trainer-cards__check,
 .club-trainer-cards__check { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; min-width: 18px; min-height: 18px; max-width: 18px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: var(--white); accent-color: #1f9d55; pointer-events: none; }
+.club-trainer-cards > li > a .club-trainer-cards__check { pointer-events: auto; cursor: pointer; }
 .club-trainer-cards__add { position: relative; display: flex; align-items: stretch; touch-action: auto; }
 .club-trainer-cards__plus { width: 100%; height: 100%; min-height: 128px; padding: 0; border: 0; border-radius: 12px; background: rgba(var(--primary-rgb), 0.12); color: rgba(var(--primary-rgb), 0.55); display: grid; place-items: center; cursor: pointer; }
 .club-trainer-cards__plus svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }

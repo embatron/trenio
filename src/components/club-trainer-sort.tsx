@@ -28,15 +28,38 @@ type DragState = {
   item: HTMLElement | null;
 };
 
-export function ClubTrainerCheck({ pending = false }: { pending?: boolean }) {
+export function ClubTrainerCheck({
+  pending = false,
+  checked,
+  onToggle,
+}: {
+  pending?: boolean;
+  checked?: boolean;
+  onToggle?: () => void;
+}) {
+  const on = checked ?? !pending;
   return (
     <input
       className="club-trainer-cards__check"
       type="checkbox"
-      checked={!pending}
-      readOnly
-      tabIndex={-1}
-      aria-label={pending ? "Ждём ответа тренера" : "Привязан к клубу"}
+      checked={on}
+      readOnly={!onToggle}
+      disabled={pending}
+      tabIndex={onToggle ? 0 : -1}
+      aria-label={pending ? "Ждём ответа тренера" : on ? "Тренер активен" : "Тренер неактивен"}
+      onPointerDown={(event) => {
+        if (!onToggle) return;
+        event.stopPropagation();
+      }}
+      onClick={(event) => {
+        if (!onToggle) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onToggle();
+      }}
+      onChange={() => {
+        /* The click handler toggles and keeps the card link from opening. */
+      }}
     />
   );
 }
@@ -59,14 +82,21 @@ export function ClubTrainerGrip() {
 export function ClubTrainerFace({
   trainer,
   drag = false,
+  onToggle,
 }: {
-  trainer: Pick<ClubTrainerCard, "name" | "firstName" | "lastName" | "avatarPath" | "linkStatus">;
+  trainer: Pick<ClubTrainerCard, "name" | "firstName" | "lastName" | "avatarPath" | "linkStatus" | "status">;
   drag?: boolean;
+  onToggle?: () => void;
 }) {
+  const pending = trainer.linkStatus === "pending";
   return (
     <>
       {drag ? <ClubTrainerGrip /> : null}
-      <ClubTrainerCheck pending={trainer.linkStatus === "pending"} />
+      <ClubTrainerCheck
+        pending={pending}
+        checked={!pending && trainer.status === "published"}
+        onToggle={onToggle}
+      />
       <UserAvatar name={trainer.name} src={trainer.avatarPath} size={160} fit />
       <TrainerName firstName={trainer.firstName} lastName={trainer.lastName} empty={trainer.name} />
     </>

@@ -283,6 +283,26 @@ async function copyableTrainer(
   return row;
 }
 
+async function manageableClubTrainer(
+  user: { id: string; roles: Parameters<typeof isStaff>[0] },
+  slug: string,
+) {
+  const [row] = await getDb()
+    .select()
+    .from(trainerProfiles)
+    .where(
+      and(
+        eq(trainerProfiles.slug, slug),
+        eq(trainerProfiles.createdSource, "branch_created"),
+        isNull(trainerProfiles.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!row) throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
+  if (isStaff(user.roles) || row.ownerUserId === user.id) return row;
+  throw new AuthError("Менять статус может клуб или сотрудник.", "FORBIDDEN");
+}
+
 async function ownedTrainer(userId: string, slug: string, held = false) {
   const [row] = await getDb()
     .select()
@@ -860,8 +880,8 @@ export const setClubTrainerStatusFn = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => {
-    const row = await ownedTrainer(context.user.id, data.slug);
-    if (data.status === "published" && !(await accountCanPublish(context.user.id))) {
+    const row = await manageableClubTrainer(context.user, data.slug);
+    if (data.status === "published" && !(await accountCanPublish(row.ownerUserId ?? context.user.id))) {
       throw new AuthError("Сначала подтвердите почту или телефон клуба.", "VALIDATION");
     }
     await getDb()
