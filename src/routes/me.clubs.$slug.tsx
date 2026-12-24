@@ -10,7 +10,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
-import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
+import { ClubAddPlus, ClubBlockSave, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
 import { clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
 import {
@@ -20,7 +20,6 @@ import {
   clubDraftsSettled,
   clubQuestionBlank,
   clubQuestionIssue,
-  CLUB_IDLE_SAVE_MS,
   newClubRowId,
   type ClubGroup,
   type ClubPass,
@@ -125,6 +124,9 @@ export function ClubEditor({
   const [passes, setPasses] = useState<ClubPass[]>(club.passes);
   const [groups, setGroups] = useState<ClubGroup[]>(club.groups);
   const [trainerRows, setTrainerRows] = useState(trainers);
+  useEffect(() => {
+    setTrainerRows(trainers);
+  }, [trainers]);
   const savedPhones = club.contacts
     .filter((contact) => contact.kind === "phone")
     .map((contact) => contact.value);
@@ -206,68 +208,30 @@ export function ClubEditor({
   const saveRef = useRef(save);
   saveRef.current = save;
   const chain = useRef(Promise.resolve());
-  const formRef = useRef<HTMLFormElement>(null);
-  const idleTimer = useRef<number | null>(null);
-  const idleSaveRef = useRef(() => {});
-  const [tick, setTick] = useState(0);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveNote, setSaveNote] = useState("");
 
-  function touch() {
-    setTick((value) => value + 1);
-  }
-
-  function clearIdleSave() {
-    if (idleTimer.current === null) return;
-    window.clearTimeout(idleTimer.current);
-    idleTimer.current = null;
-  }
-
-  idleSaveRef.current = () => {
-    if (!clubDraftsSettled(draftRef.current)) return;
-    touch();
-  };
-
-  useEffect(() => {
-    function inEditor(target: EventTarget | null) {
-      if (!(target instanceof Node)) return false;
-      if (formRef.current?.contains(target)) return true;
-      return target instanceof Element && Boolean(target.closest(".club-group-editor, .club-pass-editor"));
+  function saveCard() {
+    const data = draftRef.current;
+    if (!clubDraftsSettled(data)) {
+      setSaveState("error");
+      setSaveNote("Допишите вопрос, абонемент или группу.");
+      setError("Допишите вопрос, абонемент или группу.");
+      return;
     }
-    function onEdit(event: Event) {
-      if (!inEditor(event.target)) return;
-      clearIdleSave();
-      idleTimer.current = window.setTimeout(() => {
-        idleTimer.current = null;
-        idleSaveRef.current();
-      }, CLUB_IDLE_SAVE_MS);
-    }
-    function onLeave(event: Event) {
-      if (!inEditor(event.target)) return;
-      clearIdleSave();
-    }
-    document.addEventListener("input", onEdit);
-    document.addEventListener("change", onEdit);
-    document.addEventListener("focusout", onLeave);
-    return () => {
-      clearIdleSave();
-      document.removeEventListener("input", onEdit);
-      document.removeEventListener("change", onEdit);
-      document.removeEventListener("focusout", onLeave);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (tick === 0) return;
     chain.current = chain.current.then(async () => {
-      const data = draftRef.current;
-      const key = JSON.stringify(data);
-      if (key === savedKey.current) return;
+      const next = draftRef.current;
+      const key = JSON.stringify(next);
+      if (key === savedKey.current) {
+        setSaveState("saved");
+        setSaveNote("Сохранено");
+        return;
+      }
       setSaveState("saving");
       setSaveNote("Сохраняем…");
       setError(null);
       try {
-        const saved = await saveRef.current({ data });
+        const saved = await saveRef.current({ data: next });
         if (saved.slug !== club.slug) {
           await router.navigate({
             to: staff ? "/admin/clubs/$slug" : "/me/clubs/$slug",
@@ -285,7 +249,7 @@ export function ClubEditor({
       setSaveState("saved");
       setSaveNote("Сохранено");
     });
-  }, [club.slug, router, setError, staff, tick]);
+  }
 
   useEffect(() => {
     if (nickTouched) return;
@@ -391,29 +355,9 @@ export function ClubEditor({
         </p>
       ) : null}
       <form
-        ref={formRef}
         className="cabinet-form club-sheet"
         onSubmit={(event) => {
           event.preventDefault();
-          clearIdleSave();
-          touch();
-        }}
-        onBlur={(event) => {
-          clearIdleSave();
-          const next = event.relatedTarget;
-          if (next instanceof Node && event.currentTarget.contains(next)) {
-            const field = event.target;
-            if (
-              field instanceof HTMLInputElement ||
-              field instanceof HTMLTextAreaElement ||
-              field instanceof HTMLSelectElement ||
-              (field instanceof HTMLElement && field.isContentEditable)
-            ) {
-              touch();
-            }
-            return;
-          }
-          touch();
         }}
       >
         <ClubEditorFold
@@ -487,6 +431,7 @@ export function ClubEditor({
                 <div className="cabinet-modal__actions">
                   <button
                     type="button"
+                    className="cabinet-form__submit"
                     onClick={() => changeStatus(asked)}
                     disabled={statusPending}
                   >
@@ -582,12 +527,10 @@ export function ClubEditor({
             <SportEntityInput
               value={sportSlugs}
               max={MAX_CLUB_SPORTS}
-              onChange={(next) => {
-                setSportSlugs(next);
-                touch();
-              }}
+              onChange={setSportSlugs}
             />
           </div>
+          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
         <ClubEditorFold id="club-about" title="О нас">
           <ReviewEditor
@@ -600,6 +543,7 @@ export function ClubEditor({
           <p className="cabinet-note" aria-live="polite">
             {reviewTextLength(about)} из 4000
           </p>
+          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
         {mayOpenTrainers || trainerRows.length > 0 ? (
           <ClubEditorFold id="club-trainers" title="Тренеры клуба">
@@ -613,7 +557,14 @@ export function ClubEditor({
             />
           </ClubEditorFold>
         ) : null}
-        <ClubPassEditor id="club-passes" title="Абонементы и цены" passes={passes} onChange={setPasses} onCommit={touch} />
+        <ClubPassEditor
+          id="club-passes"
+          title="Абонементы и цены"
+          passes={passes}
+          onChange={setPasses}
+          onCommit={saveCard}
+          saving={saveState === "saving"}
+        />
         <ClubGroupEditor
           id="club-schedule"
             title="Группы и расписание"
@@ -625,7 +576,10 @@ export function ClubEditor({
               hours,
             })}
             trainers={trainerRows
-              .filter((trainer) => trainer.linkStatus !== "pending" && trainer.status === "published")
+              .filter(
+                (trainer) =>
+                  trainer.linkStatus === "active" && trainer.status === "published",
+              )
               .map((trainer) => ({
               slug: trainer.slug,
               name: trainer.name,
@@ -639,7 +593,8 @@ export function ClubEditor({
                 .map((label) => ({ label })),
             }))}
             onChange={setGroups}
-            onCommit={touch}
+            onCommit={saveCard}
+            saving={saveState === "saving"}
           />
         <ClubEditorFold
           id="club-questions"
@@ -654,7 +609,6 @@ export function ClubEditor({
                     ...rows,
                     { id: newClubRowId(), question: "", answer: "" },
                   ]);
-                  touch();
                 }}
               />
             ) : null
@@ -722,7 +676,6 @@ export function ClubEditor({
               aria-label="Добавить вопрос"
               onClick={() => {
                 setQuestions((rows) => [...rows, { id: newClubRowId(), question: "", answer: "" }]);
-                touch();
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -730,6 +683,7 @@ export function ClubEditor({
               </svg>
             </button>
           ) : null}
+          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
         <ClubEditorFold id="club-place" title="Адрес и контакты">
           <TrainerPlacesField
@@ -740,8 +694,6 @@ export function ClubEditor({
             onChange={(next) => {
               if (next.city !== undefined) setCity(next.city);
               if (next.places !== undefined) setPlaces(next.places);
-              if (next.city === "" && next.places === undefined) return;
-              touch();
             }}
           />
           <label>
@@ -805,6 +757,7 @@ export function ClubEditor({
               />
             </label>
           </div>
+          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
         {staff ? (
           <ClubEditorFold id="club-history" title="История">
@@ -834,10 +787,10 @@ export function ClubEditor({
             <div className="cabinet-modal__actions">
               <button
                 type="button"
+                className="cabinet-form__submit"
                 onClick={() => {
                   setQuestions((rows) => rows.filter((row) => row.id !== confirmQuestionId));
                   setConfirmQuestionId(null);
-                  touch();
                 }}
               >
                 Убрать

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
-import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
+import { ClubAddPlus, ClubBlockSave, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { passPriceParts } from "@/lib/messages/pass-card";
 import { CLUB_PASS_LIMIT, clubPassBlank, clubPassIssue, newClubRowId, type ClubPass } from "@/lib/clubs/rules";
 
@@ -35,12 +35,14 @@ export function ClubPassEditor({
   passes,
   onChange,
   onCommit,
+  saving,
 }: {
   id?: string;
   title: string;
   passes: ClubPass[];
   onChange: (next: ClubPass[]) => void;
   onCommit: () => void;
+  saving?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -61,7 +63,7 @@ export function ClubPassEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, [confirmRemove, open]);
 
-  function patch(id: string, next: Partial<ClubPass>, commit = false) {
+  function patch(id: string, next: Partial<ClubPass>) {
     onChange(
       passes.map((item) => {
         if (item.id !== id) return item;
@@ -70,7 +72,6 @@ export function ClubPassEditor({
         return row;
       }),
     );
-    if (commit) onCommit();
   }
 
   function close() {
@@ -85,10 +86,9 @@ export function ClubPassEditor({
     setIssue("");
     setConfirmRemove(false);
     setOpenId(null);
-    onCommit();
   }
 
-  function commitOpen() {
+  function saveOpen() {
     if (open && !clubPassBlank(open)) {
       const nextIssue = clubPassIssue(open);
       if (nextIssue) {
@@ -96,7 +96,10 @@ export function ClubPassEditor({
         return;
       }
     }
+    if (open && clubPassBlank(open)) onChange(passes.filter((item) => item.id !== open.id));
     setIssue("");
+    setConfirmRemove(false);
+    setOpenId(null);
     onCommit();
   }
 
@@ -180,7 +183,6 @@ export function ClubPassEditor({
                 required
                 autoFocus
                 onChange={(event) => patch(open.id, { price: event.target.value })}
-                onBlur={() => commitOpen()}
               />
             </label>
             <label>
@@ -189,7 +191,6 @@ export function ClubPassEditor({
                 value={open.oldPrice ?? ""}
                 maxLength={40}
                 onChange={(event) => patch(open.id, { oldPrice: event.target.value })}
-                onBlur={() => commitOpen()}
               />
             </label>
             <label>
@@ -199,7 +200,6 @@ export function ClubPassEditor({
                 maxLength={40}
                 required
                 onChange={(event) => patch(open.id, { period: event.target.value })}
-                onBlur={() => commitOpen()}
               />
             </label>
             <label>
@@ -210,14 +210,13 @@ export function ClubPassEditor({
                 value={open.note}
                 placeholder="Что входит"
                 onChange={(event) => patch(open.id, { note: event.target.value })}
-                onBlur={() => commitOpen()}
               />
             </label>
             <label className="club-pass-editor__sale">
               <input
                 type="checkbox"
                 checked={open.featured}
-                onChange={(event) => patch(open.id, { featured: event.target.checked }, true)}
+                onChange={(event) => patch(open.id, { featured: event.target.checked })}
               />
               <span>Акция</span>
             </label>
@@ -227,6 +226,14 @@ export function ClubPassEditor({
               </p>
             ) : null}
             <div className="club-pass-editor__actions">
+              <button
+                type="button"
+                className="cabinet-form__submit"
+                disabled={saving}
+                onClick={saveOpen}
+              >
+                {saving ? "Сохранение…" : "Сохранить"}
+              </button>
               <button
                 type="button"
                 className="cabinet-form__ghost club-pass-editor__remove"
@@ -260,7 +267,7 @@ export function ClubPassEditor({
               списка.
             </p>
             <div className="cabinet-modal__actions">
-              <button type="button" onClick={removeOpen}>
+              <button type="button" className="cabinet-form__submit" onClick={removeOpen}>
                 Убрать
               </button>
               <button
@@ -274,6 +281,7 @@ export function ClubPassEditor({
           </div>
         </CabinetModal>
       ) : null}
+      <ClubBlockSave onSave={onCommit} pending={saving} />
     </ClubEditorFold>
   );
 }

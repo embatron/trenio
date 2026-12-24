@@ -386,9 +386,6 @@ export function clubQuestionBlank(value: unknown) {
   return !draftText(row.question) && !draftText(row.answer);
 }
 
-/** Pause in a club field before the card saves, while the field is still focused. */
-export const CLUB_IDLE_SAVE_MS = 3000;
-
 /** A half-filled question, pass, or group waits. A blank row does not block the save. */
 export function clubDraftsSettled(input: {
   groups?: unknown;

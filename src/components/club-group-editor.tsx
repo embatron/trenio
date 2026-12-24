@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
-import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
+import { ClubAddPlus, ClubBlockSave, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { ClubTrainerCheck } from "@/components/club-trainer-sort";
 import { UserAvatar } from "@/components/user-avatar";
 import { CLUB_GROUP_LIMIT, clubGroupBlank, clubGroupIssue, newClubRowId, type ClubGroup } from "@/lib/clubs/rules";
@@ -34,6 +34,7 @@ export function ClubGroupEditor({
   trainers,
   onChange,
   onCommit,
+  saving,
 }: {
   id?: string;
   title: string;
@@ -50,6 +51,7 @@ export function ClubGroupEditor({
   }>;
   onChange: (next: ClubGroup[]) => void;
   onCommit: () => void;
+  saving?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -65,6 +67,7 @@ export function ClubGroupEditor({
       }));
   const open = shown.find((item) => item.id === openId) ?? null;
   const faced = withCoaches(shown.map(toRow), trainers);
+  const timeMissing = Boolean(open && !clubGroupBlank(open) && open.starts.every((start) => !start.trim()));
 
   useEffect(() => {
     if (!open) return;
@@ -84,14 +87,13 @@ export function ClubGroupEditor({
     return stored ? groups : shown;
   }
 
-  function patch(id: string, next: Partial<ClubGroup>, commit = false) {
+  function patch(id: string, next: Partial<ClubGroup>) {
     onChange(
       baseRows().map((item) => {
         if (item.id !== id) return item;
         return { ...item, ...next, starts: next.starts ?? item.starts };
       }),
     );
-    if (commit) onCommit();
   }
 
   function close() {
@@ -106,6 +108,22 @@ export function ClubGroupEditor({
     }
     if (current && clubGroupBlank(current)) onChange(base.filter((item) => item.id !== current.id));
     else if (!stored) onChange(base);
+    setIssue("");
+    setConfirmRemove(false);
+    setOpenId(null);
+  }
+
+  function saveOpen() {
+    const current = baseRows().find((item) => item.id === openId);
+    if (current && !clubGroupBlank(current)) {
+      const nextIssue = clubGroupIssue(current);
+      if (nextIssue) {
+        setIssue(nextIssue);
+        return;
+      }
+    }
+    if (current && clubGroupBlank(current)) onChange(baseRows().filter((item) => item.id !== current.id));
+    else if (!stored) onChange(baseRows());
     setIssue("");
     setConfirmRemove(false);
     setOpenId(null);
@@ -133,19 +151,6 @@ export function ClubGroupEditor({
     if (!stored) onChange(shown);
     setIssue("");
     setOpenId(id);
-  }
-
-  function commitOpen() {
-    const current = baseRows().find((item) => item.id === openId);
-    if (current && !clubGroupBlank(current)) {
-      const nextIssue = clubGroupIssue(current);
-      if (nextIssue) {
-        setIssue(nextIssue);
-        return;
-      }
-    }
-    setIssue("");
-    onCommit();
   }
 
   return (
@@ -242,7 +247,6 @@ export function ClubGroupEditor({
                 required
                 autoFocus
                 onChange={(event) => patch(open.id, { title: event.target.value })}
-                onBlur={() => commitOpen()}
               />
             </label>
             <div className="club-group-editor__coach">
@@ -252,7 +256,6 @@ export function ClubGroupEditor({
                 className={open.trainerSlug ? "club-group-editor__none" : "club-group-editor__none is-on"}
                 onClick={() => {
                   patch(open.id, { trainerSlug: "" });
-                  commitOpen();
                 }}
               >
                 Не назначен
@@ -268,10 +271,15 @@ export function ClubGroupEditor({
                         aria-pressed={on}
                         onClick={() => {
                           patch(open.id, { trainerSlug: trainer.slug });
-                          commitOpen();
                         }}
                       >
-                        <ClubTrainerCheck />
+                        <ClubTrainerCheck
+                          checked={on}
+                          label={on ? `${trainer.name}, ведёт группу` : `Назначить ${trainer.name}`}
+                          onToggle={() => {
+                            patch(open.id, { trainerSlug: on ? "" : trainer.slug });
+                          }}
+                        />
                         <UserAvatar name={trainer.name} src={trainer.photo} size={160} fit />
                         <span className="club-trainer-cards__name">{trainer.name}</span>
                       </button>
@@ -295,18 +303,29 @@ export function ClubGroupEditor({
                       starts[day] = event.target.value;
                       patch(open.id, { starts });
                     }}
-                    onBlur={() => commitOpen()}
                   />
                 </label>
               ))}
             </div>
-            <p className="cabinet-note">Время нужно хотя бы в один день.</p>
-            {issue ? (
+            {timeMissing ? (
+              <p className="cabinet-form__error" role="alert">
+                Время нужно хотя бы в один день.
+              </p>
+            ) : null}
+            {issue && issue !== "Укажите время хотя бы в один день." ? (
               <p className="cabinet-form__error" role="alert">
                 {issue}
               </p>
             ) : null}
             <div className="club-group-editor__actions">
+              <button
+                type="button"
+                className="cabinet-form__submit"
+                disabled={saving}
+                onClick={saveOpen}
+              >
+                {saving ? "Сохранение…" : "Сохранить"}
+              </button>
               <button
                 type="button"
                 className="cabinet-form__ghost club-group-editor__remove"
@@ -337,7 +356,7 @@ export function ClubGroupEditor({
             <h2 id="club-group-remove-title">Убрать группу?</h2>
             <p>Группа «{open.title.trim() || "Новая группа"}» пропадёт из расписания.</p>
             <div className="cabinet-modal__actions">
-              <button type="button" onClick={removeOpen}>
+              <button type="button" className="cabinet-form__submit" onClick={removeOpen}>
                 Убрать
               </button>
               <button
@@ -351,6 +370,7 @@ export function ClubGroupEditor({
           </div>
         </CabinetModal>
       ) : null}
+      <ClubBlockSave onSave={onCommit} pending={saving} />
     </ClubEditorFold>
   );
 }

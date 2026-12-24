@@ -41,6 +41,23 @@ export function holdFold(event: MouseEvent<HTMLElement>) {
   showEditorFold(event.currentTarget);
 }
 
+/** Saves one club-card block. The page stays where it is. */
+export function ClubBlockSave({
+  onSave,
+  pending,
+}: {
+  onSave: () => void;
+  pending?: boolean;
+}) {
+  return (
+    <div className="club-block-save">
+      <button type="button" className="cabinet-form__submit" disabled={pending} onClick={onSave}>
+        {pending ? "Сохранение…" : "Сохранить"}
+      </button>
+    </div>
+  );
+}
+
 /** Opens a club section when the page nav asks for it. The list itself stays in the parent. */
 export function ClubFold({
   id,

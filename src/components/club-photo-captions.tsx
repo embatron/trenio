@@ -601,6 +601,7 @@ export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoP
             <div className="cabinet-modal__actions">
               <button
                 type="button"
+                className="cabinet-form__submit"
                 disabled={busy}
                 onClick={() => {
                   setBusy(true);
