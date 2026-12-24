@@ -18,7 +18,11 @@ export function TrainerPageDialog({
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.documentElement.classList.add("is-trainer-dialog");
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.classList.remove("is-trainer-dialog");
+    };
   }, [onClose]);
 
   const title = name?.trim() || "Тренер";

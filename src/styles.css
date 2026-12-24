@@ -734,13 +734,23 @@ img.is-photo-pending {
 button.trainer-card__hit {
   margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
 }
-.cabinet-modal.cabinet-modal--trainer-page { z-index: 430; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.cabinet-modal.cabinet-modal--trainer-page { z-index: 430; overflow: hidden; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .trainer-page-dialog { position: relative; width: min(1100px, 100%); height: min(92dvh, 100%); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--card-radius); background: var(--white); box-shadow: 0 18px 48px rgba(var(--dark-rgb), 0.22); }
 .trainer-page-dialog > .dialog-close { position: absolute; top: 8px; right: 8px; z-index: 3; background: var(--white); }
 .trainer-page-dialog__frame { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--white); }
+html.is-trainer-dialog .tg-tabbar,
+html.is-trainer-dialog .shell-tabs,
+html.is-trainer-dialog .shell-back,
+html:has(.trainer-page--embed) .tg-tabbar,
+html:has(.trainer-page--embed) .shell-tabs,
+html:has(.trainer-page--embed) .shell-back { display: none; }
+html:has(.trainer-page--embed) body,
+html.is-trainer-dialog body { padding-bottom: 0; }
+html.is-trainer-dialog { scrollbar-gutter: auto; }
 @media (max-width: 767px) {
   .cabinet-modal.cabinet-modal--trainer-page { padding: 0; }
-  .trainer-page-dialog { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  .trainer-page-dialog { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; box-shadow: none; }
+  .trainer-page-dialog > .dialog-close { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
 }
 .trainer-contacts { position: relative; z-index: 2; }
 .trainer-contacts { display: inline-flex; align-items: center; margin-left: auto; }

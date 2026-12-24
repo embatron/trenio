@@ -1,9 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, type CSSProperties } from "react";
 
 import { AccountLikeButton } from "@/components/account-like-button";
 import { FavoriteButton } from "@/components/favorite-button";
-import { CardDirectLink } from "@/components/messages/card-direct-link";
+import { CardDirectLink, ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { ProfileBookButton } from "@/components/messages/book-session";
 import { ShareProfileButton } from "@/components/share-profile";
 import { PhotoImage } from "@/components/photo-image";
@@ -81,7 +81,7 @@ export function CatalogTrainerCard({
   onOpen,
 }: {
   trainer: CatalogTrainerCardData;
-  /** Club page: «Записаться» instead of the plane. Writing to the trainer stays off this card. */
+  /** Club page: «Написать» and «Записаться» under the card. Booking still opens the club dialog. */
   talk?: ClubTrainerTalk;
   /** Club page: open the trainer without leaving the club. */
   onOpen?: (slug: string) => void;
@@ -98,6 +98,12 @@ export function CatalogTrainerCard({
   photoSizes?: string;
 }) {
   const cardRef = useRef<HTMLElement>(null);
+  const embed = useRouterState({
+    select: (state) => {
+      const value = (state.location.search as { embed?: unknown }).embed;
+      return value === 1 || value === "1";
+    },
+  });
   useEffect(() => {
     if (!countImpression) return;
     const node = cardRef.current;
@@ -131,7 +137,7 @@ export function CatalogTrainerCard({
           className="trainer-card__hit"
           to="/trainers/$slug"
           params={{ slug: trainer.slug }}
-          search={{ sport: fromSport || undefined, src: "catalog" }}
+          search={{ sport: fromSport || undefined, src: "catalog", embed: embed ? 1 : undefined }}
           aria-label={trainer.name}
         />
       )}
@@ -141,7 +147,7 @@ export function CatalogTrainerCard({
         <div className="trainer-card__actions">
           <AccountLikeButton slug={trainer.slug} className="trainer-card__like" />
           <FavoriteButton target={{ type: "trainer", slug: trainer.slug }} className="trainer-card__save" />
-          {talk ? null : <CardDirectLink slug={trainer.slug} className="trainer-card__write" locked={!trainer.trusted} />}
+          <CardDirectLink slug={trainer.slug} className="trainer-card__write" locked={!trainer.trusted} />
           <ShareProfileButton slug={trainer.slug} className="trainer-card__share" />
         </div>
       </div>
@@ -177,6 +183,12 @@ export function CatalogTrainerCard({
         </div>
         {talk ? (
           <div className="club-trainer-talk">
+            <ProfileDirectButton
+              slug={trainer.slug}
+              compact
+              label="Написать"
+              locked={!trainer.trusted}
+            />
             <ProfileBookButton
               slug={talk.bookSlug}
               about={talk.about}

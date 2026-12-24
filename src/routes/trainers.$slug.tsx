@@ -475,7 +475,7 @@ export const Route = createFileRoute("/trainers/$slug")({
 
 const CSS = `
 .trainer-page { background: var(--light-bg); --aside-w: minmax(360px, 38%); }
-.trainer-page--embed .trainer-page__inner { padding-block: 16px 28px; }
+.trainer-page--embed .trainer-page__inner { padding-block: 56px 28px; }
 .trainer-page__inner { padding-block: var(--layout-section-y) clamp(40px, 6vw, 72px); }
 
 .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
