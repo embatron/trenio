@@ -119,12 +119,12 @@ if (!side) throw new AuthError("Запись доступна в диалоге 
 
 ## Club link
 
-1. `proposeClubLink` writes a `pending` link, opens the club–trainer dialog, and stores `club_link_requests` on that message. From an open trainer–club dialog, the club item «Привязать тренера» and the trainer item «Привязать к клубу» both call `proposeClubLinkInConversation` and post into that same thread. The trainer request does not open a new dialog and has no cabinet search.
+1. `proposeClubLink` writes a `pending` row in `club_account_trainers`, opens the club–trainer dialog, and stores `club_link_requests` on that message. From an open trainer–club dialog, the club item «Привязать тренера» and the trainer item «Привязать к клубу» both call `proposeClubLinkInConversation` and post into that same thread. The trainer request does not open a new dialog and has no cabinet search.
 2. The club side sends the club request. The trainer who owns the card sends the reverse request. A club-created trainer cannot be asked and cannot ask. `proposer_id` records who asked.
-3. The side that did not ask confirms or declines. A club request waits for the trainer. A trainer request waits for a manager of that club. Confirm sets the link `active`. Decline sets it `rejected`. Each answer posts a standard message.
-4. After the link is active, either side may call `unlinkClubTrainerInConversation` from «Отвязать тренера». The link becomes `archived` and a standard message is posted. A club-created trainer cannot be unbound.
-5. The trainer–club menu shows bind while the trainer is not on the club page, and unbind while the trainer is already there. A pending request still shows bind. In a dialog with its own club-created trainer the club sees unbind and report. Each opens a popup that the action cannot be done. `reportMessage` refuses that report.
-6. The public club page lists only `active` links. A pending request stays off that page. Every trainer card on that page keeps «Записаться», and that booking opens the club dialog.
+3. The side that did not ask confirms or declines. A club request waits for the trainer. A trainer request waits for a manager of that club. Confirm sets the account bind `active` and does not pin a hall. Decline sets it `rejected`. Each answer posts a standard message.
+4. After the bind is active, either side may call `unlinkClubTrainerInConversation` from «Отвязать тренера». The bind becomes `archived`, hall pins of that owner are dropped, and a standard message is posted. A club-created trainer cannot be unbound.
+5. The trainer–club menu shows bind while the trainer is not bound to the account, and unbind while the bind is active. A pending request still shows bind. In a dialog with its own club-created trainer the club sees unbind and report. Each opens a popup that the action cannot be done. `reportMessage` refuses that report.
+6. The public club page lists only active hall pins. A pending bind stays off that page. Pinning a bound trainer to a hall is optional. Every trainer card on that page keeps «Записаться», and that booking opens the club dialog.
 7. Apply the table with `npm run clubs:install`. Do not use `db:push`.
 
 ## After a behavior change

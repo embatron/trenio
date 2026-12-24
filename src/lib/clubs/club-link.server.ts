@@ -9,10 +9,17 @@ import {
   clubBranches,
   clubLinkRequests,
   clubMemberships,
-  trainerBranchLinks,
   trainerProfiles,
   users,
 } from "@/db/schema";
+import {
+  accountBindActive,
+  accountBindBusy,
+  accountBindOf,
+  archiveHallPins,
+  ownerIdOfHall,
+  writeAccountBind,
+} from "@/lib/clubs/account-bind.server";
 import { AuthError } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
@@ -214,18 +221,15 @@ async function trainerById(id: string) {
   return row ?? null;
 }
 
+async function ownerOfHalls(halls: string[]) {
+  if (halls.length === 0) return null;
+  return ownerIdOfHall(halls[0]!);
+}
+
 async function linkBusy(trainerId: string, halls: string[]) {
-  if (halls.length === 0) return false;
-  const rows = await getDb()
-    .select({ status: trainerBranchLinks.status })
-    .from(trainerBranchLinks)
-    .where(
-      and(
-        eq(trainerBranchLinks.trainerProfileId, trainerId),
-        inArray(trainerBranchLinks.clubBranchId, halls),
-      ),
-    );
-  return rows.some((row) => row.status === "active" || row.status === "pending");
+  const ownerUserId = await ownerOfHalls(halls);
+  if (!ownerUserId) return false;
+  return accountBindBusy(ownerUserId, trainerId);
 }
 
 type ClubLinkPair = {
@@ -348,17 +352,9 @@ export async function clubMayOfferLinkInThread(
 }
 
 async function activeIndependentLink(trainerId: string, halls: string[]) {
-  if (halls.length === 0) return false;
-  const rows = await getDb()
-    .select({ status: trainerBranchLinks.status })
-    .from(trainerBranchLinks)
-    .where(
-      and(
-        eq(trainerBranchLinks.trainerProfileId, trainerId),
-        inArray(trainerBranchLinks.clubBranchId, halls),
-      ),
-    );
-  return rows.some((row) => row.status === "active");
+  const ownerUserId = await ownerOfHalls(halls);
+  if (!ownerUserId) return false;
+  return accountBindActive(ownerUserId, trainerId);
 }
 
 /** The trainer–club pair of this thread, including an already linked independent trainer. */
@@ -460,8 +456,8 @@ async function openLinkAsker(trainerId: string, halls: string[]) {
 }
 
 async function createdTrainerForAccount(clubProfileId: string, userId: string) {
-  const halls = await hallsOfOwner(clubProfileId);
-  if (halls.length === 0) return null;
+  const ownerUserId = await ownerIdOfHall(clubProfileId);
+  if (!ownerUserId) return null;
   const [account] = await getDb()
     .select({ email: users.email })
     .from(users)
@@ -476,11 +472,10 @@ async function createdTrainerForAccount(clubProfileId: string, userId: string) {
       email: trainerProfiles.email,
     })
     .from(trainerProfiles)
-    .innerJoin(trainerBranchLinks, eq(trainerBranchLinks.trainerProfileId, trainerProfiles.id))
     .where(
       and(
         eq(trainerProfiles.createdSource, "branch_created"),
-        inArray(trainerBranchLinks.clubBranchId, halls),
+        eq(trainerProfiles.ownerUserId, ownerUserId),
         listedTrainer(trainerProfiles.slug),
       ),
     );
@@ -616,22 +611,21 @@ export async function unlinkClubTrainerInConversation(actor: MessageActor, conve
   if (!(await activeIndependentLink(pair.trainerId, halls))) {
     throw new AuthError("Этот тренер не привязан к клубу.", "VALIDATION");
   }
+  const ownerUserId = await ownerOfHalls(halls);
+  if (!ownerUserId) throw new AuthError("Клуб не найден.", "VALIDATION");
   const clubSide = (await managedClubs(actor.id)).some((row) => row.profileId === pair.clubProfileId);
   try {
-    await getDb()
-      .update(trainerBranchLinks)
-      .set({ status: "archived", updatedAt: new Date() })
-      .where(
-        and(
-          eq(trainerBranchLinks.trainerProfileId, pair.trainerId),
-          inArray(trainerBranchLinks.clubBranchId, halls),
-          eq(trainerBranchLinks.status, "active"),
-        ),
-      );
+    await writeAccountBind({
+      ownerUserId,
+      trainerId: pair.trainerId,
+      status: "archived",
+      source: "branch_added",
+    });
+    await archiveHallPins(pair.trainerId, halls);
     await sendMessage(actor, {
       conversationId,
       body: clubSide
-        ? "Клуб снял привязку. Карточка больше не стоит на странице клуба."
+        ? "Клуб снял привязку. Тренер больше не привязан к аккаунту клуба."
         : "Тренер снял привязку к клубу.",
       clientId: randomUUID(),
       noticeDetail: "Привязка к клубу снята",
@@ -694,45 +688,25 @@ async function proposeTrainerClubLink(actor: MessageActor, conversationId: strin
   const club = await clubByProfileId(pair.clubProfileId);
   if (!club) throw new AuthError("Клуб не найден.", "VALIDATION");
   const halls = await hallsOfOwner(club.profileId);
-  const existing = await getDb()
-    .select({
-      id: trainerBranchLinks.id,
-      status: trainerBranchLinks.status,
-      clubBranchId: trainerBranchLinks.clubBranchId,
-    })
-    .from(trainerBranchLinks)
-    .where(
-      and(
-        eq(trainerBranchLinks.trainerProfileId, trainer.id),
-        inArray(trainerBranchLinks.clubBranchId, halls),
-      ),
-    );
-  if (existing.some((row) => row.status === "active")) {
-    throw new AuthError("Вы уже указаны на странице этого клуба.", "VALIDATION");
+  const ownerUserId = await ownerOfHalls(halls);
+  if (!ownerUserId) throw new AuthError("Клуб не найден.", "VALIDATION");
+  const existing = await accountBindOf(ownerUserId, trainer.id);
+  if (existing?.status === "active") {
+    throw new AuthError("Вы уже привязаны к этому клубу.", "VALIDATION");
   }
-  if (existing.some((row) => row.status === "pending")) {
+  if (existing?.status === "pending") {
     throw new AuthError("Запрос уже отправлен.", "VALIDATION");
   }
   try {
-    for (const hallId of halls) {
-      const row = existing.find((item) => item.clubBranchId === hallId);
-      if (row) {
-        await getDb()
-          .update(trainerBranchLinks)
-          .set({ status: "pending", source: "trainer_added", updatedAt: new Date() })
-          .where(eq(trainerBranchLinks.id, row.id));
-      } else {
-        await getDb().insert(trainerBranchLinks).values({
-          trainerProfileId: trainer.id,
-          clubBranchId: hallId,
-          status: "pending",
-          source: "trainer_added",
-        });
-      }
-    }
+    await writeAccountBind({
+      ownerUserId,
+      trainerId: trainer.id,
+      status: "pending",
+      source: "trainer_added",
+    });
     const sent = await sendMessage(actor, {
       conversationId,
-      body: `Прошу указать меня на странице клуба «${club.name}». Карточка появится там после подтверждения клуба.`,
+      body: `Прошу привязать меня к клубу «${club.name}». После подтверждения клуб сможет указать меня на странице своего клуба.`,
       clientId: randomUUID(),
       noticeDetail: "Запрос привязки к клубу",
     });
@@ -788,47 +762,27 @@ export async function proposeClubLink(
     throw new AuthError("Свою карточку так не привязывают.", "VALIDATION");
   }
   const halls = await hallsOfOwner(club.profileId);
-  const existing = await getDb()
-    .select({
-      id: trainerBranchLinks.id,
-      status: trainerBranchLinks.status,
-      clubBranchId: trainerBranchLinks.clubBranchId,
-    })
-    .from(trainerBranchLinks)
-    .where(
-      and(
-        eq(trainerBranchLinks.trainerProfileId, trainer.id),
-        inArray(trainerBranchLinks.clubBranchId, halls),
-      ),
-    );
-  if (existing.some((row) => row.status === "active")) {
+  const ownerUserId = await ownerOfHalls(halls);
+  if (!ownerUserId) throw new AuthError("Клуб не найден.", "VALIDATION");
+  const existing = await accountBindOf(ownerUserId, trainer.id);
+  if (existing?.status === "active") {
     throw new AuthError("Этот тренер уже в клубе.", "VALIDATION");
   }
-  if (existing.some((row) => row.status === "pending")) {
+  if (existing?.status === "pending") {
     throw new AuthError("Запрос уже отправлен. Тренер ответит в сообщениях.", "VALIDATION");
   }
   try {
-    for (const hallId of halls) {
-      const row = existing.find((item) => item.clubBranchId === hallId);
-      if (row) {
-        await getDb()
-          .update(trainerBranchLinks)
-          .set({ status: "pending", source: "branch_added", updatedAt: new Date() })
-          .where(eq(trainerBranchLinks.id, row.id));
-      } else {
-        await getDb().insert(trainerBranchLinks).values({
-          trainerProfileId: trainer.id,
-          clubBranchId: hallId,
-          status: "pending",
-          source: "branch_added",
-        });
-      }
-    }
+    await writeAccountBind({
+      ownerUserId,
+      trainerId: trainer.id,
+      status: "pending",
+      source: "branch_added",
+    });
     const conversationId = input.conversationId
       ?? (await ensureConversation(actor, trainer.slug)).conversationId;
     const sent = await sendMessage(actor, {
       conversationId,
-      body: `Клуб «${club.name}» просит указать вас как своего тренера. Карточка появится на странице клуба после вашего подтверждения.`,
+      body: `Клуб «${club.name}» просит привязать вас к аккаунту клуба. После вашего подтверждения клуб сможет указать вас на странице своего клуба.`,
       clientId: randomUUID(),
       noticeDetail: "Запрос привязки к клубу",
     });
@@ -858,7 +812,7 @@ export async function proposeClubLink(
   }
 }
 
-/** The side that did not ask confirms or declines. Confirm puts the card on every hall of that club account. */
+/** The side that did not ask confirms or declines. Confirm binds the trainer to the club account. A hall pin stays optional. */
 export async function answerClubLink(
   actor: MessageActor,
   input: { requestId: string; action: "confirm" | "decline" },
@@ -889,6 +843,8 @@ export async function answerClubLink(
   }
   await requireConversation(actor, row.conversationId, "write");
   const halls = await hallsOfOwner(row.clubBranchId);
+  const ownerUserId = await ownerOfHalls(halls);
+  if (!ownerUserId) throw new AuthError("Клуб не найден.", "VALIDATION");
   const nextLink = input.action === "confirm" ? "active" : "rejected";
   const nextStatus = input.action === "confirm" ? "confirmed" : "declined";
   const confirmBody = askedBy === "trainer"
@@ -902,20 +858,12 @@ export async function answerClubLink(
       .update(clubLinkRequests)
       .set({ status: nextStatus, updatedAt: new Date() })
       .where(eq(clubLinkRequests.id, row.id));
-    await getDb()
-      .update(trainerBranchLinks)
-      .set({ status: nextLink, updatedAt: new Date() })
-      .where(
-        and(
-          eq(trainerBranchLinks.trainerProfileId, trainer.id),
-          inArray(trainerBranchLinks.clubBranchId, halls),
-          eq(trainerBranchLinks.status, "pending"),
-        ),
-      );
-    if (input.action === "confirm") {
-      const { assignClubTrainerSort } = await import("@/lib/clubs/trainer-sort.server");
-      for (const hallId of halls) await assignClubTrainerSort(hallId, trainer.id);
-    }
+    await writeAccountBind({
+      ownerUserId,
+      trainerId: trainer.id,
+      status: nextLink,
+      source: askedBy === "trainer" ? "trainer_added" : "branch_added",
+    });
     await sendMessage(actor, {
       conversationId: row.conversationId,
       body: input.action === "confirm" ? confirmBody : declineBody,

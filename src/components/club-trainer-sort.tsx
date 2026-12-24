@@ -31,10 +31,12 @@ type DragState = {
 export function ClubTrainerCheck({
   pending = false,
   checked,
+  label,
   onToggle,
 }: {
   pending?: boolean;
   checked?: boolean;
+  label?: string;
   onToggle?: () => void;
 }) {
   const on = checked ?? !pending;
@@ -46,21 +48,62 @@ export function ClubTrainerCheck({
       readOnly={!onToggle}
       disabled={pending}
       tabIndex={onToggle ? 0 : -1}
-      aria-label={pending ? "Ждём ответа тренера" : on ? "Тренер активен" : "Тренер неактивен"}
+      aria-label={label ?? (pending ? "Ждём ответа тренера" : on ? "Тренер активен" : "Тренер неактивен")}
       onPointerDown={(event) => {
         if (!onToggle) return;
         event.stopPropagation();
       }}
       onClick={(event) => {
         if (!onToggle) return;
-        event.preventDefault();
         event.stopPropagation();
-        onToggle();
       }}
       onChange={() => {
-        /* The click handler toggles and keeps the card link from opening. */
+        onToggle?.();
       }}
     />
+  );
+}
+
+export function ClubTrainerLayout({
+  layout,
+  onChange,
+}: {
+  layout: "tiles" | "rows";
+  onChange: (layout: "tiles" | "rows") => void;
+}) {
+  return (
+    <div className="club-trainer-view" role="group" aria-label="Как показать тренеров">
+      <button
+        type="button"
+        className={layout === "tiles" ? "is-on" : undefined}
+        aria-pressed={layout === "tiles"}
+        aria-label="Плиткой"
+        onClick={() => onChange("tiles")}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className={layout === "rows" ? "is-on" : undefined}
+        aria-pressed={layout === "rows"}
+        aria-label="Списком"
+        onClick={() => onChange("rows")}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5" cy="7" r="1.15" />
+          <path d="M9 7h11" />
+          <circle cx="5" cy="12" r="1.15" />
+          <path d="M9 12h11" />
+          <circle cx="5" cy="18" r="1.15" />
+          <path d="M9 18h11" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -82,22 +125,29 @@ export function ClubTrainerGrip() {
 export function ClubTrainerFace({
   trainer,
   drag = false,
+  compact = false,
   onToggle,
 }: {
-  trainer: Pick<ClubTrainerCard, "name" | "firstName" | "lastName" | "avatarPath" | "linkStatus" | "status">;
+  trainer: Pick<
+    ClubTrainerCard,
+    "name" | "firstName" | "lastName" | "avatarPath" | "linkStatus" | "status" | "createdSource"
+  >;
   drag?: boolean;
+  compact?: boolean;
   onToggle?: () => void;
 }) {
   const pending = trainer.linkStatus === "pending";
+  const clubCreated = trainer.createdSource === "branch_created";
+  const checked = pending
+    ? false
+    : clubCreated
+      ? trainer.status === "published"
+      : trainer.linkStatus === "active";
   return (
     <>
       {drag ? <ClubTrainerGrip /> : null}
-      <ClubTrainerCheck
-        pending={pending}
-        checked={!pending && trainer.status === "published"}
-        onToggle={onToggle}
-      />
-      <UserAvatar name={trainer.name} src={trainer.avatarPath} size={160} fit />
+      <ClubTrainerCheck pending={pending} checked={checked} onToggle={onToggle} />
+      <UserAvatar name={trainer.name} src={trainer.avatarPath} size={compact ? 44 : 160} fit={!compact} />
       <TrainerName firstName={trainer.firstName} lastName={trainer.lastName} empty={trainer.name} />
     </>
   );
@@ -106,6 +156,7 @@ export function ClubTrainerFace({
 export function ClubTrainerSortGrid({
   trainers,
   canDrag,
+  layout = "tiles",
   onReorder,
   onDrop,
   renderCard,
@@ -113,6 +164,7 @@ export function ClubTrainerSortGrid({
 }: {
   trainers: ClubTrainerCard[];
   canDrag: boolean;
+  layout?: "tiles" | "rows";
   onReorder: (next: ClubTrainerCard[]) => void;
   onDrop?: (next: ClubTrainerCard[]) => void;
   renderCard: (trainer: ClubTrainerCard) => ReactNode;
@@ -342,7 +394,7 @@ export function ClubTrainerSortGrid({
   }, []);
 
   return (
-    <ul className="club-trainer-cards" ref={listRef}>
+    <ul className={layout === "rows" ? "club-trainer-cards is-rows" : "club-trainer-cards"} ref={listRef}>
       {trainers.map((trainer) => (
         <li
           key={trainer.id}

@@ -51,12 +51,12 @@ export function clubLinkAskedBy(proposerId: string, trainerOwnerId: string | nul
 }
 
 export function clubLinkHeadline(status: ClubLinkStatus, yours: boolean, askedBy: ClubLinkAsker = "club"): string {
-  if (status === "confirmed") return "Тренер указан на странице клуба";
+  if (status === "confirmed") return "Тренер привязан к клубу";
   if (status === "declined") return "Привязка отклонена";
   if (askedBy === "trainer") {
-    return yours ? "Тренер просит указать его на странице клуба" : "Ждём ответа клуба";
+    return yours ? "Тренер просит привязать его к клубу" : "Ждём ответа клуба";
   }
-  return yours ? "Клуб просит указать вас как своего тренера" : "Ждём ответа тренера";
+  return yours ? "Клуб просит привязать вас к клубу" : "Ждём ответа тренера";
 }
 
 /**

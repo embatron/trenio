@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { optionalAuthMiddleware, requireAuthMiddleware } from "@/auth/middleware";
@@ -7,12 +7,19 @@ import { getDb } from "@/db";
 import {
   catalogProfiles,
   clubBranches,
-  clubLinkRequests,
+  clubAccountTrainers,
   clubMemberships,
   trainerBranchLinks,
   trainerProfiles,
   users,
 } from "@/db/schema";
+import {
+  assertMayPin,
+  ownerIdOfHall,
+  pinTrainerToHall,
+  setHallPinActivity,
+  unpinTrainerFromHall,
+} from "./account-bind.server";
 import { AuthError } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
@@ -37,7 +44,7 @@ export type ClubTrainerCard = {
   avatarPath: string;
   sports: string;
   createdSource: string;
-  linkStatus: "pending" | "active";
+  linkStatus: "pending" | "active" | "inactive";
   status: string;
 };
 
@@ -59,7 +66,7 @@ function cardFrom(row: {
   avatarPath: string;
   sports?: Array<{ label: string }>;
   createdSource: string;
-  linkStatus?: "pending" | "active";
+  linkStatus?: "pending" | "active" | "inactive";
   status?: string;
 }): ClubTrainerCard {
   return {
@@ -72,7 +79,8 @@ function cardFrom(row: {
     city: row.city.trim(),
     avatarPath: row.avatarPath,
     createdSource: row.createdSource,
-    linkStatus: row.linkStatus === "pending" ? "pending" : "active",
+    linkStatus:
+      row.linkStatus === "pending" ? "pending" : row.linkStatus === "inactive" ? "inactive" : "active",
     status: row.status ?? "published",
     sports: (row.sports ?? [])
       .map((sport) => sport.label.trim())
@@ -267,7 +275,7 @@ export const listOwnTrainingClubsFn = createServerFn({ method: "GET" })
           and(
             eq(trainerProfiles.ownerUserId, context.user.id),
             isNull(trainerProfiles.deletedAt),
-            or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+            eq(trainerBranchLinks.status, "active"),
           ),
         )
         .orderBy(asc(clubBranches.name));
@@ -285,6 +293,57 @@ export const listOwnTrainingClubsFn = createServerFn({ method: "GET" })
           logoPath: row.logoPath,
           status: row.status,
           linkStatus: row.linkStatus === "pending" ? "pending" : "active",
+        });
+      }
+      const binds = await getDb()
+        .select({
+          ownerUserId: clubAccountTrainers.ownerUserId,
+          bindStatus: clubAccountTrainers.status,
+        })
+        .from(trainerProfiles)
+        .innerJoin(clubAccountTrainers, eq(clubAccountTrainers.trainerProfileId, trainerProfiles.id))
+        .where(
+          and(
+            eq(trainerProfiles.ownerUserId, context.user.id),
+            isNull(trainerProfiles.deletedAt),
+            or(eq(clubAccountTrainers.status, "active"), eq(clubAccountTrainers.status, "pending")),
+          ),
+        );
+      for (const bind of binds) {
+        const halls = await getDb()
+          .select({
+            slug: catalogProfiles.slug,
+            name: clubBranches.name,
+            city: catalogProfiles.city,
+            district: clubBranches.district,
+            address: clubBranches.address,
+            logoPath: clubBranches.logoPath,
+            status: catalogProfiles.status,
+          })
+          .from(clubMemberships)
+          .innerJoin(clubBranches, eq(clubBranches.profileId, clubMemberships.profileId))
+          .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+          .where(
+            and(
+              eq(clubMemberships.userId, bind.ownerUserId),
+              eq(clubMemberships.role, "owner"),
+              eq(clubMemberships.status, "active"),
+            ),
+          )
+          .orderBy(asc(clubBranches.name));
+        const hall = halls[0];
+        if (!hall || seen.has(hall.slug)) continue;
+        if (bind.bindStatus === "active" && halls.some((item) => seen.has(item.slug))) continue;
+        seen.add(hall.slug);
+        clubs.push({
+          slug: hall.slug,
+          name: hall.name,
+          city: hall.city.trim(),
+          district: hall.district.trim(),
+          address: hall.address.trim(),
+          logoPath: hall.logoPath,
+          status: hall.status,
+          linkStatus: bind.bindStatus === "pending" ? "pending" : "active",
         });
       }
       return clubs;
@@ -333,14 +392,17 @@ export const listClubEditorTrainersFn = createServerFn({ method: "GET" })
       .where(
         and(
           eq(trainerBranchLinks.clubBranchId, club.profileId),
-          or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+          inArray(trainerBranchLinks.status, ["active", "inactive"]),
           isNull(trainerProfiles.deletedAt),
           listedTrainer(trainerProfiles.slug),
         ),
       )
       .orderBy(asc(trainerBranchLinks.sortOrder), asc(trainerBranchLinks.createdAt));
     return rows.map((row) =>
-      cardFrom({ ...row, linkStatus: row.linkStatus === "pending" ? "pending" : "active" }),
+      cardFrom({
+        ...row,
+        linkStatus: row.linkStatus === "inactive" ? "inactive" : "active",
+      }),
     );
   });
 
@@ -368,7 +430,7 @@ export const reorderClubTrainersFn = createServerFn({ method: "POST" })
         .where(
           and(
             eq(trainerBranchLinks.clubBranchId, club.profileId),
-            or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
+            inArray(trainerBranchLinks.status, ["active", "inactive"]),
             isNull(trainerProfiles.deletedAt),
             listedTrainer(trainerProfiles.slug),
           ),
@@ -442,10 +504,14 @@ export const searchClubTrainersFn = createServerFn({ method: "POST" })
           ),
           ne(trainerProfiles.createdSource, "branch_created"),
           sql`not exists (
-            select 1 from trainer_branch_links link
-            where link.trainer_profile_id = ${trainerProfiles.id}
-              and link.club_branch_id = ${club.profileId}
-              and link.status in ('active', 'pending')
+            select 1 from club_account_trainers bind
+            inner join club_memberships owner
+              on owner.user_id = bind.owner_user_id
+             and owner.role = 'owner'
+             and owner.status = 'active'
+            where bind.trainer_profile_id = ${trainerProfiles.id}
+              and owner.profile_id = ${club.profileId}
+              and bind.status in ('active', 'pending')
           )`,
         ),
       )
@@ -494,30 +560,8 @@ export const removeClubTrainerFn = createServerFn({ method: "POST" })
       .where(eq(trainerProfiles.slug, data.trainerSlug))
       .limit(1);
     if (!trainer) throw new AuthError("Тренер не найден.", "VALIDATION");
-    if (trainer.createdSource === "branch_created") {
-      throw new AuthError("Клубного тренера отвязать нельзя.", "VALIDATION");
-    }
     try {
-      await getDb()
-        .update(trainerBranchLinks)
-        .set({ status: "archived", updatedAt: new Date() })
-        .where(
-          and(
-            eq(trainerBranchLinks.clubBranchId, club.profileId),
-            eq(trainerBranchLinks.trainerProfileId, trainer.id),
-            or(eq(trainerBranchLinks.status, "active"), eq(trainerBranchLinks.status, "pending")),
-          ),
-        );
-      await getDb()
-        .update(clubLinkRequests)
-        .set({ status: "declined", updatedAt: new Date() })
-        .where(
-          and(
-            eq(clubLinkRequests.clubBranchId, club.profileId),
-            eq(clubLinkRequests.trainerProfileId, trainer.id),
-            eq(clubLinkRequests.status, "open"),
-          ),
-        );
+      await unpinTrainerFromHall(trainer.id, club.profileId);
       await rememberClubRevision(club.profileId, {
         actorUserId: context.user.id,
         source: isStaff(context.user.roles) ? "admin" : "cabinet",
@@ -540,5 +584,177 @@ export const removeClubTrainerFn = createServerFn({ method: "POST" })
       });
       if (error instanceof AuthError) throw error;
       throw new AuthError("Не удалось убрать тренера.", "VALIDATION");
+    }
+  });
+
+export const listPinnableClubTrainersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: slugSchema }))
+  .handler(async ({ data, context }): Promise<ClubTrainerCard[]> => {
+    const club = await clubBySlug(data.slug);
+    if (!club) throw new AuthError("Клуб не найден.", "VALIDATION");
+    await assertCanManage(club.profileId, context.user);
+    const ownerUserId = await ownerIdOfHall(club.profileId);
+    if (!ownerUserId) return [];
+    const owned = await getDb()
+      .select(trainerColumns)
+      .from(trainerProfiles)
+      .where(
+        and(
+          eq(trainerProfiles.ownerUserId, ownerUserId),
+          eq(trainerProfiles.createdSource, "branch_created"),
+          isNull(trainerProfiles.deletedAt),
+          listedTrainer(trainerProfiles.slug),
+          sql`not exists (
+            select 1 from trainer_branch_links link
+            where link.trainer_profile_id = ${trainerProfiles.id}
+              and link.club_branch_id = ${club.profileId}
+              and link.status in ('active', 'inactive')
+          )`,
+        ),
+      )
+      .orderBy(asc(trainerProfiles.fullName));
+    const linked = await getDb()
+      .select(trainerColumns)
+      .from(clubAccountTrainers)
+      .innerJoin(trainerProfiles, eq(trainerProfiles.id, clubAccountTrainers.trainerProfileId))
+      .where(
+        and(
+          eq(clubAccountTrainers.ownerUserId, ownerUserId),
+          eq(clubAccountTrainers.status, "active"),
+          ne(trainerProfiles.createdSource, "branch_created"),
+          isNull(trainerProfiles.deletedAt),
+          listedTrainer(trainerProfiles.slug),
+          sql`not exists (
+            select 1 from trainer_branch_links link
+            where link.trainer_profile_id = ${trainerProfiles.id}
+              and link.club_branch_id = ${club.profileId}
+              and link.status in ('active', 'inactive')
+          )`,
+        ),
+      )
+      .orderBy(asc(trainerProfiles.fullName));
+    return [...owned, ...linked].map((row) => cardFrom({ ...row, linkStatus: "active" }));
+  });
+
+export const pinClubTrainerFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: slugSchema,
+      trainerSlug: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9._-]{1,80}$/),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const club = await clubBySlug(data.slug);
+    if (!club) throw new AuthError("Клуб не найден.", "VALIDATION");
+    await assertCanManage(club.profileId, context.user);
+    const ownerUserId = await ownerIdOfHall(club.profileId);
+    if (!ownerUserId) throw new AuthError("Клуб не найден.", "VALIDATION");
+    const [trainer] = await getDb()
+      .select({
+        id: trainerProfiles.id,
+        slug: trainerProfiles.slug,
+        createdSource: trainerProfiles.createdSource,
+        ownerUserId: trainerProfiles.ownerUserId,
+      })
+      .from(trainerProfiles)
+      .where(eq(trainerProfiles.slug, data.trainerSlug))
+      .limit(1);
+    if (!trainer) throw new AuthError("Тренер не найден.", "VALIDATION");
+    await assertMayPin({ ownerUserId, trainer });
+    try {
+      await pinTrainerToHall({
+        trainerId: trainer.id,
+        clubBranchId: club.profileId,
+        source: "branch_added",
+      });
+      await rememberClubRevision(club.profileId, {
+        actorUserId: context.user.id,
+        source: isStaff(context.user.roles) ? "admin" : "cabinet",
+      });
+      await writeLog({
+        level: "info",
+        domain: "form",
+        action: "club.trainer",
+        outcome: "success",
+        message: "Тренер указан на странице клуба",
+        actorUserId: context.user.id,
+        target: `${club.slug}/${trainer.slug}`,
+        route: "/me/clubs/$slug",
+      });
+      return { ok: true as const };
+    } catch (error) {
+      logCaught("form", "club.trainer", error, {
+        actorUserId: context.user.id,
+        target: `${club.slug}/${data.trainerSlug}`,
+      });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось указать тренера на странице клуба.", "VALIDATION");
+    }
+  });
+
+export const setClubTrainerHallActivityFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(
+    z.object({
+      slug: slugSchema,
+      trainerSlug: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9._-]{1,80}$/),
+      active: z.boolean(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const club = await clubBySlug(data.slug);
+    if (!club) throw new AuthError("Клуб не найден.", "VALIDATION");
+    await assertCanManage(club.profileId, context.user);
+    const [trainer] = await getDb()
+      .select({
+        id: trainerProfiles.id,
+        slug: trainerProfiles.slug,
+        createdSource: trainerProfiles.createdSource,
+      })
+      .from(trainerProfiles)
+      .where(eq(trainerProfiles.slug, data.trainerSlug))
+      .limit(1);
+    if (!trainer) throw new AuthError("Тренер не найден.", "VALIDATION");
+    if (trainer.createdSource === "branch_created") {
+      throw new AuthError("Активность клубной карточки меняет публикация страницы.", "VALIDATION");
+    }
+    try {
+      await setHallPinActivity({
+        trainerId: trainer.id,
+        clubBranchId: club.profileId,
+        active: data.active,
+      });
+      await rememberClubRevision(club.profileId, {
+        actorUserId: context.user.id,
+        source: isStaff(context.user.roles) ? "admin" : "cabinet",
+      });
+      await writeLog({
+        level: "info",
+        domain: "form",
+        action: "club.trainer",
+        outcome: "success",
+        message: data.active
+          ? "Самостоятельный тренер снова активен на странице клуба"
+          : "Самостоятельный тренер снят с активности на странице клуба",
+        actorUserId: context.user.id,
+        target: `${club.slug}/${trainer.slug}`,
+        route: "/me/clubs/$slug",
+      });
+      return { ok: true as const, active: data.active };
+    } catch (error) {
+      logCaught("form", "club.trainer", error, {
+        actorUserId: context.user.id,
+        target: `${club.slug}/${data.trainerSlug}`,
+      });
+      if (error instanceof AuthError) throw error;
+      throw new AuthError("Не удалось сменить активность тренера.", "VALIDATION");
     }
   });

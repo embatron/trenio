@@ -151,6 +151,51 @@ const STATEMENTS = [
   "CREATE INDEX IF NOT EXISTS club_link_requests_conversation_idx ON club_link_requests (conversation_id, updated_at DESC)",
   "ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS deleted_at timestamptz",
   "CREATE INDEX IF NOT EXISTS trainer_profiles_deleted_at_idx ON trainer_profiles (deleted_at)",
+  `CREATE TABLE IF NOT EXISTS club_account_trainers (
+     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     owner_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     trainer_profile_id uuid NOT NULL REFERENCES trainer_profiles(id) ON DELETE CASCADE,
+     status varchar(16) NOT NULL DEFAULT 'pending',
+     source varchar(16) NOT NULL DEFAULT 'branch_added',
+     created_at timestamptz NOT NULL DEFAULT now(),
+     updated_at timestamptz NOT NULL DEFAULT now(),
+     CONSTRAINT club_account_trainers_status_check CHECK (status IN ('pending', 'active', 'archived', 'rejected')),
+     CONSTRAINT club_account_trainers_source_check CHECK (source IN ('trainer_added', 'branch_added', 'admin_added'))
+   )`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS club_account_trainers_pair_unique ON club_account_trainers (owner_user_id, trainer_profile_id)",
+  "CREATE INDEX IF NOT EXISTS club_account_trainers_owner_status_idx ON club_account_trainers (owner_user_id, status)",
+  "CREATE INDEX IF NOT EXISTS club_account_trainers_trainer_status_idx ON club_account_trainers (trainer_profile_id, status)",
+  `INSERT INTO club_account_trainers (owner_user_id, trainer_profile_id, status, source)
+   SELECT owner.user_id, link.trainer_profile_id,
+     CASE
+       WHEN bool_or(link.status = 'active') THEN 'active'
+       WHEN bool_or(link.status = 'pending') THEN 'pending'
+       ELSE 'archived'
+     END,
+     MIN(link.source)
+   FROM trainer_branch_links AS link
+   INNER JOIN trainer_profiles AS trainer ON trainer.id = link.trainer_profile_id
+   INNER JOIN club_memberships AS owner
+     ON owner.profile_id = link.club_branch_id
+    AND owner.role = 'owner'
+    AND owner.status = 'active'
+   WHERE trainer.created_source IS DISTINCT FROM 'branch_created'
+   GROUP BY owner.user_id, link.trainer_profile_id
+   ON CONFLICT (owner_user_id, trainer_profile_id) DO NOTHING`,
+  `INSERT INTO club_account_trainers (owner_user_id, trainer_profile_id, status, source)
+   SELECT trainer.owner_user_id, trainer.id, 'active', 'branch_added'
+   FROM trainer_profiles AS trainer
+   WHERE trainer.created_source = 'branch_created'
+     AND trainer.owner_user_id IS NOT NULL
+   ON CONFLICT (owner_user_id, trainer_profile_id) DO NOTHING`,
+  `UPDATE trainer_branch_links AS link
+   SET status = 'archived', updated_at = now()
+   FROM trainer_profiles AS trainer
+   WHERE trainer.id = link.trainer_profile_id
+     AND trainer.created_source IS DISTINCT FROM 'branch_created'
+     AND link.status = 'pending'`,
+  "ALTER TABLE trainer_branch_links DROP CONSTRAINT IF EXISTS trainer_branch_links_status_check",
+  "ALTER TABLE trainer_branch_links ADD CONSTRAINT trainer_branch_links_status_check CHECK (status IN ('pending', 'active', 'inactive', 'archived', 'rejected'))",
   "ALTER TABLE trainer_branch_links ADD COLUMN IF NOT EXISTS sort_order integer NOT NULL DEFAULT 0",
   "CREATE INDEX IF NOT EXISTS trainer_branch_links_club_sort_idx ON trainer_branch_links (club_branch_id, sort_order)",
   `UPDATE trainer_branch_links AS link

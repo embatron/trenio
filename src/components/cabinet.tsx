@@ -1313,6 +1313,7 @@ a.cabinet-person:hover img, a.cabinet-person:hover .cabinet-person__mark { box-s
 .club-edit-fold .club-fold__chevron path { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .club-edit-fold.is-open .club-fold__chevron { transform: rotate(180deg); }
 .club-edit-fold__body { display: grid; gap: 12px; min-width: 0; }
+.club-block-save { display: flex; justify-content: flex-start; padding-top: 4px; }
 .club-edit-fold__body[hidden] { display: none; }
 .club-fold__aside { display: inline-flex; align-items: center; gap: 8px; }
 .club-add-plus { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: rgba(var(--primary-rgb), 0.12); color: rgba(var(--primary-rgb), 0.55); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
@@ -1371,13 +1372,36 @@ html.is-trainer-drag, html.is-trainer-drag * { cursor: grabbing !important; }
 .club-trainer-cards__plus:hover, .club-trainer-cards__plus:focus-visible { background: rgba(var(--primary-rgb), 0.2); color: rgba(var(--primary-rgb), 0.78); }
 .club-trainer-cards__empty { margin: 0; }
 .club-trainer-cards__empty a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: var(--fw-ui); }
-.club-trainer-cards--pick { gap: 8px; }
+.club-trainer-cards--pick { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.club-trainer-cards--pick > li { display: flex; }
+.club-trainer-cards--pick > li > button { height: 100%; }
+.club-group-editor .club-trainer-cards__check { pointer-events: auto; cursor: pointer; }
 .club-group-editor__coach { display: grid; gap: 8px; }
 .club-group-editor__coach > span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .club-group-editor__none { justify-self: start; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
 .club-group-editor__none.is-on { border-color: var(--primary); color: var(--primary); }
-@media (max-width: 960px) { .club-trainer-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 359px) { .club-trainer-cards { grid-template-columns: 1fr; } }
+.club-trainer-view { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin: 0 0 8px; }
+.club-trainer-view button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.club-trainer-view button svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.club-trainer-view button.is-on { color: var(--primary); background: rgba(var(--primary-rgb), 0.12); }
+.club-trainer-view button:hover,
+.club-trainer-view button:focus-visible { color: var(--primary); }
+.club-trainer-cards.is-rows { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.club-trainer-cards.is-rows > li > a,
+.club-trainer-cards.is-rows > li > span:not(.club-trainer-cards__ghost),
+.club-trainer-cards.is-rows > li > button { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 64px; padding: 8px 12px 8px 10px; text-align: left; }
+.club-trainer-cards.is-rows .club-trainer-cards__grip,
+.club-trainer-cards.is-rows .club-trainer-cards__check { position: static; }
+.club-trainer-cards.is-rows .club-trainer-cards__check { margin-left: auto; }
+.club-trainer-cards.is-rows .user-avatar,
+.club-trainer-cards.is-rows .user-avatar--fit { width: 44px; height: 44px; max-width: 44px; }
+.club-trainer-cards.is-rows .trainer-name { flex: 1 1 auto; align-items: flex-start; width: auto; text-align: left; }
+.club-trainer-cards.is-rows .club-trainer-cards__plus { min-height: 64px; }
+@media (max-width: 960px) { .club-trainer-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .club-trainer-cards.is-rows { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 359px) {
+  .club-trainer-cards { grid-template-columns: 1fr; }
+  .club-trainer-cards.club-trainer-cards--pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (prefers-reduced-motion: reduce) {
   .club-trainer-cards > li { transition: none; }
   .club-trainer-cards > li.is-dragging .club-trainer-cards__ghost { border-style: solid; }

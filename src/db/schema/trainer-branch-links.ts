@@ -4,7 +4,7 @@ import { boolean, check, index, integer, pgTable, timestamp, uniqueIndex, uuid, 
 import { clubBranches } from "./club-branches";
 import { trainerProfiles } from "./trainer-profiles";
 
-export const TRAINER_BRANCH_LINK_STATUSES = ["pending", "active", "archived", "rejected"] as const;
+export const TRAINER_BRANCH_LINK_STATUSES = ["pending", "active", "inactive", "archived", "rejected"] as const;
 export const TRAINER_BRANCH_LINK_SOURCES = ["trainer_added", "branch_added", "admin_added"] as const;
 
 export type TrainerBranchLinkStatus = (typeof TRAINER_BRANCH_LINK_STATUSES)[number];
@@ -34,7 +34,7 @@ export const trainerBranchLinks = pgTable(
     index("trainer_branch_links_club_sort_idx").on(table.clubBranchId, table.sortOrder),
     check(
       "trainer_branch_links_status_check",
-      sql`${table.status} IN ('pending', 'active', 'archived', 'rejected')`,
+      sql`${table.status} IN ('pending', 'active', 'inactive', 'archived', 'rejected')`,
     ),
     check(
       "trainer_branch_links_source_check",

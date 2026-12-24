@@ -23,10 +23,11 @@ export function uniqueOwnedTrainers(rows: ClubOwnedTrainer[]): ClubOwnedTrainer[
     const current = bySlug.get(row.slug);
     if (!current) {
       order.push(row.slug);
-      bySlug.set(row.slug, { ...row, halls: [row.clubName] });
+      bySlug.set(row.slug, { ...row, halls: row.clubName ? [row.clubName] : [] });
       continue;
     }
-    if (!current.halls.includes(row.clubName)) current.halls.push(row.clubName);
+    if (row.clubName && !current.halls.includes(row.clubName)) current.halls.push(row.clubName);
+    if (!current.clubSlug && row.clubSlug) current.clubSlug = row.clubSlug;
   }
   return order.map((slug) => {
     const row = bySlug.get(slug);

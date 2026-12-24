@@ -1,4 +1,4 @@
-import { and, desc, eq, like, or } from "drizzle-orm";
+import { and, desc, eq, inArray, like, or } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import {
@@ -169,7 +169,12 @@ async function clubRevisionSnapshot(profileId: string): Promise<{ slug: string; 
     })
     .from(trainerBranchLinks)
     .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
-    .where(and(eq(trainerBranchLinks.clubBranchId, profileId), eq(trainerBranchLinks.status, "active")));
+    .where(
+      and(
+        eq(trainerBranchLinks.clubBranchId, profileId),
+        inArray(trainerBranchLinks.status, ["active", "inactive"]),
+      ),
+    );
   const phones = contacts.filter((contact) => contact.kind === "phone").map((contact) => contact.value);
   const one = (kind: string) => contacts.find((contact) => contact.kind === kind)?.value ?? "";
   const photos = clubGalleryPhotos(card.photos).map((photo) =>

@@ -11,7 +11,7 @@
       {
         "id": "club",
         "label": "Тренер от клуба",
-        "when": "trainer_profiles.created_source is branch_created and trainer_branch_links is active for this club"
+        "when": "trainer_profiles.created_source is branch_created and the card belongs to this club account"
       },
       {
         "id": "independent",
@@ -19,7 +19,7 @@
         "when": "any other trainer card"
       }
     ],
-    "rule": "The two states follow different logic. Every trainer card on the club page opens the club dialog with «Записаться», and the club handles that booking. The trainer's own page still books the trainer. Binding an independent trainer waits for that trainer to confirm in messages."
+    "rule": "The two states follow different logic. Every trainer card on the club page opens the club dialog with «Записаться», and the club handles that booking. The trainer's own page still books the trainer. Binding an independent trainer is to the club account and waits for that trainer to confirm in messages. Pinning that trainer, or a club-created card, to a specific hall is optional."
   },
   "card": [
     { "key": "name", "label": "Название", "column": "club_branches.name", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
@@ -47,7 +47,7 @@
     { "key": "telegram", "label": "Telegram", "column": "contact_points.telegram", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "instagram", "label": "Instagram", "column": "contact_points.instagram", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
     { "key": "email", "label": "Почта", "column": "contact_points.email", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": false },
-    { "key": "trainers", "label": "Тренеры", "column": "trainer_branch_links", "public": true, "writers": ["owner", "manager", "staff"], "required": false }
+    { "key": "trainers", "label": "Тренеры", "column": "club_account_trainers", "public": true, "writers": ["owner", "manager", "staff"], "required": false }
   ],
   "legal": [
     { "key": "name", "label": "Название", "column": "club_branches.name", "public": true, "writers": ["owner", "manager", "editor", "staff"], "required": true },
