@@ -13,8 +13,16 @@ import { sendMessage, type MessageActor } from "@/lib/messages/service";
 const databaseUrl = scriptEnv().DATABASE_URL;
 if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
 
-const SLOT = "2026-12-20T15:00:00.000Z";
-const OTHER = "2026-12-21T15:00:00.000Z";
+function soonSlot(days: number) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  date.setUTCHours(15, 0, 0, 0);
+  return date.toISOString();
+}
+
+const SLOT = soonSlot(2);
+const OTHER = soonSlot(3);
+const LATER = soonSlot(4);
 const PAST = "2020-01-15T15:00:00.000Z";
 
 async function letterRow(sql: postgres.Sql, conversationId: string) {
@@ -43,7 +51,7 @@ async function messageCount(sql: postgres.Sql, conversationId: string) {
   return row?.count ?? 0;
 }
 
-test("one open request, a past confirm, and the morning letter stay consistent", async () => {
+test("a second time, a received duplicate, a past confirm, and the morning letter stay consistent", async () => {
   assert.ok(databaseUrl, "the dev server database");
   const sql = postgres(databaseUrl!, { max: 1 });
   const tag = randomUUID().slice(0, 8);
@@ -55,11 +63,6 @@ test("one open request, a past confirm, and the morning letter stay consistent",
   const client: MessageActor = { id: clientId, roles: ["user"] };
   const trainer: MessageActor = { id: trainerId, roles: ["trainer"] };
   try {
-    const [index] = await sql<{ name: string | null }[]>`
-      select indexname as name from pg_indexes where indexname = 'session_requests_one_open'
-    `;
-    assert.ok(index?.name, "session_requests_one_open");
-
     await sql`
       insert into users (id, email, password_hash, password_set_at, first_name, last_name, status, mail_messages, push_messages, email_verified_at)
       values
@@ -89,15 +92,29 @@ test("one open request, a past confirm, and the morning letter stay consistent",
       clientId: randomUUID(),
     });
     const conversationId = opened.conversationId;
+    await proposeSession(client, { conversationId, slots: [OTHER], clientId: randomUUID() });
+    assert.equal(await messageCount(sql, conversationId), 2);
+    await proposeSession(client, { conversationId, slots: [SLOT], clientId: randomUUID() });
+    assert.equal(await messageCount(sql, conversationId), 3);
+    const [firstOffer] = await sql<{ id: string }[]>`
+      select min(message_id)::text as id from session_requests where conversation_id = ${conversationId}
+    `;
+    await sql`
+      insert into conversation_reads (conversation_id, user_id, last_delivered_message_id, last_read_message_id)
+      values (${conversationId}, ${trainerId}, ${Number(firstOffer.id)}, ${Number(firstOffer.id)})
+      on conflict (conversation_id, user_id) do update
+        set last_delivered_message_id = excluded.last_delivered_message_id,
+            last_read_message_id = excluded.last_read_message_id
+    `;
     await assert.rejects(
-      () => proposeSession(client, { conversationId, slots: [OTHER], clientId: randomUUID() }),
+      () => proposeSession(client, { conversationId, slots: [SLOT], clientId: randomUUID() }),
       (error: unknown) => {
         assert.ok(error instanceof AuthError);
-        assert.match(error.message, /открытый запрос/);
+        assert.match(error.message, /уже получен/);
         return true;
       },
     );
-    assert.equal(await messageCount(sql, conversationId), 1);
+    assert.equal(await messageCount(sql, conversationId), 3);
 
     const morning = await waitForLetter(sql, conversationId);
     assert.ok(new Date(morning.dueAt).getTime() > Date.now() + 60 * 60 * 1000);
@@ -116,7 +133,10 @@ test("one open request, a past confirm, and the morning letter stay consistent",
     assert.ok(new Date(kept.dueAt).getTime() > Date.now() + 60 * 60 * 1000);
 
     const [request] = await sql<{ id: string }[]>`
-      select id from session_requests where conversation_id = ${conversationId} and status = 'open'
+      select id from session_requests
+      where conversation_id = ${conversationId} and status = 'open'
+      order by created_at
+      limit 1
     `;
     const before = await messageCount(sql, conversationId);
     const raced = await Promise.allSettled([
@@ -131,9 +151,12 @@ test("one open request, a past confirm, and the morning letter stay consistent",
     `;
     assert.ok(closed.status === "confirmed" || closed.status === "declined");
 
-    await proposeSession(client, { conversationId, slots: [SLOT], clientId: randomUUID() });
+    await proposeSession(client, { conversationId, slots: [LATER], clientId: randomUUID() });
     const [again] = await sql<{ id: string }[]>`
-      select id from session_requests where conversation_id = ${conversationId} and status = 'open'
+      select id from session_requests
+      where conversation_id = ${conversationId} and status = 'open'
+      order by created_at desc
+      limit 1
     `;
     await sql`
       update session_requests

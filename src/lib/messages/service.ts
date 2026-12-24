@@ -1265,8 +1265,43 @@ export async function uploadMessageFile(
   return { id: input.id, bytes: byteSize, ext: sniffed.file.ext };
 }
 
-const OPEN_SESSION_MESSAGE =
-  "В этом диалоге уже есть открытый запрос. Ответьте на него или предложите другое время в карточке.";
+const RECEIVED_SESSION_MESSAGE =
+  "Этот запрос на это время уже получен. Дождитесь ответа или выберите другое время.";
+
+function sameWeekStarts(left: (string | null)[] | null, right: (string | null)[] | null) {
+  if (!left || !right || left.length !== 7 || right.length !== 7) return false;
+  return left.every((value, index) => (value || null) === (right[index] || null));
+}
+
+function liveSessionStarts(row: {
+  slots: unknown;
+  offerLines: unknown;
+  awaiting: string | null;
+}) {
+  const slots = slotList(row.slots);
+  const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
+  return readOfferLines(row.offerLines, slots, awaiting)
+    .filter((line) => !line.struck)
+    .map((line) => line.start);
+}
+
+function sameSessionOffer(
+  row: {
+    slots: unknown;
+    weekStarts: unknown;
+    offerLines: unknown;
+    awaiting: string | null;
+    aboutTrainerId: string | null;
+  },
+  offer: { slots: string[]; weekStarts: (string | null)[] | null },
+  aboutTrainerId: string | null,
+) {
+  if ((row.aboutTrainerId || null) !== (aboutTrainerId || null)) return false;
+  const week = readWeekStarts(row.weekStarts);
+  if (offer.weekStarts || week) return sameWeekStarts(week, offer.weekStarts);
+  const live = new Set(liveSessionStarts(row));
+  return offer.slots.some((slot) => live.has(slot));
+}
 
 type SessionDecision = {
   requestId: string;
@@ -1497,11 +1532,46 @@ export async function sendMessage(
     }
     if (sessionOffer) {
       const open = await tx
-        .select({ id: sessionRequests.id })
+        .select({
+          id: sessionRequests.id,
+          messageId: sessionRequests.messageId,
+          status: sessionRequests.status,
+          slots: sessionRequests.slots,
+          weekStarts: sessionRequests.weekStarts,
+          offerLines: sessionRequests.offerLines,
+          awaiting: sessionRequests.awaiting,
+          aboutTrainerId: messages.aboutTrainerId,
+        })
         .from(sessionRequests)
-        .where(and(eq(sessionRequests.conversationId, conversationId), eq(sessionRequests.status, "open")))
+        .innerJoin(messages, eq(messages.id, sessionRequests.messageId))
+        .where(
+          and(
+            eq(sessionRequests.conversationId, conversationId),
+            or(eq(sessionRequests.status, "open"), eq(sessionRequests.status, "confirmed")),
+          ),
+        )
         .for("update");
-      if (open.length > 0) throw new AuthError(OPEN_SESSION_MESSAGE, "VALIDATION");
+      const ownerId = loaded.profile.ownerUserId;
+      const [receipt] = ownerId
+        ? await tx
+            .select({
+              read: conversationReads.lastReadMessageId,
+              delivered: conversationReads.lastDeliveredMessageId,
+            })
+            .from(conversationReads)
+            .where(and(eq(conversationReads.conversationId, conversationId), eq(conversationReads.userId, ownerId)))
+            .limit(1)
+        : [];
+      const seen = Math.max(
+        receipt?.read == null ? 0 : asNumber(receipt.read),
+        receipt?.delivered == null ? 0 : asNumber(receipt.delivered),
+      );
+      const blocked = open.some((row) => {
+        if (!sameSessionOffer(row, sessionOffer, aboutTrainerId)) return false;
+        if (row.status === "confirmed") return true;
+        return seen >= asNumber(row.messageId);
+      });
+      if (blocked) throw new AuthError(RECEIVED_SESSION_MESSAGE, "VALIDATION");
     }
     const inserted = await tx
       .insert(messages)
@@ -1562,7 +1632,7 @@ export async function sendMessage(
           weekStarts: sessionOffer.weekStarts,
         });
       } catch (error) {
-        if (isUniqueViolation(error)) throw new AuthError(OPEN_SESSION_MESSAGE, "VALIDATION");
+        if (isUniqueViolation(error)) throw new AuthError("Не удалось отправить запрос.", "VALIDATION");
         throw error;
       }
     }

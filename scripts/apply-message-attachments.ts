@@ -184,20 +184,7 @@ const STATEMENTS = [
   "CREATE UNIQUE INDEX IF NOT EXISTS session_requests_message_unique ON session_requests (message_id)",
   "CREATE INDEX IF NOT EXISTS session_requests_conversation_idx ON session_requests (conversation_id, updated_at DESC)",
   "COMMENT ON TABLE session_requests IS 'A training-time offer on one message. awaiting is the side that must answer.'",
-  "ALTER TABLE session_requests DROP CONSTRAINT IF EXISTS session_requests_slots",
-  `ALTER TABLE session_requests ADD CONSTRAINT session_requests_slots CHECK (
-     jsonb_typeof(slots) = 'array' AND jsonb_array_length(slots) BETWEEN 1 AND 12
-   )`,
-  `UPDATE session_requests AS older
-   SET status = 'declined', awaiting = NULL, updated_at = now()
-   WHERE status = 'open'
-     AND EXISTS (
-       SELECT 1 FROM session_requests AS newer
-       WHERE newer.conversation_id = older.conversation_id
-         AND newer.status = 'open'
-         AND (newer.updated_at, newer.id) > (older.updated_at, older.id)
-     )`,
-  "CREATE UNIQUE INDEX IF NOT EXISTS session_requests_one_open ON session_requests (conversation_id) WHERE status = 'open'",
+  "DROP INDEX IF EXISTS session_requests_one_open",
   "ALTER TABLE session_requests ADD COLUMN IF NOT EXISTS offer_lines jsonb NOT NULL DEFAULT '[]'::jsonb",
   "COMMENT ON COLUMN session_requests.offer_lines IS 'Card lines: a struck time stays, and a replacement is nested under it.'",
   "ALTER TABLE session_requests ADD COLUMN IF NOT EXISTS week_starts jsonb",

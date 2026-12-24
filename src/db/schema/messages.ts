@@ -265,7 +265,6 @@ export const sessionRequests = pgTable(
   },
   (table) => [
     uniqueIndex("session_requests_message_unique").on(table.messageId),
-    uniqueIndex("session_requests_one_open").on(table.conversationId).where(sql`${table.status} = 'open'`),
     index("session_requests_conversation_idx").on(table.conversationId, table.updatedAt.desc()),
     check("session_requests_status", sql`${table.status} in ('open', 'confirmed', 'declined')`),
     check("session_requests_awaiting", sql`${table.awaiting} is null or ${table.awaiting} in ('client', 'trainer')`),
