@@ -53,7 +53,7 @@ export const trainerBasicsInputSchema = z.object({
   phone: z.string().trim().max(32).optional().default(""),
   instagram: z.string().trim().max(300).optional().default(""),
   telegram: z.string().trim().max(300).optional().default(""),
-  formats: z.array(z.enum(["individual", "group"])).max(2),
+  formats: z.array(z.enum(["individual", "group", "online", "offline"])).max(4),
   audiences: z.array(z.enum(["adult", "teen", "kid"])).max(3),
   photos: z.array(z.string().max(2_200_000)).max(9).optional().default([]),
   certificates: z.array(z.object({
@@ -65,7 +65,7 @@ export const trainerBasicsInputSchema = z.object({
 
 export type TrainerBasicsInput = z.infer<typeof trainerBasicsInputSchema>;
 
-const FORMATS = new Set<TrainerFormat>(["individual", "group"]);
+const FORMATS = new Set<TrainerFormat>(["individual", "group", "online", "offline"]);
 const AUDIENCES = new Set<TrainerAudience>(["adult", "teen", "kid"]);
 
 export async function buildTrainerSignupDraft(input: TrainerBasicsInput): Promise<TrainerSignupDraft> {

@@ -91,7 +91,7 @@ type AreaFilters = {
   sports: string[];
   city: string;
   audience: "self" | "child" | null;
-  formats: Array<"individual" | "group">;
+  formats: Array<"individual" | "group" | "online" | "offline">;
   minExperience: number | null;
   priceMin: number | null;
   priceMax: number | null;
@@ -111,7 +111,7 @@ function isAudience(value: unknown): value is TrainerAudience {
 }
 
 function isFormat(value: unknown): value is TrainerFormat {
-  return value === "individual" || value === "group";
+  return value === "individual" || value === "group" || value === "online" || value === "offline";
 }
 
 function foldCity(value: string) {
@@ -349,7 +349,7 @@ function toMapTrainer(row: {
   photos: string[] | null;
   sports: Array<{ slug?: string; parentSlug?: string; label?: string }> | null;
   audiences: Array<"adult" | "teen" | "kid"> | null;
-  formats: Array<"individual" | "group"> | null;
+  formats: Array<"individual" | "group" | "online" | "offline"> | null;
   priceFrom: number | null;
   experienceYears: number | null;
   trainingPlaces: unknown;

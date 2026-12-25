@@ -522,7 +522,7 @@ type TrainerCard = {
   badge?: string;
   experience: number;
   audiences: Array<"adult" | "kid" | "teen">;
-  formats: Array<"individual" | "group">;
+  formats: Array<"individual" | "group" | "online" | "offline">;
   sportSlugs: string[];
   sportParents: string[];
   phone: string;
@@ -1083,7 +1083,7 @@ export function CategoryCatalogPage({
     };
   }, [filtersOpen]);
   const [audience, setAudience] = useState<"self" | "child" | null>(null);
-  const [formats, setFormats] = useState<Array<"individual" | "group">>([]);
+  const [formats, setFormats] = useState<Array<"individual" | "group" | "online" | "offline">>([]);
   const [minExperience, setMinExperience] = useState<number | null>(null);
   const [sort, setSort] = useState<CatalogFilterMemory["sort"]>("popular");
   const filtersRef = useRef<CatalogFilterMemory>(emptyCatalogFilters);

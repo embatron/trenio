@@ -34,7 +34,7 @@ export type CatalogTrainerSource = {
   sports: SportSource[] | null;
   primarySport: SportSource | null;
   audiences: Array<"adult" | "teen" | "kid"> | null;
-  formats: Array<"individual" | "group"> | null;
+  formats: Array<"individual" | "group" | "online" | "offline"> | null;
   city: string;
   citySlug: string;
   district: string;

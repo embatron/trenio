@@ -82,7 +82,7 @@ export const trainerProfiles = pgTable(
     sports: jsonb("sports").$type<TrainerSportRecord[]>().notNull().default([]),
     primarySport: jsonb("primary_sport").$type<TrainerSportRecord | null>(),
     audiences: jsonb("audiences").$type<Array<"adult" | "teen" | "kid">>().notNull().default([]),
-    formats: jsonb("formats").$type<Array<"individual" | "group">>().notNull().default([]),
+    formats: jsonb("formats").$type<Array<"individual" | "group" | "online" | "offline">>().notNull().default([]),
     city: varchar("city", { length: 120 }).notNull().default(""),
     citySlug: varchar("city_slug", { length: 18 }).notNull().default(""),
     district: varchar("district", { length: 120 }).notNull().default(""),

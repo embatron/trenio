@@ -7,7 +7,7 @@ import { DEFAULT_SEARCH_CITY, resolveSearchCity } from "@/lib/catalog/search-cit
 import { renderSportSuggestions } from "@/lib/catalog/sport-suggestions";
 
 export type CatalogSearchAudience = "adult" | "child";
-export type CatalogSearchFormat = "individual" | "group";
+export type CatalogSearchFormat = "individual" | "group" | "online" | "offline";
 
 const SYNC_EVENT = "trenio-search-sync";
 
@@ -190,7 +190,8 @@ export function CatalogSearchForm({
     };
 
     const setFormat = (value: string, broadcast: boolean) => {
-      activeFormat = value === "group" ? "group" : "individual";
+      activeFormat =
+        value === "group" || value === "online" || value === "offline" ? value : "individual";
       paintChoice("format", activeFormat);
       if (broadcast) publish({ format: activeFormat });
     };
@@ -343,6 +344,12 @@ export function CatalogSearchForm({
             </button>
             <button className={`format-tab${format === "group" ? " is-active" : ""}`} type="button" data-format="group">
               в группе
+            </button>
+            <button className={`format-tab${format === "online" ? " is-active" : ""}`} type="button" data-format="online">
+              онлайн
+            </button>
+            <button className={`format-tab${format === "offline" ? " is-active" : ""}`} type="button" data-format="offline">
+              офлайн
             </button>
           </span>
         </div>
