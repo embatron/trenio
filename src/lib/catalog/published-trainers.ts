@@ -14,6 +14,14 @@ export function isTrainerFormat(value: unknown): value is TrainerFormat {
   return typeof value === "string" && (TRAINER_FORMAT_IDS as readonly string[]).includes(value);
 }
 
+/** Search-row choices. Online and offline stay on the card and in catalog filters. */
+export const CATALOG_SEARCH_FORMAT_IDS = ["individual", "group"] as const;
+export type CatalogSearchFormatId = (typeof CATALOG_SEARCH_FORMAT_IDS)[number];
+
+export function catalogSearchFormat(value: unknown): CatalogSearchFormatId {
+  return value === "group" ? "group" : "individual";
+}
+
 export const TRAINER_AUDIENCE_OPTIONS: Array<{ id: TrainerAudience; label: string }> = [
   { id: "adult", label: "Взрослые" },
   { id: "kid", label: "Дети" },
