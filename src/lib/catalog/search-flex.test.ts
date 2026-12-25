@@ -163,11 +163,13 @@ test("a section can be stored, and the gym phrase drops по", () => {
   assert.equal(catalogSportByName("exotic pole")?.slug, "pole-dance");
   assert.equal(catalogSportByName("танцы на пилоне")?.slug, "pole-dance");
   assert.equal(catalogSportByName("хай хилс")?.slug, "high-heels");
+  assert.equal(catalogSportByName("girly choreo")?.slug, "girly-choreo");
+  assert.equal(catalogSportByName("гирли хорео")?.slug, "girly-choreo");
   assert.equal(trainerSportsFromSlugs(["pole-dance"]).sports[0]?.label, "Pole/Exotic Pole Dance");
   assert.equal(trainerSportsFromSlugs(["pole-dance"]).sports[0]?.parentSlug, "tancy");
   assert.deepEqual(
     listCatalogSports().filter((sport) => sport.parentSlug === "tancy" && sport.level === 2).map((sport) => sport.slug),
-    ["sovremennye", "balnye", "hip-hop", "deti", "klassika", "brejking", "chirliding", "pole-dance", "high-heels"],
+    ["sovremennye", "balnye", "hip-hop", "deti", "klassika", "brejking", "chirliding", "pole-dance", "high-heels", "girly-choreo"],
   );
   assert.equal(trainerSportsFromSlugs(["edinoborstva"]).sports[0]?.label, "Единоборства");
   assert.equal(trainerSportsFromSlugs(["yoga"]).sports[0]?.label, "Йога");
