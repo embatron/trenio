@@ -179,11 +179,11 @@ export const proposeSessionFn = createServerFn({ method: "POST" })
 
 export const proposeClubLinkFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
-  .validator(z.object({ conversationId: z.string().uuid() }))
+  .validator(z.object({ conversationId: z.string().uuid(), clubSlug: z.string().trim().min(1).max(30).optional() }))
   .handler(async ({ data, context }) => {
     try {
       const { proposeClubLinkInConversation } = await import("@/lib/clubs/club-link.server");
-      const result = await proposeClubLinkInConversation(context.user, data.conversationId);
+      const result = await proposeClubLinkInConversation(context.user, data.conversationId, data.clubSlug);
       logMessage("message.session", context.user.id, "Запрос привязки отправлен.", result.conversationId);
       return result;
     } catch (error) {
@@ -242,6 +242,18 @@ export const listMySessionsFn = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     try {
       return await listMySessions(context.user);
+    } catch (error) {
+      rethrowMessage(error, "message.session", context.user.id);
+    }
+  });
+
+export const countWaitingSessionsFn = createServerFn({ method: "POST" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({}))
+  .handler(async ({ context }) => {
+    try {
+      const { countWaitingSessions } = await import("@/lib/messages/session-service");
+      return await countWaitingSessions(context.user);
     } catch (error) {
       rethrowMessage(error, "message.session", context.user.id);
     }

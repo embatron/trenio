@@ -6,7 +6,7 @@ import { CabinetNotice } from "@/components/cabinet";
 import { CalendarMark, SessionPicker } from "@/components/messages/session-picker";
 import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { directMessageHref } from "@/lib/auth/roles";
+import { directMessageHref, hasAnyRole } from "@/lib/auth/roles";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { reviewTextLength } from "@/lib/catalog/review-html";
 import { newMessageClientId } from "@/lib/messages/attachments";
@@ -159,6 +159,7 @@ export function ProfileBookButton({
   }, [user, locked, owned, hold, draftText]);
 
   if (owned && !keepForOwner) return null;
+  if (user && hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"])) return null;
   const className = variant === "group"
     ? "club-group-book"
     : compact
@@ -230,7 +231,8 @@ export function ProfileBookButton({
           aboutTrainerSlug: about,
         },
       });
-      setSentHref(thread);
+      if (thread) window.location.assign(thread);
+      else setSentHref(thread);
     } catch (caught) {
       setError(authErrorMessage(caught));
     } finally {
@@ -299,7 +301,8 @@ export function ProfileBookButton({
           context={note}
           onSubmit={async (slots) => {
             await propose({ data: { trainerProfileSlug: slug, slots, clientId: newMessageClientId(), aboutTrainerSlug: about } });
-            setSentHref(thread);
+            if (thread) window.location.assign(thread);
+            else setSentHref(thread);
           }}
         />
       ) : null}

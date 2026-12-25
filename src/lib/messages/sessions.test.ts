@@ -84,8 +84,8 @@ test("a weekly schedule keeps the day and time marks", () => {
     { id: "1", status: "confirmed", awaiting: null, slots: [], chosen: null, weekStarts: starts },
     "trainer",
   );
-  assert.equal(accepted.headline, "Принято");
-  assert.equal(accepted.waitLabel, "Принято");
+  assert.equal(accepted.headline, "Подтверждено");
+  assert.equal(accepted.waitLabel, "Подтверждено");
   const two = answerSession(open, "trainer", "counter", null, ["2026-12-16T15:00:00.000Z", "2026-12-17T07:00:00.000Z"], NOW);
   assert.equal(two.ok, false);
   const one = answerSession(open, "trainer", "counter", null, ["2026-12-16T15:00:00.000Z"], NOW);
@@ -135,6 +135,8 @@ test("the ball moves to the other side, and only that side can close the offer",
   const card = sessionCard(
     { id: "1", status: "open", awaiting: "trainer", slots, chosen: null, lines: open.lines },
     "trainer",
+    "trainer",
+    NOW,
   );
   assert.equal(card.yours, true);
   assert.equal(card.waitLabel, "Ваш ответ");
@@ -143,6 +145,8 @@ test("the ball moves to the other side, and only that side can close the offer",
   const waiting = sessionCard(
     { id: "1", status: "open", awaiting: "trainer", slots, chosen: null, lines: open.lines },
     "client",
+    "trainer",
+    NOW,
   );
   assert.equal(waiting.yours, false);
   assert.equal(waiting.waitLabel, "Ожидает ответа тренера");
@@ -152,6 +156,7 @@ test("the ball moves to the other side, and only that side can close the offer",
     { id: "1", status: "open", awaiting: "trainer", slots, chosen: null, lines: open.lines },
     "client",
     "club",
+    NOW,
   );
   assert.equal(waitingClub.waitLabel, "Ожидает ответа клуба");
   assert.equal(waitingClub.headline, "Вы запросили тренировку:");
@@ -160,6 +165,7 @@ test("the ball moves to the other side, and only that side can close the offer",
     { id: "1", status: "open", awaiting: "client", slots: [slots[0]], chosen: null },
     "client",
     "club",
+    NOW,
   );
   assert.equal(clubOffer.headline, "Клуб предложил тренировку:");
   assert.equal(clubOffer.waitLabel, "Ваш ответ");
@@ -168,6 +174,7 @@ test("the ball moves to the other side, and only that side can close the offer",
     { id: "1", status: "open", awaiting: "client", slots: [slots[0]], chosen: null },
     "trainer",
     "club",
+    NOW,
   );
   assert.equal(clubAsked.headline, "Вы предложили тренировку:");
   assert.equal(clubAsked.waitLabel, "Ожидает ответа клиента");
@@ -198,9 +205,31 @@ test("the ball moves to the other side, and only that side can close the offer",
         lines: swapped.value.state.lines,
       },
       "client",
+      "trainer",
+      NOW,
     );
     assert.equal(shown.lines[0]?.struck, true);
     assert.equal(shown.lines[1]?.yours, true);
     assert.equal(shown.headline, "Вы запросили тренировку:");
   }
+});
+
+test("a confirmed booking can be cancelled, and a past open card is marked", () => {
+  const slots = ["2026-12-16T15:00:00.000Z"];
+  const open = openSession("client", slots);
+  const confirmed = answerSession(open, "trainer", "confirm", slots[0], null, NOW);
+  assert.equal(confirmed.ok, true);
+  if (!confirmed.ok) return;
+  const cancelled = answerSession(confirmed.value.state, "client", "cancel", null, null, NOW);
+  assert.equal(cancelled.ok, true);
+  if (cancelled.ok) assert.equal(cancelled.value.state.status, "cancelled");
+  const expired = sessionCard(
+    { id: "1", status: "open", awaiting: "trainer", slots, chosen: null, lines: open.lines },
+    "trainer",
+    "trainer",
+    Date.parse("2026-12-16T15:02:00.000Z"),
+  );
+  assert.equal(expired.waitLabel, "Время прошло");
+  assert.equal(expired.lines[0]?.past, true);
+  assert.equal(answerSession(open, "trainer", "cancel", null, null, NOW).ok, false);
 });

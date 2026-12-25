@@ -392,9 +392,9 @@ function StaffThreads() {
           await thread.refetch();
           await list.refetch();
         }}
-        onLinkTrainer={async () => {
+        onLinkTrainer={async (clubSlug) => {
           if (!openId) return;
-          await proposeLinkFn({ data: { conversationId: openId } });
+          await proposeLinkFn({ data: { conversationId: openId, clubSlug } });
           await thread.refetch();
           await list.refetch();
         }}

@@ -54,7 +54,7 @@ export function sessionWindowEnd(now = Date.now()): MinskParts | null {
 export type SessionSide = "client" | "trainer";
 /** The card that owns the trainer side of a request. A club owner is still `trainer` in `awaiting`. */
 export type SessionParty = "trainer" | "club";
-export type SessionStatus = "open" | "confirmed" | "declined";
+export type SessionStatus = "open" | "confirmed" | "declined" | "cancelled";
 
 /** One time on the card. A struck line can keep the replacement nested under it. */
 export type OfferLine = {
@@ -83,6 +83,8 @@ export type SessionLine = {
   struck: boolean;
   yours: boolean;
   nest: boolean;
+  /** This live time is more than 60 seconds in the past. */
+  past: boolean;
 };
 
 export type SessionCardDto = {
@@ -354,7 +356,7 @@ export function openWeekSession(by: SessionSide, weekStarts: readonly (string | 
 export function answerSession(
   state: SessionState,
   actor: SessionSide,
-  action: "confirm" | "decline" | "counter",
+  action: "confirm" | "decline" | "counter" | "cancel",
   slot: string | null,
   nextSlots: readonly string[] | null,
   now = Date.now(),
@@ -365,6 +367,15 @@ export function answerSession(
   if (action === "decline" && state.status === "declined") {
     return { ok: true, value: { state, changed: false } };
   }
+  if (action === "cancel") {
+    if (state.status === "cancelled") return { ok: true, value: { state, changed: false } };
+    if (state.status !== "confirmed") return { ok: false, message: "Отменить можно только подтверждённую запись." };
+    return {
+      ok: true,
+      value: { state: { ...state, status: "cancelled", awaiting: null }, changed: true },
+    };
+  }
+  if (state.status === "cancelled") return { ok: false, message: "Этот запрос уже закрыт." };
   if (state.weekStarts && state.slots.length === 0) {
     if (state.status !== "open") return { ok: false, message: "Этот запрос уже закрыт." };
     if (state.awaiting !== actor) return { ok: false, message: "Сейчас отвечает другая сторона." };
@@ -482,6 +493,7 @@ export function sessionWaitLabel(
 ): string {
   if (status === "confirmed") return "Подтверждено";
   if (status === "declined") return "Отклонено";
+  if (status === "cancelled") return "Отменено";
   if (yours) return "Ваш ответ";
   if (awaiting === "trainer") return party === "club" ? "Ожидает ответа клуба" : "Ожидает ответа тренера";
   if (awaiting === "client") return "Ожидает ответа клиента";
@@ -526,6 +538,7 @@ export function sessionHeadline(
 ): string {
   if (status === "confirmed") return "Подтверждено";
   if (status === "declined") return "Отклонено";
+  if (status === "cancelled") return "Отменено";
   const owner = cardOwnerWord(party);
   const live = lines.filter((line) => !line.struck);
   const originals = live.filter((line) => !line.nest);
@@ -552,21 +565,26 @@ export function sessionCard(
   },
   viewer: SessionSide | null,
   party: SessionParty = "trainer",
+  now = Date.now(),
 ): SessionCardDto {
   const weekStarts = row.weekStarts && row.slots.length === 0 ? readWeekStarts(row.weekStarts) : null;
   const week = weekStarts
     ? WEEK_SHORT.map((day, index) => ({ day, time: weekStarts[index] }))
     : null;
   const lines = row.lines && row.lines.length > 0 ? row.lines : linesFromSlots(row.slots, row.awaiting);
-  const view: SessionLine[] = row.status === "confirmed" && row.chosen
-    ? [{ start: row.chosen, label: formatSlotLabel(row.chosen), struck: false, yours: false, nest: false }]
+  const closed = row.status === "declined" || row.status === "cancelled";
+  const view: SessionLine[] = (row.status === "confirmed" || row.status === "cancelled") && row.chosen
+    ? [{ start: row.chosen, label: formatSlotLabel(row.chosen), struck: row.status === "cancelled", yours: false, nest: false, past: slotIsPast(row.chosen, now) }]
     : lines.map((line) => ({
       start: line.start,
       label: formatSlotLabel(line.start),
-      struck: row.status === "declined" || line.struck,
+      struck: closed || line.struck,
       yours: row.status === "open" && !line.struck && viewer != null && line.for === viewer,
       nest: line.nest,
+      past: slotIsPast(line.start, now),
     }));
+  const liveOpen = view.filter((line) => !line.struck);
+  const expired = !week && row.status === "open" && liveOpen.length > 0 && liveOpen.every((line) => line.past);
   const yours = week
     ? row.status === "open" && viewer != null && row.awaiting === viewer
     : view.some((line) => line.yours);
@@ -579,17 +597,33 @@ export function sessionCard(
     chosen: row.chosen,
     chosenLabel: row.chosen ? formatSlotLabel(row.chosen) : weekLabel,
     yours,
-    waitLabel: week && row.status === "confirmed" ? "Принято" : sessionWaitLabel(row.status, row.awaiting, yours, party),
-    headline: week && row.status === "confirmed"
-      ? "Принято"
-      : week && row.status === "open"
-        ? weekHeadline(row.awaiting, viewer, party)
-        : sessionHeadline(row.status, lines, party, viewer),
+    waitLabel: expired ? "Время прошло" : sessionWaitLabel(row.status, row.awaiting, yours, party),
+    headline: expired
+      ? "Время прошло"
+      : week && row.status === "confirmed"
+        ? "Подтверждено"
+        : week && row.status === "cancelled"
+          ? "Отменено"
+          : week && row.status === "open"
+            ? weekHeadline(row.awaiting, viewer, party)
+            : sessionHeadline(row.status, lines, party, viewer),
     lines: view,
     week,
     note: week ? (row.note ?? "").trim() : "",
     declineNote: declineNote(viewer, party, Boolean(week)),
   };
+}
+
+export function slotIsPast(start: string, now = Date.now()): boolean {
+  const at = new Date(start).getTime();
+  return Number.isFinite(at) && at < now - 60_000;
+}
+
+/** A dated open card whose every live time is already past. */
+export function sessionCardExpired(card: Pick<SessionCardDto, "status" | "week" | "lines">): boolean {
+  if (card.status !== "open" || card.week) return false;
+  const live = card.lines.filter((line) => !line.struck);
+  return live.length > 0 && live.every((line) => line.past);
 }
 
 export type SessionDay = {

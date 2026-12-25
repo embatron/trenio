@@ -139,7 +139,13 @@ function MeLayout() {
   const face = trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
   const clubOnly = hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]);
   const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
-    .filter((item) => item.id !== "clubs" || clubs.length > 0 || trainingClubs.length > 0)
+    .filter(
+      (item) =>
+        item.id !== "clubs" ||
+        clubs.length > 0 ||
+        trainingClubs.length > 0 ||
+        hasAnyRole(user.roles, ["club"]),
+    )
     .filter((item) => item.id !== "trainers" || clubs.length > 0)
     .filter((item) => item.id !== "blog" || hasAnyRole(user.roles, ["trainer", "club"]))
     .map((item) => {
@@ -150,6 +156,7 @@ function MeLayout() {
       if (named.id === "likes")
         return { ...named, badge: live ? live.trainerLikes : (views?.likes.total ?? 0) + clubCounts.likes };
       if (named.id === "favorites") return { ...named, badge: favoriteBadgeCount(favorites, favoriteKeys) };
+      if (named.id === "bookings") return { ...named, badge: live?.bookings ?? 0 };
       if (named.id === "clubs" && clubs.length > 0) {
         return { ...named, pages: clubMenuPages(clubs, "me") };
       }

@@ -27,6 +27,7 @@ export type CabinetLiveSnapshot = {
   accountReviews: number;
   trainerReviews: number;
   trainerLikes: number;
+  bookings: number;
   pulse: TrainerCabinetPulse | null;
   history: { received: AccountLikeHistoryItem[]; given: AccountLikeHistoryItem[] } | null;
   interest: TrainerInterest | null;
@@ -82,7 +83,7 @@ export const getCabinetLiveFn = createServerFn({ method: "POST" })
               .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")))
               .limit(1)
           : Promise.resolve([]),
-        trainer ? loadTrainerMenuCounts(userId) : Promise.resolve({ reviews: 0, likes: 0 }),
+        trainer ? loadTrainerMenuCounts(userId) : Promise.resolve({ reviews: 0, likes: 0, bookings: 0 }),
         clubAccount
           ? import("@/lib/clubs/pulse.server").then((mod) => mod.loadClubMenuCounts(userId))
           : Promise.resolve({ reviews: 0, likes: 0 }),
@@ -117,12 +118,17 @@ export const getCabinetLiveFn = createServerFn({ method: "POST" })
           }
         }
       }
+      const { countWaitingSessions } = await import("@/lib/messages/session-service");
+      const bookings = trainer
+        ? (menuCounts.bookings ?? 0)
+        : await countWaitingSessions(context.user);
       return {
         favorites,
         marks,
         accountReviews: Number(accountRows[0]?.total ?? 0),
         trainerReviews: trainerReviewCount,
         trainerLikes: trainerLikeCount,
+        bookings,
         pulse,
         history,
         interest,

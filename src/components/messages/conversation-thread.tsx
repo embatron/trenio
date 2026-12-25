@@ -14,6 +14,19 @@ import { notifyTyping, remoteTyping, subscribeReaction, subscribeTyping } from "
 import { REPORT_COMMENT_MAX_LENGTH, REPORT_REASONS, messagePreview, type MessageDto, type ThreadResult } from "@/lib/messages/schemas";
 import { approachScrollTop, firstUnreadMessageId, messageScrollTop, prependedScrollTop, seenMessageId } from "@/lib/messages/thread-scroll";
 
+const LINK_POPUP_CSS = `
+.session-picker-dialog[data-state="open"] { background: #fff; opacity: 1; animation: none; }
+.session-picker-dialog .session-picker__head { padding: 0 36px 0 0; text-align: left; }
+.session-picker-dialog .session-picker__head h2 { text-align: left; }
+.session-confirm { display: grid; gap: 12px; }
+.session-confirm p { margin: 0; font-size: 14px; color: var(--muted); }
+.session-confirm__actions { display: grid; gap: 8px; }
+.session-confirm__actions.is-pair { grid-template-columns: 1fr 1fr; }
+.session-confirm__back { min-height: 48px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
+.session-picker__send { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
+.session-picker__send:disabled, .session-confirm__back:disabled { opacity: 0.5; cursor: default; }
+`;
+
 function dayKey(iso: string) {
   const date = new Date(iso);
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
@@ -101,9 +114,9 @@ export function ConversationThread({
   onEarlier: () => void;
   onSend: (body: string, files: ComposerFile[], replyToId?: number) => Promise<void>;
   onPropose?: (slots: string[]) => Promise<void>;
-  onLinkTrainer?: () => Promise<void>;
+  onLinkTrainer?: (clubSlug?: string) => Promise<void>;
   onUnlinkTrainer?: () => Promise<void>;
-  onAnswer?: (requestId: string, action: "confirm" | "decline" | "counter", slot?: string, slots?: string[], note?: string) => Promise<void>;
+  onAnswer?: (requestId: string, action: "confirm" | "decline" | "counter" | "cancel", slot?: string, slots?: string[], note?: string) => Promise<void>;
   onClubLinkAnswer?: (requestId: string, action: "confirm" | "decline") => Promise<void>;
   onEdit: (messageId: number, body: string) => Promise<void>;
   onLike?: (messageId: number) => void;
@@ -142,6 +155,7 @@ export function ConversationThread({
   const logBox = useRef({ height: 0, firstId: null as number | null, conversationId: "" });
   const [reactionNotes, setReactionNotes] = useState<{ messageId: number; actorId: string; on: boolean }[]>([]);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [linkClub, setLinkClub] = useState("");
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [menuNote, setMenuNote] = useState<string | null>(null);
   useEffect(() => {
@@ -625,7 +639,10 @@ export function ConversationThread({
                           onClick={() => {
                             setMoreOpen(false);
                             if (thread.linkTrainerNote) setMenuNote(thread.linkTrainerNote);
-                            else setLinkOpen(true);
+                            else {
+                              setLinkClub(thread.linkClubs?.[0]?.slug ?? "");
+                              setLinkOpen(true);
+                            }
                           }}
                         >
                           {thread.linkMenuLabel || "Привязать тренера"}
@@ -782,39 +799,69 @@ export function ConversationThread({
               </form>
             </DialogContent>
           </Dialog>
-          <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
-            <DialogContent>
-              <DialogHeader>
+          <Dialog open={linkOpen} onOpenChange={(open) => {
+            setLinkOpen(open);
+            if (open) setLinkClub((current) => current || thread?.linkClubs?.[0]?.slug || "");
+          }}>
+            <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
+              <style>{LINK_POPUP_CSS}</style>
+              <DialogHeader className="session-picker__head">
                 <DialogTitle>{thread?.linkMenuLabel || "Привязать тренера"}</DialogTitle>
               </DialogHeader>
               <form
-                className="direct-report-form"
+                className="session-confirm"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (busy || !onLinkTrainer) return;
+                  const clubs = thread?.linkClubs ?? [];
+                  if (clubs.length > 1 && !linkClub) return;
                   setLinkOpen(false);
-                  void onLinkTrainer();
+                  void onLinkTrainer(clubs.length > 1 ? linkClub : clubs[0]?.slug);
                 }}
               >
-                <p className="direct-report-form__note">
+                <p>
                   {thread?.linkMenuLabel === "Привязать к клубу"
-                    ? "Клуб получит карточку в этом диалоге. На странице клуба вы появитесь после подтверждения."
-                    : "Тренер получит карточку в этом диалоге. На странице клуба он появится после подтверждения."}
+                    ? "Клуб увидит карточку в этом диалоге. Если клуб согласится, вы появитесь на странице выбранного клуба."
+                    : "Тренер увидит карточку в этом диалоге. Если тренер согласится, он появится на странице выбранного клуба."}
                 </p>
-                <div className="direct-report-form__actions">
-                  <button type="button" onClick={() => setLinkOpen(false)}>Отмена</button>
-                  <button type="submit" className="direct-report-form__send" disabled={busy}>Отправить запрос</button>
+                {(thread?.linkClubs?.length ?? 0) > 1 ? (
+                  <fieldset className="direct-link-clubs">
+                    <legend>К какому клубу привязать</legend>
+                    {thread!.linkClubs.map((club) => (
+                      <label key={club.slug}>
+                        <input
+                          type="radio"
+                          name="link-club"
+                          value={club.slug}
+                          checked={linkClub === club.slug}
+                          onChange={() => setLinkClub(club.slug)}
+                        />
+                        <span>{club.name}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : null}
+                <div className="session-confirm__actions is-pair">
+                  <button
+                    type="submit"
+                    className="session-picker__send"
+                    disabled={busy || ((thread?.linkClubs?.length ?? 0) > 1 && !linkClub)}
+                  >
+                    Отправить запрос
+                  </button>
+                  <button type="button" className="session-confirm__back" onClick={() => setLinkOpen(false)}>Назад</button>
                 </div>
               </form>
             </DialogContent>
           </Dialog>
           <Dialog open={unlinkOpen} onOpenChange={setUnlinkOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Отвязать тренера</DialogTitle>
+            <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
+              <style>{LINK_POPUP_CSS}</style>
+              <DialogHeader className="session-picker__head">
+                <DialogTitle>Отвязать тренера?</DialogTitle>
               </DialogHeader>
               <form
-                className="direct-report-form"
+                className="session-confirm"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (busy || !onUnlinkTrainer) return;
@@ -822,12 +869,10 @@ export function ConversationThread({
                   void onUnlinkTrainer();
                 }}
               >
-                <p className="direct-report-form__note">
-                  Карточка пропадёт со страницы клуба. В диалог уйдёт сообщение об отвязке.
-                </p>
-                <div className="direct-report-form__actions">
-                  <button type="button" onClick={() => setUnlinkOpen(false)}>Отмена</button>
-                  <button type="submit" className="direct-report-form__send" disabled={busy}>Отвязать</button>
+                <p>Тренер пропадёт со страницы клуба, и в диалоге появится короткое сообщение.</p>
+                <div className="session-confirm__actions is-pair">
+                  <button type="submit" className="session-confirm__back" disabled={busy}>Отвязать</button>
+                  <button type="button" className="session-confirm__back" onClick={() => setUnlinkOpen(false)}>Назад</button>
                 </div>
               </form>
             </DialogContent>
@@ -932,6 +977,7 @@ export function ConversationThread({
                     onSessionConfirm={message.session && onAnswer ? (start, note) => onAnswer(message.session!.id, "confirm", start, undefined, note) : undefined}
                     onSessionDecline={message.session && onAnswer ? (start, note) => onAnswer(message.session!.id, "decline", start, undefined, note) : undefined}
                     onSessionCounter={message.session && onAnswer ? (start, slots) => onAnswer(message.session!.id, "counter", start, slots) : undefined}
+                    onSessionCancel={message.session && onAnswer ? (note) => onAnswer(message.session!.id, "cancel", undefined, undefined, note) : undefined}
                     onClubLinkConfirm={message.clubLink && onClubLinkAnswer ? () => onClubLinkAnswer(message.clubLink!.id, "confirm") : undefined}
                     onClubLinkDecline={message.clubLink && onClubLinkAnswer ? () => onClubLinkAnswer(message.clubLink!.id, "decline") : undefined}
                     onFocusQuote={(id) => {

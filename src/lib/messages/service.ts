@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { consumeRateLimit } from "@/auth/rate-limit";
@@ -244,7 +244,10 @@ async function facesByOwner(userIds: string[]) {
       updatedAt: trainerProfiles.updatedAt,
     })
     .from(trainerProfiles)
-    .where(inArray(trainerProfiles.ownerUserId, ids));
+    .where(and(
+      inArray(trainerProfiles.ownerUserId, ids),
+      ne(trainerProfiles.createdSource, "branch_created"),
+    ));
   const best = new Map<string, (typeof rows)[number]>();
   const rank = (status: string) => (status === "published" ? 2 : status === "archived" ? -1 : 1);
   for (const row of rows) {
@@ -258,10 +261,38 @@ async function facesByOwner(userIds: string[]) {
       best.set(row.ownerUserId, row);
     }
   }
+  const clubs = await getDb()
+    .select({
+      ownerUserId: clubMemberships.userId,
+      slug: catalogProfiles.slug,
+      status: catalogProfiles.status,
+      logoPath: clubBranches.logoPath,
+      createdAt: clubBranches.createdAt,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubBranches, eq(clubBranches.profileId, clubMemberships.profileId))
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .where(and(
+      inArray(clubMemberships.userId, ids),
+      eq(clubMemberships.role, "owner"),
+      eq(clubMemberships.status, "active"),
+    ))
+    .orderBy(asc(clubBranches.createdAt), asc(catalogProfiles.slug));
+  const firstClub = new Map<string, (typeof clubs)[number]>();
+  for (const row of clubs) {
+    if (!firstClub.has(row.ownerUserId)) firstClub.set(row.ownerUserId, row);
+  }
   for (const [id, row] of best) {
     faces.set(id, {
       avatarPath: cardPortrait(row.avatarPath, row.photos),
       href: publicTrainerHref(row.slug, row.status),
+    });
+  }
+  for (const [id, row] of firstClub) {
+    if (faces.has(id)) continue;
+    faces.set(id, {
+      avatarPath: row.logoPath.trim(),
+      href: publicCardHref(row.slug, row.status, "club"),
     });
   }
   return faces;
@@ -1047,7 +1078,7 @@ async function sessionCardsFor(ids: number[], viewer: SessionSide | null, party:
       .where(inArray(messages.id, rows.map((row) => row.messageId)));
   const noteByMessage = new Map(bodies.map((row) => [asNumber(row.id), reviewPlainText(row.body)]));
   for (const row of rows) {
-    const status = row.status === "confirmed" || row.status === "declined" ? row.status : "open";
+    const status = asSessionStatus(row.status);
     const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
     const slots = slotList(row.slots);
     map.set(asNumber(row.messageId), sessionCard({
@@ -1265,8 +1296,16 @@ export async function uploadMessageFile(
   return { id: input.id, bytes: byteSize, ext: sniffed.file.ext };
 }
 
-const RECEIVED_SESSION_MESSAGE =
-  "Этот запрос на это время уже получен. Дождитесь ответа или выберите другое время.";
+const OPEN_SESSION_MESSAGE =
+  "Отправка невозможна: это время уже запрошено, ответа ещё нет.";
+const CONFIRMED_SESSION_MESSAGE =
+  "Отправка невозможна: это время уже подтверждено.";
+const OPEN_GROUP_MESSAGE =
+  "Отправка невозможна: эта группа уже запрошена, ответа ещё нет.";
+const CONFIRMED_GROUP_MESSAGE =
+  "Отправка невозможна: эта группа уже подтверждена.";
+const BUSY_SESSION_MESSAGE =
+  "Отправка невозможна: это время уже занято.";
 
 function sameWeekStarts(left: (string | null)[] | null, right: (string | null)[] | null) {
   if (!left || !right || left.length !== 7 || right.length !== 7) return false;
@@ -1303,9 +1342,67 @@ function sameSessionOffer(
   return offer.slots.some((slot) => live.has(slot));
 }
 
+function slotTaken(start: string, now = Date.now()) {
+  const at = new Date(start).getTime();
+  return Number.isFinite(at) && at >= now - 60_000;
+}
+
+function asSessionStatus(value: string): "open" | "confirmed" | "declined" | "cancelled" {
+  if (value === "confirmed" || value === "declined" || value === "cancelled") return value;
+  return "open";
+}
+
+async function profileSessionRows(
+  tx: { select: ReturnType<typeof getDb>["select"] },
+  conversation: { id: string; trainerProfileId: string | null; clubProfileId: string | null },
+) {
+  const profileFilter = conversation.trainerProfileId
+    ? eq(conversations.trainerProfileId, conversation.trainerProfileId)
+    : conversation.clubProfileId
+      ? eq(conversations.clubProfileId, conversation.clubProfileId)
+      : eq(conversations.id, conversation.id);
+  return tx
+    .select({
+      id: sessionRequests.id,
+      conversationId: sessionRequests.conversationId,
+      userId: conversations.userId,
+      status: sessionRequests.status,
+      slots: sessionRequests.slots,
+      weekStarts: sessionRequests.weekStarts,
+      offerLines: sessionRequests.offerLines,
+      awaiting: sessionRequests.awaiting,
+      chosenStart: sessionRequests.chosenStart,
+    })
+    .from(sessionRequests)
+    .innerJoin(conversations, eq(conversations.id, sessionRequests.conversationId))
+    .where(and(
+      profileFilter,
+      or(eq(sessionRequests.status, "open"), eq(sessionRequests.status, "confirmed")),
+    ))
+    .for("update");
+}
+
+function rowHoldsSlot(
+  row: {
+    status: string;
+    slots: unknown;
+    weekStarts: unknown;
+    offerLines: unknown;
+    awaiting: string | null;
+    chosenStart: Date | null;
+  },
+  slot: string,
+) {
+  if (readWeekStarts(row.weekStarts) && slotList(row.slots).length === 0) return false;
+  if (row.status === "confirmed") {
+    return Boolean(row.chosenStart && row.chosenStart.toISOString() === slot);
+  }
+  return liveSessionStarts(row).includes(slot) && slotTaken(slot);
+}
+
 type SessionDecision = {
   requestId: string;
-  action: "confirm" | "decline" | "counter";
+  action: "confirm" | "decline" | "counter" | "cancel";
   slot?: string | null;
   slots?: string[] | null;
   note?: string | null;
@@ -1322,7 +1419,7 @@ function sessionRowState(row: {
   const slots = Array.isArray(row.slots) ? row.slots.filter((item): item is string => typeof item === "string") : [];
   const awaiting = row.awaiting === "client" || row.awaiting === "trainer" ? row.awaiting : null;
   return {
-    status: row.status === "confirmed" || row.status === "declined" ? row.status : "open",
+    status: asSessionStatus(row.status),
     awaiting,
     slots,
     chosen: row.chosenStart ? row.chosenStart.toISOString() : null,
@@ -1336,13 +1433,18 @@ async function applyLockedDecision(
   tx: {
     select: ReturnType<typeof getDb>["select"];
     update: ReturnType<typeof getDb>["update"];
+    insert: ReturnType<typeof getDb>["insert"];
   },
   actorId: string,
   conversationUserId: string,
   ownerUserId: string | null,
   conversationId: string,
   decision: SessionDecision,
-): Promise<{ unchanged: true; messageId: number } | { unchanged: false; body: string }> {
+  profile: { trainerProfileId: string | null; clubProfileId: string | null },
+): Promise<
+  | { unchanged: true; messageId: number }
+  | { unchanged: false; body: string; released: { conversationId: string; userId: string; messageId: number }[] }
+> {
   const [row] = await tx.select().from(sessionRequests).where(eq(sessionRequests.id, decision.requestId)).for("update").limit(1);
   if (!row || row.conversationId !== conversationId) throw new AuthError("Запрос не найден.", "VALIDATION");
   const side = sessionSide(actorId, conversationUserId, ownerUserId);
@@ -1357,6 +1459,21 @@ async function applyLockedDecision(
   if (!result.ok) throw new AuthError(result.message, "VALIDATION");
   if (!result.value.changed) return { unchanged: true, messageId: asNumber(row.messageId) };
   const next = result.value.state;
+  const released: { conversationId: string; userId: string; messageId: number }[] = [];
+  const holdSlot = decision.action === "confirm"
+    ? (next.chosen ?? decision.slot ?? null)
+    : decision.action === "counter"
+      ? (nextSlots?.[0] ?? null)
+      : null;
+  if (holdSlot && !next.weekStarts) {
+    const others = await profileSessionRows(tx, { id: conversationId, ...profile });
+    const taken = others.find((item) => (
+      item.id !== row.id
+      && rowHoldsSlot(item, holdSlot)
+      && (decision.action !== "confirm" || item.status === "confirmed")
+    ));
+    if (taken) throw new AuthError(taken.status === "confirmed" ? CONFIRMED_SESSION_MESSAGE : BUSY_SESSION_MESSAGE, "VALIDATION");
+  }
   await tx
     .update(sessionRequests)
     .set({
@@ -1369,21 +1486,51 @@ async function applyLockedDecision(
       updatedAt: new Date(),
     })
     .where(eq(sessionRequests.id, row.id));
+  if (decision.action === "confirm" && next.chosen) {
+    const others = await profileSessionRows(tx, { id: conversationId, ...profile });
+    for (const item of others) {
+      if (item.id === row.id || item.status !== "open" || !rowHoldsSlot(item, next.chosen)) continue;
+      await tx
+        .update(sessionRequests)
+        .set({ status: "declined", awaiting: null, updatedAt: new Date() })
+        .where(eq(sessionRequests.id, item.id));
+      const [posted] = await tx.insert(messages).values({
+        conversationId: item.conversationId,
+        senderId: actorId,
+        body: "<p>Это время уже занято, поэтому запрос закрыт.</p>",
+        clientId: crypto.randomUUID(),
+      }).returning({ id: messages.id });
+      await tx
+        .update(conversations)
+        .set({ lastMessageAt: new Date() })
+        .where(eq(conversations.id, item.conversationId));
+      if (posted) {
+        released.push({
+          conversationId: item.conversationId,
+          userId: item.userId,
+          messageId: asNumber(posted.id),
+        });
+      }
+    }
+  }
+  if (decision.action === "cancel") {
+    return { unchanged: false, body: withDecisionNote("<p>Запись отменили.</p>", decision.note), released };
+  }
   if (decision.action === "decline" && next.status === "declined") {
-    return { unchanged: false, body: withDecisionNote("<p>Не получится в это время.</p>", decision.note) };
+    return { unchanged: false, body: withDecisionNote("<p>Не получится в это время.</p>", decision.note), released };
   }
   if (decision.action === "decline" && decision.slot) {
-    return { unchanged: false, body: withDecisionNote(sessionParagraph("Не получится", [decision.slot]), decision.note) };
+    return { unchanged: false, body: withDecisionNote(sessionParagraph("Не получится", [decision.slot]), decision.note), released };
   }
   if (decision.action === "confirm" && next.weekStarts && !next.chosen) {
-    return { unchanged: false, body: withDecisionNote(sessionConfirmHtml("group", weekConfirmLines(next.weekStarts)), decision.note) };
+    return { unchanged: false, body: withDecisionNote(sessionConfirmHtml("group", weekConfirmLines(next.weekStarts)), decision.note), released };
   }
   if (decision.action === "confirm") {
     const shown = next.chosen ? [next.chosen] : (decision.slots ?? next.slots);
     const lines = shown.map((slot) => formatSlotLabel(slot)).filter(Boolean);
-    return { unchanged: false, body: withDecisionNote(sessionConfirmHtml("personal", lines), decision.note) };
+    return { unchanged: false, body: withDecisionNote(sessionConfirmHtml("personal", lines), decision.note), released };
   }
-  return { unchanged: false, body: withDecisionNote(sessionParagraph("Предлагаю другое время", decision.slots ?? next.slots), decision.note) };
+  return { unchanged: false, body: withDecisionNote(sessionParagraph("Предлагаю другое время", decision.slots ?? next.slots), decision.note), released };
 }
 
 function withDecisionNote(body: string, note?: string | null) {
@@ -1512,6 +1659,7 @@ export async function sendMessage(
   }
   await assertSendRate(actor.id);
   let outgoing = stored;
+  let released: { conversationId: string; userId: string; messageId: number }[] = [];
   const saved = await getDb().transaction(async (tx) => {
     if (input.sessionDecision) {
       const decided = await applyLockedDecision(
@@ -1521,12 +1669,17 @@ export async function sendMessage(
         loaded.profile.ownerUserId,
         conversationId,
         input.sessionDecision,
+        {
+          trainerProfileId: loaded.conversation.trainerProfileId,
+          clubProfileId: loaded.conversation.clubProfileId,
+        },
       );
       if (decided.unchanged) {
         const [existing] = await tx.select().from(messages).where(eq(messages.id, decided.messageId)).limit(1);
         if (!existing) throw new AuthError("Не удалось отправить сообщение.", "VALIDATION");
         return { row: existing, duplicate: true };
       }
+      released = decided.released;
       outgoing = collapseMessageHtml(decided.body);
       if (reviewTextLength(outgoing) < 1) throw new AuthError("Введите сообщение.", "VALIDATION");
     }
@@ -1551,27 +1704,25 @@ export async function sendMessage(
           ),
         )
         .for("update");
-      const ownerId = loaded.profile.ownerUserId;
-      const [receipt] = ownerId
-        ? await tx
-            .select({
-              read: conversationReads.lastReadMessageId,
-              delivered: conversationReads.lastDeliveredMessageId,
-            })
-            .from(conversationReads)
-            .where(and(eq(conversationReads.conversationId, conversationId), eq(conversationReads.userId, ownerId)))
-            .limit(1)
-        : [];
-      const seen = Math.max(
-        receipt?.read == null ? 0 : asNumber(receipt.read),
-        receipt?.delivered == null ? 0 : asNumber(receipt.delivered),
-      );
-      const blocked = open.some((row) => {
-        if (!sameSessionOffer(row, sessionOffer, aboutTrainerId)) return false;
-        if (row.status === "confirmed") return true;
-        return seen >= asNumber(row.messageId);
-      });
-      if (blocked) throw new AuthError(RECEIVED_SESSION_MESSAGE, "VALIDATION");
+      const blocked = open.find((row) => sameSessionOffer(row, sessionOffer, aboutTrainerId));
+      const group = Boolean(sessionOffer.weekStarts);
+      if (blocked?.status === "confirmed") {
+        throw new AuthError(group ? CONFIRMED_GROUP_MESSAGE : CONFIRMED_SESSION_MESSAGE, "VALIDATION");
+      }
+      if (blocked) throw new AuthError(group ? OPEN_GROUP_MESSAGE : OPEN_SESSION_MESSAGE, "VALIDATION");
+      if (!group) {
+        const others = await profileSessionRows(tx, {
+          id: conversationId,
+          trainerProfileId: loaded.conversation.trainerProfileId,
+          clubProfileId: loaded.conversation.clubProfileId,
+        });
+        for (const slot of sessionOffer.slots) {
+          const confirmed = others.find((row) => row.conversationId !== conversationId && row.status === "confirmed" && rowHoldsSlot(row, slot));
+          if (confirmed) throw new AuthError(CONFIRMED_SESSION_MESSAGE, "VALIDATION");
+          const waiting = others.find((row) => row.conversationId !== conversationId && row.status === "open" && rowHoldsSlot(row, slot));
+          if (waiting) throw new AuthError(BUSY_SESSION_MESSAGE, "VALIDATION");
+        }
+      }
     }
     const inserted = await tx
       .insert(messages)
@@ -1664,6 +1815,20 @@ export async function sendMessage(
       }
     }
     notifyThread(loaded);
+    for (const item of released) {
+      if (item.userId === actor.id) continue;
+      scheduleMessageNotification({
+        conversationId: item.conversationId,
+        messageId: item.messageId,
+        recipientId: item.userId,
+      });
+      await recordMessageNotice(item.conversationId, actor.id, item.userId, true, "Это время уже занято");
+      try {
+        publishThread(item.conversationId, [item.userId, actor.id]);
+      } catch (error) {
+        logCaught("message", "message.live", error, { target: item.conversationId });
+      }
+    }
   }
 
   const files = await attachmentDtos([asNumber(saved.row.id)]);
@@ -1820,7 +1985,13 @@ function lastMessageReceipt(
 const activityAt = sql<Date>`COALESCE(${conversations.lastMessageAt}, ${conversations.createdAt})`;
 
 function conversationViewFilter(actor: MessageActor, view: "own" | "inbox" | "staff") {
-  if (view === "own") return eq(conversations.userId, actor.id);
+  if (view === "own") {
+    return or(
+      eq(conversations.userId, actor.id),
+      eq(trainerProfiles.ownerUserId, actor.id),
+      clubOwnedBy(actor.id),
+    );
+  }
   return or(
     eq(conversations.userId, actor.id),
     eq(trainerProfiles.ownerUserId, actor.id),
@@ -2275,7 +2446,8 @@ export async function listMessages(
     canBook: canWrite
       && Boolean(loaded.conversation.trainerProfileId || loaded.conversation.clubProfileId)
       && Boolean(loaded.profile.ownerUserId)
-      && viewerSide != null,
+      && viewerSide != null
+      && !(viewerSide === "client" && actor.roles.includes("club") && !actor.roles.includes("trainer")),
     canLinkTrainer: canWrite
       ? await import("@/lib/clubs/club-link.server").then(async (mod) =>
         (await mod.clubMayOfferLinkInThread(actor, loaded.conversation))
@@ -2297,6 +2469,7 @@ export async function listMessages(
         linkTrainerNote: menu.linkNote,
         unlinkTrainerNote: menu.unlinkNote,
         reportNote: menu.reportNote,
+        linkClubs: menu.linkClubs,
       };
     })),
     canWrite,

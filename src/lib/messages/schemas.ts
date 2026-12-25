@@ -80,7 +80,7 @@ export const proposeSessionSchema = z
 
 export const answerSessionSchema = z.object({
   requestId: z.string().uuid(),
-  action: z.enum(["confirm", "decline", "counter"]),
+  action: z.enum(["confirm", "decline", "counter", "cancel"]),
   slot: z.string().min(16).max(40).optional(),
   slots: z.array(z.string().min(16).max(40)).max(SESSION_MAX_SLOTS).optional(),
   note: z.string().trim().max(MESSAGE_MAX_LENGTH, "Сообщение слишком длинное.").optional(),
@@ -269,6 +269,8 @@ export type ThreadResult = {
   unlinkTrainerNote: string | null;
   /** Set when this club cannot report its own trainer. */
   reportNote: string | null;
+  /** Clubs this bind can name. More than one means the dialog asks which club. */
+  linkClubs: { slug: string; name: string }[];
   trainerName: string;
   trainerFirstName: string;
   trainerLastName: string;

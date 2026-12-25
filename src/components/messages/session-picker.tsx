@@ -58,7 +58,7 @@ const PICKER_CSS = `
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 0;
 }
 .session-picker__cal-week { margin: 0 0 2px; color: rgba(255,255,255,0.58); font-size: 12px; line-height: 1.2; text-align: center; }
-.session-picker__cal-week span { padding: 0; }
+.session-picker__cal-week span { padding: 0; pointer-events: none; }
 .session-picker__cal-grid { animation: session-cal-in 180ms ease; }
 .session-picker__cal-day {
   width: 100%; height: 34px; min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 999px;
@@ -79,7 +79,7 @@ const PICKER_CSS = `
   display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 0;
 }
 .session-wheels__labels span {
-  text-align: center; font-size: 13px; line-height: 1.2; color: var(--muted);
+  text-align: center; font-size: 13px; line-height: 1.2; color: var(--muted); pointer-events: none;
 }
 .session-wheels__frame {
   position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: ${WHEEL_VIEW}px;
@@ -125,35 +125,11 @@ const PICKER_CSS = `
 .session-picker-dialog .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past),
 .session-picker-dialog .session-wheels__frame.is-chosen .session-wheel__item.is-on:not(.is-past):hover { color: #fff; }
 .session-wheels__take {
-  width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--white); color: var(--dark); font: inherit; font-size: 15px; font-weight: var(--fw-title); cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  display: grid; place-items: center; width: 100%; min-height: 48px; margin: 0; padding: 0 16px;
+  border: 1px solid var(--primary); border-radius: 999px;
+  background: #fff1ee; color: var(--dark); font: inherit; font-size: 15px; font-weight: var(--fw-title); text-align: center;
 }
-.session-wheels__take.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
-.session-wheels__take:disabled { opacity: 0.45; cursor: default; }
-.session-picker .session-wheels__take.is-on:hover:not(:disabled) {
-  background-color: var(--primary); background-image: none; border-color: var(--primary); color: #fff;
-}
-.session-chips { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
-.session-chip { animation: session-chip-in 160ms ease; }
-.session-chip { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: none; padding: 0 0 0 10px; border-radius: 999px; background: #fff1ee; color: var(--primary-dark); }
-.session-chip span { min-width: 0; font-size: 13px; line-height: 1.2; }
-.session-chip button {
-  flex: 0 0 32px; width: 32px; height: 32px; min-width: 32px; min-height: 32px; margin: 2px;
-  padding: 0; border: 0; border-radius: 50%; appearance: none; -webkit-tap-highlight-color: transparent;
-  background: transparent; background-image: none; color: inherit; cursor: pointer;
-  display: grid; place-items: center;
-}
-.session-chip button svg {
-  width: 14px; height: 14px; display: block; fill: none; stroke: currentColor;
-  stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round;
-}
-.session-picker-dialog.session-picker-dialog .session-chip button:hover:not(:disabled),
-.session-picker-dialog.session-picker-dialog .session-chip button:focus-visible,
-.session-picker-dialog.session-picker-dialog .session-chip button:active {
-  background-color: rgba(var(--primary-rgb), 0.14); background-image: none; border-color: transparent;
-  border-radius: 50%; box-shadow: none; outline: none; color: var(--primary-dark);
-}
+.session-wheels__take.is-quiet { border-color: var(--line); background: var(--white); color: var(--muted); }
 .session-picker__send {
   box-sizing: border-box; width: 100%; min-height: 48px; border: 0; border-radius: 999px;
   background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer;
@@ -173,10 +149,9 @@ const PICKER_CSS = `
 .session-picker__note strong { color: var(--dark); font-weight: inherit; }
 .session-picker__error { color: var(--primary-dark); }
 @keyframes session-cal-in { from { opacity: 0.55; } to { opacity: 1; } }
-@keyframes session-chip-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .session-picker__cal-grid, .session-chip { animation: none; }
-  .session-wheels__lens, .session-wheel__item, .session-wheels__take, .session-wheel__track { transition: none; }
+  .session-picker__cal-grid { animation: none; }
+  .session-wheels__lens, .session-wheel__item, .session-wheel__track { transition: none; }
 }
 `;
 
@@ -393,6 +368,7 @@ function TimeWheel({
               aria-selected={item === value}
               data-value={item}
               className={`session-wheel__item${item === value ? " is-on" : ""}${quiet ? " is-past" : ""}`}
+              onClick={() => commitIndex(values.indexOf(item), true)}
             >
               {pad2(item)}
             </div>
@@ -424,7 +400,6 @@ export function SessionPicker({
   initialSlots?: readonly string[];
 }) {
   const [day, setDay] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [calIndex, setCalIndex] = useState(0);
@@ -447,7 +422,7 @@ export function SessionPicker({
   const shownMonth = calMonths[Math.min(calIndex, Math.max(calMonths.length - 1, 0))];
   const clock = clockLabel(hour, minute);
   const slot = times.find((item) => item.label === clock);
-  const chosen = slot ? picked.includes(slot.start) : false;
+  const ready = Boolean(slot && !slot.past);
   const initialKey = (initialSlots ?? []).join("|");
 
   useLayoutEffect(() => {
@@ -499,7 +474,6 @@ export function SessionPicker({
       setHour(Number(nextHour));
       setMinute(Number(nextMinute));
     }
-    setPicked(ready);
     setError(null);
     setBusy(false);
   }, [open, initialKey]);
@@ -525,17 +499,12 @@ export function SessionPicker({
     return !time || time.past;
   }
 
-  function toggle(start: string) {
-    setPicked((current) => (current.includes(start) ? [] : [start]));
-    setError(null);
-  }
-
   async function submit() {
-    if (picked.length === 0 || busy) return;
+    if (!slot || slot.past || busy) return;
     setBusy(true);
     setError(null);
     try {
-      await onSubmit(picked);
+      await onSubmit([slot.start]);
       onOpenChange(false);
     } catch (caught) {
       setError(authErrorMessage(caught));
@@ -544,7 +513,7 @@ export function SessionPicker({
     }
   }
 
-  const takeLabel = !slot ? "Это время недоступно" : slot.past ? "Это время уже прошло" : `Выбрать ${clock}`;
+  const takeLabel = !slot ? "Это время недоступно" : slot.past ? "Это время уже прошло" : formatSlotLabel(slot.start);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -607,7 +576,10 @@ export function SessionPicker({
                       className={`session-picker__cal-day${cell.key === active ? " is-on" : ""}`}
                       disabled={!bookable.has(cell.key)}
                       aria-pressed={cell.key === active}
-                      onClick={() => setDay(cell.key)}
+                      onClick={() => {
+                        setDay(cell.key);
+                        setError(null);
+                      }}
                     >
                       {cell.day}
                     </button>
@@ -623,34 +595,33 @@ export function SessionPicker({
               <span>Часы</span>
               <span>Минуты</span>
             </div>
-            <div className={`session-wheels__frame${chosen ? " is-chosen" : ""}${!slot || slot.past ? " is-past" : ""}`}>
+            <div className={`session-wheels__frame${ready ? " is-chosen" : ""}${!slot || slot.past ? " is-past" : ""}`}>
               <div className="session-wheels__lens" aria-hidden="true" />
-              <TimeWheel label="Часы" values={HOURS} value={hour} onChange={setHour} past={hourQuiet} />
-              <TimeWheel label="Минуты" values={MINUTES} value={minute} onChange={setMinute} past={minuteQuiet} />
+              <TimeWheel
+                label="Часы"
+                values={HOURS}
+                value={hour}
+                onChange={(next) => {
+                  setHour(next);
+                  setError(null);
+                }}
+                past={hourQuiet}
+              />
+              <TimeWheel
+                label="Минуты"
+                values={MINUTES}
+                value={minute}
+                onChange={(next) => {
+                  setMinute(next);
+                  setError(null);
+                }}
+                past={minuteQuiet}
+              />
             </div>
-            <button
-              type="button"
-              className="session-wheels__take"
-              disabled={chosen || !slot || slot.past}
-              onClick={() => slot && !chosen && toggle(slot.start)}
-            >
-              {takeLabel}
-            </button>
+            <p className={ready ? "session-wheels__take" : "session-wheels__take is-quiet"}>{takeLabel}</p>
           </div>
-          {picked.length > 0 ? (
-            <ul className="session-chips">
-              {picked.map((start) => (
-                <li key={start} className="session-chip">
-                  <span>{formatSlotLabel(start)}</span>
-                  <button type="button" aria-label="Убрать время" onClick={() => toggle(start)}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
           {error ? <p className="session-picker__error">{error}</p> : null}
-          <button type="button" className="session-picker__send" disabled={busy || picked.length === 0} onClick={() => void submit()}>
+          <button type="button" className="session-picker__send" disabled={busy || !ready} onClick={() => void submit()}>
             {busy ? "Отправка…" : submitLabel}
           </button>
         </div>

@@ -74,41 +74,77 @@ function Rows({ items, empty }: { items: SessionListItem[]; empty: string }) {
   );
 }
 
-export function SessionList({ heading, tabs = false }: { heading: string; tabs?: boolean }) {
+export function SessionList({
+  heading,
+  tabs = false,
+  incomingOnly = false,
+}: {
+  heading: string;
+  tabs?: boolean;
+  incomingOnly?: boolean;
+}) {
   const list = useServerFn(listMySessionsFn);
   const query = useQuery({
     queryKey: ["my-sessions"],
     queryFn: () => list({ data: {} }),
   });
   const [tab, setTab] = useState<"in" | "out" | null>(null);
+  const [waitingOnly, setWaitingOnly] = useState(false);
   const items = query.data;
   const incoming = items?.filter((item) => item.direction === "in") ?? [];
   const outgoing = items?.filter((item) => item.direction === "out") ?? [];
-  const openTab = tab ?? (incoming.length === 0 && outgoing.length > 0 ? "out" : "in");
-  const shown = openTab === "in" ? incoming : outgoing;
+  const showTabs = Boolean(items) && (tabs || (incomingOnly && outgoing.length > 0));
+  const openTab = incomingOnly && outgoing.length === 0
+    ? "in"
+    : tab ?? (incoming.length === 0 && outgoing.length > 0 ? "out" : "in");
+  const pool = !showTabs && !incomingOnly ? (items ?? []) : openTab === "in" ? incoming : outgoing;
+  const shown = waitingOnly ? pool.filter((item) => item.waiting) : pool;
+  const waitingCount = pool.filter((item) => item.waiting).length;
+  const title = heading;
+  const outgoingLabel = incomingOnly ? "Ранее отправленные записи" : "Мои записи к тренерам и клубам";
 
   return (
     <article className="cabinet-card">
-      <h2>{heading}</h2>
-      {tabs && items ? (
+      <h2>{title}</h2>
+      {showTabs ? (
         <div className="cabinet-tabs" role="tablist" aria-label="Записи">
           <button type="button" role="tab" aria-selected={openTab === "in"} onClick={() => setTab("in")}>
-            Записались ко мне
+            {incomingOnly ? "Записались в клуб" : "Записались ко мне"}
             <span className="cabinet-tab__count">{incoming.length}</span>
           </button>
           <button type="button" role="tab" aria-selected={openTab === "out"} onClick={() => setTab("out")}>
-            Мои записи к тренерам и клубам
+            {outgoingLabel}
             <span className="cabinet-tab__count">{outgoing.length}</span>
+          </button>
+        </div>
+      ) : null}
+      {items && items.length > 0 ? (
+        <div className="cabinet-tabs" role="group" aria-label="Какие записи показать">
+          <button type="button" aria-pressed={!waitingOnly} onClick={() => setWaitingOnly(false)}>
+            Все
+          </button>
+          <button type="button" aria-pressed={waitingOnly} onClick={() => setWaitingOnly(true)}>
+            Ждут ответа
+            <span className="cabinet-tab__count">{waitingCount}</span>
           </button>
         </div>
       ) : null}
       {query.isPending && !items ? <p className="cabinet-empty" role="status">Загрузка…</p> : null}
       {query.isError ? <p className="cabinet-empty">Не удалось загрузить записи.</p> : null}
-      {items && !tabs ? <Rows items={items} empty="Вы ещё не записывались к тренерам и клубам." /> : null}
-      {items && tabs ? (
+      {items && !showTabs && !incomingOnly ? (
         <Rows
           items={shown}
-          empty={openTab === "in" ? "Пока к вам никто не записывался." : "Вы ещё не записывались к другим тренерам и клубам."}
+          empty={waitingOnly ? "Сейчас нет записей, которые ждут ответа." : "Вы ещё не записывались к тренерам и клубам."}
+        />
+      ) : null}
+      {items && (showTabs || incomingOnly) ? (
+        <Rows
+          items={shown}
+          empty={waitingOnly
+            ? "Сейчас нет записей, которые ждут ответа."
+            : openTab === "in"
+              ? (incomingOnly ? "Пока в клуб никто не записывался." : "Пока к вам никто не записывался.")
+              : "Вы ещё не записывались к другим тренерам и клубам."}
         />
       ) : null}
     </article>

@@ -266,12 +266,32 @@ export const sessionRequests = pgTable(
   (table) => [
     uniqueIndex("session_requests_message_unique").on(table.messageId),
     index("session_requests_conversation_idx").on(table.conversationId, table.updatedAt.desc()),
-    check("session_requests_status", sql`${table.status} in ('open', 'confirmed', 'declined')`),
+    check("session_requests_status", sql`${table.status} in ('open', 'confirmed', 'declined', 'cancelled')`),
     check("session_requests_awaiting", sql`${table.awaiting} is null or ${table.awaiting} in ('client', 'trainer')`),
     check(
       "session_requests_slots",
       sql`(jsonb_typeof(${table.slots}) = 'array' and jsonb_array_length(${table.slots}) between 1 and 12) or (jsonb_typeof(${table.weekStarts}) = 'array' and jsonb_array_length(${table.weekStarts}) = 7 and jsonb_array_length(${table.slots}) = 0)`,
     ),
+  ],
+);
+
+/** One day-before reminder for one confirmed booking and one participant. */
+export const sessionReminders = pgTable(
+  "session_reminders",
+  {
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => sessionRequests.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sessionOn: date("session_on").notNull(),
+    channel: text("channel").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.requestId, table.userId, table.sessionOn] }),
+    check("session_reminders_channel", sql`${table.channel} in ('email', 'sms')`),
   ],
 );
 

@@ -1,11 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { CabinetOpenMark } from "@/components/cabinet";
 import { useCabinetLive } from "@/components/cabinet-live";
 import { UserAvatar } from "@/components/user-avatar";
+import { hasAnyRole } from "@/lib/auth/roles";
 import { listOwnAccountLikesFn, type AccountLikeHistoryItem } from "@/lib/catalog/account-likes";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
+
+const meRoute = getRouteApi("/me");
 
 const when = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
@@ -30,6 +33,8 @@ export const Route = createFileRoute("/me/likes")({
 
 function MeLikesPage() {
   const loaded = Route.useLoaderData();
+  const { user } = meRoute.useRouteContext();
+  const clubLikes = Boolean(user && hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]));
   const live = useCabinetLive();
   const received = live?.history?.received ?? loaded.received;
   const given = live?.history?.given ?? loaded.given;
@@ -39,13 +44,13 @@ function MeLikesPage() {
   return (
     <article className="cabinet-card">
       <h2>Мои лайкосы</h2>
-      <div className="cabinet-tabs" role="tablist" aria-label="Лайкосы">
+      <div className="cabinet-tabs cabinet-tabs--likes" role="tablist" aria-label="Лайкосы">
         <button type="button" role="tab" aria-selected={tab === "received"} onClick={() => setTab("received")}>
-          Кто меня залайкосил
+          {clubLikes ? "Кто нам поставил" : "Кто меня залайкосил"}
           <span className="cabinet-tab__count">{received.length}</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === "given"} onClick={() => setTab("given")}>
-          Мои лайкосы
+          {clubLikes ? "Кому мы поставили" : "Мои лайкосы"}
           <span className="cabinet-tab__count">{given.length}</span>
         </button>
       </div>
@@ -78,7 +83,7 @@ function HistoryRow({ row }: { row: AccountLikeHistoryItem }) {
     <strong>{row.name}</strong>
   );
   return (
-    <div className="cabinet-row">
+    <div className="cabinet-row cabinet-like-row">
       <div className="cabinet-row__who">
         <span className="cabinet-like-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24">
@@ -86,16 +91,16 @@ function HistoryRow({ row }: { row: AccountLikeHistoryItem }) {
           </svg>
         </span>
         <UserAvatar name={row.name} src={row.avatar} size={40} />
-        <div>
+        <div className="cabinet-like-row__text">
           {name}
           {row.place && row.placeSlug ? (
-            <Link className="cabinet-id__line" to="/clubs/$slug" params={{ slug: row.placeSlug }} target="_blank" rel="noreferrer" title="Открыть страницу">
+            <Link className="cabinet-id__line cabinet-like-row__place" to="/clubs/$slug" params={{ slug: row.placeSlug }} target="_blank" rel="noreferrer" title="Открыть страницу">
               <span>{row.place}</span>
               <CabinetOpenMark />
             </Link>
-          ) : row.place ? (
-            <span>{row.place}</span>
-          ) : null}
+          ) : (
+            <span className="cabinet-like-row__place">{row.place || "\u00a0"}</span>
+          )}
         </div>
       </div>
       <time dateTime={row.at}>{when.format(new Date(row.at))}</time>

@@ -33,6 +33,7 @@ import {
   readOfferLines,
   readWeekStarts,
   sessionCard,
+  sessionCardExpired,
   sessionParagraph,
   sessionSide,
   sessionWeekParagraph,
@@ -57,7 +58,7 @@ function trainingPlace(city: string, district: string, address: string | null) {
 }
 
 function asStatus(value: string): SessionStatus {
-  if (value === "confirmed" || value === "declined") return value;
+  if (value === "confirmed" || value === "declined" || value === "cancelled") return value;
   return "open";
 }
 
@@ -86,6 +87,9 @@ export async function proposeSession(
   if (!side || !cardId || !loaded.profile.ownerUserId) {
     throw new AuthError("Запись доступна в диалоге с тренером или клубом.", "VALIDATION");
   }
+  if (side === "client" && actor.roles.includes("club") && !actor.roles.includes("trainer")) {
+    throw new AuthError("Клуб принимает записи и сам не записывается.", "VALIDATION");
+  }
   const offer = week?.ok ? openWeekSession(side, week.value) : openSession(side, slots && slots.ok ? slots.value : []);
   if (!offer.awaiting) throw new AuthError("Не удалось отправить запрос.", "VALIDATION");
   const intro = side === "client" ? "Хочу записаться" : "Предлагаю время тренировки";
@@ -110,7 +114,7 @@ export async function proposeSession(
 /** Confirm one offered time, decline the offer, or replace it. The decision and its message commit together. */
 export async function answerSessionRequest(
   actor: MessageActor,
-  input: { requestId: string; action: "confirm" | "decline" | "counter"; slot?: string; slots?: string[]; note?: string },
+  input: { requestId: string; action: "confirm" | "decline" | "counter" | "cancel"; slot?: string; slots?: string[]; note?: string },
 ) {
   const [row] = await getDb()
     .select({ conversationId: sessionRequests.conversationId })
@@ -122,7 +126,9 @@ export async function answerSessionRequest(
     ? "Тренировка подтверждена"
     : input.action === "decline"
       ? "Время отклонено"
-      : "Другое время тренировки";
+      : input.action === "cancel"
+        ? "Запись отменили"
+        : "Другое время тренировки";
   await sendMessage(actor, {
     conversationId: row.conversationId,
     body: "",
@@ -145,6 +151,8 @@ export type SessionListItem = {
   status: SessionStatus;
   waitLabel: string;
   yours: boolean;
+  /** This account still has to answer, and the time has not passed. */
+  waiting: boolean;
   slots: { start: string; label: string }[];
   chosenLabel: string | null;
   who: string;
@@ -163,7 +171,7 @@ export type SessionListItem = {
   updatedAt: string;
 };
 
-/** Offers this account sent or has to answer, newest first. */
+/** Every offer this account sent or has to answer, newest first. */
 export async function listMySessions(actor: MessageActor): Promise<SessionListItem[]> {
   const rows = await getDb()
     .select({
@@ -218,8 +226,7 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
         eq(clubMemberships.userId, actor.id),
       ),
     ))
-    .orderBy(desc(sessionRequests.updatedAt))
-    .limit(50);
+    .orderBy(desc(sessionRequests.updatedAt));
   return rows.map((row) => {
     const club = Boolean(row.clubSlug);
     const ownerId = club ? row.clubOwnerId : row.ownerId;
@@ -244,6 +251,7 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       status: card.status,
       waitLabel: card.waitLabel,
       yours: card.yours,
+      waiting: card.yours && card.status === "open" && !sessionCardExpired(card),
       slots: card.slots,
       chosenLabel: card.chosenLabel,
       who,
@@ -260,4 +268,10 @@ export async function listMySessions(actor: MessageActor): Promise<SessionListIt
       aboutName: (row.aboutFull ?? "").trim() || [row.aboutFirst, row.aboutLast].filter(Boolean).join(" "),
     };
   });
+}
+
+/** How many requests still wait for this account, excluding a time that has already passed. */
+export async function countWaitingSessions(actor: MessageActor): Promise<number> {
+  const items = await listMySessions(actor);
+  return items.filter((item) => item.waiting).length;
 }

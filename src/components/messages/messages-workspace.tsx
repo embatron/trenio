@@ -529,11 +529,11 @@ export function MessagesWorkspace({
           await threadQuery.refetch();
           await listQuery.refetch();
         }}
-        onLinkTrainer={async () => {
+        onLinkTrainer={async (clubSlug) => {
           if (!conversationId) return;
           setActionError(null);
           try {
-            await proposeLinkFn({ data: { conversationId } });
+            await proposeLinkFn({ data: { conversationId, clubSlug } });
             await threadQuery.refetch();
             await listQuery.refetch();
           } catch (error) {
@@ -967,6 +967,10 @@ export const DIRECT_CSS = `
 .direct-report-form textarea { min-height: 120px; padding: 12px 14px; resize: vertical; }
 .direct-report-form p { margin: 0; color: var(--muted); font-size: 13px; text-align: right; }
 .direct-report-form p.direct-report-form__note { color: var(--dark); font-size: 14px; font-weight: var(--fw-body); line-height: 1.45; text-align: left; }
+.direct-link-clubs { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.direct-link-clubs legend { padding: 0; color: var(--dark); font-size: 14px; font-weight: var(--fw-title); }
+.direct-link-clubs label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: var(--fw-body); }
+.direct-link-clubs input { width: 18px; height: 18px; accent-color: var(--primary); }
 .direct-report-form__actions { display: flex; gap: 8px; }
 .direct-report-form__actions button { flex: 1; box-sizing: border-box; min-height: 44px; justify-content: center; }
 .direct-report-form p.is-over { color: var(--primary); }

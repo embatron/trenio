@@ -7,8 +7,8 @@ import postgres from "postgres";
 import { scriptEnv } from "../../../e2e/app-db";
 import { AuthError } from "@/lib/auth/errors";
 import { deliverMessageNotice } from "@/lib/messages/notify";
-import { answerSessionRequest, proposeSession } from "@/lib/messages/session-service";
-import { sendMessage, type MessageActor } from "@/lib/messages/service";
+import { answerSessionRequest, listMySessions, proposeSession } from "@/lib/messages/session-service";
+import { listConversations, sendMessage, type MessageActor } from "@/lib/messages/service";
 
 const databaseUrl = scriptEnv().DATABASE_URL;
 if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
@@ -51,7 +51,7 @@ async function messageCount(sql: postgres.Sql, conversationId: string) {
   return row?.count ?? 0;
 }
 
-test("a second time, a received duplicate, a past confirm, and the morning letter stay consistent", async () => {
+test("a second time, an unanswered duplicate, a past confirm, and the morning letter stay consistent", async () => {
   assert.ok(databaseUrl, "the dev server database");
   const sql = postgres(databaseUrl!, { max: 1 });
   const tag = randomUUID().slice(0, 8);
@@ -94,27 +94,15 @@ test("a second time, a received duplicate, a past confirm, and the morning lette
     const conversationId = opened.conversationId;
     await proposeSession(client, { conversationId, slots: [OTHER], clientId: randomUUID() });
     assert.equal(await messageCount(sql, conversationId), 2);
-    await proposeSession(client, { conversationId, slots: [SLOT], clientId: randomUUID() });
-    assert.equal(await messageCount(sql, conversationId), 3);
-    const [firstOffer] = await sql<{ id: string }[]>`
-      select min(message_id)::text as id from session_requests where conversation_id = ${conversationId}
-    `;
-    await sql`
-      insert into conversation_reads (conversation_id, user_id, last_delivered_message_id, last_read_message_id)
-      values (${conversationId}, ${trainerId}, ${Number(firstOffer.id)}, ${Number(firstOffer.id)})
-      on conflict (conversation_id, user_id) do update
-        set last_delivered_message_id = excluded.last_delivered_message_id,
-            last_read_message_id = excluded.last_read_message_id
-    `;
     await assert.rejects(
       () => proposeSession(client, { conversationId, slots: [SLOT], clientId: randomUUID() }),
       (error: unknown) => {
         assert.ok(error instanceof AuthError);
-        assert.match(error.message, /уже получен/);
+        assert.match(error.message, /Отправка невозможна/);
         return true;
       },
     );
-    assert.equal(await messageCount(sql, conversationId), 3);
+    assert.equal(await messageCount(sql, conversationId), 2);
 
     const morning = await waitForLetter(sql, conversationId);
     assert.ok(new Date(morning.dueAt).getTime() > Date.now() + 60 * 60 * 1000);
@@ -184,6 +172,128 @@ test("a second time, a received duplicate, a past confirm, and the morning lette
       await sql`delete from trainer_profiles where id = ${profileId}`;
     }
     await sql`delete from users where id in (${trainerId}, ${clientId})`;
+    await sql.end({ timeout: 5 });
+  }
+});
+
+test("the same live time is occupied across dialogs, a confirm frees the others, and a confirmed booking can be cancelled", async () => {
+  assert.ok(databaseUrl, "the dev server database");
+  const sql = postgres(databaseUrl!, { max: 1 });
+  const tag = randomUUID().slice(0, 8);
+  const trainerId = randomUUID();
+  const clientId = randomUUID();
+  const otherId = randomUUID();
+  const slug = `so${tag}`;
+  const claim = randomUUID().replace(/-/g, "");
+  let profileId: string | null = null;
+  const client: MessageActor = { id: clientId, roles: ["user"] };
+  const other: MessageActor = { id: otherId, roles: ["user"] };
+  const trainer: MessageActor = { id: trainerId, roles: ["user"] };
+  try {
+    await sql`
+      insert into users (id, email, password_hash, password_set_at, first_name, last_name, status, mail_messages, push_messages, email_verified_at)
+      values
+        (${trainerId}, ${`slot.owner.${tag}@example.com`}, 'x', now(), 'Ника', 'Слот', 'active', false, false, now()),
+        (${clientId}, ${`slot.one.${tag}@example.com`}, 'x', now(), 'Гость', 'Один', 'active', false, false, null),
+        (${otherId}, ${`slot.two.${tag}@example.com`}, 'x', now(), 'Гость', 'Два', 'active', false, false, null)
+    `;
+    await sql`
+      insert into user_roles (user_id, role) values
+        (${trainerId}, 'user'),
+        (${clientId}, 'user'),
+        (${otherId}, 'user')
+    `;
+    const [profile] = await sql<{ id: string }[]>`
+      insert into trainer_profiles (
+        slug, instagram_handle, source_url, status, verified, owner_user_id,
+        first_name, last_name, full_name, claim_token, claim_path, email_verified_at
+      ) values (
+        ${slug}, ${slug}, ${`https://instagram.com/${slug}`}, 'published', true, ${trainerId},
+        'Ника', 'Слот', 'Ника Слот', ${claim}, ${`/hi/${claim}`}, now()
+      )
+      returning id
+    `;
+    profileId = profile.id;
+
+    const first = await proposeSession(client, {
+      trainerProfileSlug: slug,
+      slots: [SLOT],
+      clientId: randomUUID(),
+    });
+    const listed = await listConversations(trainer, { view: "own" });
+    assert.equal(listed.items.some((item) => item.id === first.conversationId), true);
+
+    const second = await proposeSession(other, {
+      trainerProfileSlug: slug,
+      slots: [OTHER],
+      clientId: randomUUID(),
+    });
+    await assert.rejects(
+      () => proposeSession(other, { conversationId: second.conversationId, slots: [SLOT], clientId: randomUUID() }),
+      (error: unknown) => {
+        assert.ok(error instanceof AuthError);
+        assert.match(error.message, /уже занято|уже запрошено|уже подтверждено/);
+        return true;
+      },
+    );
+
+    const [openFirst] = await sql<{ id: string }[]>`
+      select id from session_requests
+      where conversation_id = ${first.conversationId} and status = 'open'
+      limit 1
+    `;
+    const [openSecond] = await sql<{ id: string }[]>`
+      select id from session_requests
+      where conversation_id = ${second.conversationId} and status = 'open'
+      limit 1
+    `;
+    await sql`
+      update session_requests
+      set slots = ${sql.json([SLOT])}, offer_lines = '[]'::jsonb
+      where id = ${openSecond.id}
+    `;
+    await answerSessionRequest(trainer, { requestId: openFirst.id, action: "confirm", slot: SLOT });
+    const [released] = await sql<{ status: string }[]>`
+      select status from session_requests where id = ${openSecond.id}
+    `;
+    assert.equal(released.status, "declined");
+    const [busy] = await sql<{ body: string }[]>`
+      select body from messages
+      where conversation_id = ${second.conversationId}
+      order by id desc
+      limit 1
+    `;
+    assert.match(busy.body, /Это время уже занято/);
+    await assert.rejects(
+      () => proposeSession(other, { conversationId: second.conversationId, slots: [SLOT], clientId: randomUUID() }),
+      (error: unknown) => {
+        assert.ok(error instanceof AuthError);
+        assert.match(error.message, /уже подтверждено/);
+        return true;
+      },
+    );
+
+    await answerSessionRequest(trainer, { requestId: openFirst.id, action: "cancel" });
+    const [cancelled] = await sql<{ status: string }[]>`
+      select status from session_requests where id = ${openFirst.id}
+    `;
+    assert.equal(cancelled.status, "cancelled");
+    const [note] = await sql<{ body: string }[]>`
+      select body from messages
+      where conversation_id = ${first.conversationId}
+      order by id desc
+      limit 1
+    `;
+    assert.match(note.body, /Запись отменили/);
+    const waiting = await listMySessions(trainer);
+    assert.equal(waiting.some((item) => item.id === openFirst.id && item.waiting), false);
+  } finally {
+    if (profileId) {
+      await sql`delete from trainer_revisions where profile_id = ${profileId}`;
+      await sql`delete from conversations where trainer_profile_id = ${profileId}`;
+      await sql`delete from trainer_profiles where id = ${profileId}`;
+    }
+    await sql`delete from users where id in (${trainerId}, ${clientId}, ${otherId})`;
     await sql.end({ timeout: 5 });
   }
 });

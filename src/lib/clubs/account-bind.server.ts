@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import {
@@ -98,6 +98,7 @@ export async function firstOwnerHall(ownerUserId: string) {
         eq(clubMemberships.status, "active"),
       ),
     )
+    .orderBy(asc(clubBranches.createdAt), asc(catalogProfiles.slug))
     .limit(1);
   return row ?? null;
 }

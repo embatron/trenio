@@ -53,14 +53,14 @@ test("only the trainer who owns the card may ask the club from their side", () =
 });
 
 test("the trainer sees the club request, and the club waits", () => {
-  assert.equal(clubLinkHeadline("open", true), "Клуб просит привязать вас к клубу");
+  assert.equal(clubLinkHeadline("open", true), "Клуб предлагает привязку");
   assert.equal(clubLinkHeadline("open", false), "Ждём ответа тренера");
-  assert.equal(clubLinkHeadline("confirmed", false), "Тренер привязан к клубу");
-  assert.equal(clubLinkHeadline("declined", true), "Привязка отклонена");
+  assert.equal(clubLinkHeadline("confirmed", false), "Принято");
+  assert.equal(clubLinkHeadline("declined", true), "Отклонено");
 });
 
 test("the club sees the trainer request, and the trainer waits", () => {
-  assert.equal(clubLinkHeadline("open", true, "trainer"), "Тренер просит привязать его к клубу");
+  assert.equal(clubLinkHeadline("open", true, "trainer"), "Тренер предлагает привязку к клубу");
   assert.equal(clubLinkHeadline("open", false, "trainer"), "Ждём ответа клуба");
   assert.equal(clubLinkAskedBy("trainer-1", "trainer-1"), "trainer");
   assert.equal(clubLinkAskedBy("club-1", "trainer-1"), "club");

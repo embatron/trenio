@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireAuthMiddleware } from "@/auth/middleware";
 import { getDb } from "@/db";
 import { conversations, trainerReviews, userFavorites, users } from "@/db/schema";
+import { countWaitingSessions } from "@/lib/messages/session-service";
 import { PUBLISHED_TRAINERS } from "@/lib/catalog/published-trainers";
 import type { ReviewStatus } from "@/lib/catalog/trainer-reviews";
 
@@ -39,7 +40,7 @@ export const getAccountMenuCountsFn = createServerFn({ method: "GET" })
       .select({ total: count() })
       .from(trainerReviews)
       .where(eq(trainerReviews.userId, context.user.id));
-    return { reviews: Number(row?.total ?? 0) };
+    return { reviews: Number(row?.total ?? 0), bookings: await countWaitingSessions(context.user) };
   });
 
 export const getUserCabinetFn = createServerFn({ method: "GET" })

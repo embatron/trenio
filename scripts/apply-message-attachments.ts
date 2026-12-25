@@ -177,7 +177,7 @@ const STATEMENTS = [
      chosen_start timestamptz,
      created_at timestamptz NOT NULL DEFAULT now(),
      updated_at timestamptz NOT NULL DEFAULT now(),
-     CONSTRAINT session_requests_status CHECK (status IN ('open', 'confirmed', 'declined')),
+     CONSTRAINT session_requests_status CHECK (status IN ('open', 'confirmed', 'declined', 'cancelled')),
      CONSTRAINT session_requests_awaiting CHECK (awaiting IS NULL OR awaiting IN ('client', 'trainer')),
      CONSTRAINT session_requests_slots CHECK (jsonb_typeof(slots) = 'array' AND jsonb_array_length(slots) BETWEEN 1 AND 12)
    )`,
@@ -196,6 +196,18 @@ const STATEMENTS = [
    )`,
   "ALTER TABLE messages ADD COLUMN IF NOT EXISTS about_trainer_id uuid REFERENCES trainer_profiles(id) ON DELETE SET NULL",
   "COMMENT ON COLUMN messages.about_trainer_id IS 'Club trainer this message or booking is about. Empty for an ordinary message.'",
+  `CREATE TABLE IF NOT EXISTS session_reminders (
+     request_id uuid NOT NULL REFERENCES session_requests(id) ON DELETE CASCADE,
+     user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     session_on date NOT NULL,
+     channel text NOT NULL,
+     sent_at timestamptz NOT NULL DEFAULT now(),
+     PRIMARY KEY (request_id, user_id, session_on),
+     CONSTRAINT session_reminders_channel CHECK (channel IN ('email', 'sms'))
+   )`,
+  "COMMENT ON TABLE session_reminders IS 'One day-before reminder per confirmed booking, participant, and Europe/Minsk day.'",
+  "ALTER TABLE session_requests DROP CONSTRAINT IF EXISTS session_requests_status",
+  "ALTER TABLE session_requests ADD CONSTRAINT session_requests_status CHECK (status IN ('open', 'confirmed', 'declined', 'cancelled'))",
 ];
 
 async function main() {

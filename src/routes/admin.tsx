@@ -138,6 +138,7 @@ function AdminLayout() {
       return { ...item, pages: clubPages };
     }
     if (item.id === "messages") return { ...item, badge: messaging.total };
+    if (item.id === "bookings") return { ...item, badge: live?.bookings ?? 0 };
     if (item.id === "blog") return { ...item, badge: counts.blogPending };
     if (item.id !== "trainers" || !item.pages) return item;
     return {

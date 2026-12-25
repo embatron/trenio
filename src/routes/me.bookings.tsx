@@ -1,7 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
 import { SessionList } from "@/components/messages/session-list";
+import { hasAnyRole } from "@/lib/auth/roles";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
+
+const meRoute = getRouteApi("/me");
 
 export const Route = createFileRoute("/me/bookings")({
   head: () => ({
@@ -11,5 +14,8 @@ export const Route = createFileRoute("/me/bookings")({
 });
 
 function MeBookingsPage() {
+  const { user } = meRoute.useRouteContext();
+  const clubOnly = Boolean(user && hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]));
+  if (clubOnly) return <SessionList heading="Записи в клуб" incomingOnly />;
   return <SessionList heading="Мои записи" tabs />;
 }

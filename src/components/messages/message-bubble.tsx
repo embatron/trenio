@@ -208,6 +208,7 @@ export function MessageBubble({
   onSessionConfirm,
   onSessionDecline,
   onSessionCounter,
+  onSessionCancel,
   onClubLinkConfirm,
   onClubLinkDecline,
 }: {
@@ -231,6 +232,7 @@ export function MessageBubble({
   onSessionConfirm?: (start: string, note?: string) => Promise<void>;
   onSessionDecline?: (start: string, note?: string) => Promise<void>;
   onSessionCounter?: (start: string, slots: string[]) => Promise<void>;
+  onSessionCancel?: (note?: string) => Promise<void>;
   onClubLinkConfirm?: () => Promise<void>;
   onClubLinkDecline?: () => Promise<void>;
 }) {
@@ -295,6 +297,7 @@ export function MessageBubble({
             onConfirm={message.session.yours ? onSessionConfirm : undefined}
             onDecline={message.session.yours ? onSessionDecline : undefined}
             onCounter={message.session.yours ? onSessionCounter : undefined}
+            onCancel={message.session.status === "confirmed" ? onSessionCancel : undefined}
           />
         ) : message.clubLink ? (
           <ClubLinkCard

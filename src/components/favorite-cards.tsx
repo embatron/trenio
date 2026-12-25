@@ -1,14 +1,14 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { CatalogTrainerCard } from "@/components/catalog-trainer-card";
 import { ClubCatalogCard } from "@/components/club-catalog-card";
-import { TrainerCardSkeleton } from "@/components/shimmer-photo";
+import { FavoriteCardSkeletons, TrainerCardSkeleton } from "@/components/shimmer-photo";
 import { FavoriteButton } from "@/components/favorite-button";
 import { TablePager, useTablePage } from "@/components/table-pager";
+import { listRecentViewedTrainersFn } from "@/lib/catalog/catalog-trainers";
 import { favoriteTrainerFacesFn, type FavoriteTrainerFace } from "@/lib/catalog/favorites";
-import { getPublishedTrainer } from "@/lib/catalog/published-trainers";
-import { listPublicClubsBySlugsFn } from "@/lib/clubs/functions";
+import { getPublishedTrainer, type PublishedTrainer } from "@/lib/catalog/published-trainers";
+import { listPublicClubsBySlugsFn, listRecentViewedClubsFn } from "@/lib/clubs/functions";
 import type { ClubRecord } from "@/lib/clubs/model";
 import { ratingFor, type TrainerRatingSnapshot } from "@/lib/catalog/trainer-popularity";
 import { priceForCard, type TrainerPriceMap } from "@/lib/catalog/trainer-price";
@@ -221,19 +221,7 @@ export function FavoriteCards({
   const waiting = pageCards.filter((card) => card.type === "trainer" && card.missing && !facesReady);
   const rest = pageCards.filter((card) => card.missing && !(card.type === "trainer" && !facesReady));
 
-  if (cards.length === 0) {
-    return (
-      <article className="cabinet-card">
-        <h2>Избранное</h2>
-        <p className="cabinet-empty">
-          Нажмите закладку на карточке тренера или клуба, и они останутся здесь.{" "}
-          <Link className="cabinet-inline-link" to="/">
-            Смотреть каталог
-          </Link>
-        </p>
-      </article>
-    );
-  }
+  if (cards.length === 0) return <EmptyFavorites ratings={ratings} prices={prices} />;
 
   return (
     <article className="cabinet-card">
@@ -306,6 +294,99 @@ export function FavoriteCards({
         .favorites-missing strong { display: block; color: var(--dark); }
         .favorites-missing span { color: var(--muted); font-size: 13px; }
         .favorites-missing__save { position: static; width: 44px; height: 44px; }
+      `}</style>
+    </article>
+  );
+}
+
+function EmptyFavorites({
+  ratings,
+  prices,
+}: {
+  ratings: Record<string, TrainerRatingSnapshot>;
+  prices: TrainerPriceMap;
+}) {
+  const [trainers, setTrainers] = useState<PublishedTrainer[] | null>(null);
+  const [clubs, setClubs] = useState<ClubRecord[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      listRecentViewedTrainersFn({ data: { account: true } }),
+      listRecentViewedClubsFn(),
+    ])
+      .then(([recentTrainers, recentClubs]) => {
+        if (cancelled) return;
+        setTrainers(recentTrainers);
+        setClubs(recentClubs);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setTrainers([]);
+        setClubs([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ready = trainers !== null && clubs !== null;
+  const trainerCards = trainers ?? [];
+  const clubCards = clubs ?? [];
+
+  return (
+    <article className="cabinet-card">
+      <h2>Избранное</h2>
+      <p className="cabinet-empty">Список избранного пуст.</p>
+      {!ready || trainerCards.length > 0 || clubCards.length > 0 ? (
+        <section className="favorites-recent" aria-labelledby="recent-favorites">
+          <h3 id="recent-favorites">Вы недавно смотрели</h3>
+          {!ready ? <FavoriteCardSkeletons /> : null}
+          {ready && trainerCards.length > 0 ? (
+            <div className="favorites-grid">
+              {trainerCards.map((trainer) => {
+                const rating = ratingFor(trainer.slug, ratings);
+                return (
+                  <CatalogTrainerCard
+                    key={trainer.slug}
+                    countImpression={false}
+                    trainer={{
+                      slug: trainer.slug,
+                      name: trainer.name,
+                      firstName: trainer.firstName,
+                      lastName: trainer.lastName,
+                      trusted: trainer.trusted === true,
+                      photo: trainer.photo,
+                      tags: trainer.sports.map((sport) => sport.label),
+                      sports: trainer.sports,
+                      citySlug: trainer.city.slug,
+                      desc: trainer.bio,
+                      rating: rating.rating,
+                      reviews: rating.reviews,
+                      city: trainer.city.label,
+                      district: trainer.district,
+                      experience: trainer.experience,
+                      price: priceForCard(trainer.slug, trainer.priceFrom ?? 0, prices),
+                    }}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
+          {ready && clubCards.length > 0 ? (
+            <div className="clubs-grid">
+              {clubCards.map((club) => (
+                <ClubCatalogCard key={club.slug} club={club} />
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+      <style>{`
+        .favorites-recent { display: grid; gap: 12px; padding: 16px 18px 18px; }
+        .favorites-recent h3 { margin: 0; color: var(--dark); font-size: 16px; font-weight: var(--fw-title); }
+        .favorites-recent .favorites-grid,
+        .favorites-recent .clubs-grid { margin: 0; }
       `}</style>
     </article>
   );

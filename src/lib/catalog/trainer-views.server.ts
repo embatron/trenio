@@ -189,14 +189,17 @@ function sourcesFor(
 }
 
 /** Reviews on the trainer's card, and likes left by other accounts. */
-export async function loadTrainerMenuCounts(userId: string): Promise<{ reviews: number; likes: number }> {
+export async function loadTrainerMenuCounts(userId: string): Promise<{ reviews: number; likes: number; bookings: number }> {
   const db = getDb();
   const [profile] = await db
     .select({ id: trainerProfiles.id, slug: trainerProfiles.slug })
     .from(trainerProfiles)
     .where(and(eq(trainerProfiles.ownerUserId, userId), ne(trainerProfiles.createdSource, "branch_created")))
     .limit(1);
-  if (!profile) return { reviews: 0, likes: 0 };
+  if (!profile) {
+    const { countWaitingSessions } = await import("@/lib/messages/session-service");
+    return { reviews: 0, likes: 0, bookings: await countWaitingSessions({ id: userId, roles: [] }) };
+  }
   const [reviewRow] = await db
     .select({ total: count() })
     .from(trainerReviews)
@@ -211,7 +214,9 @@ export async function loadTrainerMenuCounts(userId: string): Promise<{ reviews: 
   } catch (error) {
     logCaught("catalog", "catalog.like", error, { actorUserId: userId, target: profile.slug });
   }
-  return { reviews: Number(reviewRow?.total ?? 0), likes };
+  const { countWaitingSessions } = await import("@/lib/messages/session-service");
+  const bookings = await countWaitingSessions({ id: userId, roles: [] });
+  return { reviews: Number(reviewRow?.total ?? 0), likes, bookings };
 }
 
 export function blankTrainerPulse(): TrainerCabinetPulse {

@@ -12,6 +12,7 @@ import {
   clubMemberships,
   clubProfileViews,
   clubReviews,
+  viewerClubOpens,
   trainerProfiles,
   userFavorites,
   users,
@@ -31,7 +32,7 @@ import {
   periodSpans,
   statsFromDaily,
 } from "@/lib/catalog/trainer-periods";
-import { visitorId } from "@/lib/catalog/trainer-visitor";
+import { readVisitorId, visitorId } from "@/lib/catalog/trainer-visitor";
 import { blankTrainerPulse } from "@/lib/catalog/trainer-views.server";
 import type { PulseChartPoint } from "@/lib/catalog/pulse-chart";
 import type { TrainerCabinetPulse, TrainerContactStats, VisitSourceCount } from "@/lib/catalog/trainer-views";
@@ -133,6 +134,13 @@ export async function recordClubProfileView(data: {
       if (!club) return { ok: true as const };
       const members = await memberIds(club.id);
       const session = await getSessionUserFromToken(readSessionToken());
+      if (session && !members.includes(session.id)) {
+        try {
+          await rememberViewerClub(club.id, session.id);
+        } catch (error) {
+          logCaught("catalog", "catalog.view", error, { target: data.slug, actorUserId: session.id });
+        }
+      }
       if (skipped(session, members)) return { ok: true as const };
       const visitor = visitorId();
       let stored = false;
@@ -159,6 +167,80 @@ export async function recordClubProfileView(data: {
       logCaught("catalog", "catalog.view", error, { target: data.slug });
     }
     return { ok: true as const };
+}
+
+let viewerClubOpensReady = false;
+
+/** One row per signed-in user and club. A later open moves the time. Visit totals do not read this table. */
+async function ensureViewerClubOpens() {
+  if (viewerClubOpensReady) return;
+  const db = getDb();
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS viewer_club_opens (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      profile_id uuid NOT NULL REFERENCES catalog_profiles(id) ON DELETE CASCADE,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      seen_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS viewer_club_opens_user_profile_idx
+    ON viewer_club_opens (user_id, profile_id)
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS viewer_club_opens_user_seen_idx
+    ON viewer_club_opens (user_id, seen_at DESC)
+  `);
+  viewerClubOpensReady = true;
+}
+
+async function rememberViewerClub(profileId: string, userId: string) {
+  await ensureViewerClubOpens();
+  const seenAt = new Date();
+  await getDb()
+    .insert(viewerClubOpens)
+    .values({ profileId, userId, seenAt })
+    .onConflictDoUpdate({
+      target: [viewerClubOpens.userId, viewerClubOpens.profileId],
+      set: { seenAt },
+    });
+}
+
+/** Clubs this account or this browser opened, newest first. */
+export async function listRecentClubProfileIds(limit: number) {
+  await ensureViewerClubOpens();
+  const seen = new Map<string, number>();
+  const session = await getSessionUserFromToken(readSessionToken());
+  if (session) {
+    const rows = await getDb()
+      .select({ id: viewerClubOpens.profileId, seenAt: viewerClubOpens.seenAt })
+      .from(viewerClubOpens)
+      .where(eq(viewerClubOpens.userId, session.id))
+      .orderBy(desc(viewerClubOpens.seenAt))
+      .limit(limit);
+    for (const row of rows) seen.set(row.id, row.seenAt.getTime());
+  }
+  const visitor = readVisitorId();
+  if (visitor) {
+    const rows = await getDb()
+      .select({
+        id: clubProfileViews.profileId,
+        seenAt: sql<Date>`max(${clubProfileViews.seenAt})`,
+      })
+      .from(clubProfileViews)
+      .where(eq(clubProfileViews.visitorId, visitor))
+      .groupBy(clubProfileViews.profileId)
+      .orderBy(desc(sql`max(${clubProfileViews.seenAt})`))
+      .limit(limit);
+    for (const row of rows) {
+      const at = new Date(row.seenAt).getTime();
+      if (at > (seen.get(row.id) ?? 0)) seen.set(row.id, at);
+    }
+  }
+  return [...seen.entries()]
+    .sort((left, right) => right[1] - left[1])
+    .slice(0, limit)
+    .map(([id]) => id);
 }
 
 export async function recordClubCardImpressions(slugs: string[]) {
