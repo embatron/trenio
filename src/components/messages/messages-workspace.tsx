@@ -31,6 +31,12 @@ import {
   uploadMessageFileFn,
 } from "@/lib/messages/functions";
 import { newMessageClientId } from "@/lib/messages/attachments";
+import {
+  clearPassDraft,
+  readPassDraft,
+  withPassBody,
+  type PassCard,
+} from "@/lib/messages/pass-card";
 import { backShouldOpenDialogList, isMessageThreadPath, messageListPath, PHONE_SHEET } from "@/lib/messages/phone-history";
 import { DAILY_TRAINER_LIMIT_MESSAGE, type ConversationCursor, type ConversationListItem, type MessageCursor, type MessageDto } from "@/lib/messages/schemas";
 import type { PublishedTrainer } from "@/lib/catalog/published-trainers";
@@ -133,6 +139,9 @@ export function MessagesWorkspace({
     url.searchParams.delete("about");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }
+  const [passDraft, setPassDraft] = useState<PassCard | null>(null);
+  const passDraftRef = useRef(passDraft);
+  passDraftRef.current = passDraft;
   const proposeFn = useServerFn(proposeSessionFn);
   const proposeLinkFn = useServerFn(proposeClubLinkFn);
   const unlinkFn = useServerFn(unlinkClubTrainerFn);
@@ -320,15 +329,24 @@ export function MessagesWorkspace({
     }
   }
   const nextMessageCursor = messageCursor === undefined ? threadQuery.data?.nextCursor ?? null : messageCursor;
+  const passSlug = threadQuery.data?.trainerSlug ?? "";
+  useEffect(() => {
+    setPassDraft(passSlug ? readPassDraft(passSlug) : null);
+  }, [passSlug, conversationId]);
+  function clearPass() {
+    if (passSlug) clearPassDraft(passSlug);
+    setPassDraft(null);
+  }
 
   async function send(body: string, files: ComposerFile[] = [], clientId?: string, replyToId?: number) {
     if (!conversationId) return;
     const id = clientId ?? newMessageClientId();
+    const outgoing = withPassBody(body, passDraftRef.current);
     const optimistic: ThreadMessage = {
       id: -Date.now(),
       conversationId,
       senderId: "me",
-      body,
+      body: outgoing,
       clientId: id,
       createdAt: new Date().toISOString(),
       deleted: false,
@@ -359,8 +377,18 @@ export function MessagesWorkspace({
         });
         attachmentIds.push(saved.id);
       }
-      await sendFn({ data: { conversationId, body, clientId: id, attachmentIds, replyToId, aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });
+      await sendFn({
+        data: {
+          conversationId,
+          body: outgoing,
+          clientId: id,
+          attachmentIds,
+          replyToId,
+          aboutTrainerSlug: aboutNote.data ? liveAbout : undefined,
+        },
+      });
       if (aboutNote.data) clearAbout();
+      if (passDraftRef.current) clearPass();
       const before = itemsRef.current.find((item) => item.id === conversationId)?.unread ?? 0;
       if (before > 0) {
         noteRead(view === "own" ? "own" : "inbox", before);
@@ -522,6 +550,8 @@ export function MessagesWorkspace({
         onSend={(body, files, replyToId) => send(body, files, undefined, replyToId)}
         about={aboutNote.data ?? null}
         onClearAbout={clearAbout}
+        pass={passDraft}
+        onClearPass={clearPass}
         onPropose={async (slots) => {
           if (!conversationId) return;
           await proposeFn({ data: { conversationId, slots, clientId: newMessageClientId(), aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });
@@ -651,6 +681,15 @@ export const DIRECT_CSS = `
 .direct-about-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .direct-about-bar .direct-about { flex: 1 1 auto; margin: 0; }
 .direct-about-bar button { flex: 0 0 36px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; }
+.direct-pass-bar { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; }
+.direct-pass-bar .direct-pass { flex: 1 1 auto; margin: 0; }
+.direct-pass-bar .direct-pass.pass-feature:hover { background: var(--primary); color: #fff; }
+.direct-pass-bar .direct-pass.pass-feature:hover b,
+.direct-pass-bar .direct-pass.pass-feature:hover strong,
+.direct-pass-bar .direct-pass.pass-feature:hover p { color: #fff; }
+.direct-pass-bar .direct-pass.pass-feature:hover s { color: rgba(255, 255, 255, 0.82); }
+.direct-pass-bar .direct-pass.pass-feature:hover s::after { background: #fff; }
+.direct-pass-bar button { flex: 0 0 44px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; }
 .direct-bubble__reply { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease; }
 .direct-bubble__reply:hover, .direct-bubble__reply:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
 .direct-bubble__edit { position: relative; flex: 0 0 auto; width: 22px; height: 22px; margin-right: auto; padding: 0; border: 0; background: transparent; color: inherit; opacity: 0.62; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 0.16s ease, opacity 0.16s ease, transform 0.16s ease; }
@@ -727,10 +766,6 @@ export const DIRECT_CSS = `
 .direct-seen__state.is-online { color: #1f9d55; }
 .direct-seen__state.is-away { color: #e3941a; }
 .direct-thread__who a.cabinet-id__line { min-height: 0; gap: 0; }
-.direct-thread__who a.direct-thread__trainer,
-.direct-thread__who a.direct-thread__trainer strong,
-.direct-thread__who a.direct-thread__trainer .trainer-name,
-.direct-thread__who a.direct-thread__trainer .trainer-name__line { color: var(--muted); font-size: 13px; font-weight: var(--fw-ui); }
 .direct-thread__who a.cabinet-id__line:hover,
 .direct-thread__who a.cabinet-id__line:hover strong,
 .direct-thread__who a.cabinet-id__line:hover .trainer-name__line,
@@ -739,7 +774,6 @@ export const DIRECT_CSS = `
 .direct-thread__who { min-width: 0; flex: 1; display: grid; }
 .direct-thread__typing { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.2; }
 .direct-thread__who a { display: inline-flex; align-items: center; max-width: 100%; }
-.direct-thread__who a.direct-thread__trainer { min-height: 28px; }
 .direct-switch { display: flex; flex: 0 0 auto; }
 .direct-back svg { display: block; }
 .direct-thread__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
@@ -1022,9 +1056,6 @@ export const DIRECT_CSS = `
   .direct.is-thread .direct-thread__who > strong { display: block; min-width: 0; max-width: 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
   .direct.is-thread .direct-thread__who .trainer-name { width: 100%; min-width: 0; max-width: 100%; overflow: visible; }
   .direct.is-thread .direct-thread__who .trainer-name__line { min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; }
-  .direct.is-thread .direct-thread__who a.direct-thread__trainer { min-width: 0; max-width: 100%; }
-  .direct.is-thread .direct-thread__who a.direct-thread__trainer > strong { display: block; min-width: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-  .direct.is-thread .direct-thread__who a.direct-thread__trainer .trainer-name { display: inline; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .direct.is-thread .direct-thread__actions { flex: 0 0 auto; margin-left: 0; flex-wrap: nowrap; }
   .direct.is-thread .direct-composer,
   .direct.is-thread .direct-log { background: var(--white); }

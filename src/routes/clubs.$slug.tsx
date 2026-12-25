@@ -1,5 +1,4 @@
 import { createFileRoute, Link, notFound, redirect, useNavigate, useRouteContext } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -14,11 +13,15 @@ import { ShareProfileButton } from "@/components/share-profile";
 import { ProfileDirectButton } from "@/components/messages/card-direct-link";
 import { ProfileBookButton } from "@/components/messages/book-session";
 import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
-import { authErrorMessage } from "@/lib/auth/errors";
 import { directMessageHref } from "@/lib/auth/roles";
-import { newMessageClientId } from "@/lib/messages/attachments";
-import { sendMessageFn } from "@/lib/messages/functions";
-import { passCardHtml, passPriceParts, type PassCard } from "@/lib/messages/pass-card";
+import {
+  clearPassDraft,
+  passDiscussKey,
+  passPriceParts,
+  readPassDraft,
+  writePassDraft,
+  type PassCard,
+} from "@/lib/messages/pass-card";
 import { recordClubProfileView } from "@/lib/clubs/pulse-client";
 import { ClubVideo } from "@/components/club-video";
 import { MediaViewer } from "@/components/media-viewer";
@@ -527,17 +530,12 @@ function ClubGroupSchedule({
               groupName={row.title}
               clubName={club.name}
               about={row.coach?.slug || undefined}
-              note={row.coach ? { name: row.coach.name, photo: row.coach.photo, detail: "" } : null}
             />
           </li>
         );
       })}
     </ul>
   );
-}
-
-function passDiscussKey(slug: string) {
-  return `trenio-pass:${slug}`;
 }
 
 function passCardOf(item: ClubRecord["passes"][number]): PassCard {
@@ -606,9 +604,7 @@ function ClubPassDialog({
   onClose: () => void;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
-  const send = useServerFn(sendMessageFn);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [ask, setAsk] = useState(false);
   const card = passCardOf(item);
   const { text, previous } = passPriceParts(card);
@@ -620,34 +616,20 @@ function ClubPassDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function discuss() {
+  function discuss() {
     if (owned || busy) return;
     if (locked) {
       setAsk(true);
       return;
     }
+    writePassDraft(slug, card);
     if (!user) {
-      sessionStorage.setItem(passDiscussKey(slug), JSON.stringify(card));
       const back = `/clubs/${encodeURIComponent(slug)}#club-prices`;
       window.location.href = `/auth/login?redirect=${encodeURIComponent(back)}`;
       return;
     }
     setBusy(true);
-    setError("");
-    try {
-      await send({
-        data: {
-          trainerProfileSlug: slug,
-          body: passCardHtml(card),
-          clientId: newMessageClientId(),
-        },
-      });
-      sessionStorage.removeItem(passDiscussKey(slug));
-      window.location.href = directMessageHref(user.roles, slug);
-    } catch (caught) {
-      setBusy(false);
-      setError(authErrorMessage(caught));
-    }
+    window.location.href = directMessageHref(user.roles, slug);
   }
 
   return (
@@ -678,11 +660,15 @@ function ClubPassDialog({
           {card.period ? <strong>{card.period}</strong> : null}
           {text ? <p className="club-pass-dialog__text">{text}</p> : null}
           {owned ? null : (
-            <button type="button" className="club-pass-dialog__go" disabled={busy} onClick={() => void discuss()}>
+            <button
+              type="button"
+              className="club-pass-dialog__go"
+              disabled={busy}
+              onClick={discuss}
+            >
               {busy ? "Открываем диалог…" : "Обсудить"}
             </button>
           )}
-          {error ? <p className="club-pass-dialog__error">{error}</p> : null}
         </div>
       </CabinetModal>
       <UnconfirmedContactDialog slug={slug} open={ask} onOpenChange={setAsk} club />
@@ -839,7 +825,6 @@ function ClubPasses({
   locked: boolean;
 }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
-  const send = useServerFn(sendMessageFn);
   const owned = messaging.ownedSlugs.includes(slug);
   const narrow = useIsMobile();
   const [open, setOpen] = useState(false);
@@ -849,39 +834,14 @@ function ClubPasses({
   const rest = passes.slice(PASS_PREVIEW);
   useEffect(() => {
     if (!user || locked || owned || started.current) return;
-    const raw = sessionStorage.getItem(passDiscussKey(slug));
-    if (!raw) return;
+    if (!sessionStorage.getItem(passDiscussKey(slug))) return;
     started.current = true;
-    let card: PassCard | null = null;
-    try {
-      const parsed = JSON.parse(raw) as Partial<PassCard>;
-      if (parsed && typeof parsed.note === "string") {
-        card = {
-          price: typeof parsed.price === "string" ? parsed.price : "",
-          oldPrice: typeof parsed.oldPrice === "string" ? parsed.oldPrice : "",
-          period: typeof parsed.period === "string" ? parsed.period : "",
-          note: parsed.note,
-          featured: parsed.featured === true,
-        };
-      }
-    } catch {
-      card = null;
-    }
-    if (!card) {
-      sessionStorage.removeItem(passDiscussKey(slug));
+    if (!readPassDraft(slug)) {
+      clearPassDraft(slug);
       return;
     }
-    void send({
-      data: { trainerProfileSlug: slug, body: passCardHtml(card), clientId: newMessageClientId() },
-    })
-      .then(() => {
-        sessionStorage.removeItem(passDiscussKey(slug));
-        window.location.href = directMessageHref(user.roles, slug);
-      })
-      .catch(() => {
-        started.current = false;
-      });
-  }, [user, locked, owned, slug, send]);
+    window.location.href = directMessageHref(user.roles, slug);
+  }, [user, locked, owned, slug]);
   if (passes.length === 0) {
     return <p className="club-schedule__empty">Уточняйте у клуба</p>;
   }

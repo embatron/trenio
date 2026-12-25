@@ -195,7 +195,9 @@ test("a club publishes its trainer only after the club mailbox is confirmed", as
     await guest.goto("about:blank");
     await signIn(guest, email, password, "/me/messages");
     await guest.locator(".direct-list").getByText(message).click();
-    await expect(guest.locator(".direct-thread__trainer .trainer-name__line").first()).toHaveText(given);
+    await expect(guest.locator(".direct-thread__who")).toContainText("Гость");
+    await expect(guest.locator(".direct-thread__who")).not.toContainText("Тренер:");
+    await expect(guest.locator(".direct-thread__trainer")).toHaveCount(0);
     await expect(guest.locator(".direct-log").getByText(message)).toBeVisible();
     const executableThread = await guest.locator("script:not([type='application/ld+json'])").evaluateAll((nodes) =>
       nodes.some((node) => node.textContent?.includes("alert(1)")),
@@ -288,7 +290,9 @@ test("a club reply stays coral and the trainer name stays text", async ({ page }
     await guest.goto("about:blank");
     await signIn(guest, email, password, "/me/messages");
     await guest.locator(".direct-list").getByText(message).click();
-    await expect(guest.locator(".direct-thread__trainer .trainer-name__line").first()).toHaveText(given);
+    await expect(guest.locator(".direct-thread__who")).toContainText("Гость");
+    await expect(guest.locator(".direct-thread__who")).not.toContainText("Тренер:");
+    await expect(guest.locator(".direct-thread__trainer")).toHaveCount(0);
     await sendComposer(guest, reply);
     const clubBubble = guest.locator(".direct-bubble.is-trainer.is-mine", { hasText: reply });
     await expect(clubBubble).toHaveCSS("background-color", "rgb(253, 232, 230)");

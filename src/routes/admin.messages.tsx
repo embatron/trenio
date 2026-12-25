@@ -16,6 +16,12 @@ import { authErrorMessage } from "@/lib/auth/errors";
 import { hideReportedBlogCommentFn } from "@/lib/blog/functions";
 import { newMessageClientId } from "@/lib/messages/attachments";
 import {
+  clearPassDraft,
+  readPassDraft,
+  withPassBody,
+  type PassCard,
+} from "@/lib/messages/pass-card";
+import {
   blockPairFn,
   deleteConversationFn,
   unblockPairFn,
@@ -194,6 +200,17 @@ function StaffThreads() {
   function clearAbout() {
     setAboutOff(true);
   }
+  const [passDraft, setPassDraft] = useState<PassCard | null>(null);
+  const passDraftRef = useRef(passDraft);
+  passDraftRef.current = passDraft;
+  const passSlug = thread.data?.trainerSlug ?? "";
+  useEffect(() => {
+    setPassDraft(passSlug ? readPassDraft(passSlug) : null);
+  }, [passSlug, openId]);
+  function clearPass() {
+    if (passSlug) clearPassDraft(passSlug);
+    setPassDraft(null);
+  }
   const items = useMemo(() => {
     const first = list.data?.items ?? [];
     const seen = new Set(first.map((item) => item.id));
@@ -302,6 +319,7 @@ function StaffThreads() {
   async function send(body: string, files: ComposerFile[] = [], replyToId?: number) {
     if (!openId || !thread.data?.canWrite) return;
     const clientId = newMessageClientId();
+    const outgoing = withPassBody(body, passDraftRef.current);
     setBusy(true);
     setError(null);
     try {
@@ -313,8 +331,18 @@ function StaffThreads() {
         });
         attachmentIds.push(saved.id);
       }
-      await sendFn({ data: { conversationId: openId, body, clientId, attachmentIds, replyToId, aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });
+      await sendFn({
+        data: {
+          conversationId: openId,
+          body: outgoing,
+          clientId,
+          attachmentIds,
+          replyToId,
+          aboutTrainerSlug: aboutNote.data ? liveAbout : undefined,
+        },
+      });
       if (aboutNote.data) clearAbout();
+      if (passDraftRef.current) clearPass();
       const before = itemsRef.current.find((item) => item.id === openId)?.unread ?? 0;
       if (before > 0) {
         noteRead(thread.data?.counterpart.kind === "trainer" ? "own" : "inbox", before);
@@ -385,6 +413,8 @@ function StaffThreads() {
         onSend={send}
         about={aboutNote.data ?? null}
         onClearAbout={clearAbout}
+        pass={passDraft}
+        onClearPass={clearPass}
         onPropose={async (slots) => {
           if (!openId) return;
           await proposeFn({ data: { conversationId: openId, slots, clientId: newMessageClientId(), aboutTrainerSlug: aboutNote.data ? liveAbout : undefined } });

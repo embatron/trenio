@@ -104,7 +104,7 @@ function GroupPlaque({ card }: { card: GroupCard }) {
   );
 }
 
-function PassPlaque({ card }: { card: PassCard }) {
+export function PassPlaque({ card }: { card: PassCard }) {
   const { text, previous } = passPriceParts(card);
   return (
     <div className={card.featured ? "direct-pass pass-feature" : "direct-pass"}>

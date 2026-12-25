@@ -51,16 +51,9 @@ export type CatalogTrainerCardData = {
   createdSource?: string;
 };
 
-export type ClubCardNote = {
-  name: string;
-  photo: string;
-  detail: string;
-};
-
 export type ClubTrainerTalk = {
   bookSlug: string;
   about?: string;
-  note?: ClubCardNote;
   locked: boolean;
   home: "trainer" | "club";
   keepForOwner?: boolean;
@@ -192,7 +185,6 @@ export function CatalogTrainerCard({
             <ProfileBookButton
               slug={talk.bookSlug}
               about={talk.about}
-              note={talk.note}
               locked={talk.locked}
               home={talk.home}
               keepForOwner={talk.keepForOwner}

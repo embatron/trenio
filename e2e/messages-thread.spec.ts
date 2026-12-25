@@ -49,8 +49,6 @@ test("a long name stays clear of the phone thread header", async ({ page }) => {
     const lines = head.querySelectorAll(".direct-thread__who .trainer-name__line");
     if (lines[0]) lines[0].textContent = names.given;
     if (lines[1]) lines[1].textContent = names.family;
-    const trainer = head.querySelector(".direct-thread__trainer strong");
-    if (trainer) trainer.textContent = `Тренер: ${names.given} ${names.family}`;
     const box = (selector: string) => {
       const el = head.querySelector(selector);
       if (!(el instanceof HTMLElement)) return null;

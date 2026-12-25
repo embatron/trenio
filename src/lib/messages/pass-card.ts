@@ -74,6 +74,46 @@ export function passCardPreview(card: PassCard) {
   return parts.join(", ");
 }
 
+/** Session key for a pass the client chose and has not sent yet. */
+export function passDiscussKey(slug: string) {
+  return `trenio-pass:${slug}`;
+}
+
+export function readPassDraft(slug: string): PassCard | null {
+  if (!slug || typeof sessionStorage === "undefined") return null;
+  const raw = sessionStorage.getItem(passDiscussKey(slug));
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<PassCard>;
+    if (!parsed || typeof parsed.note !== "string") return null;
+    return {
+      price: typeof parsed.price === "string" ? parsed.price : "",
+      oldPrice: typeof parsed.oldPrice === "string" ? parsed.oldPrice : "",
+      period: typeof parsed.period === "string" ? parsed.period : "",
+      note: parsed.note,
+      featured: parsed.featured === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writePassDraft(slug: string, card: PassCard) {
+  if (!slug || typeof sessionStorage === "undefined") return;
+  sessionStorage.setItem(passDiscussKey(slug), JSON.stringify(card));
+}
+
+export function clearPassDraft(slug: string) {
+  if (!slug || typeof sessionStorage === "undefined") return;
+  sessionStorage.removeItem(passDiscussKey(slug));
+}
+
+/** Put the pass in front of the typed text. A retry that already carries the card stays as it is. */
+export function withPassBody(body: string, card: PassCard | null) {
+  if (!card || readPassCard(body)) return body;
+  return `${passCardHtml(card)}${body}`;
+}
+
 /** A group from the schedule, carried into the same dialog. */
 export type GroupCard = {
   title: string;

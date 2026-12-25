@@ -475,7 +475,7 @@ export const Route = createFileRoute("/trainers/$slug")({
 
 const CSS = `
 .trainer-page { background: var(--light-bg); --aside-w: minmax(360px, 38%); }
-.trainer-page--embed .trainer-page__inner { padding-block: 56px 28px; }
+.trainer-page--embed .trainer-page__inner { padding-block: max(56px, calc(max(8px, env(safe-area-inset-top)) + 48px)) max(28px, env(safe-area-inset-bottom)); }
 .trainer-page__inner { padding-block: var(--layout-section-y) clamp(40px, 6vw, 72px); }
 
 .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
@@ -680,7 +680,7 @@ a.taxonomy-tag--brand:focus-visible { background: var(--primary-dark); color: va
 }
 .profile-reach .trainer-contacts::-webkit-scrollbar { display: none; }
 .profile-reach .contact-mini {
-  flex: 0 0 auto; min-height: 36px; margin: 0; padding: 0 12px;
+  flex: 0 0 auto; min-height: 44px; margin: 0; padding: 0 12px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   border-radius: 999px; font-size: 13px; font-weight: var(--fw-title); line-height: 1.2;
   text-decoration: none; white-space: nowrap; cursor: pointer; appearance: none; font-family: inherit;
@@ -2000,11 +2000,6 @@ function TrainerPage() {
                                           groupId={group.id}
                                           groupName={group.title}
                                           clubName={club.name}
-                                          note={{
-                                            name: t.name,
-                                            photo: t.photo,
-                                            detail: [...t.sports.slice(0, 2), t.city.label].filter(Boolean).join(" · "),
-                                          }}
                                         />
                                       ) : (
                                         <ProfileBookButton

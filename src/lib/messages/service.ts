@@ -906,11 +906,11 @@ async function messageCounts(ids: string[]) {
   return counts;
 }
 
-/** The same two accounts already share a thread, including the portal welcome. */
+/** The same two accounts already share a thread, including the portal welcome. A club card does not reuse a trainer thread of that owner. */
 async function openExistingPair(actorId: string, profile: ProfileRow) {
   const ownerId = profile.ownerUserId;
   if (!ownerId || ownerId === actorId) return null;
-  const rows = await getDb()
+  const found = await getDb()
     .select({
       id: conversations.id,
       trainerProfileId: conversations.trainerProfileId,
@@ -934,6 +934,10 @@ async function openExistingPair(actorId: string, profile: ProfileRow) {
         ),
       ),
     ));
+  const rows = found.filter((row) => (
+    profile.kind === "club" ? row.clubProfileId === profile.id : !row.clubProfileId
+  ));
+  if (rows.length === 0) return null;
   const counts = await messageCounts(rows.map((row) => row.id));
   const picked = pickPairThread(
     preferClickedProfile(rows, profile.id).map((row) => ({
@@ -2308,9 +2312,9 @@ export async function listConversations(
 }
 
 /** The sentence is only for a side that still has a message from before the other person cleared the thread. */
-async function keptHistoryBeforeClear(actorId: string, row: ClearStamps & { id: string }, ownerUserId: string | null) {
+async function counterpartClearStamp(actorId: string, row: ClearStamps & { id: string }, ownerUserId: string | null) {
   const theirs = counterpartDeletedAt(actorId, row, ownerUserId);
-  if (!theirs) return false;
+  if (!theirs) return null;
   const mine = viewerDeletedAt(actorId, row, ownerUserId);
   const [hit] = await getDb().execute<{ ok: boolean | string }>(sql`
     SELECT EXISTS (
@@ -2322,7 +2326,7 @@ async function keptHistoryBeforeClear(actorId: string, row: ClearStamps & { id: 
     ) AS ok
   `);
   const ok = hit?.ok;
-  return ok === true || ok === "t" || ok === "true";
+  return ok === true || ok === "t" || ok === "true" ? theirs : null;
 }
 
 async function conversationListedFor(actorId: string, conversationId: string) {
@@ -2481,7 +2485,10 @@ export async function listMessages(
     canReport: isParticipant(actor.id, loaded.access) && !isPortalAdminThread(loaded.conversation),
     canMarkRead: isParticipant(actor.id, loaded.access),
     canDelete: isParticipant(actor.id, loaded.access) && !isPortalAdminThread(loaded.conversation),
-    deletedByCounterpart: await keptHistoryBeforeClear(actor.id, loaded.conversation, loaded.profile.ownerUserId),
+    ...await counterpartClearStamp(actor.id, loaded.conversation, loaded.profile.ownerUserId).then((clearedAt) => ({
+      deletedByCounterpart: clearedAt != null,
+      counterpartDeletedAt: clearedAt ? clearedAt.toISOString() : null,
+    })),
     listed: await conversationListedFor(actor.id, loaded.conversation.id),
     composeLimit,
     viewerReadMessageId,

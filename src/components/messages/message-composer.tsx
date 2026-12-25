@@ -30,6 +30,7 @@ export function MessageComposer({
   onSend,
   onActivity,
   onPropose,
+  allowEmptySend = false,
 }: {
   limit: number;
   disabled: boolean;
@@ -42,6 +43,8 @@ export function MessageComposer({
   onSend: (body: string, files: ComposerFile[]) => Promise<void>;
   onActivity?: (typing: boolean) => void;
   onPropose?: (slots: string[]) => Promise<void>;
+  /** A pass snippet already fills the message, so empty text can still send. */
+  allowEmptySend?: boolean;
 }) {
   const [html, setHtml] = useState(initialHtml);
   const [files, setFiles] = useState<ComposerFile[]>([]);
@@ -56,7 +59,7 @@ export function MessageComposer({
   const max = limit > 0 ? limit : 4000;
   const length = reviewTextLength(html.replaceAll("\u200b", ""));
   const over = length > max;
-  const empty = reviewPlainText(html).length === 0 && files.length === 0;
+  const empty = reviewPlainText(html).length === 0 && files.length === 0 && !allowEmptySend;
 
   useEffect(() => () => {
     for (const item of filesRef.current) URL.revokeObjectURL(item.url);
@@ -96,7 +99,13 @@ export function MessageComposer({
     const raw = composerBody(liveHtml, html);
     const body = messageMarkup(raw);
     const plain = reviewPlainText(body);
-    if ((!plain && files.length === 0) || disabled || busy || sending.current || over) return false;
+    if (
+      (!plain && files.length === 0 && !allowEmptySend) ||
+      disabled ||
+      busy ||
+      sending.current ||
+      over
+    ) return false;
     const sentFiles = files;
     sending.current = true;
     setHtml("");

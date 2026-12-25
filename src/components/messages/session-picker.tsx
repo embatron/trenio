@@ -135,15 +135,6 @@ const PICKER_CSS = `
   background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer;
 }
 .session-picker__send:disabled { opacity: 0.5; cursor: default; }
-.session-picker__context {
-  display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px; border-radius: 16px; background: #fff1ee; color: var(--dark);
-}
-.session-picker__context img, .session-picker__context > span:first-child {
-  width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #fff; display: grid; place-items: center;
-  font-size: 16px; font-weight: var(--fw-title); flex: 0 0 auto;
-}
-.session-picker__context small, .session-picker__context em { display: block; color: var(--muted); font-style: normal; font-size: 12px; line-height: 1.3; }
-.session-picker__context strong { display: block; font-size: 15px; line-height: 1.25; }
 .session-picker__note, .session-picker__error { margin: 0; font-size: 14px; }
 .session-picker__note { color: var(--muted); }
 .session-picker__note strong { color: var(--dark); font-weight: inherit; }
@@ -386,7 +377,6 @@ export function SessionPicker({
   title,
   submitLabel,
   onSubmit,
-  context,
   initialSlots,
 }: {
   open: boolean;
@@ -394,8 +384,6 @@ export function SessionPicker({
   title: string;
   submitLabel: string;
   onSubmit: (slots: string[]) => Promise<void>;
-  /** Trainer card this request came from. The thread stays with the club. */
-  context?: { name: string; photo: string; detail: string } | null;
   /** Times already chosen from a club schedule row. */
   initialSlots?: readonly string[];
 }) {
@@ -525,16 +513,6 @@ export function SessionPicker({
         </DialogHeader>
         <div className="session-picker">
           <div className="session-picker__lead">
-            {context ? (
-              <p className="session-picker__context">
-                {context.photo ? <img src={context.photo} alt="" /> : <span aria-hidden="true">{context.name.slice(0, 1)}</span>}
-                <span>
-                  <small>С карточки клуба</small>
-                  <strong>{context.name}</strong>
-                  {context.detail ? <em>{context.detail}</em> : null}
-                </span>
-              </p>
-            ) : null}
             <p className="session-picker__note">
               Выберите <strong>дату и время</strong>.
             </p>

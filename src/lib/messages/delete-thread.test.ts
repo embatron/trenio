@@ -201,6 +201,8 @@ test("clearing a thread with history keeps it for the other side and hides it fr
     assert.equal(trainerThread.listed, true);
     assert.equal(trainerThread.messages.length, 2);
     assert.equal(trainerThread.deletedByCounterpart, true);
+    assert.equal(typeof trainerThread.counterpartDeletedAt, "string");
+    assert.equal(clientThread.counterpartDeletedAt, null);
     assert.equal((await unreadSummary(box.clientId)).own, 0);
     assert.equal((await unreadSummary(box.trainerId)).inbox, 1);
     const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from messages where conversation_id = ${opened.conversationId} and deleted_at is null`;
@@ -218,6 +220,9 @@ test("clearing a thread with history keeps it for the other side and hides it fr
     assert.equal(fresh.listed, true);
     assert.equal(kept.messages.length, 3);
     assert.equal(kept.deletedByCounterpart, true);
+    assert.equal(kept.counterpartDeletedAt, trainerThread.counterpartDeletedAt);
+    const later = kept.messages.find((item) => item.body === "После");
+    assert.ok(later && kept.counterpartDeletedAt && later.createdAt > kept.counterpartDeletedAt);
     assert.equal((await unreadSummary(box.clientId)).own, 1);
     assert.equal(has((await listConversations(box.client, { view: "own", query: word })).items, opened.conversationId), false);
     assert.equal(has((await listConversations(box.trainer, { view: "inbox", query: word })).items, opened.conversationId), true);

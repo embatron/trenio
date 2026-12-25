@@ -291,6 +291,8 @@ export type ThreadResult = {
   canDelete: boolean;
   /** The other participant cleared their copy, and this side still has a message from before that. */
   deletedByCounterpart: boolean;
+  /** When that clear happened. The sentence sits at this moment, before messages written after it. */
+  counterpartDeletedAt: string | null;
   /** This account's dialog list includes the thread. An empty draft belongs only to the person who opened it. */
   listed: boolean;
   composeLimit: number;
@@ -349,7 +351,15 @@ export type ReportRow = {
 export function messagePreview(body: string, max = PREVIEW_LENGTH) {
   const pass = readPassCard(body);
   const group = pass ? null : readGroupCard(body);
-  const text = (pass ? passCardPreview(pass) : group ? groupCardPreview(group) : reviewPlainText(body)).replace(/\s+/g, " ").trim();
+  const card = pass ? passCardPreview(pass) : group ? groupCardPreview(group) : "";
+  const rest = card
+    ? reviewPlainText(body.replace(/<pre>[\s\S]*?<\/pre>/i, ""))
+        .replace(/\s+/g, " ")
+        .trim()
+    : "";
+  const text = (card ? [card, rest].filter(Boolean).join(". ") : reviewPlainText(body))
+    .replace(/\s+/g, " ")
+    .trim();
   if (text.length <= max) return text;
   return `${text.slice(0, max - 1)}…`;
 }

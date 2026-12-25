@@ -38,6 +38,22 @@ test("a recommended pass keeps the star mark", () => {
   assert.equal(messagePreview(html), "Абонемент, 90 BYN, 8 занятий");
 });
 
+test("a pass card still reads when the client adds text", () => {
+  const html = `${passCardHtml({
+    price: "25",
+    oldPrice: "40",
+    period: "30 дней",
+    note: "Разовое для детей.",
+  })}<p>Здравствуйте, хочу на групповые.</p>`;
+  const card = readPassCard(html);
+  assert.equal(card?.price, "25");
+  assert.equal(card?.period, "30 дней");
+  assert.equal(
+    messagePreview(html),
+    "Абонемент, 25 BYN, 30 дней. Здравствуйте, хочу на групповые.",
+  );
+});
+
 test("a group card names the class and the time", () => {
   const html = groupCardHtml({ title: "ОФП", days: "Понедельник, среда, пятница", time: "8:00–9:00" });
   const card = readGroupCard(html);

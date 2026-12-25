@@ -1,7 +1,11 @@
 import { Link, useRouteContext } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { MessageBubble, messageImageFrames } from "@/components/messages/message-bubble";
+import {
+  MessageBubble,
+  messageImageFrames,
+  PassPlaque,
+} from "@/components/messages/message-bubble";
 import { MessageComposer, type ComposerFile } from "@/components/messages/message-composer";
 import { PresenceDot } from "@/components/messages/presence-dot";
 import { TrainerName } from "@/components/trainer-name";
@@ -9,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { UserAvatar } from "@/components/user-avatar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { reviewTextLength } from "@/lib/catalog/review-html";
+import { passCardHtml, type PassCard } from "@/lib/messages/pass-card";
+import { clearedNoticeIndex } from "@/lib/messages/cleared-notice";
 import { freshReactionIds, patchMessageReaction, reactionSnapshot } from "@/lib/messages/like-flash";
 import { notifyTyping, remoteTyping, subscribeReaction, subscribeTyping } from "@/lib/messages/live-client";
 import { REPORT_COMMENT_MAX_LENGTH, REPORT_REASONS, messagePreview, type MessageDto, type ThreadResult } from "@/lib/messages/schemas";
@@ -103,6 +109,8 @@ export function ConversationThread({
   onSeen,
   about,
   onClearAbout,
+  pass,
+  onClearPass,
 }: {
   view: "own" | "inbox";
   thread: ThreadResult | null;
@@ -135,6 +143,9 @@ export function ConversationThread({
   /** Club trainer the next message or booking is about. */
   about?: { slug: string; name: string; photo: string } | null;
   onClearAbout?: () => void;
+  /** Club pass the client chose and has not sent yet. */
+  pass?: PassCard | null;
+  onClearPass?: () => void;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
   const viewerId = user?.id ?? "";
@@ -175,6 +186,9 @@ export function ConversationThread({
     (list, note) => patchMessageReaction(list, viewerId, note),
     messages,
   );
+  const noticeAt = thread?.deletedByCounterpart
+    ? clearedNoticeIndex(shownMessages, thread.counterpartDeletedAt, hasEarlier)
+    : -1;
   const photoGallery = shownMessages
     .filter((message) => !message.deleted)
     .flatMap((message) => messageImageFrames(message));
@@ -516,7 +530,6 @@ export function ConversationThread({
       : null;
 
   const profileHref = thread?.counterpart.href ?? null;
-  const trainerCardHref = thread?.counterpart.kind === "user" ? thread.trainerHref : null;
   const showMenu = Boolean(thread && (thread.canBlock || thread.canReport || thread.canDelete || thread.clubTrainerMenu || thread.canLinkTrainer || thread.canUnlinkTrainer));
   const name = thread ? (
     <TrainerName firstName={thread.counterpart.firstName} lastName={thread.counterpart.lastName} empty={thread.counterpart.name} />
@@ -531,7 +544,6 @@ export function ConversationThread({
               <span className="presence-face"><span className="user-avatar trenio-shimmer" style={{ width: 44, height: 44 }} /></span>
               <div className="direct-thread__who">
                 <span className="skeleton-line trenio-shimmer" />
-                <span className="skeleton-line skeleton-line--short trenio-shimmer" />
               </div>
             </div>
           </header>
@@ -586,13 +598,6 @@ export function ConversationThread({
                 ) : (
                   <strong>{name}</strong>
                 )}
-                {trainerCardHref ? (
-                  <OpenProfile className="direct-thread__trainer" href={trainerCardHref}>
-                    {trainerCardHref.includes("/clubs/") ? "Клуб" : "Тренер"}
-                    {": "}
-                    <TrainerName firstName={thread.trainerFirstName} lastName={thread.trainerLastName} empty={thread.trainerName} />
-                  </OpenProfile>
-                ) : null}
                 {thread.trainerSeen ? (
                   <p className="direct-thread__seen">
                     <span className={`direct-seen__state is-${thread.trainerSeen.tone}`}>{thread.trainerSeen.text}</span>
@@ -957,7 +962,9 @@ export function ConversationThread({
               }
               const canLike = Boolean(onLike) && thread?.canMarkRead && !message.mine && !message.deleted && !message.status && message.id > 0;
               return (
-                <div key={key} className={freshKeys.current.has(key) ? "is-arriving" : undefined} data-message-id={message.id}>
+                <Fragment key={key}>
+                {index === noticeAt ? <p className="direct-cleared">Переписка была удалена пользователем</p> : null}
+                <div className={freshKeys.current.has(key) ? "is-arriving" : undefined} data-message-id={message.id}>
                   {split ? <p className="direct-day">{dayLabel(message.createdAt)}</p> : null}
                   <MessageBubble
                     message={message}
@@ -987,9 +994,10 @@ export function ConversationThread({
                     }}
                   />
                 </div>
+                </Fragment>
               );
             })}
-            {thread.deletedByCounterpart ? <p className="direct-cleared">Переписка была удалена пользователем</p> : null}
+            {noticeAt === shownMessages.length ? <p className="direct-cleared">Переписка была удалена пользователем</p> : null}
           </div>
           {about ? (
             <div className="direct-about-bar">
@@ -1004,9 +1012,22 @@ export function ConversationThread({
               <button type="button" aria-label="Убрать тренера" onClick={onClearAbout}>×</button>
             </div>
           ) : null}
+          {pass && thread.canWrite && !editing ? (
+            <div className="direct-pass-bar">
+              <PassPlaque card={pass} />
+              <button type="button" aria-label="Убрать абонемент" onClick={onClearPass}>×</button>
+            </div>
+          ) : null}
           <MessageComposer
             key={`${thread.conversationId}:${editing?.id ?? "new"}`}
-            limit={thread.composeLimit || 4000}
+            limit={
+              thread.composeLimit > 0
+                ? Math.max(
+                    1,
+                    thread.composeLimit - (pass && !editing ? reviewTextLength(passCardHtml(pass)) : 0),
+                  )
+                : 0
+            }
             disabled={!thread.canWrite || busy}
             hint={hint}
             editing={Boolean(editing)}
@@ -1016,6 +1037,7 @@ export function ConversationThread({
             onCancelEdit={() => setEditing(null)}
             onActivity={(on) => notifyTyping(thread.conversationId, on)}
             onPropose={thread.canBook ? onPropose : undefined}
+            allowEmptySend={Boolean(pass) && !editing}
             onSend={async (body, files) => {
               notifyTyping(thread.conversationId, false);
               if (editing) {

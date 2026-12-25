@@ -32,13 +32,11 @@ export const CLUB_TRAINER_CSS = `
 .club-trainer-edit button { transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease; }
 .club-trainer-edit button:hover:not(:disabled) { transform: translateY(-1px); }
 .club-trainer-edit button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
-.club-trainer-talk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; min-width: 0; position: relative; z-index: 2; }
-.club-trainer-talk .contact-mini { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
-@media (max-width: 960px) {
-  .club-trainer-talk .contact-mini { padding: 0 6px; font-size: 12px; gap: 4px; }
-}
-@media (max-width: 720px) {
-  .club-trainer-talk { grid-template-columns: 1fr; }
+.club-trainer-talk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; min-width: 0; position: relative; z-index: 2; }
+.club-trainer-talk .contact-mini { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
+@media (max-width: 767px) {
+  .club-trainer-grid .trainer-card__body { padding: 12px 8px 14px; }
+  .club-trainer-talk .contact-mini { padding: 0 8px; gap: 4px; }
 }
 .club-trainer-talk .contact-mini--write { border: 1px solid var(--primary); background: #fff; color: var(--primary); }
 .club-trainer-talk .contact-mini--write:hover, .club-trainer-talk .contact-mini--write:focus-visible { background: var(--primary); color: #fff; }
@@ -82,14 +80,6 @@ export function ClubTrainerList({
               talk={{
                 bookSlug: clubSlug,
                 about: trainer.slug,
-                note: {
-                  name: trainer.name,
-                  photo: trainer.photo,
-                  detail: [
-                    ...(trainer.sports ?? []).map((sport) => sport.label.trim()).filter(Boolean).slice(0, 2),
-                    trainer.city.trim(),
-                  ].filter(Boolean).join(" · "),
-                },
                 locked: !clubTrusted,
                 home: "club",
                 keepForOwner: true,

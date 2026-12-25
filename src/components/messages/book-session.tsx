@@ -66,7 +66,6 @@ const SCHEDULE_CSS = `
 .schedule-book .club-group:has(.club-group__coach) .club-group__days {
   grid-column: auto; grid-row: auto; justify-content: flex-start; justify-self: start; align-self: start;
 }
-.schedule-book__note { margin: 0; color: var(--text); font-size: 14px; line-height: 1.4; }
 .schedule-book__field { display: grid; gap: 6px; min-width: 0; }
 .schedule-book__field span { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .schedule-book__field textarea {
@@ -102,7 +101,6 @@ export function ProfileBookButton({
   variant,
   keepForOwner = false,
   about,
-  note,
   returnTo,
   starts,
   groupId,
@@ -123,8 +121,6 @@ export function ProfileBookButton({
   keepForOwner?: boolean;
   /** Club trainer this booking names. The dialog stays with the club. */
   about?: string;
-  /** The card the visitor clicked: who, which sports, which city. */
-  note?: { name: string; photo: string; detail: string } | null;
   /** Same-site path after login. A club booking from a trainer page returns there. */
   returnTo?: string;
   /** Monday-first clocks of the schedule row. The form shows those marks, not dated slots. */
@@ -254,7 +250,6 @@ export function ProfileBookButton({
               <DialogTitle>Записаться в группу</DialogTitle>
             </DialogHeader>
             <div className="schedule-book">
-              {note ? <p className="schedule-book__note">{note.name}{note.detail ? ` · ${note.detail}` : ""}</p> : null}
               <ScheduleMarks starts={week} />
               {sentHref ? (
                 <>
@@ -298,7 +293,6 @@ export function ProfileBookButton({
           onOpenChange={setOpen}
           title="Записаться"
           submitLabel="Отправить запрос"
-          context={note}
           onSubmit={async (slots) => {
             await propose({ data: { trainerProfileSlug: slug, slots, clientId: newMessageClientId(), aboutTrainerSlug: about } });
             if (thread) window.location.assign(thread);
