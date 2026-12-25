@@ -93,6 +93,7 @@ function ProfileSection({
   tone,
   plain,
   required = false,
+  hidden = false,
   children,
 }: {
   id: (typeof TRAINER_PROFILE_SECTIONS)[number]["id"];
@@ -100,14 +101,16 @@ function ProfileSection({
   tone?: "place";
   plain?: boolean;
   required?: boolean;
+  hidden?: boolean;
   children: ReactNode;
 }) {
-  if (plain) return <>{children}</>;
+  if (plain) return hidden ? null : <>{children}</>;
   return (
     <section
       id={id}
       className={tone ? `cabinet-section cabinet-section--${tone}` : "cabinet-section"}
       aria-labelledby={`${id}-title`}
+      hidden={hidden}
     >
       <h3 id={`${id}-title`} className={required ? "is-required" : undefined}>{title}</h3>
       {children}
@@ -478,6 +481,7 @@ export function TrainerCardFields({
   mode = "full",
   textOnly = false,
   hidePlaces = false,
+  section,
   contactHide,
 }: {
   values: TrainerCardValues;
@@ -502,6 +506,8 @@ export function TrainerCardFields({
   textOnly?: boolean;
   /** Club-created card. The address comes from the assigned halls. */
   hidePlaces?: boolean;
+  /** Show one card block. Other blocks stay mounted and hidden. */
+  section?: (typeof TRAINER_PROFILE_SECTIONS)[number]["id"];
   /** Club-created contacts. Same «Не показывать на странице» as a regular trainer. */
   contactHide?: {
     phone: boolean;
@@ -516,6 +522,8 @@ export function TrainerCardFields({
   }
   const showProfile = mode !== "contacts";
   const showContacts = mode !== "profile" && (!self || signup);
+  const hideSection = (id: (typeof TRAINER_PROFILE_SECTIONS)[number]["id"]) =>
+    Boolean(section) && section !== id;
   const own = self || signup;
   const nickBlock = nick ? (
     <div>
@@ -549,7 +557,7 @@ export function TrainerCardFields({
       {nickFirst ? nickBlock : null}
       {showProfile ? (
       <>
-      <ProfileSection id="trainer-photos" title="Фото" required={signup}>
+      <ProfileSection id="trainer-photos" title="Фото" required={signup} hidden={hideSection("trainer-photos")}>
         {photos ? (
           <TrainerMediaField
             initial={photos.initial}
@@ -565,7 +573,7 @@ export function TrainerCardFields({
           <p className="cabinet-note">Фото можно добавить после первого сохранения профиля.</p>
         )}
       </ProfileSection>
-      <ProfileSection id="trainer-main" title="Основное">
+      <ProfileSection id="trainer-main" title="Основное" hidden={hideSection("trainer-main")}>
         {leading}
         {nickFirst ? null : nickBlock}
         {self && !signup ? null : signup ? (
@@ -630,7 +638,7 @@ export function TrainerCardFields({
           />
         )}
       </ProfileSection>
-      <ProfileSection id="trainer-docs" title="Документы (диплом, курсы и пр.)">
+      <ProfileSection id="trainer-docs" title="Документы (диплом, курсы и пр.)" hidden={hideSection("trainer-docs")}>
         {certificates ? (
           <TrainerCertificatesField
             initial={certificates.initial}
@@ -643,7 +651,7 @@ export function TrainerCardFields({
         )}
       </ProfileSection>
       {textOnly ? null : (
-      <ProfileSection id="trainer-work" title="Тренировки">
+      <ProfileSection id="trainer-work" title="Тренировки" hidden={hideSection("trainer-work")}>
         <div>
           <span className="cabinet-media__label">Как проходят тренировки</span>
           <ReviewEditor
@@ -731,7 +739,7 @@ export function TrainerCardFields({
       </ProfileSection>
       )}
       {hidePlaces ? null : (
-      <ProfileSection id="trainer-places" title="Адреса" tone="place">
+      <ProfileSection id="trainer-places" title="Адреса" tone="place" hidden={hideSection("trainer-places")}>
         <TrainerPlacesField
           city={values.city}
           places={values.places}
@@ -744,7 +752,7 @@ export function TrainerCardFields({
       </>
       ) : null}
       {showContacts ? (
-      <ProfileSection id="trainer-contacts" title="Контакты" plain={mode === "contacts"}>
+      <ProfileSection id="trainer-contacts" title="Контакты" plain={mode === "contacts"} hidden={hideSection("trainer-contacts")}>
         <PhoneField phone={phone} self={self} signup={signup} />
         {contactHide && phone.value.trim() ? (
           <HideContact

@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
+import { CabinetStepNav, CabinetSteps, stepShift, type CabinetStep } from "@/components/cabinet-steps";
 import { TrainerCardFields, type TrainerCardValues } from "@/components/trainer-card-fields";
 import { authErrorMessage } from "@/lib/auth/errors";
 import {
@@ -18,6 +19,14 @@ import {
   saveClubTrainerFn,
   type ClubTrainerDraft,
 } from "@/lib/clubs/owned-trainers";
+
+const TRAINER_STEPS = [
+  { id: "trainer-photos", label: "Фото" },
+  { id: "trainer-main", label: "Основное" },
+  { id: "trainer-docs", label: "Документы" },
+  { id: "trainer-work", label: "Тренировки" },
+  { id: "trainer-contacts", label: "Контакты" },
+] as const satisfies CabinetStep[];
 
 const STATUS_LABEL = {
   draft: "Не опубликована",
@@ -53,11 +62,13 @@ export function ClubOwnedTrainerForm({
   draft,
   home = "me",
   besideSave,
+  onFirstBack,
 }: {
   clubs: Array<{ slug: string; name: string }>;
   draft?: ClubTrainerDraft;
   home?: "me" | "admin";
   besideSave?: ReactNode;
+  onFirstBack?: () => void;
 }) {
   const router = useRouter();
   const clubSlug = draft?.clubSlug || clubs[0]?.slug || "";
@@ -70,6 +81,11 @@ export function ClubOwnedTrainerForm({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [step, setStep] = useState<(typeof TRAINER_STEPS)[number]["id"]>(TRAINER_STEPS[0].id);
+  const lastStep = step === TRAINER_STEPS[TRAINER_STEPS.length - 1].id;
+  const rail = onFirstBack
+    ? [{ id: "choice", label: "Как создать" }, ...TRAINER_STEPS]
+    : [...TRAINER_STEPS];
 
   function payload() {
     return {
@@ -161,6 +177,17 @@ export function ClubOwnedTrainerForm({
           {draft.clubName} · {STATUS_LABEL[draft.status]}. Страница тренера ведётся клубом, вход клуба не меняется.
         </p>
       ) : null}
+      <CabinetSteps
+        steps={rail}
+        current={step}
+        onChange={(id) => {
+          if (id === "choice") {
+            onFirstBack?.();
+            return;
+          }
+          setStep(id as (typeof TRAINER_STEPS)[number]["id"]);
+        }}
+      />
       <TrainerCardFields
         nick={draft?.slug}
         priceLabel="Сколько у меня стоит разовое занятие (персональная тренировка), BYN?"
@@ -170,6 +197,7 @@ export function ClubOwnedTrainerForm({
         certificates={certificates}
         phone={{ linked: false, value: phone, onChange: setPhone }}
         hidePlaces
+        section={step}
         contactHide={{
           phone: hidePhone,
           instagram: hideInstagram,
@@ -188,12 +216,26 @@ export function ClubOwnedTrainerForm({
       {draft && !draft.canPublish ? (
         <p className="cabinet-note">Сначала подтвердите почту или телефон клуба.</p>
       ) : null}
-      <div className="cabinet-form__actions">
-        <button className="cabinet-form__submit" type="submit" disabled={pending}>
-          {pending ? "Сохраняем…" : draft ? "Сохранить карточку" : "Создать тренера"}
-        </button>
-        {besideSave}
-      </div>
+      <CabinetStepNav
+        onBack={
+          step === TRAINER_STEPS[0].id
+            ? onFirstBack
+            : () => setStep(stepShift([...TRAINER_STEPS], step, -1) as (typeof TRAINER_STEPS)[number]["id"])
+        }
+        onNext={
+          lastStep
+            ? undefined
+            : () => setStep(stepShift([...TRAINER_STEPS], step, 1) as (typeof TRAINER_STEPS)[number]["id"])
+        }
+      />
+      {lastStep || draft ? (
+        <div className="cabinet-form__actions">
+          <button className="cabinet-form__submit" type="submit" disabled={pending}>
+            {pending ? "Сохраняем…" : draft ? "Сохранить карточку" : "Создать тренера"}
+          </button>
+          {besideSave}
+        </div>
+      ) : null}
     </form>
   );
 }

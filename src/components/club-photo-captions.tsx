@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { flushSync } from "react-dom";
 
 import { CabinetModal } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
@@ -25,6 +26,50 @@ import {
 } from "@/lib/clubs/rules";
 
 const CLUB_PHOTO_MAX = 2_000_000;
+const DRAG_PX = 8;
+const FOLLOW = 0.16;
+const GLIDE_MS = 560;
+const SETTLE_MS = 520;
+const GLIDE = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+type GalleryItem = ClubPhoto & { key: string };
+
+type PhotoDrag = {
+  key: string;
+  pointer: number;
+  startX: number;
+  startY: number;
+  offsetX: number;
+  offsetY: number;
+  moved: boolean;
+  order: GalleryItem[];
+  origin: GalleryItem[];
+  face: HTMLElement | null;
+  item: HTMLElement | null;
+};
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function stampPhotos(photos: ClubPhoto[], previous: GalleryItem[] = []): GalleryItem[] {
+  const unused = previous.slice();
+  return photos.map((photo, index) => {
+    let found = unused.findIndex((item) => item.path === photo.path && item.caption === photo.caption);
+    if (found < 0) found = unused.findIndex((item) => item.path === photo.path);
+    const match = found >= 0 ? unused.splice(found, 1)[0] : null;
+    return { ...photo, key: match?.key ?? `p${index}:${photo.path}` };
+  });
+}
+
+function sameGallery(left: GalleryItem[], right: GalleryItem[]) {
+  return (
+    left.length === right.length &&
+    left.every(
+      (item, index) => item.path === right[index]?.path && item.caption === right[index]?.caption,
+    )
+  );
+}
 
 function readDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -49,7 +94,7 @@ function galleryUploadNote(flags: {
   return notes.join(" ");
 }
 
-const CSS = `
+const STYLE = `
 .club-logo-field { display: grid; gap: 8px; min-width: 0; }
 .club-logo-field span:not(.club-seal) { color: var(--muted); font-size: 13px; font-weight: var(--fw-title); }
 .club-logo-field__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -69,8 +114,18 @@ const CSS = `
 .club-photos-block > .club-block-head { grid-column: 1; grid-row: 1; }
 .club-photos-block > .club-photo-add { grid-column: 2; grid-row: 1; margin: 0; }
 .club-photos-block > .cabinet-photos,
+.club-photos-block > .club-gallery-tiles,
 .club-photos-block > .cabinet-note,
 .club-photos-block > .club-photo-captions__status { grid-column: 1 / -1; }
+.club-gallery-tiles { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 100%; margin: 0; padding: 0; list-style: none; overflow: visible; }
+.club-gallery-tiles .cabinet-photo { width: 100%; height: auto; aspect-ratio: 1; flex: none; touch-action: none; overflow: hidden; }
+.club-gallery-tiles .cabinet-photo--add { overflow: visible; touch-action: auto; }
+.club-gallery-tiles .cabinet-photo--add .club-list-add { width: 100%; height: 100%; min-height: 100%; }
+.club-gallery-tiles .cabinet-photo__ghost { display: none; }
+.club-gallery-tiles .cabinet-photo.is-dragging { z-index: 4; overflow: visible; }
+.club-gallery-tiles .cabinet-photo.is-dragging .cabinet-photo__ghost { display: block; position: absolute; inset: 0; border: 2px dashed rgba(var(--primary-rgb), 0.55); border-radius: var(--radius-control); background: rgba(var(--primary-rgb), 0.08); }
+.club-gallery-tiles .cabinet-photo__face { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.club-gallery-tiles .cabinet-photo__face > span:not(.photo-frame) { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 2px 8px; border-radius: 999px; background: var(--white); color: var(--dark); font-size: 11px; font-weight: var(--fw-title); pointer-events: none; }
 .cabinet-photo__open { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: grab; }
 .cabinet-photo > span { z-index: 2; pointer-events: none; }
 .cabinet-photo__open img, .cabinet-photo__open video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
@@ -78,6 +133,13 @@ const CSS = `
 .cabinet-photo.is-video { box-shadow: inset 0 0 0 2px var(--primary); }
 .cabinet-photo__play path { fill: currentColor; stroke: none; }
 .cabinet-photo__play circle { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); }
+html.is-photo-drag, html.is-photo-drag * { cursor: grabbing !important; }
+@media (max-width: 960px) { .club-gallery-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .club-gallery-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 400px) { .club-gallery-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) {
+  .club-gallery-tiles .cabinet-photo.is-dragging .cabinet-photo__ghost { border-style: solid; }
+}
 `;
 
 export function ClubPhotoCaptions({
@@ -94,14 +156,18 @@ export function ClubPhotoCaptions({
   const addVideo = useAuthServerFn(addClubVideoFn);
   const remove = useAuthServerFn(removeClubPhotoFn);
   const reorder = useAuthServerFn(reorderClubPhotosFn);
-  const [list, setList] = useState(photos);
+  const [list, setList] = useState(() => stampPhotos(photos));
   const [open, setOpen] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [dragging, setDragging] = useState("");
   const listRef = useRef<HTMLUListElement>(null);
   const photosRef = useRef(list);
-  const dragged = useRef(false);
+  const drag = useRef<PhotoDrag | null>(null);
+  const skipClick = useRef(false);
+  const reorderRef = useRef<(next: GalleryItem[]) => void>(() => undefined);
+  const dropRef = useRef<(next: GalleryItem[], previous: GalleryItem[]) => void>(() => undefined);
   photosRef.current = list;
 
   useEffect(() => {
@@ -114,8 +180,9 @@ export function ClubPhotoCaptions({
   }, [busy, open]);
 
   function remember(next: ClubPhoto[]) {
-    photosRef.current = next;
-    setList(next);
+    const stamped = stampPhotos(next, photosRef.current);
+    photosRef.current = stamped;
+    setList(stamped);
     setOpen(null);
     setStatus("");
   }
@@ -160,8 +227,9 @@ export function ClubPhotoCaptions({
           item.kind === "video"
             ? await addVideo({ data: { slug, video: dataUrl } })
             : await add({ data: { slug, image: dataUrl } });
-        photosRef.current = result.photos;
-        setList(result.photos);
+        const stamped = stampPhotos(result.photos, photosRef.current);
+        photosRef.current = stamped;
+        setList(stamped);
       }
     } catch (error: unknown) {
       failed = authErrorMessage(error);
@@ -175,7 +243,7 @@ export function ClubPhotoCaptions({
     setStatus(note);
   }
 
-  function persistOrder(next: ClubPhoto[], previous: ClubPhoto[]) {
+  function persistOrder(next: GalleryItem[], previous: GalleryItem[]) {
     setBusy(true);
     void reorder({
       data: { slug, items: next.map((photo) => ({ path: photo.path, caption: photo.caption })) },
@@ -189,58 +257,252 @@ export function ClubPhotoCaptions({
       .finally(() => setBusy(false));
   }
 
-  function startDrag(event: ReactPointerEvent<HTMLButtonElement>, index: number) {
+  reorderRef.current = (next) => {
+    photosRef.current = next;
+    setList(next);
+  };
+  dropRef.current = (next, previous) => {
+    if (sameGallery(next, previous)) return;
+    persistOrder(next, previous);
+  };
+
+  function startDrag(event: ReactPointerEvent<HTMLLIElement>, key: string) {
+    skipClick.current = false;
     if (busy || event.button !== 0) return;
-    const startX = event.clientX;
-    const startY = event.clientY;
-    const origin = photosRef.current.slice();
-    let from = index;
-    let moved = false;
-    const track = (ev: PointerEvent) => {
-      const dx = ev.clientX - startX;
-      const dy = ev.clientY - startY;
-      if (!moved && dx * dx + dy * dy < 36) return;
-      moved = true;
-      dragged.current = true;
-      const node = listRef.current;
-      if (!node) return;
-      const rect = node.getBoundingClientRect();
-      const target = Math.max(
-        0,
-        Math.min(origin.length - 1, Math.floor((ev.clientX - rect.left + node.scrollLeft) / 138)),
-      );
-      if (target === from) return;
-      const next = photosRef.current.slice();
-      const [item] = next.splice(from, 1);
-      if (!item) return;
-      next.splice(target, 0, item);
-      photosRef.current = next;
-      setList(next);
-      from = target;
+    if ((event.target as HTMLElement).closest(".cabinet-photo__remove")) return;
+    const item = event.currentTarget;
+    const rect = item.getBoundingClientRect();
+    drag.current = {
+      key,
+      pointer: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+      moved: false,
+      order: photosRef.current,
+      origin: photosRef.current.slice(),
+      face: null,
+      item: null,
     };
-    const finish = () => {
-      window.removeEventListener("pointermove", track);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
-      if (!moved) return;
-      const next = photosRef.current;
-      if (
-        next.every(
-          (item, itemIndex) =>
-            item.path === origin[itemIndex]?.path && item.caption === origin[itemIndex]?.caption,
-        )
-      )
-        return;
-      persistOrder(next, origin);
-    };
-    window.addEventListener("pointermove", track);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
   }
 
+  useEffect(() => {
+    let frame = 0;
+    const shown = { x: 0, y: 0, tilt: 0 };
+    const target = { x: 0, y: 0 };
+    const point = { x: 0, y: 0 };
+
+    function parts(key: string) {
+      const item = listRef.current?.querySelector<HTMLElement>(`[data-photo-key="${CSS.escape(key)}"]`);
+      const face = item?.querySelector<HTMLElement>(":scope > .cabinet-photo__face");
+      return { item: item ?? null, face: face ?? null };
+    }
+
+    function clearFace(face: HTMLElement | null) {
+      if (!face) return;
+      face.style.position = "";
+      face.style.left = "";
+      face.style.top = "";
+      face.style.width = "";
+      face.style.height = "";
+      face.style.zIndex = "";
+      face.style.pointerEvents = "";
+      face.style.transform = "";
+      face.style.boxShadow = "";
+    }
+
+    function holdFace(state: PhotoDrag) {
+      const { item, face } = parts(state.key);
+      if (!item || !face) return;
+      if (state.item && state.item !== item) state.item.style.minHeight = "";
+      if (state.face && state.face !== face) clearFace(state.face);
+      state.item = item;
+      state.face = face;
+      const box = item.getBoundingClientRect();
+      const height = state.item.style.minHeight || `${box.height}px`;
+      item.style.minHeight = height;
+      face.style.position = "fixed";
+      face.style.left = "0";
+      face.style.top = "0";
+      face.style.width = `${box.width}px`;
+      face.style.height = `${box.height}px`;
+      face.style.zIndex = "40";
+      face.style.pointerEvents = "none";
+      face.style.boxShadow = "0 22px 48px rgba(20, 16, 16, 0.22)";
+    }
+
+    function paint() {
+      const state = drag.current;
+      if (!state?.moved) return;
+      holdFace(state);
+      const calm = prefersReducedMotion();
+      const mix = calm ? 1 : FOLLOW;
+      shown.x += (target.x - shown.x) * mix;
+      shown.y += (target.y - shown.y) * mix;
+      const aim = calm ? 0 : Math.max(-7, Math.min(7, (target.x - shown.x) * 0.045));
+      shown.tilt += (aim - shown.tilt) * (calm ? 1 : 0.18);
+      if (state.face) {
+        state.face.style.transform = `translate3d(${shown.x}px, ${shown.y}px, 0) scale(${calm ? 1 : 1.06}) rotate(${shown.tilt}deg)`;
+      }
+      frame = requestAnimationFrame(paint);
+    }
+
+    function glide(before: Map<string, DOMRect>, key: string) {
+      const list = listRef.current;
+      if (!list || prefersReducedMotion()) return;
+      for (const item of list.querySelectorAll<HTMLElement>("[data-photo-key]")) {
+        const id = item.dataset.photoKey ?? "";
+        const first = before.get(id);
+        if (!first) continue;
+        const last = item.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (!dx && !dy) continue;
+        const node = id === key ? item.querySelector<HTMLElement>(".cabinet-photo__ghost") : item;
+        node?.animate(
+          [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: "translate3d(0, 0, 0)" }],
+          { duration: GLIDE_MS, easing: GLIDE },
+        );
+      }
+    }
+
+    function photoAt(x: number, y: number, key: string) {
+      const list = listRef.current;
+      if (!list) return "";
+      const listBox = list.getBoundingClientRect();
+      for (const item of list.querySelectorAll<HTMLElement>("[data-photo-key]")) {
+        const id = item.dataset.photoKey ?? "";
+        if (!id || id === key) continue;
+        const left = listBox.left + item.offsetLeft;
+        const top = listBox.top + item.offsetTop;
+        if (x >= left && x <= left + item.offsetWidth && y >= top && y <= top + item.offsetHeight) return id;
+      }
+      const add = list.querySelector<HTMLElement>(".cabinet-photo--add");
+      if (add) {
+        const left = listBox.left + add.offsetLeft;
+        const top = listBox.top + add.offsetTop;
+        if (x >= left && x <= left + add.offsetWidth && y >= top && y <= top + add.offsetHeight) return "__end__";
+      }
+      return "";
+    }
+
+    function moveTo(key: string, over: string) {
+      const state = drag.current;
+      if (!state || !over || over === key) return;
+      const from = state.order.findIndex((row) => row.key === key);
+      const to = over === "__end__" ? state.order.length - 1 : state.order.findIndex((row) => row.key === over);
+      if (from < 0 || to < 0 || from === to) return;
+      const next = [...state.order];
+      const [row] = next.splice(from, 1);
+      if (!row) return;
+      next.splice(to, 0, row);
+      state.order = next;
+      const before = new Map<string, DOMRect>();
+      const list = listRef.current;
+      if (list) {
+        for (const item of list.querySelectorAll<HTMLElement>("[data-photo-key]")) {
+          before.set(item.dataset.photoKey ?? "", item.getBoundingClientRect());
+        }
+      }
+      flushSync(() => reorderRef.current(next));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          glide(before, key);
+          const live = drag.current;
+          if (!live || live.key !== key) return;
+          moveTo(key, photoAt(point.x, point.y, key));
+        }),
+      );
+    }
+
+    function settle(state: PhotoDrag) {
+      const { item, face } = parts(state.key);
+      if (!item || !face || prefersReducedMotion()) {
+        clearFace(state.face);
+        if (state.item) state.item.style.minHeight = "";
+        document.documentElement.classList.remove("is-photo-drag");
+        setDragging("");
+        return;
+      }
+      const slot = item.getBoundingClientRect();
+      const animation = face.animate(
+        [
+          { transform: face.style.transform || `translate3d(${shown.x}px, ${shown.y}px, 0) scale(1.06)` },
+          { transform: `translate3d(${slot.left}px, ${slot.top}px, 0) scale(1) rotate(0deg)` },
+        ],
+        { duration: SETTLE_MS, easing: GLIDE, fill: "forwards" },
+      );
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearFace(face);
+        item.style.minHeight = "";
+        animation.cancel();
+        document.documentElement.classList.remove("is-photo-drag");
+        setDragging("");
+      };
+      animation.onfinish = finish;
+      animation.oncancel = finish;
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      const state = drag.current;
+      if (!state || state.pointer !== event.pointerId) return;
+      const dx = event.clientX - state.startX;
+      const dy = event.clientY - state.startY;
+      if (!state.moved) {
+        if (Math.hypot(dx, dy) < DRAG_PX) return;
+        state.moved = true;
+        skipClick.current = true;
+        const rect = parts(state.key).item?.getBoundingClientRect();
+        shown.x = rect?.left ?? event.clientX - state.offsetX;
+        shown.y = rect?.top ?? event.clientY - state.offsetY;
+        shown.tilt = 0;
+        target.x = shown.x;
+        target.y = shown.y;
+        document.documentElement.classList.add("is-photo-drag");
+        setDragging(state.key);
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(paint);
+      }
+      point.x = event.clientX;
+      point.y = event.clientY;
+      target.x = event.clientX - state.offsetX;
+      target.y = event.clientY - state.offsetY;
+      moveTo(state.key, photoAt(event.clientX, event.clientY, state.key));
+    }
+
+    function onPointerUp(event: PointerEvent) {
+      const state = drag.current;
+      if (!state || state.pointer !== event.pointerId) return;
+      const moved = state.moved;
+      const next = state.order;
+      const previous = state.origin;
+      cancelAnimationFrame(frame);
+      drag.current = null;
+      if (!moved) return;
+      skipClick.current = true;
+      settle(state);
+      dropRef.current(next, previous);
+    }
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.documentElement.classList.remove("is-photo-drag");
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, []);
+
   function openCaption(index: number) {
-    if (dragged.current) {
-      dragged.current = false;
+    if (skipClick.current) {
+      skipClick.current = false;
       return;
     }
     setDraft(photosRef.current[index]?.caption ?? "");
@@ -280,63 +542,80 @@ export function ClubPhotoCaptions({
   const gallery = (
     <>
       {list.length > 0 || heading ? (
-        <ul className="cabinet-photos" ref={listRef}>
+        <ul className="club-gallery-tiles" ref={listRef}>
           {list.map((photo, index) => (
             <li
-              key={`${photo.path}-${index}`}
-              className={photo.kind === "video" ? "cabinet-photo is-video" : "cabinet-photo"}
+              key={photo.key}
+              className={[
+                "cabinet-photo",
+                photo.kind === "video" ? "is-video" : "",
+                dragging === photo.key ? "is-dragging" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              data-photo-key={photo.key}
               data-index={index}
+              onPointerDown={(event) => startDrag(event, photo.key)}
+              onDragStart={(event) => event.preventDefault()}
+              onClickCapture={(event) => {
+                if (!skipClick.current) return;
+                event.preventDefault();
+                event.stopPropagation();
+                skipClick.current = false;
+              }}
             >
-              <button
-                type="button"
-                className="cabinet-photo__open"
-                aria-label={
-                  photo.kind === "video"
-                    ? photo.caption
-                      ? `Видео. Подпись: ${photo.caption}`
-                      : "Видео"
-                    : photo.caption
-                      ? `Подпись: ${photo.caption}`
-                      : "Подпись"
-                }
-                disabled={busy}
-                onPointerDown={(event) => startDrag(event, index)}
-                onClick={() => openCaption(index)}
-              >
+              <span className="cabinet-photo__ghost" aria-hidden="true" />
+              <div className="cabinet-photo__face">
+                <button
+                  type="button"
+                  className="cabinet-photo__open"
+                  aria-label={
+                    photo.kind === "video"
+                      ? photo.caption
+                        ? `Видео. Подпись: ${photo.caption}`
+                        : "Видео"
+                      : photo.caption
+                        ? `Подпись: ${photo.caption}`
+                        : "Подпись"
+                  }
+                  disabled={busy}
+                  onClick={() => openCaption(index)}
+                >
+                  {photo.kind === "video" ? (
+                    <video src={`${photo.path}#t=0.1`} muted playsInline preload="metadata" draggable={false} />
+                  ) : (
+                    <img src={photo.path} alt={photo.caption} draggable={false} />
+                  )}
+                </button>
                 {photo.kind === "video" ? (
-                  <video src={`${photo.path}#t=0.1`} muted playsInline preload="metadata" />
-                ) : (
-                  <img src={photo.path} alt={photo.caption} />
-                )}
-              </button>
-              {photo.kind === "video" ? (
-                <svg className="cabinet-photo__play" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8" />
-                  <path d="M10.5 9.2v5.6L16 12z" />
-                </svg>
-              ) : null}
-              {photo.kind === "video" ? (
-                <span>Видео</span>
-              ) : index === coverIndex ? (
-                <span>Главная</span>
-              ) : null}
-              <button
-                type="button"
-                className="cabinet-icon-btn cabinet-photo__remove"
-                aria-label={photo.kind === "video" ? "Удалить видео" : "Удалить"}
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void remove({ data: { slug, index } })
-                    .then((result) => remember(result.photos))
-                    .catch((error: unknown) => setStatus(authErrorMessage(error)))
-                    .finally(() => setBusy(false));
-                }}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
+                  <svg className="cabinet-photo__play" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8" />
+                    <path d="M10.5 9.2v5.6L16 12z" />
+                  </svg>
+                ) : null}
+                {photo.kind === "video" ? (
+                  <span>Видео</span>
+                ) : index === coverIndex ? (
+                  <span>Главная</span>
+                ) : null}
+                <button
+                  type="button"
+                  className="cabinet-icon-btn cabinet-photo__remove"
+                  aria-label={photo.kind === "video" ? "Удалить видео" : "Удалить"}
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void remove({ data: { slug, index } })
+                      .then((result) => remember(result.photos))
+                      .catch((error: unknown) => setStatus(authErrorMessage(error)))
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
             </li>
           ))}
           {heading && list.length < CLUB_GALLERY_LIMIT ? (
@@ -441,7 +720,7 @@ export function ClubPhotoCaptions({
   if (!heading) {
     return (
       <>
-        <style>{CSS}</style>
+        <style>{STYLE}</style>
         {count}
         {gallery}
       </>
@@ -450,7 +729,7 @@ export function ClubPhotoCaptions({
 
   return (
     <>
-      <style>{CSS}</style>
+      <style>{STYLE}</style>
       <ClubEditorFold
         id="club-photos"
         title={heading}
@@ -509,7 +788,7 @@ export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoP
 
   return (
     <div className="club-logo-field">
-      <style>{CSS}</style>
+      <style>{STYLE}</style>
       <span>Логотип</span>
       <div className="club-logo-field__row">
         <span className="club-logo-field__face">

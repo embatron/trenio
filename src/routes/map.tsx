@@ -192,7 +192,7 @@ export function CatalogMapScreen({
   sportText?: string;
   locationText?: string;
   audience?: "adult" | "child" | null;
-  format?: "individual" | "group" | null;
+  format?: "individual" | "group" | "online" | "offline" | null;
   visitor: VisitorPoint;
 }) {
   const navigate = useNavigate();
@@ -260,7 +260,7 @@ export function CatalogMapScreen({
     [cityQuery],
   );
   const [audience, setAudience] = useState<"self" | "child" | null>(mode === "search" ? (audienceQuery === "child" ? "child" : "self") : null);
-  const [formats, setFormats] = useState<Array<"individual" | "group">>(mode === "search" && formatQuery ? [formatQuery] : []);
+  const [formats, setFormats] = useState<Array<"individual" | "group" | "online" | "offline">>(mode === "search" && formatQuery ? [formatQuery] : []);
   const [minExperience, setMinExperience] = useState<number | null>(null);
   const [price, setPrice] = useState<{ min: number; max: number } | null>(null);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -748,7 +748,7 @@ export function CatalogMapScreen({
                 sport={headerSport}
                 location={headerLocation || undefined}
                 audience={mode === "search" ? (audience === "child" ? "child" : "adult") : undefined}
-                format={mode === "search" ? (formatQuery === "group" ? "group" : "individual") : undefined}
+                format={mode === "search" ? (formatQuery ?? "individual") : undefined}
               />
             </div>
           </div>

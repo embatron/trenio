@@ -36,7 +36,12 @@ function AdminClubsPage() {
 
   return (
     <section className="cabinet-card">
-      <h2>Клубы</h2>
+      <h2 className="club-list__title">
+        <span>Клубы</span>
+        <Link className="cabinet-form__submit" to="/admin/clubs/new">
+          Добавить клуб
+        </Link>
+      </h2>
       <p className="cabinet-note cabinet-note--lede">
         Реальные клубы и секции каталога: владелец, статус и предпросмотр. {clubs.length}
       </p>
@@ -161,7 +166,7 @@ function AdminClubsPage() {
         </table>
       </div>
       {clubs.length === 0 ? (
-        <p className="cabinet-empty">Клубы появятся после добавления через `/join/club`.</p>
+        <p className="cabinet-empty">Клубов пока нет. Добавьте первый клуб.</p>
       ) : null}
     </section>
   );

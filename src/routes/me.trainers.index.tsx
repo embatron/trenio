@@ -25,9 +25,6 @@ function ClubTrainersPage() {
   return (
     <section className="cabinet-card cabinet-roster">
       <h2>Тренеры клуба</h2>
-      <p className="cabinet-note">
-        Клуб создаёт карточку тренера сам. Самостоятельного тренера клуб привязывает к аккаунту после его подтверждения в сообщениях. На страницу конкретного клуба можно поставить и клубного, и самостоятельного тренера.
-      </p>
       {canAdd ? (
         <div className="cabinet-form__actions">
           <Link className="cabinet-form__cta" to="/me/trainers/new">

@@ -5,10 +5,11 @@ import { catalogSportByName } from "@/lib/catalog/catalog-sports";
 import { resolveBelarusCity } from "@/lib/catalog/city-taxonomy";
 import { renderLocationSuggestions } from "@/lib/catalog/location-suggestions";
 import { DEFAULT_SEARCH_CITY, resolveSearchCity } from "@/lib/catalog/search-city";
+import { catalogSearchFormat, type CatalogSearchFormatId, type TrainerFormat } from "@/lib/catalog/published-trainers";
 import { renderSportSuggestions } from "@/lib/catalog/sport-suggestions";
 
 export type CatalogSearchAudience = "adult" | "child";
-export type CatalogSearchFormat = "individual" | "group";
+export type CatalogSearchFormat = CatalogSearchFormatId;
 
 const SYNC_EVENT = "trenio-search-sync";
 
@@ -129,13 +130,14 @@ export function CatalogSearchForm({
   sport?: string;
   location?: string;
   audience?: CatalogSearchAudience;
-  format?: CatalogSearchFormat;
+  format?: TrainerFormat;
   mode?: CatalogMode;
   showModeTabs?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const locationTouched = useRef(Boolean(location?.trim()));
   const navigate = useNavigate();
+  const searchFormat = catalogSearchFormat(format);
   const fixedLocation = location?.trim() || "";
 
   useEffect(() => {
@@ -153,7 +155,7 @@ export function CatalogSearchForm({
     };
 
     let activeAudience: CatalogSearchAudience = audience;
-    let activeFormat: CatalogSearchFormat = format;
+    let activeFormat: CatalogSearchFormat = searchFormat;
 
     const sportInput = root.querySelector<HTMLInputElement>('input[name="sport"]');
     const locationInput = root.querySelector<HTMLInputElement>('input[name="location"]');
@@ -195,7 +197,7 @@ export function CatalogSearchForm({
     };
 
     const setFormat = (value: string, broadcast: boolean) => {
-      activeFormat = value === "group" ? "group" : "individual";
+      activeFormat = catalogSearchFormat(value);
       paintChoice("format", activeFormat);
       if (broadcast) publish({ format: activeFormat });
     };
@@ -308,8 +310,15 @@ export function CatalogSearchForm({
           audience: activeAudience,
           format: activeFormat,
         };
-        if (mode === "club") void navigate({ to: "/clubs", search });
-        else void navigate({ to: "/search", search });
+        if (mode === "club") {
+          void navigate({
+            to: "/clubs",
+            search: {
+              ...search,
+              format: activeFormat,
+            },
+          });
+        } else void navigate({ to: "/search", search });
       });
     }
 
@@ -323,7 +332,7 @@ export function CatalogSearchForm({
       cancelled = true;
       cleanups.forEach((cleanup) => cleanup());
     };
-  }, [audience, fixedLocation, format, mode, navigate, sport]);
+  }, [audience, fixedLocation, mode, navigate, searchFormat, sport]);
 
   const cityValue = fixedLocation || DEFAULT_SEARCH_CITY;
 
@@ -341,7 +350,7 @@ export function CatalogSearchForm({
             sport={sport}
             location={cityValue}
             audience={audience}
-            format={format}
+            format={searchFormat}
           />
         </div>
       ) : null}
@@ -367,14 +376,14 @@ export function CatalogSearchForm({
           <span className="intent-group">
             <span className="intent-label">Формат:</span>
             <button
-              className={`format-tab${format === "individual" ? " is-active" : ""}`}
+              className={`format-tab${searchFormat === "individual" ? " is-active" : ""}`}
               type="button"
               data-format="individual"
             >
               индивидуально
             </button>
             <button
-              className={`format-tab${format === "group" ? " is-active" : ""}`}
+              className={`format-tab${searchFormat === "group" ? " is-active" : ""}`}
               type="button"
               data-format="group"
             >

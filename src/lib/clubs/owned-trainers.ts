@@ -70,7 +70,7 @@ export const clubTrainerCardSchema = z.object({
   hideThreads: z.boolean().default(false),
   priceFrom: z.number().int().min(1).max(1_000_000).nullable().default(null),
   experienceYears: z.number().int().min(0).max(80).default(0),
-  formats: z.array(z.enum(["individual", "group"])).max(2).default([]),
+  formats: z.array(z.enum(["individual", "group", "online", "offline"])).max(4).default([]),
   audiences: z.array(z.enum(["adult", "teen", "kid"])).max(3).default([]),
 });
 
@@ -407,7 +407,6 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
         photos: trainerProfiles.photos,
         clubName: clubBranches.name,
         clubSlug: catalogProfiles.slug,
-        deletedAt: trainerProfiles.deletedAt,
       })
       .from(trainerProfiles)
       .leftJoin(
@@ -423,19 +422,19 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
         and(
           eq(trainerProfiles.ownerUserId, context.user.id),
           eq(trainerProfiles.createdSource, "branch_created"),
+          isNull(trainerProfiles.deletedAt),
         ),
       )
       .orderBy(asc(trainerProfiles.fullName));
     const fallback = await firstOwnerHall(context.user.id);
     return rows
-      .filter((row) => !row.deletedAt || clubTrainerHoldOpen(row.deletedAt))
       .map((row) => ({
         slug: row.slug,
         name: row.fullName.trim() || fullName(row.firstName, row.lastName),
         photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
         headline: row.headline,
         city: row.city,
-        status: row.deletedAt ? "deleted" : row.status,
+        status: row.status,
         clubName: row.clubName ?? "",
         clubSlug: row.clubSlug || fallback?.slug || "",
         kind: "club" as const,
@@ -510,6 +509,7 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<ClubOwnedTrainer[]> => {
     try {
       const hall = await deskHall(context.user.id, context.user.roles, data.slug);
+      const staff = isStaff(context.user.roles);
       const owned = await getDb()
         .select({
           slug: trainerProfiles.slug,
@@ -536,10 +536,16 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
         .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
         .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
         .where(
-          and(
-            eq(trainerBranchLinks.clubBranchId, hall.profileId),
-            eq(trainerProfiles.createdSource, "branch_created"),
-          ),
+          staff
+            ? and(
+                eq(trainerBranchLinks.clubBranchId, hall.profileId),
+                eq(trainerProfiles.createdSource, "branch_created"),
+              )
+            : and(
+                eq(trainerBranchLinks.clubBranchId, hall.profileId),
+                eq(trainerProfiles.createdSource, "branch_created"),
+                isNull(trainerProfiles.deletedAt),
+              ),
         )
         .orderBy(asc(trainerProfiles.fullName));
       const linked = await getDb()
@@ -571,7 +577,7 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
         .orderBy(asc(trainerProfiles.fullName));
       return [
         ...owned
-          .filter((row) => !row.deletedAt || clubTrainerHoldOpen(row.deletedAt))
+          .filter((row) => !row.deletedAt || (staff && clubTrainerHoldOpen(row.deletedAt)))
           .map((row) => ownedTrainerRow(row)),
         ...linked.map((row) => ({
           slug: row.slug,
@@ -1127,6 +1133,9 @@ export const restoreClubTrainerFn = createServerFn({ method: "POST" })
   .validator(z.object({ slug: trainerSlugSchema }))
   .handler(async ({ data, context }) => {
     try {
+      if (!isStaff(context.user.roles)) {
+        throw new AuthError("Вернуть карточку может сотрудник.", "FORBIDDEN");
+      }
       const row = await ownedTrainer(context.user, data.slug, true);
       if (!clubTrainerHoldOpen(row.deletedAt)) {
         throw new AuthError("Срок хранения этой карточки уже истёк.", "VALIDATION");
@@ -1152,10 +1161,10 @@ export const restoreClubTrainerFn = createServerFn({ method: "POST" })
         domain: "form",
         action: "club.trainer",
         outcome: "success",
-        message: "Клуб вернул карточку тренера",
+        message: "Сотрудник вернул карточку тренера",
         actorUserId: context.user.id,
         target: row.slug,
-        route: "/me/trainers",
+        route: "/admin/clubs/$slug/trainers",
       });
       return { ok: true as const };
     } catch (error) {

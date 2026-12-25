@@ -525,7 +525,7 @@ type TrainerCard = {
   badge?: string;
   experience: number;
   audiences: Array<"adult" | "kid" | "teen">;
-  formats: Array<"individual" | "group">;
+  formats: Array<"individual" | "group" | "online" | "offline">;
   sportSlugs: string[];
   sportParents: string[];
   phone: string;
@@ -1112,7 +1112,7 @@ export function CategoryCatalogPage({
     };
   }, [filtersOpen]);
   const [audience, setAudience] = useState<"self" | "child" | null>(null);
-  const [formats, setFormats] = useState<Array<"individual" | "group">>([]);
+  const [formats, setFormats] = useState<Array<"individual" | "group" | "online" | "offline">>([]);
   const [minExperience, setMinExperience] = useState<number | null>(null);
   const [sort, setSort] = useState<CatalogFilterMemory["sort"]>("popular");
   const seek: "trainer" | "club" = "trainer";
@@ -1244,7 +1244,8 @@ export function CategoryCatalogPage({
     let list = clubsInScope.filter((club) => {
       if (audience === "self" && !matchesCatalogAudience(club.audiences, "self")) return false;
       if (audience === "child" && !matchesCatalogAudience(club.audiences, "child")) return false;
-      if (formats.length > 0 && club.formats.length > 0 && !club.formats.some((item) => formats.includes(item))) return false;
+      const clubFormats = formats.filter((item) => item === "individual" || item === "group");
+      if (clubFormats.length > 0 && club.formats.length > 0 && !club.formats.some((item) => clubFormats.includes(item))) return false;
       if (priceNarrowed && (club.priceFrom == null || club.priceFrom < priceMin || club.priceFrom > priceMax)) return false;
       return true;
     });

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { matchesCatalogAudience, similarTrainers, trainerBreadcrumbSport, type PublishedTrainer } from "./published-trainers";
+import {
+  catalogSearchFormat,
+  matchesCatalogAudience,
+  similarTrainers,
+  trainerBreadcrumbSport,
+  type PublishedTrainer,
+} from "./published-trainers";
 
 function trainer(slug: string, sports: Array<[string, string]>, city = "minsk"): PublishedTrainer {
   const listed = sports.map(([sport, parent]) => ({ slug: sport, parentSlug: parent, label: sport }));
@@ -115,4 +121,12 @@ test("для ребёнка matches children and teenagers, and для себя 
   assert.equal(matchesCatalogAudience(["teen"], "self"), false);
   assert.equal(matchesCatalogAudience([], "self"), true);
   assert.equal(matchesCatalogAudience(["adult"], "adult"), true);
+});
+
+test("search format keeps group and treats online or offline as individual", () => {
+  assert.equal(catalogSearchFormat("group"), "group");
+  assert.equal(catalogSearchFormat("individual"), "individual");
+  assert.equal(catalogSearchFormat("online"), "individual");
+  assert.equal(catalogSearchFormat("offline"), "individual");
+  assert.equal(catalogSearchFormat(undefined), "individual");
 });

@@ -41,6 +41,7 @@ test("a club nick is the transliterated name and stays a safe path", () => {
   assert.equal(CLUB_PATH_SLUG.test("bronx.gym_minsk"), true);
   assert.equal(CLUB_PATH_SLUG.test("bronxgym-minsk-"), true);
   assert.equal(CLUB_PATH_SLUG.test("../x"), false);
+  assert.equal(clubNickIssue("new"), "Этот ник нельзя использовать.");
   assert.equal(clubNickIssue("ab"), "Ник — от 3 до 30 символов.");
   assert.equal(clubNickIssue("a".repeat(31)), "Ник — от 3 до 30 символов.");
   assert.equal(clubNickFromPlace("Сила", "Минск", "ул. Немига, 5"), "sila-minsk-ul-nemiga-5");

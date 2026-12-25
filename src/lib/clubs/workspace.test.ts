@@ -29,4 +29,6 @@ test("the club list is not a club", () => {
   assert.equal(clubSlugFromPath("/me/clubs/bronx.gym_minsk", "/me/clubs"), "bronx.gym_minsk");
   assert.equal(clubSlugFromPath("/me/clubs/bronxgym-minsk-", "/me/clubs"), "bronxgym-minsk-");
   assert.equal(clubSlugFromPath("/admin/clubs", "/admin/clubs"), "");
+  assert.equal(clubSlugFromPath("/me/clubs/new", "/me/clubs"), "");
+  assert.equal(clubSlugFromPath("/admin/clubs/new", "/admin/clubs"), "");
 });

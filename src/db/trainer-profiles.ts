@@ -34,7 +34,7 @@ export type ImportedTrainerDraft = {
   sports?: TrainerSportRecord[];
   primarySport?: TrainerSportRecord | null;
   audiences?: Array<"adult" | "teen" | "kid">;
-  formats?: Array<"individual" | "group">;
+  formats?: Array<"individual" | "group" | "online" | "offline">;
   city: string;
   citySlug?: string;
   district?: string;

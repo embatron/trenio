@@ -179,7 +179,54 @@ export function clubNickIssue(value: string) {
   if (!/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/.test(nick)) {
     return "Ник — латиница, цифры, дефис, подчёркивание и точка.";
   }
+  if (nick === "new") return "Этот ник нельзя использовать.";
   return null;
+}
+
+/** An unsaved club card. The cabinet editor uses it until the first save creates the draft. */
+export function emptyClubDraft(): OwnClubRecord {
+  return {
+    id: "",
+    slug: "",
+    status: "draft",
+    name: "",
+    headline: "",
+    alias: "",
+    sheetLine: "",
+    type: "club",
+    brandName: "",
+    about: "",
+    city: "",
+    citySlug: "",
+    district: "",
+    address: "",
+    addressLat: null,
+    addressLng: null,
+    geocodeStatus: null,
+    places: [],
+    onlineOnly: false,
+    sports: [],
+    audiences: [],
+    formats: [],
+    amenities: [],
+    hours: "",
+    priceFrom: null,
+    priceLabel: "разовое занятие",
+    promotions: [],
+    passes: [],
+    groups: [],
+    promotionUntil: null,
+    plan: "base",
+    questions: [],
+    photos: [],
+    logoPath: "",
+    createdSource: "self",
+    createdAt: "",
+    updatedAt: "",
+    contacts: [],
+    membershipRole: "owner",
+    trusted: false,
+  };
 }
 
 /** Same club name at another address, or a copy: the nick takes the city and the street. */

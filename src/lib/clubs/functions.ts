@@ -267,6 +267,7 @@ async function clubRowBySlug(slug: string) {
 }
 
 async function clubNickTaken(nick: string, profileId = "") {
+  if (nick === "new") return true;
   const [profile] = await getDb()
     .select({ id: catalogProfiles.id })
     .from(catalogProfiles)
@@ -480,6 +481,7 @@ async function insertPublicContacts(
   input: ClubInput,
   account: typeof users.$inferSelect,
   tx: unknown,
+  verify = true,
 ) {
   const contacts = requirePublicContacts(input);
   const database = tx as ReturnType<typeof getDb>;
@@ -488,6 +490,7 @@ async function insertPublicContacts(
     .set({ visibility: "hidden", updatedAt: new Date() })
     .where(and(eq(contactPoints.profileId, profileId), eq(contactPoints.visibility, "public")));
   for (const contact of contacts) {
+    const verifiedAt = verify ? verifiedAtFor(contact, account) : null;
     await database
       .insert(contactPoints)
       .values({
@@ -496,14 +499,14 @@ async function insertPublicContacts(
         value: contact.value,
         purpose: "public",
         visibility: "public",
-        verifiedAt: verifiedAtFor(contact, account),
+        verifiedAt,
       })
       .onConflictDoUpdate({
         target: [contactPoints.profileId, contactPoints.kind, contactPoints.value],
         set: {
           purpose: "public",
           visibility: "public",
-          verifiedAt: verifiedAtFor(contact, account),
+          verifiedAt,
           updatedAt: new Date(),
         },
       });
@@ -646,7 +649,7 @@ function clubCopyName(name: string) {
 
 export const createClubDraftFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])
-  .validator(clubInputSchema)
+  .validator(clubInputSchema.extend({ cabinet: z.boolean().optional() }))
   .handler(async ({ data, context }) => {
     const limit = await consumeRateLimit(`club:create:${context.user.id}`, 60 * 60_000, 10);
     if (!limit.ok) throw new AuthError(RATE_LIMITED_MESSAGE, "RATE_LIMITED");
@@ -671,6 +674,7 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
     const places = await resolvedClubPlaces(data, []);
     const values = valuesForClub(data, places);
     const citySlug = cityCatalogByName(data.city)?.slug ?? "";
+    const staff = isStaff(context.user.roles);
     try {
       await getDb().transaction(async (tx) => {
         await tx.insert(catalogProfiles).values({
@@ -684,30 +688,34 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
         await tx.insert(clubBranches).values({
           profileId: id,
           ...values,
-          createdSource: "self",
+          createdSource: staff ? "admin" : "self",
         });
-        await tx.insert(clubMemberships).values({
-          profileId: id,
-          userId: context.user.id,
-          role: "owner",
-          status: "active",
-        });
-        await insertPublicContacts(id, data, account, tx);
-        await tx
-          .insert(userRoles)
-          .values({ userId: context.user.id, role: "club" })
-          .onConflictDoNothing();
+        if (!staff) {
+          await tx.insert(clubMemberships).values({
+            profileId: id,
+            userId: context.user.id,
+            role: "owner",
+            status: "active",
+          });
+        }
+        await insertPublicContacts(id, data, account, tx, !staff);
+        if (!staff) {
+          await tx
+            .insert(userRoles)
+            .values({ userId: context.user.id, role: "club" })
+            .onConflictDoNothing();
+        }
       });
       await noteClubCard(id, context.user, "create");
       void writeLog({
         level: "info",
-        domain: "form",
+        domain: staff ? "admin" : "form",
         action: "club.create",
         outcome: "success",
         message: "Черновик клуба создан.",
         actorUserId: context.user.id,
         target: slug,
-        route: "/join/club",
+        route: staff ? "/admin/clubs/new" : data.cabinet ? "/me/clubs/new" : "/join/club",
       });
       return { ok: true as const, slug };
     } catch (error) {
@@ -1705,6 +1713,30 @@ export const listPublicClubsBySlugsFn = createServerFn({ method: "POST" })
     const clubs = await withAccountPlan(rows.map((row) => clubFromRow(flattenClubRow(row))));
     return withClubTrust(await withPublicLikeCounts(clubs.map((club) => forPublic(club))));
   });
+
+/** Published clubs this account or this browser opened, newest first. */
+export const listRecentViewedClubsFn = createServerFn({ method: "GET" }).handler(
+  async (): Promise<ClubRecord[]> => {
+    try {
+      const { listRecentClubProfileIds } = await import("./pulse.server");
+      const ids = await listRecentClubProfileIds(12);
+      if (ids.length === 0) return [];
+      await ensureClubOffers();
+      const rows = await getDb()
+        .select()
+        .from(clubBranches)
+        .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+        .where(and(eq(catalogProfiles.status, "published"), inArray(catalogProfiles.id, ids)));
+      const order = new Map(ids.map((id, index) => [id, index]));
+      const clubs = await withAccountPlan(rows.map((row) => clubFromRow(flattenClubRow(row))));
+      clubs.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0));
+      return withClubTrust(await withPublicLikeCounts(clubs.map((club) => forPublic(club))));
+    } catch (error) {
+      logCaught("catalog", "catalog.recent", error, { target: "clubs" });
+      return [];
+    }
+  },
+);
 
 export const saveClubPlanFn = createServerFn({ method: "POST" })
   .middleware([requireAuthMiddleware])

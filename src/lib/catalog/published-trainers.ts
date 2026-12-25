@@ -1,10 +1,26 @@
 export type TrainerAudience = "adult" | "teen" | "kid";
-export type TrainerFormat = "individual" | "group";
+export const TRAINER_FORMAT_IDS = ["individual", "group", "online", "offline"] as const;
+export type TrainerFormat = (typeof TRAINER_FORMAT_IDS)[number];
+export const MAX_TRAINER_FORMATS = TRAINER_FORMAT_IDS.length;
 
 export const TRAINER_FORMAT_OPTIONS: Array<{ id: TrainerFormat; label: string }> = [
   { id: "individual", label: "Индивидуально" },
   { id: "group", label: "В группе" },
+  { id: "online", label: "Онлайн" },
+  { id: "offline", label: "Офлайн" },
 ];
+
+export function isTrainerFormat(value: unknown): value is TrainerFormat {
+  return typeof value === "string" && (TRAINER_FORMAT_IDS as readonly string[]).includes(value);
+}
+
+/** Search-row choices. Online and offline stay on the card and in catalog filters. */
+export const CATALOG_SEARCH_FORMAT_IDS = ["individual", "group"] as const;
+export type CatalogSearchFormatId = (typeof CATALOG_SEARCH_FORMAT_IDS)[number];
+
+export function catalogSearchFormat(value: unknown): CatalogSearchFormatId {
+  return value === "group" ? "group" : "individual";
+}
 
 export const TRAINER_AUDIENCE_OPTIONS: Array<{ id: TrainerAudience; label: string }> = [
   { id: "adult", label: "Взрослые" },

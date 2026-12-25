@@ -66,6 +66,7 @@ export function clubSlugFromPath(pathname: string, root: "/me/clubs" | "/admin/c
   if (pathname === root || pathname === `${root}/`) return "";
   if (!pathname.startsWith(`${root}/`)) return "";
   const slug = pathname.slice(root.length + 1).split("/")[0] ?? "";
+  if (slug === "new") return "";
   return CLUB_PATH_SLUG.test(slug) ? slug : "";
 }
 

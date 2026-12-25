@@ -24,6 +24,7 @@ export function CatalogModeTabs({
   format?: "individual" | "group";
 }) {
   const search = { sport, location, audience, format };
+  const clubFormat = format === "individual" || format === "group" ? format : "all";
   return (
     <nav className="catalog-mode" aria-label="Что ищем">
       <style>{CSS}</style>
@@ -37,7 +38,7 @@ export function CatalogModeTabs({
       </Link>
       <Link
         to="/clubs"
-        search={search}
+        search={{ ...search, format: clubFormat }}
         className={mode === "club" ? "is-active" : undefined}
         aria-current={mode === "club" ? "page" : undefined}
       >

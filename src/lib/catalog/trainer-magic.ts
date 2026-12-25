@@ -460,7 +460,7 @@ const cardSchema = z.object({
   instagram: z.string().trim().max(300),
   telegram: z.string().trim().max(300),
   email: z.string().trim().max(320),
-  formats: z.array(z.enum(["individual", "group"])).max(2),
+  formats: z.array(z.enum(["individual", "group", "online", "offline"])).max(4),
   audiences: z.array(z.enum(["adult", "kid", "teen"])).max(3),
   status: z.enum(["published", "hidden"]).default("published"),
 });

@@ -89,7 +89,7 @@ function OwnClubsPage() {
       <h2 className="club-list__title">
         <span>Мои клубы</span>
         {clubAccount ? (
-          <Link className="cabinet-form__submit" to="/join/club">
+          <Link className="cabinet-form__submit" to="/me/clubs/new">
             Добавить клуб
           </Link>
         ) : null}

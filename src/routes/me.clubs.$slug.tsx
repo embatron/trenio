@@ -10,7 +10,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
-import { ClubAddPlus, ClubBlockSave, ClubEditorFold, holdFold } from "@/components/club-fold";
+import { CabinetStepNav, CabinetSteps, stepShift } from "@/components/cabinet-steps";
+import { ClubAddPlus, ClubEditorFold, ClubStepProvider, holdFold } from "@/components/club-fold";
 import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
 import { clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
 import {
@@ -39,6 +40,7 @@ import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
 import {
   checkClubNickFn,
+  createClubDraftFn,
   getOwnClubFn,
   saveOwnClubFn,
   setAdminClubStatusFn,
@@ -96,7 +98,9 @@ export function ClubEditor({
   const writer: ClubWriter = staff ? "staff" : club.membershipRole;
   const mayPublish = clubMayWrite(writer, "status");
   const mayOpenTrainers = clubMayWrite(writer, "trainers");
+  const creating = !club.slug;
   const save = useAuthServerFn(saveOwnClubFn);
+  const create = useAuthServerFn(createClubDraftFn);
   const setOwnStatus = useAuthServerFn(setOwnClubStatusFn);
   const setStaffStatus = useAuthServerFn(setAdminClubStatusFn);
   const setStatus = staff ? setStaffStatus : setOwnStatus;
@@ -204,12 +208,37 @@ export function ClubEditor({
   const draftRef = useRef(payload());
   const savedKey = useRef<string | null>(null);
   draftRef.current = payload();
-  if (savedKey.current === null) savedKey.current = JSON.stringify(draftRef.current);
+  const draftKey = JSON.stringify(draftRef.current);
+  if (savedKey.current === null) savedKey.current = draftKey;
+  const dirty = draftKey !== savedKey.current;
+  const listPath = staff ? "/admin/clubs" : "/me/clubs";
   const saveRef = useRef(save);
   saveRef.current = save;
+  const createRef = useRef(create);
+  createRef.current = create;
   const chain = useRef(Promise.resolve());
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveNote, setSaveNote] = useState("");
+  const clubSteps = [
+    { id: "club-publish", label: "Публикация" },
+    { id: creating ? "club-gallery" : "club-photos", label: "Галерея" },
+    { id: "club-name", label: "Название, лого, направления" },
+    { id: "club-about", label: "О нас" },
+    ...(creating || mayOpenTrainers || trainerRows.length > 0
+      ? [{ id: "club-trainers", label: "Тренеры клуба" }]
+      : []),
+    { id: "club-passes", label: "Абонементы и цены" },
+    { id: "club-schedule", label: "Расписание и групповые занятия" },
+    { id: "club-questions", label: "Вопросы (FAQ)" },
+    { id: "club-place", label: "Адрес и контакты" },
+    ...(staff && !creating ? [{ id: "club-history", label: "История" }] : []),
+  ];
+  const [step, setStep] = useState(clubSteps[0].id);
+  const stepIndex = Math.max(
+    0,
+    clubSteps.findIndex((item) => item.id === step),
+  );
+  const currentStep = clubSteps[stepIndex]?.id ?? clubSteps[0].id;
 
   function saveCard() {
     const data = draftRef.current;
@@ -222,7 +251,7 @@ export function ClubEditor({
     chain.current = chain.current.then(async () => {
       const next = draftRef.current;
       const key = JSON.stringify(next);
-      if (key === savedKey.current) {
+      if (!creating && key === savedKey.current) {
         setSaveState("saved");
         setSaveNote("Сохранено");
         return;
@@ -231,6 +260,15 @@ export function ClubEditor({
       setSaveNote("Сохраняем…");
       setError(null);
       try {
+        if (creating) {
+          const { slug: _slug, ...card } = next;
+          const created = await createRef.current({ data: { ...card, cabinet: true } });
+          await router.navigate({
+            to: staff ? "/admin/clubs/$slug" : "/me/clubs/$slug",
+            params: { slug: created.slug },
+          });
+          return;
+        }
         const saved = await saveRef.current({ data: next });
         if (saved.slug !== club.slug) {
           await router.navigate({
@@ -257,7 +295,9 @@ export function ClubEditor({
     const base = name.trim().length >= 2 ? clubNick(name) : "";
     if (!base) return;
     const timer = window.setTimeout(() => {
-      void checkClubNickFn({ data: { nick: base, slug: club.slug, name, city, address } })
+      void checkClubNickFn({
+        data: { nick: base, ...(club.slug ? { slug: club.slug } : {}), name, city, address },
+      })
         .then((result) => setNick(result.free ? base : result.suggested))
         .catch(() => setNick(base));
     }, 280);
@@ -271,7 +311,7 @@ export function ClubEditor({
     }
     setNickNote("");
     const timer = window.setTimeout(() => {
-      void checkClubNickFn({ data: { nick, slug: club.slug } })
+      void checkClubNickFn({ data: { nick, ...(club.slug ? { slug: club.slug } : {}) } })
         .then((result) => setNickNote(result.message))
         .catch(() => setNickNote(""));
     }, 280);
@@ -333,7 +373,13 @@ export function ClubEditor({
 
   return (
     <section className="cabinet-card">
-      <h2>{club.name}</h2>
+      <Link className="club-editor-back" to={listPath}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 6 9 12l6 6" />
+        </svg>
+        Назад
+      </Link>
+      <h2>{creating ? "Новый клуб" : club.name}</h2>
       {saveState === "idle" ? null : (
         <p
           className={
@@ -349,17 +395,14 @@ export function ClubEditor({
           {saveNote}
         </p>
       )}
-      {staff ? (
-        <p className="cabinet-note">
-          <Link to="/admin/clubs">К списку клубов</Link>
-        </p>
-      ) : null}
       <form
         className="cabinet-form club-sheet"
         onSubmit={(event) => {
           event.preventDefault();
         }}
       >
+        <CabinetSteps steps={clubSteps} current={currentStep} onChange={setStep} />
+        <ClubStepProvider step={currentStep}>
         <ClubEditorFold
           id="club-publish"
           title="Публикация"
@@ -369,7 +412,9 @@ export function ClubEditor({
             </span>
           }
         >
-          {!mayPublish ? (
+          {creating ? (
+            <p className="cabinet-note">Сначала сохраните клуб. После этого можно загрузить фото и опубликовать страницу.</p>
+          ) : !mayPublish ? (
             <p className="cabinet-note">Публикацию меняет владелец клуба.</p>
           ) : club.status === "declined" && !staff ? (
             <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
@@ -451,13 +496,23 @@ export function ClubEditor({
           ) : null}
         </ClubEditorFold>
         <AuthAlert message={error} />
-        <ClubPhotoCaptions slug={club.slug} photos={club.photos} heading="Галерея" />
+        {creating ? (
+          <ClubEditorFold id="club-gallery" title="Галерея">
+            <p className="cabinet-note">Галерея откроется после первого сохранения.</p>
+          </ClubEditorFold>
+        ) : (
+          <ClubPhotoCaptions slug={club.slug} photos={club.photos} heading="Галерея" />
+        )}
         <ClubEditorFold
           id="club-name"
           title="Логотип и название"
           aside={headline.trim() ? <span className="club-edit-fold__hint">{headline.trim()}</span> : null}
         >
-          <ClubLogoField slug={club.slug} logoPath={club.logoPath} trusted={club.trusted === true} />
+          {creating ? (
+            <p className="cabinet-note">Логотип можно добавить после первого сохранения.</p>
+          ) : (
+            <ClubLogoField slug={club.slug} logoPath={club.logoPath} trusted={club.trusted === true} />
+          )}
           <label>
             <span className="cabinet-form__label-row">
               <span>Название клуба</span>
@@ -530,7 +585,6 @@ export function ClubEditor({
               onChange={setSportSlugs}
             />
           </div>
-          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
         <ClubEditorFold id="club-about" title="О нас">
           <ReviewEditor
@@ -543,9 +597,12 @@ export function ClubEditor({
           <p className="cabinet-note" aria-live="polite">
             {reviewTextLength(about)} из 4000
           </p>
-          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
-        {mayOpenTrainers || trainerRows.length > 0 ? (
+        {creating ? (
+          <ClubEditorFold id="club-trainers" title="Тренеры клуба">
+            <p className="cabinet-note">Тренеров можно добавить после первого сохранения.</p>
+          </ClubEditorFold>
+        ) : mayOpenTrainers || trainerRows.length > 0 ? (
           <ClubEditorFold id="club-trainers" title="Тренеры клуба">
             <ClubTrainerTags
               slug={club.slug}
@@ -562,8 +619,6 @@ export function ClubEditor({
           title="Абонементы и цены"
           passes={passes}
           onChange={setPasses}
-          onCommit={saveCard}
-          saving={saveState === "saving"}
         />
         <ClubGroupEditor
           id="club-schedule"
@@ -593,8 +648,6 @@ export function ClubEditor({
                 .map((label) => ({ label })),
             }))}
             onChange={setGroups}
-            onCommit={saveCard}
-            saving={saveState === "saving"}
           />
         <ClubEditorFold
           id="club-questions"
@@ -683,7 +736,6 @@ export function ClubEditor({
               </svg>
             </button>
           ) : null}
-          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
         <ClubEditorFold id="club-place" title="Адрес и контакты">
           <TrainerPlacesField
@@ -757,12 +809,35 @@ export function ClubEditor({
               />
             </label>
           </div>
-          <ClubBlockSave onSave={saveCard} pending={saveState === "saving"} />
         </ClubEditorFold>
-        {staff ? (
+        {staff && !creating ? (
           <ClubEditorFold id="club-history" title="История">
             <ClubHistory slug={club.slug} />
           </ClubEditorFold>
+        ) : null}
+        </ClubStepProvider>
+        <CabinetStepNav
+          onBack={stepIndex > 0 ? () => setStep(stepShift(clubSteps, currentStep, -1)) : undefined}
+          onNext={
+            stepIndex < clubSteps.length - 1
+              ? () => setStep(stepShift(clubSteps, currentStep, 1))
+              : creating
+                ? saveCard
+                : undefined
+          }
+          nextLabel={creating && stepIndex === clubSteps.length - 1 ? "Создать клуб" : "Далее"}
+        />
+        {dirty && !(creating && stepIndex === clubSteps.length - 1) ? (
+          <div className="club-sheet-save">
+            <button
+              type="button"
+              className="cabinet-form__submit"
+              disabled={saveState === "saving"}
+              onClick={saveCard}
+            >
+              {saveState === "saving" ? "Сохранение…" : "Сохранить"}
+            </button>
+          </div>
         ) : null}
       </form>
       {notice ? (

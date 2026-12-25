@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+
+const ClubStepContext = createContext<string | null>(null);
+
+export function ClubStepProvider({ step, children }: { step: string; children: ReactNode }) {
+  return <ClubStepContext.Provider value={step}>{children}</ClubStepContext.Provider>;
+}
 
 const PLUS = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -39,23 +45,6 @@ export function holdFold(event: MouseEvent<HTMLElement>) {
   event.preventDefault();
   event.stopPropagation();
   showEditorFold(event.currentTarget);
-}
-
-/** Saves one club-card block. The page stays where it is. */
-export function ClubBlockSave({
-  onSave,
-  pending,
-}: {
-  onSave: () => void;
-  pending?: boolean;
-}) {
-  return (
-    <div className="club-block-save">
-      <button type="button" className="cabinet-form__submit" disabled={pending} onClick={onSave}>
-        {pending ? "Сохранение…" : "Сохранить"}
-      </button>
-    </div>
-  );
 }
 
 /** Opens a club section when the page nav asks for it. The list itself stays in the parent. */
@@ -144,8 +133,11 @@ export function ClubEditorFold({
   aside?: ReactNode;
   children: ReactNode;
 }) {
+  const step = useContext(ClubStepContext);
+  const stepped = step !== null;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
+  const shown = stepped || open;
 
   useEffect(() => {
     const node = ref.current;
@@ -156,30 +148,41 @@ export function ClubEditorFold({
   }, []);
 
   return (
-    <section ref={ref} id={id} className={`cabinet-section club-edit-fold${open ? " is-open" : ""}`}>
+    <section
+      ref={ref}
+      id={id}
+      className={`cabinet-section club-edit-fold${shown ? " is-open" : ""}`}
+      hidden={stepped && id !== step}
+    >
       <div className="club-edit-fold__bar">
-        <button
-          type="button"
-          className="club-edit-fold__toggle"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-        >
+        {stepped ? (
           <h3>{title}</h3>
-        </button>
+        ) : (
+          <button
+            type="button"
+            className="club-edit-fold__toggle"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <h3>{title}</h3>
+          </button>
+        )}
         {aside}
-        <button
-          type="button"
-          className="club-edit-fold__mark"
-          tabIndex={-1}
-          aria-hidden="true"
-          onClick={() => setOpen((value) => !value)}
-        >
-          <svg className="club-fold__chevron" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
+        {stepped ? null : (
+          <button
+            type="button"
+            className="club-edit-fold__mark"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => setOpen((value) => !value)}
+          >
+            <svg className="club-fold__chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        )}
       </div>
-      <div className="club-edit-fold__body" hidden={!open}>
+      <div className="club-edit-fold__body" hidden={!shown}>
         {children}
       </div>
     </section>

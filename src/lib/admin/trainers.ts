@@ -341,7 +341,7 @@ const saveSchema = z.object({
   threads: z.string().trim().max(300),
   email: z.string().trim().max(320),
   experienceYears: z.number().int().min(0).max(80),
-  formats: z.array(z.enum(["individual", "group"])).max(2),
+  formats: z.array(z.enum(["individual", "group", "online", "offline"])).max(4),
   audiences: z.array(z.enum(["adult", "teen", "kid"])).max(3),
 });
 
@@ -1041,7 +1041,7 @@ export const publishUnverifiedTrainerFn = createServerFn({ method: "POST" })
 const CLAIM_LABEL = { unclaimed: "Не забран", claimed: "Привязан к аккаунту", disputed: "Спор" } as const;
 const SOURCE_LABEL = { self: "Сам тренер", branch_created: "Филиал", admin_created: "Администратор", import: "Импорт" } as const;
 const AUDIENCE_LABEL = { adult: "Взрослые", teen: "Подростки", kid: "Дети" } as const;
-const FORMAT_LABEL = { individual: "Индивидуально", group: "В группе" } as const;
+const FORMAT_LABEL = { individual: "Индивидуально", group: "В группе", online: "Онлайн", offline: "Офлайн" } as const;
 const OTP_LABEL = {
   login: "Код для входа",
   verify_phone: "Код подтверждения телефона",

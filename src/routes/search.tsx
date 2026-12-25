@@ -8,7 +8,7 @@ type SearchParams = {
   sport: string;
   location: string;
   audience: "adult" | "child";
-  format?: "individual" | "group";
+  format?: "individual" | "group" | "online" | "offline";
 };
 
 export const Route = createFileRoute("/search")({
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/search")({
     sport: typeof s.sport === "string" ? s.sport : "",
     location: typeof s.location === "string" ? s.location : "",
     audience: s.audience === "child" ? "child" : "adult",
-    format: s.format === "group" || s.format === "individual" ? s.format : undefined,
+    format: s.format === "group" || s.format === "individual" || s.format === "online" || s.format === "offline" ? s.format : undefined,
   }),
   head: ({ match }) => {
     const search = match.search;

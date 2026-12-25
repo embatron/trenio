@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
-import { ClubAddPlus, ClubBlockSave, ClubEditorFold, holdFold } from "@/components/club-fold";
+import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { ClubTrainerCheck } from "@/components/club-trainer-sort";
 import { UserAvatar } from "@/components/user-avatar";
 import { CLUB_GROUP_LIMIT, clubGroupBlank, clubGroupIssue, newClubRowId, type ClubGroup } from "@/lib/clubs/rules";
@@ -33,8 +33,6 @@ export function ClubGroupEditor({
   preview,
   trainers,
   onChange,
-  onCommit,
-  saving,
 }: {
   id?: string;
   title: string;
@@ -50,8 +48,6 @@ export function ClubGroupEditor({
     sports?: Array<{ label: string }>;
   }>;
   onChange: (next: ClubGroup[]) => void;
-  onCommit: () => void;
-  saving?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -81,7 +77,7 @@ export function ClubGroupEditor({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmRemove, groups, onChange, onCommit, open, openId, shown, stored]);
+  }, [confirmRemove, groups, onChange, open, openId, shown, stored]);
 
   function baseRows() {
     return stored ? groups : shown;
@@ -127,7 +123,6 @@ export function ClubGroupEditor({
     setIssue("");
     setConfirmRemove(false);
     setOpenId(null);
-    onCommit();
   }
 
   function removeOpen() {
@@ -136,7 +131,6 @@ export function ClubGroupEditor({
     onChange(base.filter((item) => item.id !== open.id));
     setConfirmRemove(false);
     setOpenId(null);
-    onCommit();
   }
 
   function add() {
@@ -321,10 +315,9 @@ export function ClubGroupEditor({
               <button
                 type="button"
                 className="cabinet-form__submit"
-                disabled={saving}
                 onClick={saveOpen}
               >
-                {saving ? "Сохранение…" : "Сохранить"}
+                Сохранить
               </button>
               <button
                 type="button"
@@ -370,7 +363,6 @@ export function ClubGroupEditor({
           </div>
         </CabinetModal>
       ) : null}
-      <ClubBlockSave onSave={onCommit} pending={saving} />
     </ClubEditorFold>
   );
 }

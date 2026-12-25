@@ -351,7 +351,7 @@ const saveSchema = z.object({
   email: z.string().trim().max(320),
   experienceYears: z.number().int().min(0).max(80),
   status: z.enum(OWN_PROFILE_STATUSES),
-  formats: z.array(z.enum(["individual", "group"])).max(2),
+  formats: z.array(z.enum(["individual", "group", "online", "offline"])).max(4),
   audiences: z.array(z.enum(["adult", "teen", "kid"])).max(3),
   image: z.string().max(2_200_000).optional(),
 });

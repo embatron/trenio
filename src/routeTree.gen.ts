@@ -109,6 +109,7 @@ import { Route as MessagesFilesIdRouteImport } from './routes/messages.files.$id
 import { Route as MeTrainersNewRouteImport } from './routes/me.trainers.new'
 import { Route as MeTrainersSlugRouteImport } from './routes/me.trainers.$slug'
 import { Route as MeMessagesConversationIdRouteImport } from './routes/me.messages.$conversationId'
+import { Route as MeClubsNewRouteImport } from './routes/me.clubs.new'
 import { Route as MeClubsSlugRouteImport } from './routes/me.clubs.$slug'
 import { Route as MeBlogPostIdRouteImport } from './routes/me.blog.$postId'
 import { Route as HiCodeViewRouteImport } from './routes/hi.$code.view'
@@ -129,6 +130,7 @@ import { Route as AdminTrainersDraftsRouteImport } from './routes/admin.trainers
 import { Route as AdminTrainersDeclinedRouteImport } from './routes/admin.trainers.declined'
 import { Route as AdminTrainersActiveRouteImport } from './routes/admin.trainers.active'
 import { Route as AdminTrainersSlugRouteImport } from './routes/admin.trainers.$slug'
+import { Route as AdminClubsNewRouteImport } from './routes/admin.clubs.new'
 import { Route as AdminClubsSlugRouteImport } from './routes/admin.clubs.$slug'
 import { Route as AdminAccountsIdRouteImport } from './routes/admin.accounts.$id'
 import { Route as AccountMessagesConversationIdRouteImport } from './routes/account.messages.$conversationId'
@@ -652,6 +654,11 @@ const MeMessagesConversationIdRoute =
     path: '/$conversationId',
     getParentRoute: () => MeMessagesRoute,
   } as any)
+const MeClubsNewRoute = MeClubsNewRouteImport.update({
+  id: '/clubs/new',
+  path: '/clubs/new',
+  getParentRoute: () => MeRoute,
+} as any)
 const MeClubsSlugRoute = MeClubsSlugRouteImport.update({
   id: '/clubs/$slug',
   path: '/clubs/$slug',
@@ -753,6 +760,11 @@ const AdminTrainersSlugRoute = AdminTrainersSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => AdminTrainersRoute,
+} as any)
+const AdminClubsNewRoute = AdminClubsNewRouteImport.update({
+  id: '/clubs/new',
+  path: '/clubs/new',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminClubsSlugRoute = AdminClubsSlugRouteImport.update({
   id: '/clubs/$slug',
@@ -935,6 +947,7 @@ export interface FileRoutesByFullPath {
   '/account/messages/$conversationId': typeof AccountMessagesConversationIdRoute
   '/admin/accounts/$id': typeof AdminAccountsIdRoute
   '/admin/clubs/$slug': typeof AdminClubsSlugRouteWithChildren
+  '/admin/clubs/new': typeof AdminClubsNewRoute
   '/admin/trainers/$slug': typeof AdminTrainersSlugRoute
   '/admin/trainers/active': typeof AdminTrainersActiveRoute
   '/admin/trainers/declined': typeof AdminTrainersDeclinedRoute
@@ -955,6 +968,7 @@ export interface FileRoutesByFullPath {
   '/hi/$code/view': typeof HiCodeViewRoute
   '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/clubs/$slug': typeof MeClubsSlugRouteWithChildren
+  '/me/clubs/new': typeof MeClubsNewRoute
   '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
   '/me/trainers/$slug': typeof MeTrainersSlugRoute
   '/me/trainers/new': typeof MeTrainersNewRoute
@@ -1062,6 +1076,7 @@ export interface FileRoutesByTo {
   '/trainer-admin': typeof TrainerAdminIndexRoute
   '/account/messages/$conversationId': typeof AccountMessagesConversationIdRoute
   '/admin/accounts/$id': typeof AdminAccountsIdRoute
+  '/admin/clubs/new': typeof AdminClubsNewRoute
   '/admin/trainers/$slug': typeof AdminTrainersSlugRoute
   '/admin/trainers/active': typeof AdminTrainersActiveRoute
   '/admin/trainers/declined': typeof AdminTrainersDeclinedRoute
@@ -1080,6 +1095,7 @@ export interface FileRoutesByTo {
   '/hi/$code/edit': typeof HiCodeEditRoute
   '/hi/$code/view': typeof HiCodeViewRoute
   '/me/blog/$postId': typeof MeBlogPostIdRoute
+  '/me/clubs/new': typeof MeClubsNewRoute
   '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
   '/me/trainers/$slug': typeof MeTrainersSlugRoute
   '/me/trainers/new': typeof MeTrainersNewRoute
@@ -1199,6 +1215,7 @@ export interface FileRoutesById {
   '/account/messages/$conversationId': typeof AccountMessagesConversationIdRoute
   '/admin/accounts/$id': typeof AdminAccountsIdRoute
   '/admin/clubs/$slug': typeof AdminClubsSlugRouteWithChildren
+  '/admin/clubs/new': typeof AdminClubsNewRoute
   '/admin/trainers/$slug': typeof AdminTrainersSlugRoute
   '/admin/trainers/active': typeof AdminTrainersActiveRoute
   '/admin/trainers/declined': typeof AdminTrainersDeclinedRoute
@@ -1219,6 +1236,7 @@ export interface FileRoutesById {
   '/hi/$code/view': typeof HiCodeViewRoute
   '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/clubs/$slug': typeof MeClubsSlugRouteWithChildren
+  '/me/clubs/new': typeof MeClubsNewRoute
   '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
   '/me/trainers/$slug': typeof MeTrainersSlugRoute
   '/me/trainers/new': typeof MeTrainersNewRoute
@@ -1341,6 +1359,7 @@ export interface FileRouteTypes {
     | '/account/messages/$conversationId'
     | '/admin/accounts/$id'
     | '/admin/clubs/$slug'
+    | '/admin/clubs/new'
     | '/admin/trainers/$slug'
     | '/admin/trainers/active'
     | '/admin/trainers/declined'
@@ -1361,6 +1380,7 @@ export interface FileRouteTypes {
     | '/hi/$code/view'
     | '/me/blog/$postId'
     | '/me/clubs/$slug'
+    | '/me/clubs/new'
     | '/me/messages/$conversationId'
     | '/me/trainers/$slug'
     | '/me/trainers/new'
@@ -1468,6 +1488,7 @@ export interface FileRouteTypes {
     | '/trainer-admin'
     | '/account/messages/$conversationId'
     | '/admin/accounts/$id'
+    | '/admin/clubs/new'
     | '/admin/trainers/$slug'
     | '/admin/trainers/active'
     | '/admin/trainers/declined'
@@ -1486,6 +1507,7 @@ export interface FileRouteTypes {
     | '/hi/$code/edit'
     | '/hi/$code/view'
     | '/me/blog/$postId'
+    | '/me/clubs/new'
     | '/me/messages/$conversationId'
     | '/me/trainers/$slug'
     | '/me/trainers/new'
@@ -1604,6 +1626,7 @@ export interface FileRouteTypes {
     | '/account/messages/$conversationId'
     | '/admin/accounts/$id'
     | '/admin/clubs/$slug'
+    | '/admin/clubs/new'
     | '/admin/trainers/$slug'
     | '/admin/trainers/active'
     | '/admin/trainers/declined'
@@ -1624,6 +1647,7 @@ export interface FileRouteTypes {
     | '/hi/$code/view'
     | '/me/blog/$postId'
     | '/me/clubs/$slug'
+    | '/me/clubs/new'
     | '/me/messages/$conversationId'
     | '/me/trainers/$slug'
     | '/me/trainers/new'
@@ -2422,6 +2446,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeMessagesConversationIdRouteImport
       parentRoute: typeof MeMessagesRoute
     }
+    '/me/clubs/new': {
+      id: '/me/clubs/new'
+      path: '/clubs/new'
+      fullPath: '/me/clubs/new'
+      preLoaderRoute: typeof MeClubsNewRouteImport
+      parentRoute: typeof MeRoute
+    }
     '/me/clubs/$slug': {
       id: '/me/clubs/$slug'
       path: '/clubs/$slug'
@@ -2561,6 +2592,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/trainers/$slug'
       preLoaderRoute: typeof AdminTrainersSlugRouteImport
       parentRoute: typeof AdminTrainersRoute
+    }
+    '/admin/clubs/new': {
+      id: '/admin/clubs/new'
+      path: '/clubs/new'
+      fullPath: '/admin/clubs/new'
+      preLoaderRoute: typeof AdminClubsNewRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/clubs/$slug': {
       id: '/admin/clubs/$slug'
@@ -2820,6 +2858,7 @@ interface AdminRouteChildren {
   AdminWelcomesRoute: typeof AdminWelcomesRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminClubsSlugRoute: typeof AdminClubsSlugRouteWithChildren
+  AdminClubsNewRoute: typeof AdminClubsNewRoute
   AdminClubsIndexRoute: typeof AdminClubsIndexRoute
 }
 
@@ -2836,6 +2875,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminWelcomesRoute: AdminWelcomesRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminClubsSlugRoute: AdminClubsSlugRouteWithChildren,
+  AdminClubsNewRoute: AdminClubsNewRoute,
   AdminClubsIndexRoute: AdminClubsIndexRoute,
 }
 
@@ -2957,6 +2997,7 @@ interface MeRouteChildren {
   MeStatsRoute: typeof MeStatsRoute
   MeIndexRoute: typeof MeIndexRoute
   MeClubsSlugRoute: typeof MeClubsSlugRouteWithChildren
+  MeClubsNewRoute: typeof MeClubsNewRoute
   MeTrainersSlugRoute: typeof MeTrainersSlugRoute
   MeTrainersNewRoute: typeof MeTrainersNewRoute
   MeClubsIndexRoute: typeof MeClubsIndexRoute
@@ -2977,6 +3018,7 @@ const MeRouteChildren: MeRouteChildren = {
   MeStatsRoute: MeStatsRoute,
   MeIndexRoute: MeIndexRoute,
   MeClubsSlugRoute: MeClubsSlugRouteWithChildren,
+  MeClubsNewRoute: MeClubsNewRoute,
   MeTrainersSlugRoute: MeTrainersSlugRoute,
   MeTrainersNewRoute: MeTrainersNewRoute,
   MeClubsIndexRoute: MeClubsIndexRoute,

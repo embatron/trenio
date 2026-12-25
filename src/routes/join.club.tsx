@@ -9,6 +9,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
 import { checkClubNickFn, createClubDraftFn } from "@/lib/clubs/functions";
+import { hasAnyRole, isStaff } from "@/lib/auth/roles";
 import { clubNick, clubNickFromPlace, clubNickIssue, CLUB_NAME_MAX, CLUB_NICK_MAX } from "@/lib/clubs/model";
 import { BY_PHONE_COUNTRY_PREFIX } from "@/lib/auth/phone";
 import { useAuthServerFn, useAuthSubmit, AuthAlert } from "@/lib/auth/use-auth-form";
@@ -18,6 +19,8 @@ import type { TrainerPlace } from "@/lib/geo/schemas";
 export const Route = createFileRoute("/join/club")({
   beforeLoad: ({ context }) => {
     if (!context.user) throw redirect({ to: "/auth/login", search: { redirect: "/join/club" } });
+    if (isStaff(context.user.roles)) throw redirect({ to: "/admin/clubs/new" });
+    if (hasAnyRole(context.user.roles, ["club"])) throw redirect({ to: "/me/clubs/new" });
   },
   head: () => ({
     meta: [

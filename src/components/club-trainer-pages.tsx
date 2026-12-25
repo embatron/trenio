@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { CabinetStepNav, CabinetSteps } from "@/components/cabinet-steps";
 import { ClubOwnedTrainerForm } from "@/components/club-owned-trainer-form";
 import { ClubTrainerBind } from "@/components/club-trainer-bind";
 import { ClubTrainerFace, ClubTrainerLayout, ClubTrainerSortGrid } from "@/components/club-trainer-sort";
@@ -193,9 +194,9 @@ export function ClubOwnedTrainerTable({
               </td>
               <td data-label="Действия">
                 <div className="cabinet-actions">
-                  {trainer.status === "deleted" ? (
+                  {trainer.status === "deleted" && home === "admin" ? (
                     <ClubTrainerRestore slug={trainer.slug} />
-                  ) : (
+                  ) : trainer.status === "deleted" ? null : (
                     <>
                       {trainer.kind === "independent" ? null : (
                         <Link
@@ -330,43 +331,65 @@ function ClubTrainerCreateChoice({
   clubs: Array<{ slug: string; name: string }>;
   back: { to: "/me/trainers" } | { to: "/me/clubs/$slug/trainers" | "/admin/clubs/$slug/trainers"; slug: string };
 }) {
-  const [mode, setMode] = useState<"card" | "bind">("card");
+  const [mode, setMode] = useState<"card" | "bind" | null>(null);
   return (
     <section className="cabinet-card">
-      <h2>Новый тренер</h2>
-      <p className="cabinet-note">
-        {mode === "card"
-          ? "Карточка принадлежит аккаунту клуба. На страницу конкретного клуба её можно поставить отдельно."
-          : "После подтверждения в сообщениях тренер будет привязан к аккаунту клуба."}
-      </p>
-      <div className="cabinet-form__actions">
-        {back.to === "/me/trainers" ? (
-          <Link className="cabinet-form__ghost" to="/me/trainers">
-            Все тренеры
-          </Link>
-        ) : (
-          <Link className="cabinet-form__ghost" to={back.to} params={{ slug: back.slug }}>
-            Все тренеры
-          </Link>
-        )}
-      </div>
-      <div className="cabinet-choices club-trainer-add" role="group" aria-label="Как добавить тренера">
-        <button type="button" className={mode === "card" ? "is-on" : undefined} onClick={() => setMode("card")}>
-          Новая карточка
-        </button>
-        <button type="button" className={mode === "bind" ? "is-on" : undefined} onClick={() => setMode("bind")}>
-          Привязать самостоятельного тренера
-        </button>
-      </div>
-      {mode === "card" ? (
-        <ClubOwnedTrainerForm home={home} clubs={clubs} />
-      ) : clubSlug ? (
-        <div className="club-trainer-add__bind">
-          <ClubTrainerBind clubSlug={clubSlug} home={home} />
-        </div>
+      {back.to === "/me/trainers" ? (
+        <Link className="club-editor-back" to="/me/trainers">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6 9 12l6 6" />
+          </svg>
+          Все тренеры
+        </Link>
       ) : (
-        <p className="cabinet-empty">Сначала добавьте клуб.</p>
+        <Link className="club-editor-back" to={back.to} params={{ slug: back.slug }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6 9 12l6 6" />
+          </svg>
+          Все тренеры
+        </Link>
       )}
+      <h2>Новый тренер</h2>
+      {mode ? null : (
+        <div className="club-trainer-choice">
+          <h3>Как вы планируете создать тренера?</h3>
+          <p className="cabinet-note">Выберите один вариант.</p>
+          <div className="club-trainer-choice__grid">
+            <button type="button" className="club-trainer-choice__option" onClick={() => setMode("bind")}>
+              <strong>Он уже есть на сайте</strong>
+              <span>Привязать</span>
+            </button>
+            <button type="button" className="club-trainer-choice__option" onClick={() => setMode("card")}>
+              <strong>Его нет на сайте</strong>
+              <span>Мы добавим его сами</span>
+            </button>
+          </div>
+        </div>
+      )}
+      {mode === "card" ? <ClubOwnedTrainerForm home={home} clubs={clubs} onFirstBack={() => setMode(null)} /> : null}
+      {mode === "bind" ? (
+        clubSlug ? (
+          <div className="club-trainer-add__bind">
+            <CabinetSteps
+              steps={[
+                { id: "choice", label: "Как создать" },
+                { id: "bind", label: "Привязать" },
+              ]}
+              current="bind"
+              onChange={(id) => {
+                if (id === "choice") setMode(null);
+              }}
+            />
+            <ClubTrainerBind clubSlug={clubSlug} home={home} />
+            <CabinetStepNav onBack={() => setMode(null)} />
+          </div>
+        ) : (
+          <>
+            <p className="cabinet-empty">Сначала добавьте клуб.</p>
+            <CabinetStepNav onBack={() => setMode(null)} />
+          </>
+        )
+      ) : null}
     </section>
   );
 }
@@ -535,7 +558,11 @@ function ClubTrainerDelete({ home, trainer }: { home: Home; trainer: ClubTrainer
           <div className="cabinet-modal__card" role="dialog" aria-modal="true" aria-labelledby="club-trainer-delete-title" onClick={(event) => event.stopPropagation()}>
             <DialogCloseButton disabled={pending} onClick={() => setAsked(false)} />
             <h2 id="club-trainer-delete-title">Удалить карточку?</h2>
-            <p>Карточка исчезнет со страницы клуба. В списке она останется 6 месяцев, потом данные стираются.</p>
+            <p>
+              {home === "admin"
+                ? "Карточка исчезнет со страницы клуба. В списке сотрудника она останется 6 месяцев, потом данные стираются."
+                : "Карточка исчезнет со страницы клуба и из списка тренеров."}
+            </p>
             <div className="cabinet-modal__actions">
               <button type="button" className="cabinet-form__submit" onClick={apply} disabled={pending}>
                 {pending ? "Удаление…" : "Удалить"}

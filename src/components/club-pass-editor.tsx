@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
-import { ClubAddPlus, ClubBlockSave, ClubEditorFold, holdFold } from "@/components/club-fold";
+import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
 import { passPriceParts } from "@/lib/messages/pass-card";
 import { CLUB_PASS_LIMIT, clubPassBlank, clubPassIssue, newClubRowId, type ClubPass } from "@/lib/clubs/rules";
 
@@ -34,15 +34,11 @@ export function ClubPassEditor({
   title,
   passes,
   onChange,
-  onCommit,
-  saving,
 }: {
   id?: string;
   title: string;
   passes: ClubPass[];
   onChange: (next: ClubPass[]) => void;
-  onCommit: () => void;
-  saving?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -100,7 +96,6 @@ export function ClubPassEditor({
     setIssue("");
     setConfirmRemove(false);
     setOpenId(null);
-    onCommit();
   }
 
   function removeOpen() {
@@ -108,7 +103,6 @@ export function ClubPassEditor({
     onChange(passes.filter((item) => item.id !== open.id));
     setConfirmRemove(false);
     setOpenId(null);
-    onCommit();
   }
 
   function add() {
@@ -229,10 +223,9 @@ export function ClubPassEditor({
               <button
                 type="button"
                 className="cabinet-form__submit"
-                disabled={saving}
                 onClick={saveOpen}
               >
-                {saving ? "Сохранение…" : "Сохранить"}
+                Сохранить
               </button>
               <button
                 type="button"
@@ -281,7 +274,6 @@ export function ClubPassEditor({
           </div>
         </CabinetModal>
       ) : null}
-      <ClubBlockSave onSave={onCommit} pending={saving} />
     </ClubEditorFold>
   );
 }
