@@ -170,9 +170,19 @@ function PlaceInput({
     return () => window.removeEventListener("pointerdown", onPointer);
   }, []);
 
+  const menuPadRef = useRef<string | null>(null);
   useEffect(() => {
     if (!showMenu) return;
-    const previous = document.body.style.paddingBottom;
+    menuPadRef.current = document.body.style.paddingBottom;
+    return () => {
+      if (menuPadRef.current == null) return;
+      document.body.style.paddingBottom = menuPadRef.current;
+      menuPadRef.current = null;
+    };
+  }, [showMenu]);
+
+  useEffect(() => {
+    if (!showMenu) return;
     const lift = () => {
       const box = boxRef.current;
       const input = box?.querySelector("input");
@@ -183,19 +193,20 @@ function PlaceInput({
       const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
       const field = input.getBoundingClientRect();
       const sheet = menu.getBoundingClientRect();
-      const limit = narrow ? sheet.top - 8 : window.innerHeight - 8;
+      const sheetBottom = Number.parseFloat(getComputedStyle(menu).bottom) || 12;
+      const reservedTop =
+        window.innerHeight - sheetBottom - Math.min(window.innerHeight * 0.7, 420);
+      const limit = narrow ? reservedTop - 8 : window.innerHeight - 8;
       const covered = narrow ? field.bottom - limit : sheet.bottom - limit;
       const maxShift = Math.max(0, field.top - (headerBottom + 8));
       const shift = Math.min(Math.max(0, covered), maxShift);
       if (shift <= 1) return;
-      document.body.style.paddingBottom = `${Math.ceil(shift + 16)}px`;
+      const currentPad = Number.parseFloat(document.body.style.paddingBottom || "0") || 0;
+      document.body.style.paddingBottom = `${Math.ceil(currentPad + shift + 16)}px`;
       window.scrollBy(0, shift);
     };
     const frame = window.requestAnimationFrame(lift);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      document.body.style.paddingBottom = previous;
-    };
+    return () => window.cancelAnimationFrame(frame);
   }, [showMenu, suggestions.length, loading, mapError]);
 
   function choose(hit: AddressSuggestion) {
