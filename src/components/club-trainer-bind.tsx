@@ -1,66 +1,118 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { addClubTrainerFn, searchClubTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
 
+const BIND_POPUP_CSS = `
+.session-picker-dialog[data-state="open"] { background: #fff; opacity: 1; animation: none; }
+.session-picker-dialog .session-picker__head { padding: 0 36px 0 0; text-align: left; }
+.session-picker-dialog .session-picker__head h2 { text-align: left; }
+.session-confirm { display: grid; gap: 12px; }
+.session-confirm p { margin: 0; font-size: 14px; color: var(--muted); }
+.session-confirm__actions { display: grid; gap: 8px; }
+.session-confirm__actions.is-pair { grid-template-columns: 1fr 1fr; }
+.session-confirm__back { min-height: 48px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
+.session-picker__send { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
+.session-picker__send:disabled, .session-confirm__back:disabled { opacity: 0.5; cursor: default; }
+.direct-link-clubs { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.direct-link-clubs legend { padding: 0; color: var(--dark); font-size: 14px; font-weight: var(--fw-title); }
+.direct-link-clubs label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: var(--fw-body); }
+.direct-link-clubs input { width: 18px; height: 18px; accent-color: var(--primary); }
+`;
+
+type BindClub = { slug: string; name: string };
+
 /** Club asks an independent trainer. The trainer answers in the dialog. */
-export function ClubTrainerBind({ clubSlug, home = "me" }: { clubSlug: string; home?: "me" | "admin" }) {
+export function ClubTrainerBind({
+  clubSlug,
+  clubs,
+  home = "me",
+}: {
+  clubSlug: string;
+  clubs: BindClub[];
+  home?: "me" | "admin";
+}) {
   const navigate = useNavigate();
   const search = useAuthServerFn(searchClubTrainersFn);
   const add = useAuthServerFn(addClubTrainerFn);
+  const searchRef = useRef(search);
+  searchRef.current = search;
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ClubTrainerCard[]>([]);
   const [note, setNote] = useState("");
-  const [pending, setPending] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [picked, setPicked] = useState<ClubTrainerCard | null>(null);
+  const [linkClub, setLinkClub] = useState(clubSlug);
   const listId = useId();
+  const searchSeq = useRef(0);
+  const choices = clubs.length > 0 ? clubs : clubSlug ? [{ slug: clubSlug, name: "" }] : [];
+  const askClub = choices.length > 1;
 
   useEffect(() => {
     const text = query.trim();
+    const seq = ++searchSeq.current;
     if (text.length < 2) {
       setHits([]);
       setNote(text ? "Введите хотя бы 2 буквы." : "");
       return;
     }
     const timer = window.setTimeout(() => {
-      setPending(true);
-      void search({ data: { slug: clubSlug, query: text } })
+      void searchRef
+        .current({ data: { slug: clubSlug, query: text } })
         .then((rows) => {
+          if (seq !== searchSeq.current) return;
           setHits(rows);
           setNote(rows.length === 0 ? "Такого самостоятельного тренера нет." : "");
         })
         .catch((error: unknown) => {
+          if (seq !== searchSeq.current) return;
           setHits([]);
           setNote(authErrorMessage(error));
-        })
-        .finally(() => setPending(false));
+        });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [clubSlug, query, search]);
+  }, [clubSlug, query]);
 
   function choose(trainer: ClubTrainerCard) {
-    setPending(true);
     setNote("");
-    void add({ data: { slug: clubSlug, trainerSlug: trainer.slug } })
+    setPicked(trainer);
+    setLinkClub(askClub ? "" : (choices[0]?.slug ?? clubSlug));
+  }
+
+  function send() {
+    if (!picked || choosing) return;
+    const slug = askClub ? linkClub : (choices[0]?.slug ?? clubSlug);
+    if (!slug) return;
+    setChoosing(true);
+    setNote("");
+    void add({ data: { slug, trainerSlug: picked.slug } })
       .then((result) => {
+        setPicked(null);
         setQuery("");
         setHits([]);
         if (home === "admin") {
           void navigate({ to: "/admin/messages", search: { conversation: result.conversationId } });
         } else {
-          void navigate({ to: "/me/messages/$conversationId", params: { conversationId: result.conversationId } });
+          void navigate({
+            to: "/me/messages/$conversationId",
+            params: { conversationId: result.conversationId },
+          });
         }
       })
       .catch((error: unknown) => setNote(authErrorMessage(error)))
-      .finally(() => setPending(false));
+      .finally(() => setChoosing(false));
   }
 
   return (
     <div className="club-trainer-pick">
       <p className="cabinet-note">
-        Найдите опубликованного самостоятельного тренера. После его подтверждения в сообщениях тренер будет привязан к этому клубу.
+        {askClub
+          ? "Найдите опубликованного самостоятельного тренера. После его подтверждения в сообщениях тренер будет привязан к выбранному клубу."
+          : "Найдите опубликованного самостоятельного тренера. После его подтверждения в сообщениях тренер будет привязан к этому клубу."}
       </p>
       <input
         value={query}
@@ -70,7 +122,7 @@ export function ClubTrainerBind({ clubSlug, home = "me" }: { clubSlug: string; h
         aria-autocomplete="list"
         aria-label="Найти самостоятельного тренера"
         placeholder="Имя или ник"
-        disabled={pending}
+        disabled={choosing}
         onChange={(event) => setQuery(event.target.value)}
       />
       {hits.length > 0 || note ? (
@@ -80,7 +132,7 @@ export function ClubTrainerBind({ clubSlug, home = "me" }: { clubSlug: string; h
               <button
                 type="button"
                 role="option"
-                disabled={pending}
+                disabled={choosing}
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={() => choose(trainer)}
               >
@@ -97,6 +149,68 @@ export function ClubTrainerBind({ clubSlug, home = "me" }: { clubSlug: string; h
           ) : null}
         </ul>
       ) : null}
+      <Dialog
+        open={picked != null}
+        onOpenChange={(open) => {
+          if (!open && !choosing) setPicked(null);
+        }}
+      >
+        <DialogContent className="session-picker-dialog" aria-describedby={undefined}>
+          <style>{BIND_POPUP_CSS}</style>
+          <DialogHeader className="session-picker__head">
+            <DialogTitle>Привязать тренера</DialogTitle>
+          </DialogHeader>
+          <form
+            className="session-confirm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send();
+            }}
+          >
+            <p>
+              {picked ? `${picked.name} увидит карточку в диалоге. ` : ""}
+              Если тренер согласится, он появится на странице выбранного клуба.
+            </p>
+            {askClub ? (
+              <fieldset className="direct-link-clubs">
+                <legend>К какому клубу привязать</legend>
+                {choices.map((club) => (
+                  <label key={club.slug}>
+                    <input
+                      type="radio"
+                      name="bind-club"
+                      value={club.slug}
+                      checked={linkClub === club.slug}
+                      onChange={() => setLinkClub(club.slug)}
+                    />
+                    <span>{club.name || club.slug}</span>
+                  </label>
+                ))}
+              </fieldset>
+            ) : choices[0]?.name ? (
+              <p>{choices[0].name}</p>
+            ) : null}
+            {note && picked ? <p>{note}</p> : null}
+            <div className="session-confirm__actions is-pair">
+              <button
+                type="submit"
+                className="session-picker__send"
+                disabled={choosing || (askClub && !linkClub)}
+              >
+                {choosing ? "Отправка…" : "Отправить запрос"}
+              </button>
+              <button
+                type="button"
+                className="session-confirm__back"
+                disabled={choosing}
+                onClick={() => setPicked(null)}
+              >
+                Назад
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

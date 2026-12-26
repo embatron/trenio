@@ -98,7 +98,12 @@ export function TrainerCertificatesField({
                   }}
                 />
               </label>
-              <a className="cabinet-cert__file" href={slot.path || undefined} target="_blank" rel="noopener noreferrer">
+              <a
+                className="cabinet-cert__file"
+                href={slot.path && !slot.path.startsWith("/pending-") ? slot.path : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {slot.pending ? "Загрузка…" : slot.name}
               </a>
               <button
@@ -179,11 +184,12 @@ export function TrainerCertificatesField({
                     const dataUrl = await readFile(item.file);
                     const caption = slotsRef.current.find((slot) => slot.key === item.key)?.caption.trim() || item.caption;
                     const stored = await onUpload({ name: item.file.name, dataUrl }, caption);
+                    const path = stored.path.split("?")[0];
                     patch(item.key, {
-                      path: stored.path.split("?")[0],
+                      path,
                       caption: stored.caption,
                       stored: stored.caption,
-                      name: stored.path.split("?")[0].split("/").pop() || item.file.name,
+                      name: path.startsWith("/pending-") ? item.file.name : path.split("/").pop() || item.file.name,
                       pending: false,
                       saved: true,
                     });

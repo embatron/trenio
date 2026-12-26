@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { CabinetStepNav, CabinetSteps, stepShift, type CabinetStep } from "@/components/cabinet-steps";
 import { TrainerCardFields, type TrainerCardValues } from "@/components/trainer-card-fields";
@@ -27,6 +27,14 @@ const TRAINER_STEPS = [
   { id: "trainer-work", label: "Тренировки" },
   { id: "trainer-contacts", label: "Контакты" },
 ] as const satisfies CabinetStep[];
+
+function pendingPath(kind: "photo" | "certificate") {
+  const id =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `/pending-${kind}/${id}`;
+}
 
 const STATUS_LABEL = {
   draft: "Не опубликована",
@@ -82,6 +90,8 @@ export function ClubOwnedTrainerForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [step, setStep] = useState<(typeof TRAINER_STEPS)[number]["id"]>(TRAINER_STEPS[0].id);
+  const pendingPhotos = useRef<Array<{ path: string; image: string }>>([]);
+  const pendingCertificates = useRef<Array<{ path: string; fileName: string; caption: string; dataUrl: string }>>([]);
   const lastStep = step === TRAINER_STEPS[TRAINER_STEPS.length - 1].id;
   const rail = onFirstBack
     ? [{ id: "choice", label: "Как создать" }, ...TRAINER_STEPS]
@@ -114,7 +124,24 @@ export function ClubOwnedTrainerForm({
           await reorderAdminTrainerPhotosFn({ data: { slug: draft.slug, paths } });
         },
       }
-    : null;
+    : {
+        initial: [] as string[],
+        onUpload: async (image: string) => {
+          const path = pendingPath("photo");
+          pendingPhotos.current = [...pendingPhotos.current, { path, image }];
+          return path;
+        },
+        onRemove: async (path: string) => {
+          const target = path.split("?")[0];
+          pendingPhotos.current = pendingPhotos.current.filter((item) => item.path !== target);
+        },
+        onReorder: async (paths: string[]) => {
+          const order = new Map(pendingPhotos.current.map((item) => [item.path, item]));
+          pendingPhotos.current = paths
+            .map((item) => order.get(item.split("?")[0]))
+            .filter((item): item is { path: string; image: string } => Boolean(item));
+        },
+      };
 
   const certificates = draft
     ? {
@@ -132,7 +159,27 @@ export function ClubOwnedTrainerForm({
           await removeAdminTrainerCertificateFn({ data: { slug: draft.slug, path } });
         },
       }
-    : null;
+    : {
+        initial: [] as TrainerCertificate[],
+        onUpload: async (file: { name: string; dataUrl: string }, caption: string) => {
+          const path = pendingPath("certificate");
+          pendingCertificates.current = [
+            ...pendingCertificates.current,
+            { path, fileName: file.name, caption, dataUrl: file.dataUrl },
+          ];
+          return { path, caption };
+        },
+        onCaption: async (path: string, caption: string) => {
+          const target = path.split("?")[0];
+          pendingCertificates.current = pendingCertificates.current.map((item) =>
+            item.path === target ? { ...item, caption } : item,
+          );
+        },
+        onRemove: async (path: string) => {
+          const target = path.split("?")[0];
+          pendingCertificates.current = pendingCertificates.current.filter((item) => item.path !== target);
+        },
+      };
 
   return (
     <form
@@ -147,6 +194,23 @@ export function ClubOwnedTrainerForm({
         void save
           .then(async (result) => {
             if (!draft && result && "slug" in result && typeof result.slug === "string") {
+              try {
+                for (const photo of pendingPhotos.current) {
+                  await addAdminTrainerPhotoFn({ data: { slug: result.slug, image: photo.image } });
+                }
+                for (const certificate of pendingCertificates.current) {
+                  await addAdminTrainerCertificateFn({
+                    data: {
+                      slug: result.slug,
+                      fileName: certificate.fileName,
+                      caption: certificate.caption,
+                      dataUrl: certificate.dataUrl,
+                    },
+                  });
+                }
+              } catch {
+                // The card already exists. The edit page can add a file that did not save.
+              }
               const nextClub =
                 "clubSlug" in result && typeof result.clubSlug === "string" && result.clubSlug
                   ? result.clubSlug
@@ -190,7 +254,7 @@ export function ClubOwnedTrainerForm({
       />
       <TrainerCardFields
         nick={draft?.slug}
-        priceLabel="Сколько у меня стоит разовое занятие (персональная тренировка), BYN?"
+        priceLabel="Сколько у меня стоит персональная тренировка, BYN?"
         values={values}
         onChange={setValues}
         photos={photos}

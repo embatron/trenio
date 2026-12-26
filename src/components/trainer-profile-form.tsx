@@ -129,7 +129,7 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
           nick={profile.slug}
           nickFirst
           self
-          priceLabel="Сколько у меня стоит разовое занятие (персональная тренировка), BYN?"
+          priceLabel="Сколько у меня стоит персональная тренировка, BYN?"
           textOnly={textOnly}
           values={form}
           bioInvalid={bioInvalid}

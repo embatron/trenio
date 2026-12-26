@@ -375,7 +375,8 @@ export function TrainerMediaField({
                     const stored = await onUpload(image);
                     if (!stored?.startsWith("/")) throw new Error("Не удалось сохранить фото.");
                     const path = stored.split("?")[0];
-                    const shown = await storedImageLoads(stored);
+                    const local = path.startsWith("/pending-");
+                    const shown = local ? false : await storedImageLoads(stored);
                     setSlots((current) => {
                       const next = current.map((slot) =>
                         slot.key === item.key

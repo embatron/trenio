@@ -12,6 +12,12 @@ export const Route = createFileRoute("/me/trainers/new")({
 
 function NewAccountTrainerPage() {
   const { clubs } = meRoute.useLoaderData();
-  const clubSlug = clubs.find((club) => club.membershipRole !== "editor")?.slug ?? "";
-  return <ClubAccountTrainerCreatePage clubSlug={clubSlug} />;
+  const owned = clubs.filter((club) => club.membershipRole !== "editor");
+  const clubSlug = owned[0]?.slug ?? "";
+  return (
+    <ClubAccountTrainerCreatePage
+      clubSlug={clubSlug}
+      clubs={owned.map((club) => ({ slug: club.slug, name: club.name }))}
+    />
+  );
 }

@@ -324,11 +324,13 @@ function ClubTrainerCreateChoice({
   home,
   clubSlug,
   clubs,
+  bindClubs,
   back,
 }: {
   home: Home;
   clubSlug: string;
   clubs: Array<{ slug: string; name: string }>;
+  bindClubs?: Array<{ slug: string; name: string }>;
   back: { to: "/me/trainers" } | { to: "/me/clubs/$slug/trainers" | "/admin/clubs/$slug/trainers"; slug: string };
 }) {
   const [mode, setMode] = useState<"card" | "bind" | null>(null);
@@ -380,7 +382,7 @@ function ClubTrainerCreateChoice({
                 if (id === "choice") setMode(null);
               }}
             />
-            <ClubTrainerBind clubSlug={clubSlug} home={home} />
+            <ClubTrainerBind clubSlug={clubSlug} clubs={bindClubs ?? clubs} home={home} />
             <CabinetStepNav onBack={() => setMode(null)} />
           </div>
         ) : (
@@ -413,8 +415,22 @@ export function ClubTrainerCreatePage({
   );
 }
 
-export function ClubAccountTrainerCreatePage({ clubSlug }: { clubSlug: string }) {
-  return <ClubTrainerCreateChoice home="me" clubSlug={clubSlug} clubs={[]} back={{ to: "/me/trainers" }} />;
+export function ClubAccountTrainerCreatePage({
+  clubSlug,
+  clubs,
+}: {
+  clubSlug: string;
+  clubs: Array<{ slug: string; name: string }>;
+}) {
+  return (
+    <ClubTrainerCreateChoice
+      home="me"
+      clubSlug={clubSlug}
+      clubs={[]}
+      bindClubs={clubs}
+      back={{ to: "/me/trainers" }}
+    />
+  );
 }
 
 export function ClubTrainerEditPage({

@@ -433,7 +433,7 @@ function ProfileFields({
     <div className="cabinet-form">
     <TrainerCardFields
       signup
-      priceLabel="Сколько у меня стоит разовое занятие (персональная тренировка), BYN?"
+      priceLabel="Сколько у меня стоит персональная тренировка, BYN?"
       values={values}
       bioInvalid={bioInvalid}
       onChange={(next) => {
