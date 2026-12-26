@@ -19,12 +19,15 @@ export type VisitLeader = {
 };
 
 export type VisitLeaderPeriod = {
-  /** Every card that shares the highest visit count. Empty when nobody came. */
+  /** Cards with visits in the span, busiest first. */
   leaders: VisitLeader[];
   visits: number;
   /** Highest visit count in the previous span. */
   previous: number;
 };
+
+/** How many cards the admin visits plaque lists. */
+export const TOP_VISIT_LEADERS = 5;
 
 type Span = { start: string; end: string };
 
@@ -37,31 +40,24 @@ function totalsBetween(rows: DailyVisits[], span: Span) {
   return totals;
 }
 
-function pickLeaders(totals: Map<string, number>): VisitLeader[] {
-  let best = 0;
-  for (const visits of totals.values()) {
-    if (visits > best) best = visits;
-  }
-  if (best <= 0) return [];
-  const leaders: VisitLeader[] = [];
-  for (const [profileId, visits] of totals) {
-    if (visits === best) leaders.push({ profileId, visits });
-  }
-  leaders.sort((a, b) => a.profileId.localeCompare(b.profileId));
-  return leaders;
+function rankLeaders(totals: Map<string, number>): VisitLeader[] {
+  return [...totals.entries()]
+    .filter(([, visits]) => visits > 0)
+    .map(([profileId, visits]) => ({ profileId, visits }))
+    .sort((a, b) => b.visits - a.visits || a.profileId.localeCompare(b.profileId));
 }
 
 function leaderPeriod(rows: DailyVisits[], current: Span, previous: Span): VisitLeaderPeriod {
-  const leaders = pickLeaders(totalsBetween(rows, current));
-  const previousLeaders = pickLeaders(totalsBetween(rows, previous));
+  const ranked = rankLeaders(totalsBetween(rows, current));
+  const previousRanked = rankLeaders(totalsBetween(rows, previous));
   return {
-    leaders,
-    visits: leaders[0]?.visits ?? 0,
-    previous: previousLeaders[0]?.visits ?? 0,
+    leaders: ranked,
+    visits: ranked[0]?.visits ?? 0,
+    previous: previousRanked[0]?.visits ?? 0,
   };
 }
 
-/** Who had the most profile visits in each Minsk span. A tie keeps every card on that count. */
+/** Cards ranked by profile visits in each Minsk span. The first row is the busiest. */
 export function visitLeaderPulse(rows: DailyVisits[], today: string) {
   const spans = periodSpans(today);
   return {

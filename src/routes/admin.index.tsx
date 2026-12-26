@@ -19,7 +19,6 @@ const PERIOD_COPY: Record<PulseMode, { link: string; same: string; against: stri
 };
 
 const LABELS = {
-  popular: { day: "Лидер по посещениям за сутки", week: "Лидер по посещениям за неделю", month: "Лидер по посещениям за месяц" },
   popularMany: { day: "Лидеры по посещениям за сутки", week: "Лидеры по посещениям за неделю", month: "Лидеры по посещениям за месяц" },
   messages: { day: "Сообщения за сутки", week: "Сообщения за неделю", month: "Сообщения за месяц" },
   reviews: { day: "Отзывы за сутки", week: "Отзывы за неделю", month: "Отзывы за месяц" },
@@ -74,6 +73,20 @@ function PeriodSwitch({
   );
 }
 
+const messageWhen = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Minsk",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function messageStamp(at: number) {
+  return messageWhen.format(new Date(at)).replace(",", "");
+}
+
 function OpenMark() {
   return (
     <span className="cabinet-id__open" aria-hidden="true">
@@ -125,17 +138,21 @@ function AdminOverviewPage() {
             <circle cx="12" cy="12" r="3.2" />
             <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z" />
           </StatMark>
-          <PeriodSwitch value={popularMode} label="Период лидера по посещениям" onChange={setPopularMode} />
+          <PeriodSwitch value={popularMode} label="Период лидеров по посещениям" onChange={setPopularMode} />
           <div className="cabinet-stat__figure">
-            <strong>{leader.visits}</strong>
-            <span>{leader.trainers.length > 1 ? LABELS.popularMany[popularMode] : LABELS.popular[popularMode]}</span>
+            <span>{LABELS.popularMany[popularMode]}</span>
             {leader.trainers.length ? (
-              <ul className="cabinet-stat__leaders">
+              <ul className="cabinet-stat__leaders cabinet-stat__leaders--ranked" aria-label={LABELS.popularMany[popularMode]}>
                 {leader.trainers.map((trainer) => (
-                  <li key={trainer.slug || trainer.name}><LeaderName trainer={trainer} /></li>
+                  <li key={trainer.slug || trainer.name}>
+                    <LeaderName trainer={trainer} />
+                    <span className="cabinet-stat__count">{trainer.visits}</span>
+                  </li>
                 ))}
               </ul>
-            ) : null}
+            ) : (
+              <span className="cabinet-stat__note">Посещений нет</span>
+            )}
             <span className={`cabinet-stat__delta ${popularDelta.className}`}>{popularDelta.text}</span>
           </div>
         </div>
@@ -156,6 +173,7 @@ function AdminOverviewPage() {
                     <PartyLink person={item.from} />
                     <span className="cabinet-stat__arrow">→</span>
                     <PartyLink person={item.to} />
+                    <span className="cabinet-stat__when">({messageStamp(item.at)})</span>
                   </li>
                 ))}
               </ul>

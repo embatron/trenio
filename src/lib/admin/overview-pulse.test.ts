@@ -13,7 +13,7 @@ import {
 
 const today = "2026-11-03";
 
-test("the visit leader is the busiest card, and the comparison is the previous top", () => {
+test("the visit ranking is busiest first, and the comparison is the previous top", () => {
   const pulse = visitLeaderPulse(
     [
       { profileId: "b", day: "2026-11-03", total: 2 },
@@ -24,12 +24,24 @@ test("the visit leader is the busiest card, and the comparison is the previous t
     ],
     today,
   );
-  assert.deepEqual(pulse.day, { leaders: [{ profileId: "a", visits: 5 }], visits: 5, previous: 1 });
-  assert.deepEqual(pulse.week, { leaders: [{ profileId: "a", visits: 6 }], visits: 6, previous: 1 });
-  assert.deepEqual(pulse.month, { leaders: [{ profileId: "b", visits: 11 }], visits: 11, previous: 0 });
+  assert.deepEqual(pulse.day, {
+    leaders: [{ profileId: "a", visits: 5 }, { profileId: "b", visits: 2 }],
+    visits: 5,
+    previous: 1,
+  });
+  assert.deepEqual(pulse.week, {
+    leaders: [{ profileId: "a", visits: 6 }, { profileId: "b", visits: 2 }],
+    visits: 6,
+    previous: 1,
+  });
+  assert.deepEqual(pulse.month, {
+    leaders: [{ profileId: "b", visits: 11 }, { profileId: "a", visits: 7 }],
+    visits: 11,
+    previous: 0,
+  });
 });
 
-test("a tie keeps every card on the top count, and an empty span keeps the previous top", () => {
+test("a tie keeps both cards in visit order, and an empty span keeps the previous top", () => {
   const pulse = visitLeaderPulse(
     [
       { profileId: "b", day: "2026-11-02", total: 4 },

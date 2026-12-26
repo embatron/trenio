@@ -16,6 +16,7 @@ import {
 import { assertStaff, hiddenStaffIds } from "@/lib/admin/access";
 import { loadCatalogPulse } from "@/lib/admin/catalog-pulse.server";
 import {
+  TOP_VISIT_LEADERS,
   countPulse,
   distinctPulse,
   messageDirectionPulse,
@@ -58,13 +59,12 @@ function namedLeaders(
   people: Map<string, AdminOverviewLeader>,
 ): AdminOverviewLeaderPeriod {
   const trainers = period.leaders
-    .map((leader) => {
+    .flatMap((leader) => {
       const person = people.get(leader.profileId);
-      return person
-        ? { ...person, visits: leader.visits }
-        : { slug: "", name: "Тренер", published: false, visits: leader.visits };
+      return person ? [{ ...person, visits: leader.visits }] : [];
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "ru") || a.slug.localeCompare(b.slug));
+    .sort((a, b) => b.visits - a.visits || a.name.localeCompare(b.name, "ru") || a.slug.localeCompare(b.slug))
+    .slice(0, TOP_VISIT_LEADERS);
   return { trainers, visits: period.visits, previous: period.previous };
 }
 
