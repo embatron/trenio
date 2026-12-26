@@ -31,6 +31,7 @@ export function MessageComposer({
   onActivity,
   onPropose,
   allowEmptySend = false,
+  autoFocus = false,
 }: {
   limit: number;
   disabled: boolean;
@@ -45,6 +46,8 @@ export function MessageComposer({
   onPropose?: (slots: string[]) => Promise<void>;
   /** A pass snippet already fills the message, so empty text can still send. */
   allowEmptySend?: boolean;
+  /** Focus the field as soon as the pass snippet opens the dialog. */
+  autoFocus?: boolean;
 }) {
   const [html, setHtml] = useState(initialHtml);
   const [files, setFiles] = useState<ComposerFile[]>([]);
@@ -226,6 +229,7 @@ export function MessageComposer({
             disabled={disabled}
             onSubmit={startSend}
             onAttach={addFiles}
+            autoFocus={autoFocus && !disabled}
           />
         </div>
         <button type="submit" className="direct-composer__send" aria-label={editing ? "Сохранить" : "Отправить"} aria-busy={busy} disabled={disabled || busy || over || empty}>

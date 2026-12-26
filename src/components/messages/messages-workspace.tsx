@@ -681,8 +681,11 @@ export const DIRECT_CSS = `
 .direct-about-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .direct-about-bar .direct-about { flex: 1 1 auto; margin: 0; }
 .direct-about-bar button { flex: 0 0 36px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; }
-.direct-pass-bar { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; }
-.direct-pass-bar .direct-pass { flex: 1 1 auto; margin: 0; }
+.direct-pass-bar { display: flex; align-items: center; gap: 4px; margin: 0 10px 8px; padding: 8px 4px 8px 12px; border: 1px solid rgba(var(--primary-rgb), 0.22); border-left: 3px solid var(--primary); border-radius: 14px; background: var(--light-bg); }
+.direct-pass-bar__card { flex: 1 1 auto; min-width: 0; }
+.direct-pass-bar small { display: block; margin: 0 0 4px; color: var(--primary); font-size: 12px; font-weight: var(--fw-title); line-height: 1.2; }
+.direct-pass-bar .direct-pass { margin: 0; padding: 0; background: transparent; border-radius: 0; }
+.direct-pass-bar .direct-pass.pass-feature { padding: 10px 12px; border-radius: 12px; }
 .direct-pass-bar .direct-pass.pass-feature:hover { background: var(--primary); color: #fff; }
 .direct-pass-bar .direct-pass.pass-feature:hover b,
 .direct-pass-bar .direct-pass.pass-feature:hover strong,
@@ -690,6 +693,7 @@ export const DIRECT_CSS = `
 .direct-pass-bar .direct-pass.pass-feature:hover s { color: rgba(255, 255, 255, 0.82); }
 .direct-pass-bar .direct-pass.pass-feature:hover s::after { background: #fff; }
 .direct-pass-bar button { flex: 0 0 44px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; }
+.direct-pass-bar button:hover, .direct-pass-bar button:focus-visible { color: var(--primary); }
 .direct-bubble__reply { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease; }
 .direct-bubble__reply:hover, .direct-bubble__reply:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), 0.08); transform: scale(1.06); }
 .direct-bubble__edit { position: relative; flex: 0 0 auto; width: 22px; height: 22px; margin-right: auto; padding: 0; border: 0; background: transparent; color: inherit; opacity: 0.62; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: color 0.16s ease, opacity 0.16s ease, transform 0.16s ease; }
@@ -1063,6 +1067,7 @@ export const DIRECT_CSS = `
   .direct.is-thread .direct-composer,
   .direct.is-thread .direct-draft,
   .direct.is-thread .direct-composer__hint { padding-inline: var(--layout-gutter); }
+  .direct.is-thread .direct-pass-bar { margin-inline: var(--layout-gutter); }
   .direct-switch { display: none; }
   body:has(.direct.is-thread) { overflow: hidden; }
 }

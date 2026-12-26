@@ -50,7 +50,7 @@ import { presenceDetailFor, presenceFor } from "@/lib/messages/presence";
 import { trainerSeenMark } from "@/lib/messages/seen";
 import { messageReceipt } from "@/lib/messages/receipts";
 import type { Presence } from "@/lib/messages/schemas";
-import { messageEditable, messagePersonMatches, messageSearchPattern, pickPairThread, preferClickedProfile } from "@/lib/messages/pair";
+import { messageEditable, messagePersonMatches, messageSearchPattern, pickPairThread } from "@/lib/messages/pair";
 import { sendClientTrainingSms } from "@/lib/messages/session-notice";
 import {
   answerSession,
@@ -422,6 +422,29 @@ function snippetDetail(sports: Array<{ label?: string }> | null | undefined, cit
   const names = (sports ?? []).map((sport) => sport.label?.trim() ?? "").filter(Boolean).slice(0, 2);
   const place = city?.trim() ?? "";
   return [...names, place].filter(Boolean).join(" · ");
+}
+
+/** The club card, or any club of the same owner when the shared thread is not the club card. */
+export async function aboutTrainerOnThread(
+  clubProfileId: string | null,
+  ownerUserId: string | null,
+  trainerSlug: string,
+) {
+  if (clubProfileId) return clubTrainerNote(clubProfileId, trainerSlug);
+  if (!ownerUserId) return null;
+  const clubs = await getDb()
+    .select({ profileId: clubMemberships.profileId })
+    .from(clubMemberships)
+    .where(and(
+      eq(clubMemberships.userId, ownerUserId),
+      eq(clubMemberships.role, "owner"),
+      eq(clubMemberships.status, "active"),
+    ));
+  for (const club of clubs) {
+    const note = await clubTrainerNote(club.profileId, trainerSlug);
+    if (note) return note;
+  }
+  return null;
 }
 
 /** A published trainer linked to this club. */
@@ -812,9 +835,9 @@ export async function requireConversation(actor: MessageActor, conversationId: s
   return loaded;
 }
 
-async function findOpen(userId: string, profile: ProfileRow) {
+async function findOpen(userId: string, profile: ProfileRow, db: MessageDb = getDb()) {
   const card = profile.kind === "club" ? conversations.clubProfileId : conversations.trainerProfileId;
-  const [row] = await getDb()
+  const [row] = await db
     .select()
     .from(conversations)
     .where(and(eq(conversations.userId, userId), eq(card, profile.id), eq(conversations.status, "open")))
@@ -846,7 +869,18 @@ async function profileAccountReady(profile: ProfileRow) {
   return trainerAccountReady(row);
 }
 
-async function openOrCreate(actorId: string, profile: ProfileRow) {
+type MessageDb = ReturnType<typeof getDb>;
+
+async function withAccountPairLock<T>(actorId: string, ownerId: string | null, run: (db: MessageDb) => Promise<T>): Promise<T> {
+  if (!ownerId || ownerId === actorId) return run(getDb());
+  const [left, right] = actorId < ownerId ? [actorId, ownerId] : [ownerId, actorId];
+  return getDb().transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${left}), hashtext(${right}))`);
+    return run(tx as unknown as MessageDb);
+  });
+}
+
+async function openOrCreate(actorId: string, profile: ProfileRow, db: MessageDb = getDb()) {
   const blocked = await isBlocked(actorId, profile.id);
   const gate = canMessage({
     actorId,
@@ -862,17 +896,23 @@ async function openOrCreate(actorId: string, profile: ProfileRow) {
     throw new AuthError("С клубным тренером своего клуба диалог не ведётся.", "FORBIDDEN");
   }
 
-  const existing = await findOpen(actorId, profile);
+  const paired = await openExistingPair(actorId, profile, db);
+  if (paired) {
+    const [row] = await db.select().from(conversations).where(eq(conversations.id, paired.id)).limit(1);
+    if (row) return row;
+  }
+
+  const existing = await findOpen(actorId, profile, db);
   if (existing) {
     if (existing.userHiddenAt) {
-      await getDb().update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, existing.id));
+      await db.update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, existing.id));
     }
     return existing;
   }
 
   await assertDailyTrainerOutreach(actorId, profile.id);
   try {
-    const [created] = await getDb()
+    const [created] = await db
       .insert(conversations)
       .values({
         userId: actorId,
@@ -885,16 +925,21 @@ async function openOrCreate(actorId: string, profile: ProfileRow) {
     return created;
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const again = await findOpen(actorId, profile);
+    const pairedAgain = await openExistingPair(actorId, profile, db);
+    if (pairedAgain) {
+      const [row] = await db.select().from(conversations).where(eq(conversations.id, pairedAgain.id)).limit(1);
+      if (row) return row;
+    }
+    const again = await findOpen(actorId, profile, db);
     if (!again) throw error;
     return again;
   }
 }
 
-async function messageCounts(ids: string[]) {
+async function messageCounts(ids: string[], db: MessageDb = getDb()) {
   const counts = new Map<string, number>();
   if (ids.length === 0) return counts;
-  const rows = await getDb()
+  const rows = await db
     .select({
       conversationId: messages.conversationId,
       count: sql<number>`count(*)::int`,
@@ -906,73 +951,67 @@ async function messageCounts(ids: string[]) {
   return counts;
 }
 
-/** The same two accounts already share a thread, including the portal welcome. A club card does not reuse a trainer thread of that owner. */
-async function openExistingPair(actorId: string, profile: ProfileRow) {
+/** Any thread these two accounts already share, including a closed one and the portal welcome. */
+async function openExistingPair(actorId: string, profile: ProfileRow, db: MessageDb = getDb()) {
   const ownerId = profile.ownerUserId;
   if (!ownerId || ownerId === actorId) return null;
-  const found = await getDb()
+  const rows = await db
     .select({
       id: conversations.id,
       trainerProfileId: conversations.trainerProfileId,
       clubProfileId: conversations.clubProfileId,
+      status: conversations.status,
       lastMessageAt: conversations.lastMessageAt,
       createdAt: conversations.createdAt,
       userHiddenAt: conversations.userHiddenAt,
     })
     .from(conversations)
     .leftJoin(trainerProfiles, eq(trainerProfiles.id, conversations.trainerProfileId))
-    .where(and(
-      eq(conversations.status, "open"),
-      or(
-        and(
-          eq(conversations.userId, actorId),
-          or(eq(conversations.hostUserId, ownerId), eq(trainerProfiles.ownerUserId, ownerId), clubOwnedBy(ownerId)),
-        ),
-        and(
-          eq(conversations.userId, ownerId),
-          or(eq(conversations.hostUserId, actorId), eq(trainerProfiles.ownerUserId, actorId), clubOwnedBy(actorId)),
-        ),
+    .where(or(
+      and(
+        eq(conversations.userId, actorId),
+        or(eq(conversations.hostUserId, ownerId), eq(trainerProfiles.ownerUserId, ownerId), clubOwnedBy(ownerId)),
+      ),
+      and(
+        eq(conversations.userId, ownerId),
+        or(eq(conversations.hostUserId, actorId), eq(trainerProfiles.ownerUserId, actorId), clubOwnedBy(actorId)),
       ),
     ));
-  const rows = found.filter((row) => (
-    profile.kind === "club" ? row.clubProfileId === profile.id : !row.clubProfileId
-  ));
   if (rows.length === 0) return null;
-  const counts = await messageCounts(rows.map((row) => row.id));
-  const picked = pickPairThread(
-    preferClickedProfile(rows, profile.id).map((row) => ({
-      id: row.id,
-      trainerProfileId: row.clubProfileId ?? row.trainerProfileId,
-      messages: counts.get(row.id) ?? 0,
-      activityAt: (row.lastMessageAt ?? row.createdAt).getTime(),
-    })),
-    profile.id,
-  );
+  const counts = await messageCounts(rows.map((row) => row.id), db);
+  const candidates = rows.map((row) => ({
+    id: row.id,
+    trainerProfileId: row.clubProfileId ?? row.trainerProfileId,
+    messages: counts.get(row.id) ?? 0,
+    activityAt: (row.lastMessageAt ?? row.createdAt).getTime(),
+    status: row.status,
+  }));
+  const picked = pickPairThread(candidates, profile.id);
   if (!picked) return null;
   if (picked.dropIds.length > 0) {
     const [files, reports] = await Promise.all([
-      getDb().select({ conversationId: messageAttachments.conversationId }).from(messageAttachments).where(inArray(messageAttachments.conversationId, picked.dropIds)),
-      getDb().select({ conversationId: messageReports.conversationId }).from(messageReports).where(inArray(messageReports.conversationId, picked.dropIds)),
+      db.select({ conversationId: messageAttachments.conversationId }).from(messageAttachments).where(inArray(messageAttachments.conversationId, picked.dropIds)),
+      db.select({ conversationId: messageReports.conversationId }).from(messageReports).where(inArray(messageReports.conversationId, picked.dropIds)),
     ]);
     const busy = new Set([...files, ...reports].map((row) => row.conversationId));
     const safe = picked.dropIds.filter((id) => !busy.has(id));
     if (safe.length > 0) {
-      await getDb().delete(conversations).where(inArray(conversations.id, safe)).catch((error) => {
+      await db.delete(conversations).where(inArray(conversations.id, safe)).catch((error) => {
         logCaught("message", "message.ensure", error, { target: picked.keepId });
       });
     }
   }
   const kept = rows.find((row) => row.id === picked.keepId);
   if (kept?.userHiddenAt) {
-    await getDb().update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, kept.id));
+    await db.update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, kept.id));
   }
   return { id: picked.keepId, dropped: picked.dropIds.length };
 }
 
 /** This account and this card, open first, otherwise the latest closed session. */
-async function findExactThread(actorId: string, profile: ProfileRow) {
+async function findExactThread(actorId: string, profile: ProfileRow, db: MessageDb = getDb()) {
   const card = profile.kind === "club" ? conversations.clubProfileId : conversations.trainerProfileId;
-  const rows = await getDb()
+  const rows = await db
     .select()
     .from(conversations)
     .where(and(eq(conversations.userId, actorId), eq(card, profile.id)))
@@ -994,30 +1033,23 @@ async function reviveViewer(actorId: string, conversationId: string) {
 export async function ensureConversation(actor: MessageActor, trainerProfileSlug: string) {
   const profile = await profileBySlug(trainerProfileSlug);
   if (!profile) throw new AuthError("Профиль не найден.", "VALIDATION");
-  const exact = await findExactThread(actor.id, profile);
-  const exactCount = exact ? (await messageCounts([exact.id])).get(exact.id) ?? 0 : 0;
-  const keepExact = Boolean(exact) && !(exact?.status === "open" && exactCount === 0);
-  if (exact && keepExact) {
-    if (exact.userHiddenAt) {
-      await getDb().update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, exact.id));
+  return withAccountPairLock(actor.id, profile.ownerUserId, async (db) => {
+    const paired = await openExistingPair(actor.id, profile, db);
+    if (paired) {
+      await reviveViewer(actor.id, paired.id);
+      return { conversationId: paired.id, dropped: paired.dropped };
     }
-    await reviveViewer(actor.id, exact.id);
-    return { conversationId: exact.id, dropped: 0 };
-  }
-  const paired = await openExistingPair(actor.id, profile);
-  if (paired) {
-    await reviveViewer(actor.id, paired.id);
-    return { conversationId: paired.id, dropped: paired.dropped };
-  }
-  if (exact) {
-    if (exact.userHiddenAt) {
-      await getDb().update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, exact.id));
+    const exact = await findExactThread(actor.id, profile, db);
+    if (exact) {
+      if (exact.userHiddenAt) {
+        await db.update(conversations).set({ userHiddenAt: null }).where(eq(conversations.id, exact.id));
+      }
+      await reviveViewer(actor.id, exact.id);
+      return { conversationId: exact.id, dropped: 0 };
     }
-    await reviveViewer(actor.id, exact.id);
-    return { conversationId: exact.id, dropped: 0 };
-  }
-  const conversation = await openOrCreate(actor.id, profile);
-  return { conversationId: conversation.id, dropped: 0 };
+    const conversation = await openOrCreate(actor.id, profile, db);
+    return { conversationId: conversation.id, dropped: 0 };
+  });
 }
 
 async function attachmentDtos(messageIds: number[]) {
@@ -1642,10 +1674,11 @@ export async function sendMessage(
   }
   let aboutTrainerId: string | null = null;
   if (input.aboutTrainerSlug) {
-    if (!loaded.conversation.clubProfileId) {
-      throw new AuthError("Тренера можно указать в диалоге с клубом.", "VALIDATION");
-    }
-    const note = await clubTrainerNote(loaded.conversation.clubProfileId, input.aboutTrainerSlug);
+    const note = await aboutTrainerOnThread(
+      loaded.conversation.clubProfileId,
+      loaded.profile.ownerUserId,
+      input.aboutTrainerSlug,
+    );
     if (!note) throw new AuthError("Этот тренер не относится к клубу.", "VALIDATION");
     aboutTrainerId = note.id;
   }

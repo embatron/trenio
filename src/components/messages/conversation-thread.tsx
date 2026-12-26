@@ -1014,7 +1014,10 @@ export function ConversationThread({
           ) : null}
           {pass && thread.canWrite && !editing ? (
             <div className="direct-pass-bar">
-              <PassPlaque card={pass} />
+              <div className="direct-pass-bar__card">
+                <small>Абонемент</small>
+                <PassPlaque card={pass} />
+              </div>
               <button type="button" aria-label="Убрать абонемент" onClick={onClearPass}>×</button>
             </div>
           ) : null}
@@ -1038,6 +1041,7 @@ export function ConversationThread({
             onActivity={(on) => notifyTyping(thread.conversationId, on)}
             onPropose={thread.canBook ? onPropose : undefined}
             allowEmptySend={Boolean(pass) && !editing}
+            autoFocus={Boolean(pass) && thread.canWrite && !editing}
             onSend={async (body, files) => {
               notifyTyping(thread.conversationId, false);
               if (editing) {

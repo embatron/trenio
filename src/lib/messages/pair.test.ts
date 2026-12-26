@@ -1,31 +1,40 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { messageEditable, messagePersonMatches, messageSearchPattern, pickPairThread, preferClickedProfile } from "@/lib/messages/pair";
+import { messageEditable, messagePersonMatches, messageSearchPattern, pickPairThread } from "@/lib/messages/pair";
 
-test("the clicked card stays open when another thread of the pair has more messages", () => {
-  const rows = [
-    { id: "other", trainerProfileId: "other-card", messages: 4 },
-    { id: "clicked", trainerProfileId: "clicked-card", messages: 0 },
-  ];
-  assert.deepEqual(preferClickedProfile(rows, "clicked-card").map((row) => row.id), ["clicked"]);
+test("an empty card does not hide the thread these accounts already share", () => {
+  const picked = pickPairThread(
+    [
+      { id: "other", trainerProfileId: "other-card", messages: 4, activityAt: 1 },
+      { id: "clicked", trainerProfileId: "clicked-card", messages: 0, activityAt: 2 },
+    ],
+    "clicked-card",
+  );
+  assert.deepEqual(picked, { keepId: "other", dropIds: ["clicked"] });
+});
+
+test("the busier thread of the pair is kept even when the clicked card already has messages", () => {
+  const picked = pickPairThread(
+    [
+      { id: "other", trainerProfileId: "other-card", messages: 4, activityAt: 1 },
+      { id: "clicked", trainerProfileId: "clicked-card", messages: 1, activityAt: 2 },
+    ],
+    "clicked-card",
+  );
+  assert.equal(picked?.keepId, "other");
+  assert.deepEqual(picked?.dropIds, []);
 });
 
 test("an empty open of this card does not hide the portal welcome", () => {
-  const rows = [
-    { id: "card", trainerProfileId: "profile", messages: 0 },
-    { id: "welcome", trainerProfileId: null, messages: 1 },
-    { id: "other", trainerProfileId: "other", messages: 5 },
-  ];
-  assert.deepEqual(
-    preferClickedProfile(rows, "profile").map((row) => row.id),
-    ["card", "welcome"],
+  const picked = pickPairThread(
+    [
+      { id: "card", trainerProfileId: "profile", messages: 0, activityAt: 3 },
+      { id: "welcome", trainerProfileId: null, messages: 1, activityAt: 1 },
+    ],
+    "profile",
   );
-});
-
-test("a pair with no thread for the clicked card stays intact", () => {
-  const rows = [{ id: "welcome", trainerProfileId: null, messages: 1 }];
-  assert.equal(preferClickedProfile(rows, "clicked-card").length, 1);
+  assert.deepEqual(picked, { keepId: "welcome", dropIds: ["card"] });
 });
 
 test("an existing welcome wins over the empty card thread of the same two people", () => {
@@ -37,6 +46,18 @@ test("an existing welcome wins over the empty card thread of the same two people
     "profile",
   );
   assert.deepEqual(picked, { keepId: "welcome", dropIds: ["card"] });
+});
+
+test("an open thread of the pair wins over a closed one", () => {
+  const picked = pickPairThread(
+    [
+      { id: "closed", trainerProfileId: "profile", messages: 8, activityAt: 9, status: "closed" },
+      { id: "open", trainerProfileId: "club", messages: 1, activityAt: 2, status: "open" },
+    ],
+    "club",
+  );
+  assert.equal(picked?.keepId, "open");
+  assert.deepEqual(picked?.dropIds, []);
 });
 
 test("a sole empty thread is kept", () => {

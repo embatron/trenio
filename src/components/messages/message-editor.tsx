@@ -136,6 +136,7 @@ export const MessageEditor = memo(function MessageEditor({
   disabled,
   onSubmit,
   onAttach,
+  autoFocus = false,
 }: {
   value: string;
   maxLength: number;
@@ -143,6 +144,8 @@ export const MessageEditor = memo(function MessageEditor({
   disabled: boolean;
   onSubmit: (html: string) => boolean;
   onAttach: (files: File[]) => void;
+  /** Put the caret in the field when a club pass opens the dialog. */
+  autoFocus?: boolean;
 }) {
   const field = useRef<HTMLDivElement>(null);
   const keyedEnter = useRef(0);
@@ -192,6 +195,19 @@ export const MessageEditor = memo(function MessageEditor({
     if (document.activeElement !== el) el.focus();
     if (!el.contains(window.getSelection()?.anchorNode ?? null)) placeCaretAtEnd(el);
   });
+
+  useLayoutEffect(() => {
+    if (!autoFocus || disabled) return;
+    const el = field.current;
+    if (!el) return;
+    const place = () => {
+      if (document.activeElement !== el) el.focus();
+      if (!el.contains(window.getSelection()?.anchorNode ?? null)) placeCaretAtEnd(el);
+    };
+    place();
+    const frame = window.requestAnimationFrame(place);
+    return () => window.cancelAnimationFrame(frame);
+  }, [autoFocus, disabled]);
 
   useEffect(() => {
     function onPointer(event: PointerEvent) {

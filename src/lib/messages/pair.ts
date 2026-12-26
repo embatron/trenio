@@ -8,34 +8,23 @@ export type PairCandidate = {
   trainerProfileId: string | null;
   messages: number;
   activityAt: number;
+  status?: "open" | "closed";
 };
 
 /**
  * One pair of accounts keeps a single thread.
- * A thread that already has messages wins. An empty duplicate is dropped.
+ * An open thread wins over a closed one. Then the thread with more messages wins.
+ * An empty duplicate is dropped. A thread that already has messages stays.
  */
-/**
- * The clicked card's own thread wins over another card of the same pair.
- * An empty open of this card does not hide the portal welcome that already has the letter.
- */
-export function preferClickedProfile<T extends { trainerProfileId: string | null; messages?: number }>(
-  rows: T[],
-  profileId: string,
-): T[] {
-  const exact = rows.filter((row) => row.trainerProfileId === profileId);
-  if (exact.length === 0) return rows;
-  const exactHasMessages = exact.some((row) => (row.messages ?? 0) > 0);
-  const welcome = rows.filter((row) => row.trainerProfileId == null && (row.messages ?? 0) > 0);
-  if (!exactHasMessages && welcome.length > 0) return [...exact, ...welcome];
-  return exact;
-}
-
 export function pickPairThread(
   rows: PairCandidate[],
   profileId: string,
 ): { keepId: string; dropIds: string[] } | null {
   if (rows.length === 0) return null;
   const ranked = [...rows].sort((left, right) => {
+    const leftOpen = left.status === "closed" ? 0 : 1;
+    const rightOpen = right.status === "closed" ? 0 : 1;
+    if (leftOpen !== rightOpen) return rightOpen - leftOpen;
     if (left.messages !== right.messages) return right.messages - left.messages;
     const leftCard = left.trainerProfileId === profileId ? 1 : 0;
     const rightCard = right.trainerProfileId === profileId ? 1 : 0;

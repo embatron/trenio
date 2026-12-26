@@ -28,8 +28,8 @@ import { reviewTextLength } from "@/lib/catalog/review-html";
 import { writeLog } from "@/lib/log/logger";
 import { answerSessionRequest, listMySessions, proposeSession } from "@/lib/messages/session-service";
 import {
+  aboutTrainerOnThread,
   blockPair,
-  clubTrainerNote,
   unblockPair,
   closeConversation,
   dismissReport,
@@ -131,8 +131,11 @@ export const clubTrainerNoteFn = createServerFn({ method: "GET" })
   }))
   .handler(async ({ data, context }) => {
     const loaded = await requireConversation(context.user, data.conversationId, "read");
-    if (!loaded.conversation.clubProfileId) return null;
-    const note = await clubTrainerNote(loaded.conversation.clubProfileId, data.trainerSlug);
+    const note = await aboutTrainerOnThread(
+      loaded.conversation.clubProfileId,
+      loaded.profile.ownerUserId,
+      data.trainerSlug,
+    );
     if (!note) return null;
     return { slug: note.slug, name: note.name, photo: note.photo, detail: note.detail };
   });

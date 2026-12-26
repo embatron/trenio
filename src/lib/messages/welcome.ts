@@ -64,11 +64,31 @@ async function deliverTrainerWelcome(user: { id: string; firstName: string; conf
       or(
         and(
           eq(conversations.userId, user.id),
-          or(eq(conversations.hostUserId, admin.id), eq(trainerProfiles.ownerUserId, admin.id)),
+          or(
+            eq(conversations.hostUserId, admin.id),
+            eq(trainerProfiles.ownerUserId, admin.id),
+            sql`EXISTS (
+              SELECT 1 FROM club_memberships cm
+              WHERE cm.profile_id = ${conversations.clubProfileId}
+                AND cm.role = 'owner'
+                AND cm.status = 'active'
+                AND cm.user_id = ${admin.id}::uuid
+            )`,
+          ),
         ),
         and(
           eq(conversations.userId, admin.id),
-          or(eq(conversations.hostUserId, user.id), eq(trainerProfiles.ownerUserId, user.id)),
+          or(
+            eq(conversations.hostUserId, user.id),
+            eq(trainerProfiles.ownerUserId, user.id),
+            sql`EXISTS (
+              SELECT 1 FROM club_memberships cm
+              WHERE cm.profile_id = ${conversations.clubProfileId}
+                AND cm.role = 'owner'
+                AND cm.status = 'active'
+                AND cm.user_id = ${user.id}::uuid
+            )`,
+          ),
         ),
       ),
     ));
