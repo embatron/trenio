@@ -32,6 +32,7 @@ import { CLUB_TRAINER_CSS, ClubTrainerList } from "@/components/club-trainers";
 import { TrainerPageDialog } from "@/components/trainer-page-dialog";
 import { ClubSeal } from "@/components/club-seal";
 import { clubCover, clubLogoSrc } from "@/lib/clubs/cover";
+import { SiteFaq } from "@/components/site-faq";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { getClubPageFn } from "@/lib/clubs/functions";
 import { listClubReviewsFn } from "@/lib/clubs/reviews";
@@ -210,10 +211,6 @@ const CSS = `
 .club-offers li { display: grid; gap: 4px; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); }
 .club-offers strong { color: var(--dark); font-weight: var(--fw-title); }
 .club-offers p { margin: 0; color: var(--text); font-size: 15px; line-height: 1.45; white-space: normal; }
-.club-faq { display: grid; gap: 14px; margin: 0; }
-.club-faq div { display: grid; gap: 4px; }
-.club-faq dt { color: var(--dark); font-weight: var(--fw-title); }
-.club-faq dd { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; }
 .club-passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-passes-rest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
 .club-passes-rest.is-open { grid-template-rows: 1fr; }
@@ -1023,7 +1020,7 @@ function ClubPage() {
     showSchedule ? { id: "club-schedule", label: "Группы и расписание" } : null,
     blog && blog.posts.length > 0 ? { id: "club-posts", label: "Статьи" } : null,
     showReviews ? { id: "reviews", label: "Отзывы" } : null,
-    club.questions.length > 0 ? { id: "club-faq", label: "Вопросы" } : null,
+    club.questions.length > 0 ? { id: "club-faq", label: "Вопросы и ответы (FAQ)" } : null,
   ].filter((item): item is { id: string; label: string } => item != null);
   useEffect(() => {
     if (window.location.hash !== "#club-offer-schedule") return;
@@ -1327,14 +1324,13 @@ function ClubPage() {
               {club.questions.length > 0 ? (
                 <section className="club-panel" id="club-faq" aria-labelledby="club-faq-title">
                   <h2 id="club-faq-title">Вопросы и ответы</h2>
-                  <dl className="club-faq">
-                    {club.questions.map((item) => (
-                      <div key={item.id}>
-                        <dt>{item.question}</dt>
-                        <dd>{item.answer}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  <SiteFaq
+                    items={club.questions.map((item) => ({
+                      id: item.id,
+                      q: item.question,
+                      a: item.answer,
+                    }))}
+                  />
                 </section>
               ) : null}
           </div>

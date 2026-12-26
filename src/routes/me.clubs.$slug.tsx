@@ -853,7 +853,7 @@ export function ClubEditor({
             onClick={(event) => event.stopPropagation()}
           >
             <DialogCloseButton onClick={() => setConfirmQuestionId(null)} />
-            <h2 id="club-question-remove-title">Убрать вопрос?</h2>
+            <h2 id="club-question-remove-title">Удалить вопрос?</h2>
             <p>
               Вопрос «
               {questions.find((item) => item.id === confirmQuestionId)?.question.trim() || "Новый вопрос"}
@@ -868,7 +868,7 @@ export function ClubEditor({
                   setConfirmQuestionId(null);
                 }}
               >
-                Убрать
+                Удалить
               </button>
               <button
                 type="button"
