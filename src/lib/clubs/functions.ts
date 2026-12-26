@@ -37,6 +37,7 @@ import { readBlogImage } from "@/lib/blog/document";
 import { imagePixelSize, writeImageSet } from "@/lib/images/store";
 import { logCaught, writeLog } from "@/lib/log/logger";
 import { syncClubCreatedTrainersForHall } from "./trainer-places";
+import { noticeBoundTrainersOfSchedule } from "./schedule-notice.server";
 import {
   listClubActionViews,
   listClubRevisionViews,
@@ -707,6 +708,20 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
         }
       });
       await noteClubCard(id, context.user, "create");
+      if (!staff) {
+        try {
+          await noticeBoundTrainersOfSchedule({
+            ownerUserId: context.user.id,
+            clubName: data.name,
+            clubSlug: slug,
+            previous: [],
+            next: values.groups,
+            actorUserId: context.user.id,
+          });
+        } catch (error) {
+          logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: slug });
+        }
+      }
       void writeLog({
         level: "info",
         domain: staff ? "admin" : "form",
@@ -1059,6 +1074,18 @@ export const saveOwnClubFn = createServerFn({ method: "POST" })
     });
     try {
       await syncClubCreatedTrainersForHall(row.profileId);
+    } catch (error) {
+      logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: row.slug });
+    }
+    try {
+      await noticeBoundTrainersOfSchedule({
+        ownerUserId: owner?.userId,
+        clubName: data.name,
+        clubSlug: row.slug,
+        previous: clubGroups(row.groups),
+        next: values.groups,
+        actorUserId: context.user.id,
+      });
     } catch (error) {
       logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: row.slug });
     }
