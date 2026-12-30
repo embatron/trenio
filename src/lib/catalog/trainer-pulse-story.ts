@@ -182,7 +182,7 @@ const FIELD_GAPS: Array<{ label: string; hash: string; empty: (trainer: PulseSto
   { label: "заголовок", hash: "trainer-name", empty: (trainer) => !trainer.headline.trim() },
   { label: "текст о себе", hash: "trainer-main", empty: (trainer) => !plain(trainer.bio) },
   { label: "как проходят тренировки", hash: "trainer-work", empty: (trainer) => !plain(trainer.about) },
-  { label: "вид спорта", hash: "trainer-work", empty: (trainer) => trainer.sportSlugs.length < 1 },
+  { label: "вид спорта", hash: "trainer-main", empty: (trainer) => trainer.sportSlugs.length < 1 },
   { label: "стаж", hash: "trainer-work", empty: (trainer) => trainer.experienceYears < 1 },
   { label: "цену", hash: "trainer-work", empty: (trainer) => trainer.priceFrom == null || trainer.priceFrom < 1 },
   { label: "формат тренировок", hash: "trainer-work", empty: (trainer) => trainer.formats.length < 1 },

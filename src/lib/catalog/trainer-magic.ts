@@ -569,6 +569,9 @@ async function saveFromCookie(data: z.infer<typeof cardSchema>, publish: boolean
     throw new AuthError("Ссылка на редактирование уже не действует.", "VALIDATION");
   }
   const picked = trainerSportsFromSlugs(data.sportSlugs);
+  if (picked.sports.length < 1) {
+    throw new AuthError("Выберите хотя бы один вид спорта.", "VALIDATION");
+  }
   if (picked.sports.length > MAX_TRAINER_SPORTS) {
     throw new AuthError("Можно выбрать не больше пяти видов спорта.", "VALIDATION");
   }
