@@ -1,12 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { CabinetModal } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { ClubAddPlus, ClubEditorFold, holdFold } from "@/components/club-fold";
-import { ClubTrainerCheck } from "@/components/club-trainer-sort";
+import { ClubTrainerGrip } from "@/components/club-trainer-sort";
 import { UserAvatar } from "@/components/user-avatar";
 import { CLUB_GROUP_LIMIT, clubGroupBlank, clubGroupIssue, newClubRowId, type ClubGroup } from "@/lib/clubs/rules";
 import { SHORT_DAY, withCoaches, type ScheduleRow } from "@/lib/clubs/schedule";
+
+const DRAG_PX = 8;
 
 function blankGroup(): ClubGroup {
   return {
@@ -23,6 +26,10 @@ function toRow(item: ClubGroup): ScheduleRow {
     starts: item.starts.map((start) => start || null),
     trainerSlug: item.trainerSlug,
   };
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function ClubGroupEditor({
@@ -52,6 +59,12 @@ export function ClubGroupEditor({
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [issue, setIssue] = useState("");
+  const [dragging, setDragging] = useState("");
+  const listRef = useRef<HTMLUListElement>(null);
+  const drag = useRef<{ id: string; pointer: number; y: number; moved: boolean } | null>(null);
+  const skipOpen = useRef(false);
+  const rowsRef = useRef<ClubGroup[]>([]);
+  const onChangeRef = useRef(onChange);
   const stored = groups.length > 0;
   const shown = stored
     ? groups
@@ -64,6 +77,9 @@ export function ClubGroupEditor({
   const open = shown.find((item) => item.id === openId) ?? null;
   const faced = withCoaches(shown.map(toRow), trainers);
   const timeMissing = Boolean(open && !clubGroupBlank(open) && open.starts.every((start) => !start.trim()));
+  const canDrag = shown.length > 1;
+  rowsRef.current = stored ? groups : shown;
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     if (!open) return;
@@ -78,6 +94,89 @@ export function ClubGroupEditor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [confirmRemove, groups, onChange, open, openId, shown, stored]);
+
+  useEffect(() => {
+    function rowAt(y: number, current: string) {
+      const list = listRef.current;
+      if (!list) return "";
+      for (const item of list.querySelectorAll<HTMLElement>("[data-group-id]")) {
+        const key = item.dataset.groupId ?? "";
+        if (!key || key === current) continue;
+        const box = item.getBoundingClientRect();
+        if (y >= box.top && y <= box.bottom) return key;
+      }
+      return "";
+    }
+
+    function moveGroup(fromId: string, toId: string) {
+      const rows = rowsRef.current;
+      const from = rows.findIndex((row) => row.id === fromId);
+      const to = rows.findIndex((row) => row.id === toId);
+      if (from < 0 || to < 0 || from === to) return;
+      const next = [...rows];
+      const [row] = next.splice(from, 1);
+      if (!row) return;
+      next.splice(to, 0, row);
+      rowsRef.current = next;
+      const before = new Map<string, DOMRect>();
+      const list = listRef.current;
+      if (list) {
+        for (const item of list.querySelectorAll<HTMLElement>("[data-group-id]")) {
+          before.set(item.dataset.groupId ?? "", item.getBoundingClientRect());
+        }
+      }
+      flushSync(() => onChangeRef.current(next));
+      if (prefersReducedMotion() || !list) return;
+      requestAnimationFrame(() => {
+        for (const item of list.querySelectorAll<HTMLElement>("[data-group-id]")) {
+          const key = item.dataset.groupId ?? "";
+          if (key === fromId) continue;
+          const first = before.get(key);
+          if (!first) continue;
+          const last = item.getBoundingClientRect();
+          const dy = first.top - last.top;
+          if (!dy) continue;
+          item.animate(
+            [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }],
+            { duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+          );
+        }
+      });
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      const state = drag.current;
+      if (!state || state.pointer !== event.pointerId) return;
+      if (!state.moved && Math.abs(event.clientY - state.y) < DRAG_PX) return;
+      if (!state.moved) {
+        state.moved = true;
+        skipOpen.current = true;
+        setDragging(state.id);
+        document.documentElement.classList.add("is-group-drag");
+      }
+      const over = rowAt(event.clientY, state.id);
+      if (over) moveGroup(state.id, over);
+    }
+
+    function onPointerUp(event: PointerEvent) {
+      const state = drag.current;
+      if (!state || state.pointer !== event.pointerId) return;
+      drag.current = null;
+      document.documentElement.classList.remove("is-group-drag");
+      setDragging("");
+      if (state.moved) skipOpen.current = true;
+    }
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      document.documentElement.classList.remove("is-group-drag");
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, []);
 
   function baseRows() {
     return stored ? groups : shown;
@@ -142,10 +241,23 @@ export function ClubGroupEditor({
   }
 
   function openRow(id: string) {
+    if (skipOpen.current) {
+      skipOpen.current = false;
+      return;
+    }
     if (!stored) onChange(shown);
     setIssue("");
     setOpenId(id);
   }
+
+  function beginDrag(event: ReactPointerEvent<HTMLButtonElement>, groupId: string) {
+    if (!canDrag || event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { id: groupId, pointer: event.pointerId, y: event.clientY, moved: false };
+  }
+
+  const assignedMissing = Boolean(open?.trainerSlug && !trainers.some((trainer) => trainer.slug === open.trainerSlug));
 
   return (
     <ClubEditorFold
@@ -164,7 +276,7 @@ export function ClubGroupEditor({
       }
     >
       {children}
-      <ul className="club-program">
+      <ul className="club-program" ref={listRef}>
         {shown.map((item, index) => {
             const face = faced[index];
             const selected = SHORT_DAY.flatMap((name, day) => {
@@ -172,7 +284,22 @@ export function ClubGroupEditor({
               return start ? [`${name} ${start}`] : [];
             }).join(", ");
             return (
-              <li key={item.id}>
+              <li
+                key={item.id}
+                data-group-id={item.id}
+                className={dragging === item.id ? "is-dragging" : undefined}
+              >
+                {canDrag ? (
+                  <button
+                    type="button"
+                    className="club-program__grip"
+                    aria-label={`Перетащить ${item.title || "группу"}`}
+                    onPointerDown={(event) => beginDrag(event, item.id)}
+                    onClick={(event) => event.preventDefault()}
+                  >
+                    <ClubTrainerGrip />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="club-group"
@@ -244,43 +371,35 @@ export function ClubGroupEditor({
               />
             </label>
             <div className="club-group-editor__coach">
-              <span>Тренер (кто ведёт)</span>
-              <button
-                type="button"
-                className={open.trainerSlug ? "club-group-editor__none" : "club-group-editor__none is-on"}
-                onClick={() => {
-                  patch(open.id, { trainerSlug: "" });
-                }}
-              >
-                Не назначен
-              </button>
-              <ul className="club-trainer-cards club-trainer-cards--pick">
-                {trainers.map((trainer) => {
-                  const on = open.trainerSlug === trainer.slug;
-                  return (
-                    <li key={trainer.slug}>
-                      <button
-                        type="button"
-                        className={on ? "is-on" : undefined}
-                        aria-pressed={on}
-                        onClick={() => {
-                          patch(open.id, { trainerSlug: trainer.slug });
-                        }}
-                      >
-                        <ClubTrainerCheck
-                          checked={on}
-                          label={on ? `${trainer.name}, ведёт группу` : `Назначить ${trainer.name}`}
-                          onToggle={() => {
-                            patch(open.id, { trainerSlug: on ? "" : trainer.slug });
-                          }}
-                        />
-                        <UserAvatar name={trainer.name} src={trainer.photo} size={160} fit />
-                        <span className="club-trainer-cards__name">{trainer.name}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <span>Тренер (кто ведёт) *</span>
+              {trainers.length === 0 ? (
+                <p className="cabinet-note">Сначала поставьте активного тренера на эту страницу клуба.</p>
+              ) : (
+                <ul className="club-group-editor__trainers" role="listbox" aria-label="Тренер группы" aria-required="true">
+                  {trainers.map((trainer) => {
+                    const on = open.trainerSlug === trainer.slug;
+                    return (
+                      <li key={trainer.slug}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={on}
+                          className={on ? "club-group-editor__trainer is-on" : "club-group-editor__trainer"}
+                          onClick={() => patch(open.id, { trainerSlug: trainer.slug })}
+                        >
+                          <UserAvatar name={trainer.name} src={trainer.photo} size={36} />
+                          <span>{trainer.name}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {assignedMissing ? (
+                <p className="cabinet-form__error" role="alert">
+                  Этот тренер больше не стоит на странице клуба. Выберите другого.
+                </p>
+              ) : null}
             </div>
             <div className="club-group-editor__days">
               {SHORT_DAY.map((name, day) => (

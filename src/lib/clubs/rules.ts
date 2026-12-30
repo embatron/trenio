@@ -335,7 +335,7 @@ export type ClubGroup = {
   id: string;
   title: string;
   starts: [string, string, string, string, string, string, string];
-  /** Slug of a trainer who already belongs to this club. Empty leaves the row unassigned. */
+  /** Slug of a trainer who already belongs to this club. A kept group needs one. */
   trainerSlug: string;
 };
 
@@ -524,11 +524,13 @@ export function clubGroupBlank(value: unknown) {
   return !draftText(row.title) && starts.every((start) => !draftText(start));
 }
 
-/** A kept group needs a name and at least one start time. */
+/** A kept group needs a name, a trainer, and at least one start time. */
 export function clubGroupIssue(value: unknown) {
   if (!value || typeof value !== "object") return "Укажите название группы.";
   const row = value as Record<string, unknown>;
   if (!draftText(row.title)) return "Укажите название группы.";
+  const trainerSlug = draftText(row.trainerSlug).toLowerCase();
+  if (!/^[a-z0-9._-]{1,80}$/.test(trainerSlug)) return "Укажите тренера.";
   const starts = Array.isArray(row.starts) ? row.starts : [];
   if (starts.some((start) => draftText(start) && !groupClock(start))) return "Время пишите как 19:00.";
   if (!starts.some((start) => groupClock(start))) return "Укажите время хотя бы в один день.";

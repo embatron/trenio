@@ -207,15 +207,17 @@ test("groups keep seven clocks and drop a row with no title or no time", () => {
   assert.equal(clubGroups([{ title: "Бокс", starts: [] }]).length, 0);
   assert.equal(clubGroups([{ title: "", starts: [] }]).length, 0);
   assert.equal(clubGroupIssue({ title: "", starts: ["19:00"] }), "Укажите название группы.");
-  assert.equal(clubGroupIssue({ title: "Бокс", starts: [""] }), "Укажите время хотя бы в один день.");
-  assert.equal(clubGroupIssue({ title: "Бокс", starts: ["19"] }), "Время пишите как 19:00.");
+  assert.equal(clubGroupIssue({ title: "Бокс", starts: ["19:00"] }), "Укажите тренера.");
+  assert.equal(clubGroupIssue({ title: "Бокс", trainerSlug: "ivan_coach", starts: [""] }), "Укажите время хотя бы в один день.");
+  assert.equal(clubGroupIssue({ title: "Бокс", trainerSlug: "ivan_coach", starts: ["19"] }), "Время пишите как 19:00.");
   assert.equal(clubQuestionIssue({ question: "Цена?", answer: "" }), "Укажите ответ.");
   assert.equal(clubDraftsSettled({ questions: [{ question: "Цена?", answer: "" }] }), false);
   assert.equal(clubDraftsSettled({ questions: [{ question: "", answer: "" }] }), true);
   assert.equal(clubDraftsSettled({ questions: [{ question: "Цена?", answer: "90 BYN" }] }), true);
   assert.equal(clubDraftsSettled({ passes: [{ price: "90", period: "" }] }), false);
   assert.equal(clubDraftsSettled({ groups: [{ title: "Бокс", starts: [""] }] }), false);
-  assert.equal(clubDraftsSettled({ groups: [{ title: "Бокс", starts: ["19:00"] }] }), true);
+  assert.equal(clubDraftsSettled({ groups: [{ title: "Бокс", starts: ["19:00"] }] }), false);
+  assert.equal(clubDraftsSettled({ groups: [{ title: "Бокс", trainerSlug: "ivan_coach", starts: ["19:00"] }] }), true);
 });
 
 test("a promotion keeps only this club's stored JPEG", () => {

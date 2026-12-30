@@ -3929,6 +3929,13 @@ a.blog-comment__author:hover { color: var(--primary); }
 @media (max-width: 960px) { .club-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .club-passes { grid-template-columns: 1fr; } .club-pass-editor { padding: 20px 16px 16px; } }
 .club-program { display: grid; margin: 0; padding: 0; list-style: none; }
+.club-program > li:has(.club-program__grip) { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: stretch; }
+.club-program > li.is-dragging { position: relative; z-index: 3; }
+.club-program > li.is-dragging .club-group { background: var(--white); box-shadow: 0 16px 36px rgba(20, 16, 16, 0.18); }
+.club-program__grip { display: grid; place-items: center; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: grab; touch-action: none; }
+.club-program__grip .club-trainer-cards__grip { position: static; }
+.club-program__grip:hover, .club-program__grip:focus-visible { color: var(--primary); }
+html.is-group-drag, html.is-group-drag * { cursor: grabbing !important; }
 .club-program__add { display: grid; place-items: center; width: 100%; min-height: 72px; margin: 0; padding: 12px; border: 0; border-radius: 12px; background: rgba(var(--primary-rgb), 0.12); color: rgba(var(--primary-rgb), 0.55); cursor: pointer; }
 .club-program__add svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; }
 .club-program__add:hover, .club-program__add:focus-visible { background: rgba(var(--primary-rgb), 0.2); color: rgba(var(--primary-rgb), 0.78); }
@@ -3959,6 +3966,12 @@ a.blog-comment__author:hover { color: var(--primary); }
 .club-group-editor input, .club-group-editor select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 15px; }
 .club-group-editor__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .club-group-editor__days input { padding-inline: 6px; text-align: center; font-size: 13px; }
+.club-group-editor__trainers { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 240px; overflow: auto; }
+.club-group-editor__trainer { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.club-group-editor__trainer .user-avatar { flex: 0 0 auto; }
+.club-group-editor__trainer span { min-width: 0; overflow-wrap: anywhere; }
+.club-group-editor__trainer:hover, .club-group-editor__trainer:focus-visible { border-color: var(--primary); }
+.club-group-editor__trainer.is-on { border-color: var(--primary); background: rgba(var(--primary-rgb), 0.1); color: var(--primary); }
 @media (max-width: 767px) {
   .club-group-editor input, .club-group-editor select, .club-group-editor__days input { font-size: 16px; }
   .club-program .club-group { grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); }
@@ -3969,6 +3982,9 @@ a.blog-comment__author:hover { color: var(--primary); }
 .club-group-editor__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .club-group-editor__remove { gap: 8px; height: 44px; min-height: 44px; padding: 0 16px; appearance: none; }
 .club-group-editor__remove svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) {
+  .club-program > li { transition: none; }
+}
 @media (max-width: 767px) {
   .club-program .club-group:hover, .club-program .club-group:focus-visible { background: transparent; color: inherit; border-top-color: var(--line); }
   .club-program li:first-child .club-group:hover, .club-program li:first-child .club-group:focus-visible { border-top-color: transparent; }
