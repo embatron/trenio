@@ -36,6 +36,7 @@ import { placesFromProfile, placesShape, type TrainerPlace } from "@/lib/geo/sch
 import { readBlogImage } from "@/lib/blog/document";
 import { imagePixelSize, writeImageSet } from "@/lib/images/store";
 import { logCaught, writeLog } from "@/lib/log/logger";
+import { accountIsClubAdminOnly, clubOwnerContacts } from "./access.server";
 import { syncClubCreatedTrainersForHall } from "./trainer-places";
 import { noticeBoundTrainersOfSchedule } from "./schedule-notice.server";
 import {
@@ -231,9 +232,10 @@ async function ensureClubOffers() {
   clubOffersReady = true;
 }
 
-/** Drop paid copy unless the inclusive Minsk day still covers today. The date itself stays off the public page. */
+/** Drop paid copy unless the inclusive Minsk day still covers today. The date itself stays off the public page. Promotions stay off the public page. */
+
 function forPublic(club: ClubRecord): ClubRecord {
-  if (clubPromotionActive(club.promotionUntil)) return { ...club, promotionUntil: null };
+  if (clubPromotionActive(club.promotionUntil)) return { ...club, promotionUntil: null, promotions: [] };
   return { ...club, promotionUntil: null, promotions: [], questions: [] };
 }
 
@@ -654,9 +656,13 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const limit = await consumeRateLimit(`club:create:${context.user.id}`, 60 * 60_000, 10);
     if (!limit.ok) throw new AuthError(RATE_LIMITED_MESSAGE, "RATE_LIMITED");
+    if (!isStaff(context.user.roles) && (await accountIsClubAdminOnly(context.user.id))) {
+      throw new AuthError("Админ клуба не создаёт новый клуб.", "FORBIDDEN");
+    }
     await ensureClubOffers();
     await assertBelarusCity(data.city);
     requirePublicContacts(data);
+    requireClubDrafts(data);
     const duplicate = await findDuplicate(data);
     if (duplicate)
       throw new AuthError(
@@ -722,17 +728,49 @@ export const createClubDraftFn = createServerFn({ method: "POST" })
           logCaught("form", "club.trainer", error, { actorUserId: context.user.id, target: slug });
         }
       }
+      const created = await clubRowBySlug(slug);
+      let status: CatalogProfileStatus = "draft";
+      if (created) {
+        const contacts = await publicContacts(created.profileId);
+        const club = clubFromRow(
+          created,
+          contacts.map((contact) => ({
+            kind: contact.kind,
+            value: contact.value,
+            verified: contact.verifiedAt != null,
+          })),
+        );
+        const issues = clubRequiredIssues(club);
+        if (issues.length === 0 && (staff || canOwnerPublishClub(club))) {
+          await getDb()
+            .update(catalogProfiles)
+            .set({ status: "published", updatedAt: new Date() })
+            .where(eq(catalogProfiles.id, created.profileId));
+          await noteClubCard(created.profileId, context.user);
+          status = "published";
+          void writeLog({
+            level: "info",
+            domain: staff ? "admin" : "form",
+            action: staff ? "admin.club_published" : "club.published",
+            outcome: "success",
+            message: "Клуб опубликован сразу после создания.",
+            actorUserId: context.user.id,
+            target: slug,
+            route: staff ? "/admin/clubs/new" : data.cabinet ? "/me/clubs/new" : "/join/club",
+          });
+        }
+      }
       void writeLog({
         level: "info",
         domain: staff ? "admin" : "form",
         action: "club.create",
         outcome: "success",
-        message: "Черновик клуба создан.",
+        message: status === "published" ? "Клуб создан и опубликован." : "Клуб создан.",
         actorUserId: context.user.id,
         target: slug,
         route: staff ? "/admin/clubs/new" : data.cabinet ? "/me/clubs/new" : "/join/club",
       });
-      return { ok: true as const, slug };
+      return { ok: true as const, slug, status };
     } catch (error) {
       logCaught("form", "club.create", error, { actorUserId: context.user.id, target: slug });
       if (error instanceof AuthError) throw error;
@@ -757,8 +795,8 @@ export const duplicateOwnClubFn = createServerFn({ method: "POST" })
     const row = await clubRowBySlug(data.slug);
     if (!row) throw new AuthError("Клуб не найден.", "VALIDATION");
     const access = await assertClubRead(row.profileId, context.user);
-    if (access.role !== "owner" && access.role !== "manager") {
-      throw new AuthError("Копировать клуб может владелец или менеджер.", "FORBIDDEN");
+    if (access.role !== "owner") {
+      throw new AuthError("Копировать клуб может владелец.", "FORBIDDEN");
     }
     const id = randomUUID();
     const name = clubCopyName(row.name);
@@ -961,7 +999,13 @@ export const getOwnClubFn = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<OwnClubRecord | null> => {
     const row = await clubRowBySlug(data.slug);
     if (!row) return null;
-    const access = await assertClubRead(row.profileId, context.user);
+    let access: { role: "owner" | "manager" | "editor" };
+    try {
+      access = await assertClubRead(row.profileId, context.user);
+    } catch (error) {
+      if (error instanceof AuthError) return null;
+      throw error;
+    }
     const contacts = await publicContacts(row.profileId);
     const [club] = await withAccountPlan([
       clubFromRow(
@@ -973,10 +1017,13 @@ export const getOwnClubFn = createServerFn({ method: "GET" })
         })),
       ),
     ]);
+    const owner = await clubOwnerContacts(row.profileId);
     return {
       ...club!,
       membershipRole: access.role,
       trusted: await clubAccountReady(row.profileId),
+      accountEmail: owner.email,
+      accountPhone: owner.phone,
     };
   });
 

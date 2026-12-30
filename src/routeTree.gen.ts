@@ -112,6 +112,7 @@ import { Route as MeMessagesConversationIdRouteImport } from './routes/me.messag
 import { Route as MeClubsNewRouteImport } from './routes/me.clubs.new'
 import { Route as MeClubsSlugRouteImport } from './routes/me.clubs.$slug'
 import { Route as MeBlogPostIdRouteImport } from './routes/me.blog.$postId'
+import { Route as JoinClubAdminTokenRouteImport } from './routes/join.club-admin.$token'
 import { Route as HiCodeViewRouteImport } from './routes/hi.$code.view'
 import { Route as HiCodeEditRouteImport } from './routes/hi.$code.edit'
 import { Route as CitySlugSportRouteImport } from './routes/city.$slug.$sport'
@@ -669,6 +670,11 @@ const MeBlogPostIdRoute = MeBlogPostIdRouteImport.update({
   path: '/$postId',
   getParentRoute: () => MeBlogRoute,
 } as any)
+const JoinClubAdminTokenRoute = JoinClubAdminTokenRouteImport.update({
+  id: '/join/club-admin/$token',
+  path: '/join/club-admin/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HiCodeViewRoute = HiCodeViewRouteImport.update({
   id: '/view',
   path: '/view',
@@ -966,6 +972,7 @@ export interface FileRoutesByFullPath {
   '/city/$slug/$sport': typeof CitySlugSportRouteWithChildren
   '/hi/$code/edit': typeof HiCodeEditRoute
   '/hi/$code/view': typeof HiCodeViewRoute
+  '/join/club-admin/$token': typeof JoinClubAdminTokenRoute
   '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/clubs/$slug': typeof MeClubsSlugRouteWithChildren
   '/me/clubs/new': typeof MeClubsNewRoute
@@ -1094,6 +1101,7 @@ export interface FileRoutesByTo {
   '/category/$parentSlug/$childSlug': typeof CategoryParentSlugChildSlugRoute
   '/hi/$code/edit': typeof HiCodeEditRoute
   '/hi/$code/view': typeof HiCodeViewRoute
+  '/join/club-admin/$token': typeof JoinClubAdminTokenRoute
   '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/clubs/new': typeof MeClubsNewRoute
   '/me/messages/$conversationId': typeof MeMessagesConversationIdRoute
@@ -1234,6 +1242,7 @@ export interface FileRoutesById {
   '/city/$slug/$sport': typeof CitySlugSportRouteWithChildren
   '/hi/$code/edit': typeof HiCodeEditRoute
   '/hi/$code/view': typeof HiCodeViewRoute
+  '/join/club-admin/$token': typeof JoinClubAdminTokenRoute
   '/me/blog/$postId': typeof MeBlogPostIdRoute
   '/me/clubs/$slug': typeof MeClubsSlugRouteWithChildren
   '/me/clubs/new': typeof MeClubsNewRoute
@@ -1378,6 +1387,7 @@ export interface FileRouteTypes {
     | '/city/$slug/$sport'
     | '/hi/$code/edit'
     | '/hi/$code/view'
+    | '/join/club-admin/$token'
     | '/me/blog/$postId'
     | '/me/clubs/$slug'
     | '/me/clubs/new'
@@ -1506,6 +1516,7 @@ export interface FileRouteTypes {
     | '/category/$parentSlug/$childSlug'
     | '/hi/$code/edit'
     | '/hi/$code/view'
+    | '/join/club-admin/$token'
     | '/me/blog/$postId'
     | '/me/clubs/new'
     | '/me/messages/$conversationId'
@@ -1645,6 +1656,7 @@ export interface FileRouteTypes {
     | '/city/$slug/$sport'
     | '/hi/$code/edit'
     | '/hi/$code/view'
+    | '/join/club-admin/$token'
     | '/me/blog/$postId'
     | '/me/clubs/$slug'
     | '/me/clubs/new'
@@ -1735,6 +1747,7 @@ export interface RootRouteChildren {
   ApiSyncWelcomesRoute: typeof ApiSyncWelcomesRoute
   CategoriesParentSlugChildSlugRoute: typeof CategoriesParentSlugChildSlugRoute
   CategoryParentSlugChildSlugRoute: typeof CategoryParentSlugChildSlugRoute
+  JoinClubAdminTokenRoute: typeof JoinClubAdminTokenRoute
   MessagesFilesIdRoute: typeof MessagesFilesIdRoute
   OgCategoriesChar123slugChar125DotjpgRoute: typeof OgCategoriesChar123slugChar125DotjpgRoute
   OgTrainersChar123slugChar125DotjpgRoute: typeof OgTrainersChar123slugChar125DotjpgRoute
@@ -2467,6 +2480,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeBlogPostIdRouteImport
       parentRoute: typeof MeBlogRoute
     }
+    '/join/club-admin/$token': {
+      id: '/join/club-admin/$token'
+      path: '/join/club-admin/$token'
+      fullPath: '/join/club-admin/$token'
+      preLoaderRoute: typeof JoinClubAdminTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hi/$code/view': {
       id: '/hi/$code/view'
       path: '/view'
@@ -3168,6 +3188,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSyncWelcomesRoute: ApiSyncWelcomesRoute,
   CategoriesParentSlugChildSlugRoute: CategoriesParentSlugChildSlugRoute,
   CategoryParentSlugChildSlugRoute: CategoryParentSlugChildSlugRoute,
+  JoinClubAdminTokenRoute: JoinClubAdminTokenRoute,
   MessagesFilesIdRoute: MessagesFilesIdRoute,
   OgCategoriesChar123slugChar125DotjpgRoute:
     OgCategoriesChar123slugChar125DotjpgRoute,

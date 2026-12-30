@@ -28,6 +28,7 @@ import { publishLiveAvatar, useLiveAvatar } from "@/lib/auth/live-avatar";
 import { variantImagePath } from "@/lib/images/variants";
 import { hasAnyRole, isStaff, ROLE_LABELS } from "@/lib/auth/roles";
 import type { PublicUser } from "@/lib/auth/schemas";
+import type { ReactNode } from "react";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { setPushMessagesFn, getPushPublicKeyFn, savePushSubscriptionFn } from "@/lib/messages/push-functions";
 import { canUsePush, clearPushAsked, disableDevicePush, enableDevicePush } from "@/lib/messages/push-client";
@@ -92,13 +93,25 @@ export function AccountProfileForm({
   phoneVerified,
   profilePhoto = null,
   contactsHere = true,
+  contactsTitle,
+  contactsNote,
+  accountTitle = false,
+  accountId,
+  afterProfile,
 }: {
   user: PublicUser;
   phone: string | null;
   phoneVerified: boolean;
   profilePhoto?: string | null;
-  /** Trainer and club edit the name and contacts on «Моя страница». */
+  /** A trainer edits the name and contacts on «Моя страница». A club account edits them here. */
   contactsHere?: boolean;
+  contactsTitle?: string;
+  contactsNote?: string;
+  /** A club account has one title, not a given name and a surname. */
+  accountTitle?: boolean;
+  /** UUID assigned when the account was created. Shown on club settings. */
+  accountId?: string;
+  afterProfile?: ReactNode;
 }) {
   const router = useRouter();
   const updateProfile = useAuthServerFn(updateProfileFn);
@@ -188,14 +201,14 @@ export function AccountProfileForm({
           if (!contactsHere) return;
           const nextFirst = firstName.trim();
           const nextLast = lastName.trim();
-          if (!nextFirst || (!surnameOptional && !nextLast)) {
-            fail(new Error(nextFirst ? "Укажите фамилию." : "Укажите имя."));
+          if (!nextFirst || (!accountTitle && !surnameOptional && !nextLast)) {
+            fail(new Error(nextFirst ? "Укажите фамилию." : accountTitle ? "Укажите название аккаунта." : "Укажите имя."));
             return;
           }
           setPending(true);
-          void updateProfile({ data: { firstName: nextFirst, lastName: nextLast } })
+          void updateProfile({ data: { firstName: nextFirst, lastName: accountTitle ? "" : nextLast } })
             .then(async () => {
-              ok("Имя сохранено.");
+              ok(accountTitle ? "Название сохранено." : "Имя сохранено.");
               await router.invalidate();
             })
             .catch(fail)
@@ -263,6 +276,20 @@ export function AccountProfileForm({
         ) : null}
         {contactsHere ? (
         <>
+        {contactsTitle ? <h3>{contactsTitle}</h3> : null}
+        {contactsNote ? <p className="cabinet-note">{contactsNote}</p> : null}
+        {accountTitle ? (
+          <label>
+            <span>Название аккаунта</span>
+            <input
+              required
+              value={firstName}
+              maxLength={100}
+              autoComplete="organization"
+              onChange={(event) => setFirstName(event.target.value)}
+            />
+          </label>
+        ) : (
         <div className="cabinet-form__row">
           <label>
             <span>Имя</span>
@@ -285,6 +312,8 @@ export function AccountProfileForm({
             />
           </label>
         </div>
+        )}
+        {accountId ? <p className="cabinet-note">ID аккаунта: {accountId}</p> : null}
         {step.fields}
         <label>
           <span className="cabinet-form__label-row">
@@ -532,6 +561,7 @@ export function AccountProfileForm({
         </button>
         ) : null}
       </form>
+      {afterProfile}
       <form
         className="cabinet-form"
         onSubmit={(event) => {

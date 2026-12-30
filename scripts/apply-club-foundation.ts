@@ -88,6 +88,8 @@ const STATEMENTS = [
   "CREATE UNIQUE INDEX IF NOT EXISTS club_memberships_profile_user_unique ON club_memberships (profile_id, user_id)",
   "CREATE INDEX IF NOT EXISTS club_memberships_user_status_idx ON club_memberships (user_id, status)",
   "CREATE INDEX IF NOT EXISTS club_memberships_profile_status_idx ON club_memberships (profile_id, status)",
+  "ALTER TABLE club_memberships ADD COLUMN IF NOT EXISTS invite_token varchar(64)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS club_memberships_invite_token_unique ON club_memberships (invite_token)",
   `CREATE TABLE IF NOT EXISTS contact_points (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id uuid NOT NULL REFERENCES catalog_profiles(id) ON DELETE CASCADE,
@@ -102,6 +104,11 @@ const STATEMENTS = [
   "CREATE UNIQUE INDEX IF NOT EXISTS contact_points_profile_kind_value_unique ON contact_points (profile_id, kind, value)",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS places jsonb NOT NULL DEFAULT '[]'::jsonb",
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS club_promotion_until date",
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS club_legal_form varchar(16) NOT NULL DEFAULT ''",
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS club_legal_name varchar(240) NOT NULL DEFAULT ''",
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS club_unp varchar(16) NOT NULL DEFAULT ''",
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS club_legal_address varchar(240) NOT NULL DEFAULT ''",
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS club_requisites text NOT NULL DEFAULT ''",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS promotion_until date",
   `UPDATE users AS account
    SET club_promotion_until = src.max_until

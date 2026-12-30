@@ -25,6 +25,7 @@ import {
   writeAccountBind,
 } from "./account-bind.server";
 import { AuthError } from "@/lib/auth/errors";
+import { isReservedAccountEmail, visibleAccountEmail } from "@/lib/auth/pending-email";
 import { storedBelarusPhone } from "@/lib/auth/phone";
 import { isStaff } from "@/lib/auth/roles";
 import { readCertificates, type TrainerCertificate } from "@/lib/catalog/certificate-file";
@@ -58,7 +59,7 @@ export const clubTrainerCardSchema = z.object({
   headline: z.string().trim().min(1, "Укажите заголовок.").max(200, "Заголовок не длиннее 200 символов."),
   bio: z.string().trim().max(8000),
   about: z.string().trim().max(8000).default(""),
-  sportSlugs: z.array(z.string().trim().min(1).max(40)).min(1, "Выберите вид спорта.").max(5),
+  sportSlugs: z.array(z.string().trim().min(1).max(40)).min(1, "Выберите хотя бы один вид спорта.").max(5),
   instagram: z.string().trim().max(300).default(""),
   telegram: z.string().trim().max(300).default(""),
   threads: z.string().trim().max(300).default(""),
@@ -172,6 +173,45 @@ async function writerHalls(userId: string, roles: Parameters<typeof isStaff>[0])
     .map((row) => ({ profileId: row.profileId, slug: row.slug, name: row.name }));
 }
 
+async function managerMayEditTrainer(userId: string, trainerId: string) {
+  const halls = await getDb()
+    .select({ profileId: trainerBranchLinks.clubBranchId })
+    .from(trainerBranchLinks)
+    .where(and(eq(trainerBranchLinks.trainerProfileId, trainerId), eq(trainerBranchLinks.status, "active")));
+  if (halls.length === 0) return false;
+  const [access] = await getDb()
+    .select({ id: clubMemberships.id })
+    .from(clubMemberships)
+    .where(
+      and(
+        inArray(
+          clubMemberships.profileId,
+          halls.map((hall) => hall.profileId),
+        ),
+        eq(clubMemberships.userId, userId),
+        eq(clubMemberships.status, "active"),
+        eq(clubMemberships.role, "manager"),
+      ),
+    )
+    .limit(1);
+  return Boolean(access);
+}
+
+async function clubAccountOwnerId(profileId: string, fallback: string) {
+  const [owner] = await getDb()
+    .select({ userId: clubMemberships.userId })
+    .from(clubMemberships)
+    .where(
+      and(
+        eq(clubMemberships.profileId, profileId),
+        eq(clubMemberships.role, "owner"),
+        eq(clubMemberships.status, "active"),
+      ),
+    )
+    .limit(1);
+  return owner?.userId ?? fallback;
+}
+
 async function hallsForNewCard(
   userId: string,
   roles: Parameters<typeof isStaff>[0],
@@ -179,6 +219,9 @@ async function hallsForNewCard(
 ): Promise<ClubHall[]> {
   if (clubSlug) {
     const club = await manageableClub(userId, roles, clubSlug);
+    if (!isStaff(roles) && club.role === "manager") {
+      return [{ profileId: club.profileId, slug: club.slug, name: club.name }];
+    }
     const halls = await ownerHalls(club.profileId);
     return halls.length > 0 ? halls : [{ profileId: club.profileId, slug: club.slug, name: club.name }];
   }
@@ -306,6 +349,7 @@ async function manageableClubTrainer(
     .limit(1);
   if (!row) throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
   if (isStaff(user.roles) || row.ownerUserId === user.id) return row;
+  if (await managerMayEditTrainer(user.id, row.id)) return row;
   throw new AuthError("Менять статус может клуб или сотрудник.", "FORBIDDEN");
 }
 
@@ -327,6 +371,7 @@ async function ownedTrainer(
     .limit(1);
   if (!row) throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
   if (isStaff(user.roles) || row.ownerUserId === user.id) return row;
+  if (await managerMayEditTrainer(user.id, row.id)) return row;
   throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
 }
 
@@ -372,7 +417,9 @@ function cleanCard(input: z.infer<typeof clubTrainerCardSchema>) {
     throw new AuthError("Напишите, как представить тренера, хотя бы 10 символов.", "VALIDATION");
   }
   const sports = trainerSportsFromSlugs(input.sportSlugs).sports;
-  if (sports.length < 1) throw new AuthError("Выберите вид спорта.", "VALIDATION");
+  if (sports.length < 1) {
+    throw new AuthError("Выберите хотя бы один вид спорта.", "VALIDATION");
+  }
   const phone = input.phone.trim() ? storedBelarusPhone(input.phone) : "";
   if (input.phone.trim() && !phone) {
     throw new AuthError("Укажите мобильный номер Беларуси.", "VALIDATION");
@@ -387,8 +434,52 @@ function cleanCard(input: z.infer<typeof clubTrainerCardSchema>) {
     sports,
     phone: phone ?? "",
     threads,
-    email: storedEmail(input.email),
+    email: storedEmail(visibleAccountEmail(input.email)),
   };
+}
+
+async function managerOwnedTrainerRows(userId: string) {
+  const halls = await getDb()
+    .select({ profileId: clubMemberships.profileId })
+    .from(clubMemberships)
+    .where(
+      and(
+        eq(clubMemberships.userId, userId),
+        eq(clubMemberships.role, "manager"),
+        eq(clubMemberships.status, "active"),
+      ),
+    );
+  if (halls.length === 0) return [];
+  return getDb()
+    .select({
+      slug: trainerProfiles.slug,
+      firstName: trainerProfiles.firstName,
+      lastName: trainerProfiles.lastName,
+      fullName: trainerProfiles.fullName,
+      headline: trainerProfiles.headline,
+      city: trainerProfiles.city,
+      status: trainerProfiles.status,
+      avatarPath: trainerProfiles.avatarPath,
+      photos: trainerProfiles.photos,
+      clubName: clubBranches.name,
+      clubSlug: catalogProfiles.slug,
+    })
+    .from(trainerProfiles)
+    .innerJoin(
+      trainerBranchLinks,
+      and(
+        eq(trainerBranchLinks.trainerProfileId, trainerProfiles.id),
+        eq(trainerBranchLinks.status, "active"),
+        inArray(
+          trainerBranchLinks.clubBranchId,
+          halls.map((hall) => hall.profileId),
+        ),
+      ),
+    )
+    .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .where(and(eq(trainerProfiles.createdSource, "branch_created"), isNull(trainerProfiles.deletedAt)))
+    .orderBy(asc(trainerProfiles.fullName));
 }
 
 export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
@@ -420,14 +511,17 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
       .leftJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
       .where(
         and(
-          eq(trainerProfiles.ownerUserId, context.user.id),
           eq(trainerProfiles.createdSource, "branch_created"),
           isNull(trainerProfiles.deletedAt),
+          eq(trainerProfiles.ownerUserId, context.user.id),
         ),
       )
       .orderBy(asc(trainerProfiles.fullName));
+    const managed = rows.length
+      ? rows
+      : await managerOwnedTrainerRows(context.user.id);
     const fallback = await firstOwnerHall(context.user.id);
-    return rows
+    return managed
       .map((row) => ({
         slug: row.slug,
         name: row.fullName.trim() || fullName(row.firstName, row.lastName),
@@ -682,9 +776,14 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
     const halls = await hallsForNewCard(context.user.id, context.user.roles, data.clubSlug);
     const club = halls.find((hall) => hall.slug === data.clubSlug) ?? halls[0];
     if (!club) throw new AuthError("Добавлять тренеров может владелец клуба.", "FORBIDDEN");
+    const ownerUserId = await clubAccountOwnerId(club.profileId, context.user.id);
     const { bio, about, sports, phone, threads, email } = cleanCard(data);
     const hidden = hideFlags(data, phone, threads);
-    const pinHalls = data.clubSlug ? halls.filter((hall) => hall.slug === data.clubSlug) : [];
+    const pinHalls = data.clubSlug
+      ? halls.filter((hall) => hall.slug === data.clubSlug)
+      : ownerUserId !== context.user.id
+        ? [club]
+        : [];
     const hallPlace = await placesFromHallIds(pinHalls.map((hall) => hall.profileId));
     const city = hallPlace.city;
     const places = hallPlace.places;
@@ -700,7 +799,7 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
       .limit(1);
     if (clash) slug = `${slug.slice(0, 21)}-${randomBytes(2).toString("hex")}`.slice(0, 30);
     const claimToken = randomBytes(32).toString("base64url");
-    const ready = await accountCanPublish(context.user.id);
+    const ready = await accountCanPublish(ownerUserId);
     try {
       await getDb().transaction(async (tx) => {
         const [created] = await tx
@@ -713,7 +812,7 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
             verified: true,
             claimStatus: "claimed",
             createdSource: "branch_created",
-            ownerUserId: context.user.id,
+            ownerUserId,
             firstName,
             lastName,
             fullName: name,
@@ -746,7 +845,7 @@ export const createClubTrainerFn = createServerFn({ method: "POST" })
           })
           .returning({ id: trainerProfiles.id });
         await tx.insert(clubAccountTrainers).values({
-          ownerUserId: context.user.id,
+          ownerUserId,
           trainerProfileId: created.id,
           status: "active",
           source: "branch_added",
@@ -827,7 +926,7 @@ export const getClubTrainerFn = createServerFn({ method: "GET" })
       instagram: row.instagramUrl,
       telegram: row.telegram,
       threads: row.threads,
-      email: row.email,
+      email: visibleAccountEmail(row.email),
       phone: row.phone,
       hidePhone: row.hidePhone,
       hideInstagram: row.hideInstagram,
@@ -842,7 +941,7 @@ export const getClubTrainerFn = createServerFn({ method: "GET" })
       certificates: readCertificates(row.certificates),
       clubSlug: link?.slug ?? "",
       clubName: link?.name ?? "",
-      canPublish: await accountCanPublish(context.user.id),
+      canPublish: await accountCanPublish(row.ownerUserId ?? context.user.id),
     };
   });
 
@@ -851,7 +950,9 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
   .validator(clubTrainerCardSchema.extend({ slug: trainerSlugSchema }))
   .handler(async ({ data, context }) => {
     const row = await ownedTrainer(context.user, data.slug);
-    const { bio, about, sports, phone, threads, email } = cleanCard(data);
+    const { bio, about, sports, phone, threads, email: typedEmail } = cleanCard(data);
+    const nextStatus = row.status;
+    const email = typedEmail || (isReservedAccountEmail(row.email) ? row.email : "");
     const hidden = hideFlags(data, phone, threads);
     const hallPlace = await clubTrainerPlaces(row.id);
     const city = hallPlace.city;
@@ -883,6 +984,7 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
           geocodeStatus: mirror.geocodeStatus,
           priceFrom: data.priceFrom,
           experienceYears: data.experienceYears,
+          status: nextStatus,
           instagramUrl: data.instagram,
           telegram: data.telegram,
           threads,
@@ -912,7 +1014,7 @@ export const saveClubTrainerFn = createServerFn({ method: "POST" })
         message: "Клуб сохранил карточку тренера",
         actorUserId: context.user.id,
         target: row.slug,
-        route: "/me/clubs/$slug/trainers/$trainerSlug",
+        route: "/me/trainers/$slug",
       });
       return { ok: true as const };
     } catch (error) {
@@ -935,6 +1037,9 @@ export const setClubTrainerStatusFn = createServerFn({ method: "POST" })
     if (data.status === "published" && !(await accountCanPublish(row.ownerUserId ?? context.user.id))) {
       throw new AuthError("Сначала подтвердите почту или телефон клуба.", "VALIDATION");
     }
+    if (data.status === "published" && row.sports.length < 1) {
+      throw new AuthError("Выберите вид спорта.", "VALIDATION");
+    }
     await getDb()
       .update(trainerProfiles)
       .set({
@@ -954,7 +1059,7 @@ export const setClubTrainerStatusFn = createServerFn({ method: "POST" })
           : "Клуб сменил статус карточки тренера",
       actorUserId: context.user.id,
       target: row.slug,
-      route: "/me/clubs/$slug/trainers/$trainerSlug",
+      route: "/me/trainers/$slug",
     });
     return { ok: true as const, status: data.status };
   });
@@ -1117,7 +1222,7 @@ export const deleteClubTrainerFn = createServerFn({ method: "POST" })
         message: "Клуб удалил карточку тренера",
         actorUserId: context.user.id,
         target: row.slug,
-        route: "/me/clubs/$slug/trainers/$trainerSlug",
+        route: "/me/trainers/$slug",
         context: { holdMonths: 6 },
       });
       return { ok: true as const };

@@ -128,12 +128,28 @@ function versionedAvatar(path: string, updatedAt: Date) {
   return `${clean}?v=${updatedAt.getTime()}`;
 }
 
+function clubAccountTitle(user: User, roles: UserRole[]) {
+  const clubOnly = hasAnyRole(roles, ["club"]) && !hasAnyRole(roles, ["trainer"]);
+  if (!clubOnly) {
+    return {
+      firstName: storedGivenName(user.firstName, user.email),
+      lastName: user.lastName,
+    };
+  }
+  const title = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+  return {
+    firstName: title || storedGivenName(user.firstName, user.email),
+    lastName: "",
+  };
+}
+
 function toSessionUser(user: User, roles: UserRole[]): SessionUser {
+  const names = clubAccountTitle(user, roles);
   return {
     id: user.id,
     email: user.email,
-    firstName: storedGivenName(user.firstName, user.email),
-    lastName: user.lastName,
+    firstName: names.firstName,
+    lastName: names.lastName,
     avatarPath: versionedAvatar(user.avatarPath ?? "", user.updatedAt),
     emailVerified: user.emailVerifiedAt != null,
     roles,
@@ -1504,17 +1520,18 @@ export async function confirmTrainerPhoneFromTelegram(
 export async function updateAccountName(userId: string, firstName: string, lastName: string) {
   const trimmedFirst = firstName.trim();
   const trimmedLast = lastName.trim();
-  if (!trimmedFirst) {
-    throw new AuthError("Укажите имя.", "VALIDATION");
-  }
   const roles = await getUserRoles(userId);
+  const clubTitle = hasAnyRole(roles, ["club"]) && !hasAnyRole(roles, ["trainer"]);
+  if (!trimmedFirst) {
+    throw new AuthError(clubTitle ? "Укажите название аккаунта." : "Укажите имя.", "VALIDATION");
+  }
   if (!trimmedLast && !hasAnyRole(roles, ["trainer", "club"])) {
     throw new AuthError("Укажите фамилию.", "VALIDATION");
   }
   const now = new Date();
   const db = getDb();
   const given = trimmedFirst.slice(0, 100);
-  const family = trimmedLast.slice(0, 100);
+  const family = clubTitle ? "" : trimmedLast.slice(0, 100);
   await db
     .update(users)
     .set({ firstName: given, lastName: family, updatedAt: now })

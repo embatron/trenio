@@ -1,11 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ClubAccountBooks } from "@/components/club-finance";
 import { getOwnFinanceFn } from "@/lib/clubs/finance";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 export const Route = createFileRoute("/me/finance")({
-  loader: () => getOwnFinanceFn(),
+  loader: async () => {
+    try {
+      return await getOwnFinanceFn();
+    } catch {
+      throw redirect({ to: "/me/clubs" });
+    }
+  },
   head: () => ({ meta: [{ title: "Бухгалтерия · личный кабинет · trenio.by" }, NOINDEX_FOLLOW] }),
   component: AccountFinancePage,
 });

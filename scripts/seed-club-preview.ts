@@ -20,8 +20,8 @@ async function main() {
         passwordSetAt: existing.passwordSetAt ?? new Date(),
         status: "active",
         emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
-        firstName: "Проверка",
-        lastName: "Клуба",
+        firstName: "Проверка Клуба",
+        lastName: "",
         updatedAt: new Date(),
       })
       .where(eq(users.id, existing.id));
@@ -33,8 +33,8 @@ async function main() {
         passwordHash: await hashPassword(PASSWORD),
         passwordSetAt: new Date(),
         emailVerifiedAt: new Date(),
-        firstName: "Проверка",
-        lastName: "Клуба",
+        firstName: "Проверка Клуба",
+        lastName: "",
         status: "active",
         lastSignupIntent: "client_signup",
       })

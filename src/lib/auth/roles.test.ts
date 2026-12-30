@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { accountPathForTrainer, deniedCabinetTarget, directMessageHref, getPostLoginPath } from "@/lib/auth/roles";
-import { destinationAfterAuth } from "@/lib/auth/return-path";
+import { destinationAfterAuth, loginHref, safeReturnPath } from "@/lib/auth/return-path";
 import type { UserRole } from "@/lib/auth/types";
 
 const user: UserRole[] = ["user"];
@@ -74,4 +74,12 @@ test("a direct message opens that dialog for every role", () => {
   assert.equal(destinationAfterAuth(trainer, "/account/messages?trainer=anna"), "/me/messages?trainer=anna");
   assert.equal(destinationAfterAuth(user, "/account/messages?trainer=anna"), "/account/messages?trainer=anna");
   assert.equal(destinationAfterAuth(admin, "/map", true), "/admin");
+});
+
+test("a club trainer popup returns with the open trainer and the last action", () => {
+  const back = "/clubs/bronxgym_pushkina?trainer=hdv.muaythai.kids_coach#reviews";
+  assert.equal(safeReturnPath(back), back);
+  assert.equal(destinationAfterAuth(user, back), back);
+  assert.equal(destinationAfterAuth(club, back), back);
+  assert.equal(loginHref(back), `/auth/login?redirect=${encodeURIComponent(back)}`);
 });

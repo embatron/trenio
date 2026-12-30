@@ -61,3 +61,9 @@ test("a club trainer card does not ask for a city or an address", () => {
   const ok = clubTrainerCardSchema.safeParse({ ...card, firstName: "Марк" });
   assert.equal(ok.success, true);
 });
+
+test("a club trainer card needs at least one sport", () => {
+  const empty = clubTrainerCardSchema.safeParse({ ...card, firstName: "Марк", sportSlugs: [] });
+  assert.equal(empty.success, false);
+  if (!empty.success) assert.equal(empty.error.issues[0]?.message, "Выберите хотя бы один вид спорта.");
+});

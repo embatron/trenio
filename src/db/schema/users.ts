@@ -94,6 +94,16 @@ export const users = pgTable(
     trainerSignupDraft: text("trainer_signup_draft"),
     /** Inclusive last paid day of this club account. Empty means every club of the account is on the free plan. */
     clubPromotionUntil: date("club_promotion_until"),
+    /** Legal form of the club account: ip, ooo, chup, other, or empty. */
+    clubLegalForm: varchar("club_legal_form", { length: 16 }).notNull().default(""),
+    /** Full legal name of the club account. Empty until the owner fills it. */
+    clubLegalName: varchar("club_legal_name", { length: 240 }).notNull().default(""),
+    /** Belarus UNP, 9 digits, or empty. */
+    clubUnp: varchar("club_unp", { length: 16 }).notNull().default(""),
+    /** Legal address of the club account. Empty until the owner fills it. */
+    clubLegalAddress: varchar("club_legal_address", { length: 240 }).notNull().default(""),
+    /** Bank and other payment details of the club account. Empty until the owner fills them. */
+    clubRequisites: text("club_requisites").notNull().default(""),
   },
   (table) => [
     uniqueIndex("users_email_unique").on(table.email),

@@ -68,6 +68,10 @@ export type ClubRecord = {
 
 export type OwnClubRecord = ClubRecord & {
   membershipRole: "owner" | "manager" | "editor";
+  /** Owner account mailbox, shown as the club email placeholder when the card has none. */
+  accountEmail?: string;
+  /** Owner account phone, shown as the club phone placeholder when the card has none. */
+  accountPhone?: string;
 };
 
 export const CLUB_TYPE_LABEL: Record<ClubBranchType, string> = {
@@ -226,6 +230,8 @@ export function emptyClubDraft(): OwnClubRecord {
     contacts: [],
     membershipRole: "owner",
     trusted: false,
+    accountEmail: "",
+    accountPhone: "",
   };
 }
 
