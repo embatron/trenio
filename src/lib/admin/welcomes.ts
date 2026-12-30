@@ -4,10 +4,10 @@ import { z } from "zod";
 import { requireAuthMiddleware } from "@/auth/middleware";
 import { assertStaff } from "@/lib/admin/access";
 import { decideAdminWelcome, listAdminWelcomes } from "@/lib/admin/welcomes.server";
+import type { WelcomeStaffStatus, WelcomeTrainerStatus } from "@/lib/admin/welcome-open";
 
-export type WelcomeStaffStatus = "new" | "done" | "rejected";
-
-export type WelcomeTrainerStatus = "draft" | "published" | "hidden" | "archived" | "declined";
+export type { WelcomeStaffStatus, WelcomeTrainerStatus };
+export { welcomeIsOpen } from "@/lib/admin/welcome-open";
 
 export type AdminWelcome = {
   id: string;
@@ -24,14 +24,6 @@ export type AdminWelcome = {
     status: WelcomeTrainerStatus;
   } | null;
 };
-
-export function welcomeIsOpen(row: {
-  staffStatus: WelcomeStaffStatus;
-  trainerStatus: WelcomeTrainerStatus | null;
-}) {
-  if (row.staffStatus !== "new") return false;
-  return row.trainerStatus !== "published";
-}
 
 export const getAdminWelcomesFn = createServerFn({ method: "GET" })
   .middleware([requireAuthMiddleware])

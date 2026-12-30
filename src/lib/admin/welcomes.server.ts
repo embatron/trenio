@@ -6,7 +6,12 @@ import { formatBelarusPhone, normalizeBelarusMobile } from "@/lib/auth/phone";
 import { parseTelegramHandle } from "@/lib/catalog/trainer-welcome";
 import { isUnlistedTrainer } from "@/lib/catalog/unlisted-trainer";
 import { writeLog } from "@/lib/log/logger";
-import type { AdminWelcome, WelcomeStaffStatus, WelcomeTrainerStatus } from "@/lib/admin/welcomes";
+import type { AdminWelcome } from "@/lib/admin/welcomes";
+import {
+  welcomeIsOpen,
+  type WelcomeStaffStatus,
+  type WelcomeTrainerStatus,
+} from "@/lib/admin/welcome-open";
 
 let staffColumnReady: Promise<void> | null = null;
 
@@ -62,14 +67,6 @@ function asTrainerStatus(value: string): WelcomeTrainerStatus {
 function asStaffStatus(value: string): WelcomeStaffStatus {
   if (value === "done" || value === "rejected") return value;
   return "new";
-}
-
-function welcomeStillOpen(row: {
-  staffStatus: WelcomeStaffStatus;
-  trainerStatus: WelcomeTrainerStatus | null;
-}) {
-  if (row.staffStatus !== "new") return false;
-  return row.trainerStatus !== "published";
 }
 
 function matchTrainer(
@@ -135,7 +132,7 @@ export async function countOpenWelcomes(): Promise<number> {
       { instagram: row.instagram ?? "", telegram: row.telegram ?? "", phone: row.phone ?? "" },
       profiles,
     );
-    return welcomeStillOpen({
+    return welcomeIsOpen({
       staffStatus: asStaffStatus(row.staffStatus),
       trainerStatus: trainer?.status ?? null,
     });
