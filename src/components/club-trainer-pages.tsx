@@ -793,22 +793,35 @@ export function ClubTrainerTags({
               onToggle={canEdit ? () => toggleActivity(trainer) : undefined}
             />
           );
-          const card =
-            canEdit && staff && trainer.createdSource === "branch_created" ? (
-              <Link
-                to="/admin/clubs/$slug/trainers/$trainerSlug"
-                params={{ slug, trainerSlug: trainer.slug }}
-                draggable={false}
-              >
-                {face}
-              </Link>
-            ) : canEdit && trainer.createdSource === "branch_created" ? (
-              <Link to="/me/trainers/$slug" params={{ slug: trainer.slug }} draggable={false}>
-                {face}
-              </Link>
-            ) : (
-              <span>{face}</span>
-            );
+          const card = canEdit ? (
+            <button
+              type="button"
+              draggable={false}
+              aria-pressed={
+                trainer.linkStatus === "pending"
+                  ? false
+                  : trainer.createdSource === "branch_created"
+                    ? trainer.status === "published"
+                    : trainer.linkStatus === "active"
+              }
+              aria-label={
+                trainer.linkStatus === "pending"
+                  ? `${trainer.name}, ждём ответа`
+                  : trainer.createdSource === "branch_created"
+                    ? trainer.status === "published"
+                      ? `Скрыть ${trainer.name}`
+                      : `Показать ${trainer.name}`
+                    : trainer.linkStatus === "active"
+                      ? `Выключить ${trainer.name}`
+                      : `Включить ${trainer.name}`
+              }
+              onClick={() => toggleActivity(trainer)}
+            >
+              {face}
+            </button>
+          ) : (
+            <span>{face}</span>
+          );
           return (
             <>
               {card}
