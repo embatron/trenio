@@ -10,15 +10,17 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { BelarusPhoneInput } from "@/components/belarus-phone-input";
-import { CabinetStepNav, CabinetSteps, stepShift } from "@/components/cabinet-steps";
+import { CabinetStepNav, CabinetSteps, canOpenCabinetStep, stepShift, type CabinetStep } from "@/components/cabinet-steps";
 import { ClubAddPlus, ClubEditorFold, ClubStepProvider, holdFold } from "@/components/club-fold";
-import { ClubLogoField, ClubPhotoCaptions } from "@/components/club-photo-captions";
+import { ClubLogoField, ClubPhotoCaptions, type ClubPendingMedia } from "@/components/club-photo-captions";
 import { clubMayWrite, type ClubWriter } from "@/lib/clubs/entity";
 import {
   CLUB_QUESTION_LIMIT,
   MAX_CLUB_SPORTS,
   constrainClubPhoneInput,
   clubDraftsSettled,
+  clubGroupBlank,
+  clubPassBlank,
   clubQuestionBlank,
   clubQuestionIssue,
   newClubRowId,
@@ -31,7 +33,7 @@ import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { ReviewEditor } from "@/components/review-editor";
-import { clubAboutHtml, reviewTextLength } from "@/lib/catalog/review-html";
+import { clubAboutHtml, reviewPlainText, reviewTextLength } from "@/lib/catalog/review-html";
 import { ClubGroupEditor } from "@/components/club-group-editor";
 import { ClubPassEditor } from "@/components/club-pass-editor";
 import { ClubHistory } from "@/components/club-history";
@@ -39,12 +41,16 @@ import { ClubTrainerTags } from "@/components/club-trainer-pages";
 import { SportEntityInput } from "@/components/sport-entity-input";
 import { TrainerPlacesField } from "@/components/trainer-address-field";
 import {
+  addClubPhotoFn,
+  addClubVideoFn,
   checkClubNickFn,
   createClubDraftFn,
   getOwnClubFn,
+  saveClubPhotoCaptionFn,
   saveOwnClubFn,
   setAdminClubStatusFn,
   setOwnClubStatusFn,
+  storeClubLogoFn,
 } from "@/lib/clubs/functions";
 import { listClubEditorTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
 import { canOwnerPublishClub, clubNick, clubNickFromPlace, clubNickIssue, clubRequiredIssues, CLUB_HEADLINE_MAX, CLUB_NAME_MAX, CLUB_NICK_MAX, type OwnClubRecord } from "@/lib/clubs/model";
@@ -111,6 +117,7 @@ export function ClubEditor({
   const [name, setName] = useState(club.name);
   const [nick, setNick] = useState(club.slug);
   const [nickTouched, setNickTouched] = useState(() => {
+    if (!club.slug) return false;
     const address = club.places.find((place) => place.address.trim())?.address ?? "";
     return club.slug !== clubNick(club.name) && club.slug !== clubNickFromPlace(club.name, club.city, address);
   });
@@ -134,6 +141,8 @@ export function ClubEditor({
   const savedPhones = club.contacts
     .filter((contact) => contact.kind === "phone")
     .map((contact) => contact.value);
+  const accountPhone = club.accountPhone?.trim() ?? "";
+  const accountEmail = club.accountEmail?.trim() ?? "";
   const [phones, setPhones] = useState(
     [0, 1].map((index) => savedPhones[index] ?? BY_PHONE_COUNTRY_PREFIX),
   );
@@ -169,7 +178,6 @@ export function ClubEditor({
   const nickIssue =
     localNickIssue || (nickNote && nickNote !== "Ник свободен." ? nickNote : "");
   const nickFree = !nickIssue && nickNote === "Ник свободен.";
-  const nickPath = typedNick === club.slug || !clubNickIssue(nick) ? typedNick || club.slug : club.slug;
   const nickMax = Math.max(CLUB_NICK_MAX, club.slug.length);
 
   function payload() {
@@ -219,26 +227,95 @@ export function ClubEditor({
   const chain = useRef(Promise.resolve());
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveNote, setSaveNote] = useState("");
-  const clubSteps = [
-    { id: "club-publish", label: "Публикация" },
-    { id: creating ? "club-gallery" : "club-photos", label: "Галерея" },
-    { id: "club-name", label: "Название, лого, направления" },
+  const clubSteps: CabinetStep[] = [
+    { id: "club-photos", label: "Галерея" },
+    { id: "club-name", label: "Название, лого, направления", required: true },
     { id: "club-about", label: "О нас" },
-    ...(creating || mayOpenTrainers || trainerRows.length > 0
+    ...(!creating && (mayOpenTrainers || trainerRows.length > 0)
       ? [{ id: "club-trainers", label: "Тренеры клуба" }]
       : []),
     { id: "club-passes", label: "Абонементы и цены" },
     { id: "club-schedule", label: "Расписание и групповые занятия" },
     { id: "club-questions", label: "Вопросы (FAQ)" },
-    { id: "club-place", label: "Адрес и контакты" },
+    { id: "club-place", label: "Адрес и контакты", required: true },
+    ...(!creating ? [{ id: "club-publish", label: "Публикация" }] : []),
     ...(staff && !creating ? [{ id: "club-history", label: "История" }] : []),
   ];
+  const pendingMedia = useRef<ClubPendingMedia[]>([]);
+  const pendingLogo = useRef<string | null>(null);
+  const addPhoto = useAuthServerFn(addClubPhotoFn);
+  const addVideo = useAuthServerFn(addClubVideoFn);
+  const saveCaption = useAuthServerFn(saveClubPhotoCaptionFn);
+  const storeLogo = useAuthServerFn(storeClubLogoFn);
   const [step, setStep] = useState(clubSteps[0].id);
+  const [galleryCount, setGalleryCount] = useState(creating ? 0 : club.photos.length);
+  const [logoFilled, setLogoFilled] = useState(Boolean(club.logoPath));
   const stepIndex = Math.max(
     0,
     clubSteps.findIndex((item) => item.id === step),
   );
   const currentStep = clubSteps[stepIndex]?.id ?? clubSteps[0].id;
+  const filledSteps = [
+    galleryCount > 0 ? "club-photos" : "",
+    name.trim() || headline.trim() || nick.trim() || logoFilled || sportSlugs.length > 0 ? "club-name" : "",
+    reviewPlainText(about) ? "club-about" : "",
+    trainerRows.length > 0 ? "club-trainers" : "",
+    passes.some((item) => !clubPassBlank(item)) ? "club-passes" : "",
+    groups.some((item) => !clubGroupBlank(item)) ? "club-schedule" : "",
+    questions.some((item) => !clubQuestionBlank(item)) ? "club-questions" : "",
+    city.trim() ||
+    onlineOnly ||
+    hours.trim() ||
+    places.some((place) => place.address.trim()) ||
+    filledContacts.length > 0
+      ? "club-place"
+      : "",
+    creating ? "" : "club-publish",
+  ].filter(Boolean);
+
+  const nameReady = name.trim().length >= 2 && sportSlugs.length > 0 && !nickIssue;
+  const placeReady =
+    Boolean(city.trim()) &&
+    (onlineOnly || places.some((place) => place.address.trim())) &&
+    filledContacts.length > 0;
+
+  function clubStepReady(id: string) {
+    if (id === "club-name") return nameReady;
+    if (id === "club-place") return placeReady;
+    return true;
+  }
+
+  function goStep(id: string) {
+    if (creating && !canOpenCabinetStep(clubSteps, id, currentStep, clubStepReady)) return;
+    setError(null);
+    setStep(id);
+  }
+
+  function advanceClub() {
+    if (creating && currentStep === "club-name" && !nameReady) {
+      setError(
+        name.trim().length < 2
+          ? "Укажите название клуба."
+          : sportSlugs.length < 1
+            ? "Выберите хотя бы одно направление."
+            : nickIssue || "Проверьте ник.",
+      );
+      return;
+    }
+    if (creating && currentStep === "club-place" && !placeReady) {
+      setError(issues[0] ?? "Заполните адрес и контакты.");
+      return;
+    }
+    if (creating && stepIndex === clubSteps.length - 1) {
+      if (!nameReady || !placeReady) {
+        setError(issues[0] ?? "Заполните обязательные поля.");
+        return;
+      }
+      saveCard();
+      return;
+    }
+    goStep(stepShift(clubSteps, currentStep, 1));
+  }
 
   function saveCard() {
     const data = draftRef.current;
@@ -263,6 +340,24 @@ export function ClubEditor({
         if (creating) {
           const { slug: _slug, ...card } = next;
           const created = await createRef.current({ data: { ...card, cabinet: true } });
+          try {
+            for (const item of pendingMedia.current) {
+              const uploaded =
+                item.kind === "video"
+                  ? await addVideo({ data: { slug: created.slug, video: item.dataUrl } })
+                  : await addPhoto({ data: { slug: created.slug, image: item.dataUrl } });
+              if (item.caption) {
+                await saveCaption({
+                  data: { slug: created.slug, index: uploaded.photos.length - 1, caption: item.caption },
+                });
+              }
+            }
+            if (pendingLogo.current) {
+              await storeLogo({ data: { slug: created.slug, image: pendingLogo.current } });
+            }
+          } catch {
+            // The card already exists. The editor can add a file that did not save.
+          }
           await router.navigate({
             to: staff ? "/admin/clubs/$slug" : "/me/clubs/$slug",
             params: { slug: created.slug },
@@ -401,117 +496,55 @@ export function ClubEditor({
           event.preventDefault();
         }}
       >
-        <CabinetSteps steps={clubSteps} current={currentStep} onChange={setStep} />
+        <CabinetSteps
+          steps={clubSteps}
+          current={currentStep}
+          onChange={goStep}
+          marked={filledSteps}
+          ready={creating ? clubStepReady : undefined}
+        />
         <ClubStepProvider step={currentStep}>
-        <ClubEditorFold
-          id="club-publish"
-          title="Публикация"
-          aside={
-            <span className={`cabinet-status cabinet-status--${club.status}`}>
-              {CLUB_PAGE_BADGE[club.status]}
-            </span>
-          }
-        >
-          {creating ? (
-            <p className="cabinet-note">Сначала сохраните клуб. После этого можно загрузить фото и опубликовать страницу.</p>
-          ) : !mayPublish ? (
-            <p className="cabinet-note">Публикацию меняет владелец клуба.</p>
-          ) : club.status === "declined" && !staff ? (
-            <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
-          ) : (
-            <fieldset className="publish-pick" disabled={statusPending}>
-              <legend>Статус страницы</legend>
-              <div className="publish-pick__row" role="group" aria-label="Статус страницы">
-                {(Object.keys(CLUB_PAGE_MODE) as Array<keyof typeof CLUB_PAGE_MODE>).map((mode) => {
-                  const on = club.status === mode;
-                  return (
-                    <label
-                      key={mode}
-                      className={`publish-pick__option is-${mode}${on ? " is-on" : ""}`}
-                    >
-                      <input type="checkbox" checked={on} onChange={() => askStatus(mode)} />
-                      <span className="publish-pick__box" aria-hidden="true" />
-                      <span>{CLUB_PAGE_MODE[mode]}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          )}
-          {mayPublish && issues.length > 0 ? (
-            <p className="cabinet-note">До публикации: {issues.join(" ")}</p>
-          ) : null}
-          {mayPublish && !staff && !canOwnerPublishClub(club) ? (
-            <p className="cabinet-note">Чтобы опубликовать, подтвердите хотя бы один контакт.</p>
-          ) : null}
-          {staff && club.status !== "declined" ? (
-            <button
-              type="button"
-              className="cabinet-form__ghost"
-              disabled={statusPending}
-              onClick={() => changeStatus("declined")}
-            >
-              Отклонить
-            </button>
-          ) : null}
-          {asked ? (
-            <CabinetModal
-              onClick={() => {
-                if (!statusPending) setAsked(null);
-              }}
-            >
-              <div
-                className="cabinet-modal__card"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="club-status-title"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <DialogCloseButton disabled={statusPending} onClick={() => setAsked(null)} />
-                <h2 id="club-status-title">Сохранить статус?</h2>
-                <p>
-                  Страница станет «{CLUB_PAGE_MODE[asked]}». В каталоге она{" "}
-                  {asked === "published" ? "будет видна" : "не будет видна"}.
-                </p>
-                <div className="cabinet-modal__actions">
-                  <button
-                    type="button"
-                    className="cabinet-form__submit"
-                    onClick={() => changeStatus(asked)}
-                    disabled={statusPending}
-                  >
-                    {statusPending ? "Сохранение…" : "Сохранить"}
-                  </button>
-                  <button
-                    type="button"
-                    className="cabinet-form__ghost"
-                    onClick={() => setAsked(null)}
-                    disabled={statusPending}
-                  >
-                    Отмена
-                  </button>
-                </div>
-              </div>
-            </CabinetModal>
-          ) : null}
-        </ClubEditorFold>
-        <AuthAlert message={error} />
         {creating ? (
-          <ClubEditorFold id="club-gallery" title="Галерея">
-            <p className="cabinet-note">Галерея откроется после первого сохранения.</p>
-          </ClubEditorFold>
+          <ClubPhotoCaptions
+            slug=""
+            photos={[]}
+            heading="Галерея"
+            onPending={(items) => {
+              pendingMedia.current = items;
+            }}
+            onCount={setGalleryCount}
+          />
         ) : (
-          <ClubPhotoCaptions slug={club.slug} photos={club.photos} heading="Галерея" />
+          <ClubPhotoCaptions
+            slug={club.slug}
+            photos={club.photos}
+            heading="Галерея"
+            onCount={setGalleryCount}
+          />
         )}
+        <AuthAlert message={error} />
         <ClubEditorFold
           id="club-name"
           title="Логотип и название"
           aside={headline.trim() ? <span className="club-edit-fold__hint">{headline.trim()}</span> : null}
         >
           {creating ? (
-            <p className="cabinet-note">Логотип можно добавить после первого сохранения.</p>
+            <ClubLogoField
+              slug=""
+              logoPath=""
+              trusted={false}
+              onPending={(image) => {
+                pendingLogo.current = image;
+              }}
+              onFilled={setLogoFilled}
+            />
           ) : (
-            <ClubLogoField slug={club.slug} logoPath={club.logoPath} trusted={club.trusted === true} />
+            <ClubLogoField
+              slug={club.slug}
+              logoPath={club.logoPath}
+              trusted={club.trusted === true}
+              onFilled={setLogoFilled}
+            />
           )}
           <label>
             <span className="cabinet-form__label-row">
@@ -558,7 +591,6 @@ export function ClubEditor({
               </span>
             ) : null}
           </label>
-          <p className="cabinet-note">Адрес страницы: /clubs/{nickPath}</p>
           <label>
             <span className="cabinet-form__label-row">
               <span>Заголовок</span>
@@ -574,7 +606,7 @@ export function ClubEditor({
           </label>
           <div>
             <div className="club-sport-title">
-              <span className="cabinet-media__label">Направления</span>
+              <span className="cabinet-media__label is-required">Направления</span>
               <span className="club-sport-count">
                 {sportSlugs.length} из {MAX_CLUB_SPORTS}
               </span>
@@ -582,7 +614,9 @@ export function ClubEditor({
             <SportEntityInput
               value={sportSlugs}
               max={MAX_CLUB_SPORTS}
-              onChange={setSportSlugs}
+              onChange={(next) => {
+                setSportSlugs(next);
+              }}
             />
           </div>
         </ClubEditorFold>
@@ -592,17 +626,15 @@ export function ClubEditor({
             placeholder="Расскажите о клубе"
             invalid={reviewTextLength(about) > 4000}
             blocks
-            onChange={(html) => setAbout(html)}
+            onChange={(html) => {
+            setAbout(html);
+          }}
           />
           <p className="cabinet-note" aria-live="polite">
             {reviewTextLength(about)} из 4000
           </p>
         </ClubEditorFold>
-        {creating ? (
-          <ClubEditorFold id="club-trainers" title="Тренеры клуба">
-            <p className="cabinet-note">Тренеров можно добавить после первого сохранения.</p>
-          </ClubEditorFold>
-        ) : mayOpenTrainers || trainerRows.length > 0 ? (
+        {!creating && (mayOpenTrainers || trainerRows.length > 0) ? (
           <ClubEditorFold id="club-trainers" title="Тренеры клуба">
             <ClubTrainerTags
               slug={club.slug}
@@ -610,7 +642,9 @@ export function ClubEditor({
               trainers={trainerRows}
               canEdit={mayOpenTrainers}
               staff={staff}
-              onReorder={setTrainerRows}
+              onReorder={(rows) => {
+                setTrainerRows(rows);
+              }}
             />
           </ClubEditorFold>
         ) : null}
@@ -618,7 +652,9 @@ export function ClubEditor({
           id="club-passes"
           title="Абонементы и цены"
           passes={passes}
-          onChange={setPasses}
+          onChange={(next) => {
+            setPasses(next);
+          }}
         />
         <ClubGroupEditor
           id="club-schedule"
@@ -647,7 +683,9 @@ export function ClubEditor({
                 .filter(Boolean)
                 .map((label) => ({ label })),
             }))}
-            onChange={setGroups}
+            onChange={(next) => {
+              setGroups(next);
+            }}
           />
         <ClubEditorFold
           id="club-questions"
@@ -764,12 +802,16 @@ export function ClubEditor({
                 <BelarusPhoneInput
                   value={phone}
                   constrain={constrainClubPhoneInput}
+                  placeholder={index === 0 && accountPhone ? accountPhone : undefined}
                   onValue={(value) =>
                     setPhones((current) =>
                       current.map((item, itemIndex) => (itemIndex === index ? value : item)),
                     )
                   }
                 />
+                {index === 0 && accountPhone && phone.trim() === BY_PHONE_COUNTRY_PREFIX ? (
+                  <span className="cabinet-note">{accountPhone}</span>
+                ) : null}
               </label>
             ))}
           </div>
@@ -805,11 +847,101 @@ export function ClubEditor({
               <input
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="club@example.com"
+                placeholder={accountEmail || "club@example.com"}
               />
             </label>
           </div>
         </ClubEditorFold>
+        {creating ? null : (
+        <ClubEditorFold
+          id="club-publish"
+          title="Публикация"
+          aside={
+            <span className={`cabinet-status cabinet-status--${club.status}`}>
+              {CLUB_PAGE_BADGE[club.status]}
+            </span>
+          }
+        >
+          {club.status === "declined" && !staff ? (
+            <p className="cabinet-note">Клуб отклонён. Вернуть его может сотрудник.</p>
+          ) : mayPublish ? (
+            <fieldset className="publish-pick" disabled={statusPending}>
+              <legend>Статус страницы</legend>
+              <div className="publish-pick__row" role="group" aria-label="Статус страницы">
+                {(Object.keys(CLUB_PAGE_MODE) as Array<keyof typeof CLUB_PAGE_MODE>).map((mode) => {
+                  const on = club.status === mode;
+                  return (
+                    <label
+                      key={mode}
+                      className={`publish-pick__option is-${mode}${on ? " is-on" : ""}`}
+                    >
+                      <input type="checkbox" checked={on} onChange={() => askStatus(mode)} />
+                      <span className="publish-pick__box" aria-hidden="true" />
+                      <span>{CLUB_PAGE_MODE[mode]}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
+          {mayPublish && issues.length > 0 ? (
+            <p className="cabinet-note">До публикации: {issues.join(" ")}</p>
+          ) : null}
+          {mayPublish && !staff && !canOwnerPublishClub(club) ? (
+            <p className="cabinet-note">Чтобы опубликовать, подтвердите хотя бы один контакт.</p>
+          ) : null}
+          {staff && club.status !== "declined" ? (
+            <button
+              type="button"
+              className="cabinet-form__ghost"
+              disabled={statusPending}
+              onClick={() => changeStatus("declined")}
+            >
+              Отклонить
+            </button>
+          ) : null}
+          {asked ? (
+            <CabinetModal
+              onClick={() => {
+                if (!statusPending) setAsked(null);
+              }}
+            >
+              <div
+                className="cabinet-modal__card"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="club-status-title"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <DialogCloseButton disabled={statusPending} onClick={() => setAsked(null)} />
+                <h2 id="club-status-title">Сохранить статус?</h2>
+                <p>
+                  Страница станет «{CLUB_PAGE_MODE[asked]}». В каталоге она{" "}
+                  {asked === "published" ? "будет видна" : "не будет видна"}.
+                </p>
+                <div className="cabinet-modal__actions">
+                  <button
+                    type="button"
+                    className="cabinet-form__submit"
+                    onClick={() => changeStatus(asked)}
+                    disabled={statusPending}
+                  >
+                    {statusPending ? "Сохранение…" : "Сохранить"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cabinet-form__ghost"
+                    onClick={() => setAsked(null)}
+                    disabled={statusPending}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            </CabinetModal>
+          ) : null}
+        </ClubEditorFold>
+        )}
         {staff && !creating ? (
           <ClubEditorFold id="club-history" title="История">
             <ClubHistory slug={club.slug} />
@@ -817,13 +949,13 @@ export function ClubEditor({
         ) : null}
         </ClubStepProvider>
         <CabinetStepNav
-          onBack={stepIndex > 0 ? () => setStep(stepShift(clubSteps, currentStep, -1)) : undefined}
+          onBack={stepIndex > 0 ? () => goStep(stepShift(clubSteps, currentStep, -1)) : undefined}
           onNext={
-            stepIndex < clubSteps.length - 1
-              ? () => setStep(stepShift(clubSteps, currentStep, 1))
-              : creating
-                ? saveCard
-                : undefined
+            stepIndex < clubSteps.length - 1 || creating
+              ? creating
+                ? advanceClub
+                : () => goStep(stepShift(clubSteps, currentStep, 1))
+              : undefined
           }
           nextLabel={creating && stepIndex === clubSteps.length - 1 ? "Создать клуб" : "Далее"}
         />

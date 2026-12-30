@@ -6,6 +6,7 @@ import { CabinetNotice } from "@/components/cabinet";
 import { CalendarMark, SessionPicker } from "@/components/messages/session-picker";
 import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { framedClubPath, leaveForLogin } from "@/lib/auth/return-path";
 import { directMessageHref, hasAnyRole } from "@/lib/auth/roles";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { reviewTextLength } from "@/lib/catalog/review-html";
@@ -137,6 +138,7 @@ export function ProfileBookButton({
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState(false);
   const [own, setOwn] = useState(false);
+  const [clubBook, setClubBook] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentHref, setSentHref] = useState<string | null>(null);
@@ -146,16 +148,19 @@ export function ProfileBookButton({
   const hold = bookKey(home, slug, groupId);
   const draftText = week ? groupBookDraft(groupName ?? "", clubName ?? "", week) : "";
 
+  const clubOnly = Boolean(
+    user && hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]),
+  );
   useEffect(() => {
-    if (!user || locked || owned) return;
+    if (!user || locked || owned || clubOnly) return;
     if (sessionStorage.getItem(hold) !== "1") return;
     sessionStorage.removeItem(hold);
     setDraft(draftText);
     setOpen(true);
-  }, [user, locked, owned, hold, draftText]);
+  }, [user, locked, owned, clubOnly, hold, draftText]);
 
   if (owned && !keepForOwner) return null;
-  if (user && hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"])) return null;
+  if (clubOnly && !keepForOwner) return null;
   const className = variant === "group"
     ? "club-group-book"
     : compact
@@ -186,13 +191,17 @@ export function ProfileBookButton({
       setOwn(true);
       return;
     }
+    if (clubOnly) {
+      setClubBook(true);
+      return;
+    }
     if (!user) {
       sessionStorage.setItem(hold, "1");
       const fallback = home === "club"
         ? `/clubs/${encodeURIComponent(slug)}`
         : `/trainers/${encodeURIComponent(slug)}`;
       const back = returnTo?.startsWith("/") && !returnTo.startsWith("//") ? returnTo : fallback;
-      window.location.href = `/auth/login?redirect=${encodeURIComponent(back)}`;
+      leaveForLogin(framedClubPath() ?? back);
       return;
     }
     setSentHref(null);
@@ -310,6 +319,13 @@ export function ProfileBookButton({
           title="Это ваш клуб"
           message="В свой клуб записаться нельзя."
           onClose={() => setOwn(false)}
+        />
+      ) : null}
+      {clubBook ? (
+        <CabinetNotice
+          title="Запись недоступна"
+          message="Клубный аккаунт не записывается на тренировки как клиент."
+          onClose={() => setClubBook(false)}
         />
       ) : null}
     </>

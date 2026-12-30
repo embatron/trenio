@@ -15,6 +15,8 @@ import { clubMenuPages } from "@/lib/clubs/workspace";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { getUserCabinetFn } from "@/lib/cabinet";
 import { listOwnClubsFn } from "@/lib/clubs/functions";
+import { listClubOwnedTrainersFn } from "@/lib/clubs/owned-trainers";
+import { splitTrainerName } from "@/lib/catalog/trainer-name";
 import { listOwnTrainingClubsFn } from "@/lib/clubs/trainers";
 import { listOwnClubMenuCountsFn } from "@/lib/clubs/pulse";
 import { listOwnClubReviewsFn, listOwnWrittenClubReviewsFn } from "@/lib/clubs/reviews";
@@ -78,7 +80,7 @@ export const Route = createFileRoute("/me")({
     const isTrainer = Boolean(context.user && hasAnyRole(context.user.roles, ["trainer"]));
     const isClub = Boolean(context.user && hasAnyRole(context.user.roles, ["club"]));
     const waitingForPassword = Boolean(context.user?.needsDoorPassword);
-    const [cabinet, ratings, prices, trainer, reviews, views, clubs, trainingClubs, clubReviews, writtenClubReviews, clubCounts] = await Promise.all([
+    const [cabinet, ratings, prices, trainer, reviews, views, clubs, trainingClubs, clubReviews, writtenClubReviews, clubCounts, ownedTrainers] = await Promise.all([
       waitingForPassword
         ? Promise.resolve({
             phone: null,
@@ -100,8 +102,9 @@ export const Route = createFileRoute("/me")({
       isClub && !waitingForPassword ? listOwnClubReviewsFn() : Promise.resolve([]),
       waitingForPassword ? Promise.resolve([]) : listOwnWrittenClubReviewsFn(),
       isClub && !waitingForPassword ? listOwnClubMenuCountsFn() : Promise.resolve({ reviews: 0, likes: 0 }),
+      isClub && !waitingForPassword ? listClubOwnedTrainersFn() : Promise.resolve([]),
     ]);
-    return { cabinet, ratings, prices, trainer, reviews, views, clubs, trainingClubs, clubReviews, writtenClubReviews, clubCounts };
+    return { cabinet, ratings, prices, trainer, reviews, views, clubs, trainingClubs, clubReviews, writtenClubReviews, clubCounts, ownedTrainers };
   },
   component: MeLayout,
 });
@@ -113,7 +116,7 @@ function withoutMine(label: string) {
 
 function MeLayout() {
   const { user } = Route.useRouteContext();
-  const { trainer, reviews, views, clubs, trainingClubs = [], clubReviews = [], clubCounts = { reviews: 0, likes: 0 } } = Route.useLoaderData();
+  const { trainer, reviews, views, clubs, trainingClubs = [], clubReviews = [], clubCounts = { reviews: 0, likes: 0 }, ownedTrainers = [] } = Route.useLoaderData();
   const messaging = useMessaging();
   const live = useCabinetLive();
   const favorites = useOptionalFavorites();
@@ -136,7 +139,12 @@ function MeLayout() {
         : pathname === "/me" || pathname === "/me/"
           ? "overview"
           : (SECTIONS.find((item) => pathname === item.to)?.id ?? "overview");
-  const face = trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
+  const editingSlug = pathname.startsWith("/me/trainers/") ? pathname.slice("/me/trainers/".length).split("/")[0] : "";
+  const editingTrainer = editingSlug && editingSlug !== "new"
+    ? ownedTrainers.find((row) => row.slug === editingSlug) ?? null
+    : null;
+  const editingName = editingTrainer ? splitTrainerName(editingTrainer.name) : null;
+  const face = editingTrainer?.photo || trainer?.photos[0] || trainer?.avatarPath || accountFace || null;
   const clubOnly = hasAnyRole(user.roles, ["club"]) && !hasAnyRole(user.roles, ["trainer"]);
   const items = SECTIONS.filter((item) => item.id !== "profile" || trainer)
     .filter(
@@ -157,7 +165,7 @@ function MeLayout() {
         return { ...named, badge: live ? live.trainerLikes : (views?.likes.total ?? 0) + clubCounts.likes };
       if (named.id === "favorites") return { ...named, badge: favoriteBadgeCount(favorites, favoriteKeys) };
       if (named.id === "bookings") return { ...named, badge: live?.bookings ?? 0 };
-      if (named.id === "clubs" && clubs.length > 0) {
+      if (named.id === "clubs" && clubs.length > 0 && !editingTrainer) {
         return { ...named, pages: clubMenuPages(clubs, "me") };
       }
       if (named.id !== "profile") return named;
@@ -167,16 +175,16 @@ function MeLayout() {
   return (
     <CabinetShell
       title={
-        trainer
+        editingTrainer || trainer
           ? "Личный кабинет тренера"
           : clubs.length > 0
             ? "Личный кабинет клуба"
             : "Личный кабинет"
       }
-      firstName={user.firstName}
-      lastName={user.lastName}
+      firstName={editingName?.firstName || user.firstName}
+      lastName={editingName ? editingName.lastName : user.lastName}
       role={role}
-      profileSlug={trainer?.slug}
+      profileSlug={editingTrainer?.slug || trainer?.slug}
       avatarUrl={face}
       items={items}
       active={active}

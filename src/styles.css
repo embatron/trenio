@@ -662,7 +662,7 @@ img.is-photo-pending {
 .club-admin-ready .club-seal { position: static; width: 17.6px; height: 17.6px; filter: none; }
 .trainer-card__marks { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .trainer-card__seal {
-  width: 16px; height: 16px;
+  width: 16px; height: 16px; margin: 0; vertical-align: middle;
 }
 .trainer-name { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; max-width: 100%; }
 .trainer-name__line { display: block; min-width: 0; max-width: 100%; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
@@ -673,6 +673,9 @@ img.is-photo-pending {
 .trainer-card__name .trainer-name { flex-direction: column; align-items: flex-start; gap: 0; width: 100%; }
 .trainer-card__name .trainer-name__line:first-child { padding-right: 0; }
 .trainer-card__name .trainer-name__line { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
+.trainer-card__name .trainer-name__line:has(.trainer-card__seal) {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 0;
+}
 .trainer-card:hover .trainer-card__name,
 .trainer-card:focus-visible .trainer-card__name { color: var(--primary); }
 .trainer-card__rating { display: inline-flex; align-items: center; gap: 4px; color: var(--dark); font-size: 13px; font-weight: var(--fw-title); white-space: nowrap; }
@@ -3866,12 +3869,19 @@ a.blog-comment__author:hover { color: var(--primary); }
 .pass-feature:hover::after, .pass-feature:focus-visible::after { background: rgba(var(--primary-rgb), 0.12); }
 .pass-feature__mark { position: absolute; z-index: 0; width: 46%; height: 46%; right: -12%; bottom: -14%; transform: rotate(-20deg); background: rgba(255, 255, 255, 0.12); pointer-events: none; transition: background 0.22s ease; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2,1,20,19'%3E%3Cpath fill='black' d='M12 1.6l2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.2 6.1 19.6l1.6-6.6L2.5 8.5l6.8-.6L12 1.6z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2,1,20,19'%3E%3Cpath fill='black' d='M12 1.6l2.7 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.2 6.1 19.6l1.6-6.6L2.5 8.5l6.8-.6L12 1.6z'/%3E%3C/svg%3E"); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .pass-feature:hover .pass-feature__mark, .pass-feature:focus-visible .pass-feature__mark { background: rgba(var(--primary-rgb), 0.14); }
-.pass-feature > *:not(.pass-feature__mark):not(.club-pass-dialog__close) { position: relative; z-index: 1; }
+.pass-feature > *:not(.pass-feature__mark):not(.club-pass-dialog__close):not(.club-pass__edit) { position: relative; z-index: 1; }
 .pass-feature.club-pass-dialog > .club-pass-dialog__close { position: absolute; top: 8px; right: 8px; left: auto; z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .pass-feature::before, .pass-feature::after, .pass-feature__mark { transition: none; } }
 .club-passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-passes li { margin: 0; min-width: 0; }
 .club-pass { position: relative; display: grid; align-content: start; gap: 6px; width: 100%; margin: 0; padding: 16px; border: 1px solid rgba(var(--dark-rgb), 0.08); border-radius: var(--radius-control); background: var(--white); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease; }
+.club-pass__edit { position: absolute; z-index: 2; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity 0.18s ease, color 0.18s ease; }
+.club-pass__edit svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.club-pass:hover .club-pass__edit, .club-pass:focus-visible .club-pass__edit { opacity: 1; color: #fff; }
+.club-pass.pass-feature .club-pass__edit { color: rgba(255, 255, 255, 0.86); }
+.club-pass.pass-feature:hover .club-pass__edit, .club-pass.pass-feature:focus-visible .club-pass__edit { color: var(--primary); }
+@media (hover: none) { .club-pass__edit { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .club-pass__edit { transition: none; } }
 .club-pass:hover, .club-pass:focus-visible { background: var(--primary); border-color: transparent; color: #fff; }
 .club-pass:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
 .club-passes .club-pass-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin: 0; }

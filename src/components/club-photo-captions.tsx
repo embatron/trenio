@@ -142,14 +142,27 @@ html.is-photo-drag, html.is-photo-drag * { cursor: grabbing !important; }
 }
 `;
 
+export type ClubPendingMedia = {
+  path: string;
+  kind: "image" | "video";
+  caption: string;
+  dataUrl: string;
+};
+
 export function ClubPhotoCaptions({
   slug,
   photos,
   heading,
+  onPending,
+  onEdit,
+  onCount,
 }: {
   slug: string;
   photos: ClubPhoto[];
   heading?: string;
+  onPending?: (items: ClubPendingMedia[]) => void;
+  onEdit?: () => void;
+  onCount?: (count: number) => void;
 }) {
   const save = useAuthServerFn(saveClubPhotoCaptionFn);
   const add = useAuthServerFn(addClubPhotoFn);
@@ -168,7 +181,25 @@ export function ClubPhotoCaptions({
   const skipClick = useRef(false);
   const reorderRef = useRef<(next: GalleryItem[]) => void>(() => undefined);
   const dropRef = useRef<(next: GalleryItem[], previous: GalleryItem[]) => void>(() => undefined);
+  const pendingFiles = useRef(new Map<string, { dataUrl: string; kind: "image" | "video" }>());
+  const pendingMode = !slug;
+  const galleryReady = useRef(false);
+  const onEditRef = useRef(onEdit);
+  onEditRef.current = onEdit;
+  const onCountRef = useRef(onCount);
+  onCountRef.current = onCount;
   photosRef.current = list;
+
+  function emitPending(next: GalleryItem[] = photosRef.current) {
+    if (!pendingMode || !onPending) return;
+    onPending(
+      next.flatMap((photo) => {
+        const stored = pendingFiles.current.get(photo.path);
+        if (!stored) return [];
+        return [{ path: photo.path, kind: stored.kind, caption: photo.caption, dataUrl: stored.dataUrl }];
+      }),
+    );
+  }
 
   useEffect(() => {
     if (open == null) return;
@@ -178,6 +209,23 @@ export function ClubPhotoCaptions({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, open]);
+
+  useEffect(() => {
+    return () => {
+      for (const path of pendingFiles.current.keys()) {
+        if (path.startsWith("blob:")) URL.revokeObjectURL(path);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    onCountRef.current?.(list.length);
+    if (!galleryReady.current) {
+      galleryReady.current = true;
+      return;
+    }
+    onEditRef.current?.();
+  }, [list]);
 
   function remember(next: ClubPhoto[]) {
     const stamped = stampPhotos(next, photosRef.current);
@@ -223,6 +271,25 @@ export function ClubPhotoCaptions({
         if (accepted.length > 1) setStatus(`Загрузка ${index + 1} из ${accepted.length}`);
         const item = accepted[index];
         const dataUrl = await readDataUrl(item.file);
+        if (pendingMode) {
+          const path = URL.createObjectURL(item.file);
+          pendingFiles.current.set(path, { dataUrl, kind: item.kind });
+          const next = stampPhotos(
+            [
+              ...photosRef.current.map(({ path: photoPath, caption, kind }) => ({
+                path: photoPath,
+                caption,
+                kind,
+              })),
+              { path, caption: "", ...(item.kind === "video" ? { kind: "video" as const } : {}) },
+            ],
+            photosRef.current,
+          );
+          photosRef.current = next;
+          setList(next);
+          emitPending(next);
+          continue;
+        }
         const result =
           item.kind === "video"
             ? await addVideo({ data: { slug, video: dataUrl } })
@@ -244,6 +311,12 @@ export function ClubPhotoCaptions({
   }
 
   function persistOrder(next: GalleryItem[], previous: GalleryItem[]) {
+    if (pendingMode) {
+      photosRef.current = next;
+      setList(next);
+      emitPending(next);
+      return;
+    }
     setBusy(true);
     void reorder({
       data: { slug, items: next.map((photo) => ({ path: photo.path, caption: photo.caption })) },
@@ -518,6 +591,14 @@ export function ClubPhotoCaptions({
       return;
     }
     const index = open;
+    if (pendingMode) {
+      const next = photosRef.current.map((photo, photoIndex) =>
+        photoIndex === index ? { ...photo, caption } : photo,
+      );
+      remember(next);
+      emitPending(photosRef.current);
+      return;
+    }
     setBusy(true);
     void save({ data: { slug, index, caption } })
       .then(() => {
@@ -604,6 +685,14 @@ export function ClubPhotoCaptions({
                   aria-label={photo.kind === "video" ? "Удалить видео" : "Удалить"}
                   disabled={busy}
                   onClick={() => {
+                    if (pendingMode) {
+                      pendingFiles.current.delete(photo.path);
+                      if (photo.path.startsWith("blob:")) URL.revokeObjectURL(photo.path);
+                      const next = photosRef.current.filter((_, photoIndex) => photoIndex !== index);
+                      remember(next);
+                      emitPending(photosRef.current);
+                      return;
+                    }
                     setBusy(true);
                     void remove({ data: { slug, index } })
                       .then((result) => remember(result.photos))
@@ -769,13 +858,33 @@ export function ClubPhotoCaptions({
   );
 }
 
-export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoPath: string; trusted: boolean }) {
+export function ClubLogoField({
+  slug,
+  logoPath,
+  trusted,
+  onPending,
+  onEdit,
+  onFilled,
+}: {
+  slug: string;
+  logoPath: string;
+  trusted: boolean;
+  onPending?: (image: string | null) => void;
+  onEdit?: () => void;
+  onFilled?: (filled: boolean) => void;
+}) {
   const store = useAuthServerFn(storeClubLogoFn);
   const clear = useAuthServerFn(clearClubLogoFn);
   const [path, setPath] = useState(logoPath);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState("");
+  const onFilledRef = useRef(onFilled);
+  onFilledRef.current = onFilled;
+
+  useEffect(() => {
+    onFilledRef.current?.(Boolean(path));
+  }, [path]);
 
   useEffect(() => {
     if (!confirm) return;
@@ -820,12 +929,21 @@ export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoP
                 const reader = new FileReader();
                 reader.onload = () => {
                   const image = typeof reader.result === "string" ? reader.result : "";
+                  if (!slug) {
+                    setPath(image);
+                    setStatus("");
+                    setConfirm(false);
+                    onPending?.(image || null);
+                    onEdit?.();
+                    return;
+                  }
                   setBusy(true);
                   void store({ data: { slug, image } })
                     .then((stored) => {
                       setPath(stored.path);
                       setStatus("");
                       setConfirm(false);
+                      onEdit?.();
                     })
                     .catch((error: unknown) => setStatus(authErrorMessage(error)))
                     .finally(() => setBusy(false));
@@ -883,12 +1001,21 @@ export function ClubLogoField({ slug, logoPath, trusted }: { slug: string; logoP
                 className="cabinet-form__submit"
                 disabled={busy}
                 onClick={() => {
+                  if (!slug) {
+                    setPath("");
+                    setConfirm(false);
+                    setStatus("");
+                    onPending?.(null);
+                    onEdit?.();
+                    return;
+                  }
                   setBusy(true);
                   void clear({ data: { slug } })
                     .then(() => {
                       setPath("");
                       setConfirm(false);
                       setStatus("");
+                      onEdit?.();
                     })
                     .catch((error: unknown) => setStatus(authErrorMessage(error)))
                     .finally(() => setBusy(false));

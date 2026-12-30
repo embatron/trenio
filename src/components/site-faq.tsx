@@ -3,12 +3,15 @@ import type { ReactNode } from "react";
 export function SiteFaq({
   items,
   narrow,
+  className,
 }: {
   items: Array<{ id?: string; q: string; a: ReactNode }>;
   narrow?: boolean;
+  className?: string;
 }) {
+  const grid = narrow ? "faq-grid faq-grid--narrow" : "faq-grid";
   return (
-    <div className={narrow ? "faq-grid faq-grid--narrow" : "faq-grid"}>
+    <div className={className ? `${grid} ${className}` : grid}>
       {items.map((item) => (
         <details key={item.id ?? item.q} className="faq-item">
           <summary>

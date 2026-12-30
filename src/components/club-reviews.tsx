@@ -552,6 +552,11 @@ export function ClubReviewSection({
   const [sent, setSent] = useState(false);
   const [notice, setNotice] = useState(false);
   const [reader, setReader] = useState<number | null>(null);
+  useEffect(() => {
+    if (!signedIn || state.isOwner) return;
+    if (window.location.hash !== "#reviews") return;
+    setOpen(true);
+  }, [signedIn, state.isOwner]);
   const count = state.summary.reviewCount;
   const ownNote =
     state.ownStatus === "rejected"

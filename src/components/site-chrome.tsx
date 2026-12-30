@@ -2,7 +2,7 @@ import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { favoriteBadgeCount, useOptionalFavorites } from "@/components/favorites-store";
+import { useFavorites } from "@/components/favorites-store";
 import { useMessaging } from "@/components/messages/messages-live";
 import { getAdminShellFn } from "@/lib/admin/shell";
 import { useCabinetLive } from "@/components/cabinet-live";
@@ -16,9 +16,6 @@ import type { UserRole } from "@/lib/auth/types";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { menuTopCityColumns, type CityCatalogPage } from "@/lib/catalog/city-pages";
 import { CabinetMark, type CabinetIcon } from "@/components/cabinet-mark";
-import { clubOpenFace, clubSlugFromPath } from "@/lib/clubs/workspace";
-import { listAdminClubsFn, listOwnClubsFn } from "@/lib/clubs/functions";
-import { listOwnTrainingClubsFn } from "@/lib/clubs/trainers";
 import { CatalogSearchForm } from "@/components/catalog-search-form";
 import { InstagramIcon, TelegramIcon, ThreadsIcon } from "@/components/brand-icons";
 import { MESSAGE_ENVELOPE } from "@/components/messages/direct-mark";
@@ -78,7 +75,7 @@ body.is-search-docked .site-header.is-menu-open {
 
 .site-header__inner {
   width: 100%; max-width: var(--layout-max); margin: 0 auto; padding: 24px var(--layout-gutter);
-  display: flex; align-items: center; justify-content: space-between; column-gap: 28px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 28px;
 }
 .site-header__search {
   min-width: 0; max-width: none; max-height: none; overflow: hidden; opacity: 0; visibility: hidden; pointer-events: none;
@@ -253,12 +250,6 @@ body.is-search-docked .site-header__search {
 }
 .account-menu__item svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
 .account-menu__item:hover { background: var(--white); color: var(--primary-dark); }
-.account-menu__item.is-current,
-.account-menu__item.active,
-.account-menu__item[aria-current="page"] { background: rgba(var(--primary-rgb), 0.1); color: var(--primary-dark); }
-.account-menu__item.is-current:hover,
-.account-menu__item.active:hover,
-.account-menu__item[aria-current="page"]:hover { background: rgba(var(--primary-rgb), 0.1); color: var(--primary-dark); }
 .account-menu__count { margin-left: auto; min-width: 1.5em; color: var(--muted); font-size: 11px; font-weight: var(--fw-ui); font-variant-numeric: tabular-nums; line-height: 1; text-align: right; white-space: nowrap; }
 .account-menu__count.is-hot { color: var(--primary); }
 .account-menu__rule { height: 1px; margin: 4px 8px; background: rgba(var(--primary-rgb), 0.16); }
@@ -285,7 +276,8 @@ body.is-search-docked .site-header__search {
 .mega-panel {
   position: absolute; left: 0; right: 0; top: 100%; z-index: 30;
   width: 100%;
-  max-height: 0; overflow: hidden; overscroll-behavior: auto;
+  max-height: calc(100dvh - var(--header-h, var(--header-clearance)));
+  overflow: auto; overscroll-behavior: contain;
   transform: translate3d(0, -10px, 0);
   background: var(--white);
   box-shadow: 0 28px 56px rgba(var(--primary-rgb), 0.16);
@@ -293,8 +285,6 @@ body.is-search-docked .site-header__search {
   transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
 }
 .mega-panel.is-open {
-  max-height: calc(100dvh - var(--header-h, var(--header-clearance)));
-  overflow: auto; overscroll-behavior: contain;
   opacity: 1; transform: translate3d(0, 0, 0); pointer-events: auto; visibility: visible;
   transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
@@ -498,9 +488,7 @@ body.is-search-docked .site-header__search {
 .site-footer { background: var(--dark); color: #f2f2f2; padding: var(--layout-section-y) 0 28px; }
 .site-footer__inner { max-width: var(--layout-max); margin: 0 auto; padding-inline: var(--layout-gutter); }
 .site-footer__grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); padding-bottom: 40px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.site-footer__brand .logo { display: inline-flex; margin-bottom: 0; min-height: 0; }
-.site-footer__logo { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-.site-footer__mark { display: block; width: 36px; height: 36px; flex: none; }
+.site-footer__brand .logo { display: inline-flex; margin-bottom: 14px; min-height: 0; }
 .site-footer__brand .logo__img { height: 30px; }
 .site-footer__tagline { margin: 0; max-width: 280px; color: rgba(255, 255, 255, 0.58); font-size: 14px; line-height: 1.55; font-weight: 500; }
 .site-footer__col h4 { margin: 0 0 16px; font-size: 13px; font-weight: var(--fw-title); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; }
@@ -516,7 +504,6 @@ body.is-search-docked .site-header__search {
 }
 @media (min-width: 768px) and (max-width: 999px) {
   body.is-search-docked .site-header__inner {
-    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     row-gap: 8px;
   }
@@ -650,7 +637,6 @@ body.is-search-docked .site-header__search {
   .search-block--header .search-field { padding-inline: 7px; }
   .logo__img, .site-header .logo__img { height: 22px; }
   .site-footer__brand .logo__img { height: 26px; }
-  .site-footer__mark { width: 32px; height: 32px; }
   .mega-grid, .mega-grid--cities { grid-template-columns: 1fr; }
   .mega-footer__row { align-items: flex-start; }
   .mega-footer__links { display: grid; width: 100%; gap: 0; }
@@ -665,7 +651,6 @@ body.is-search-docked .site-header__search {
 @media (max-width: 359px) {
   .logo__img, .site-header .logo__img { height: 15px; }
   .site-footer__brand .logo__img { height: 26px; }
-  .site-footer__mark { width: 32px; height: 32px; }
 }
 `;
 
@@ -706,7 +691,6 @@ type AdminMenuTo =
   | "/admin/reviews"
   | "/admin/blog"
   | "/admin/messages"
-  | "/admin/bookings"
   | "/admin/accounts"
   | "/admin/finance"
   | "/admin/settings"
@@ -719,24 +703,13 @@ type MeMenuTo =
   | "/me/favorites"
   | "/me/profile"
   | "/me/clubs"
-  | "/me/finance"
   | "/me/blog"
-  | "/me/bookings"
   | "/me/settings";
-
-type ClubDeskMenuTo =
-  | "/me/clubs/$slug"
-  | "/me/clubs/$slug/trainers"
-  | "/me/clubs/$slug/finance"
-  | "/admin/clubs/$slug"
-  | "/admin/clubs/$slug/trainers"
-  | "/admin/clubs/$slug/finance";
 
 type HeaderMenuItem =
   | { id: string; label: string; icon: CabinetIcon; kind: "account"; to: AccountMenuTo }
   | { id: string; label: string; icon: CabinetIcon; kind: "admin"; to: AdminMenuTo }
-  | { id: string; label: string; icon: CabinetIcon; kind: "me"; to: MeMenuTo }
-  | { id: string; label: string; icon: CabinetIcon; kind: "club-desk"; to: ClubDeskMenuTo; params: { slug: string } };
+  | { id: string; label: string; icon: CabinetIcon; kind: "me"; to: MeMenuTo };
 
 const ACCOUNT_MENU: HeaderMenuItem[] = [
   { id: "profile", label: "Профиль", icon: "overview", kind: "account", to: "/account" },
@@ -770,9 +743,8 @@ const TRAINER_MENU: HeaderMenuItem[] = [
   { id: "overview", label: "Панель и статистика", icon: "overview", kind: "me", to: "/me" },
   { id: "profile", label: "Моя страница", icon: "trainers", kind: "me", to: "/me/profile" },
   { id: "clubs", label: "Мои клубы", icon: "accounts", kind: "me", to: "/me/clubs" },
+  { id: "blog", label: "Мой блог", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "messages", label: "Мои сообщения", icon: "messages", kind: "me", to: "/me/messages" },
-  { id: "bookings", label: "Мои записи", icon: "bookings", kind: "me", to: "/me/bookings" },
-  { id: "blog", label: "Мои статьи", icon: "blog", kind: "me", to: "/me/blog" },
   { id: "reviews", label: "Мои отзывы", icon: "reviews", kind: "me", to: "/me/reviews" },
   { id: "likes", label: "Мои лайкосы", icon: "likes", kind: "me", to: "/me/likes" },
   { id: "favorites", label: "Избранное", icon: "favorites", kind: "me", to: "/me/favorites" },
@@ -785,58 +757,24 @@ const ADMIN_MENU: HeaderMenuItem[] = [
   { id: "clubs", label: "Клубы", icon: "accounts", kind: "admin", to: "/admin/clubs" },
   { id: "welcomes", label: "Заявки", icon: "contacts", kind: "admin", to: "/admin/welcomes" },
   { id: "reviews", label: "Отзывы", icon: "reviews", kind: "admin", to: "/admin/reviews" },
-  { id: "blog", label: "Статьи", icon: "blog", kind: "admin", to: "/admin/blog" },
+  { id: "blog", label: "Блог", icon: "blog", kind: "admin", to: "/admin/blog" },
   { id: "messages", label: "Сообщения", icon: "messages", kind: "admin", to: "/admin/messages" },
-  { id: "bookings", label: "Мои записи", icon: "bookings", kind: "admin", to: "/admin/bookings" },
   { id: "accounts", label: "Аккаунты", icon: "accounts", kind: "admin", to: "/admin/accounts" },
+  { id: "finance", label: "Бухгалтерия", icon: "finance", kind: "admin", to: "/admin/finance" },
   { id: "settings", label: "Настройки", icon: "profile", kind: "admin", to: "/admin/settings" },
   { id: "site", label: "Сайт", icon: "site", kind: "admin", to: "/admin/site" },
 ];
 
-function withoutMine(label: string) {
-  const next = label.replace(/^(Мой|Мои|Моя)\s+/u, "");
-  return next.charAt(0).toLocaleUpperCase("ru") + next.slice(1);
-}
-
-function headerMenuFor(roles: UserRole[], ownedSlugs: string[], trainingClubs: boolean): HeaderMenuItem[] {
+function headerMenuFor(roles: UserRole[], ownedSlugs: string[]): HeaderMenuItem[] {
   if (isStaff(roles)) return ADMIN_MENU;
   if (hasAnyRole(roles, ["trainer", "club"])) {
-    const clubOnly = hasAnyRole(roles, ["club"]) && !hasAnyRole(roles, ["trainer"]);
-    return trainerMenu(ownedSlugs)
-      .filter((item) => {
-        if (item.id === "clubs") return hasAnyRole(roles, ["club"]) || trainingClubs;
-        if (item.id === "blog") return hasAnyRole(roles, ["trainer", "club"]);
-        return true;
-      })
-      .map((item) => (clubOnly ? { ...item, label: withoutMine(item.label) } : item));
+    return trainerMenu(ownedSlugs).filter((item) => {
+      if (item.id === "clubs") return hasAnyRole(roles, ["club"]);
+      if (item.id === "blog") return hasAnyRole(roles, ["trainer"]);
+      return true;
+    });
   }
   return ACCOUNT_MENU;
-}
-
-/** While the clubs section is open, the site menu lists every club, the same way the sidebar does. */
-function clubDeskMenu(
-  items: HeaderMenuItem[],
-  pathname: string,
-  staff: boolean,
-  clubs: Array<{ slug: string; name: string; city: string; address: string }>,
-): HeaderMenuItem[] {
-  const root = staff ? "/admin/clubs" : "/me/clubs";
-  if (pathname !== root && !pathname.startsWith(`${root}/`)) return items;
-  if (clubs.length === 0) return items;
-  const desk: HeaderMenuItem[] = clubs.map((club) => {
-    const face = clubOpenFace(club);
-    return {
-      id: `club-${club.slug}`,
-      label: [face.name, face.place].filter(Boolean).join(", "),
-      icon: "edit",
-      kind: "club-desk",
-      to: staff ? "/admin/clubs/$slug" : "/me/clubs/$slug",
-      params: { slug: club.slug },
-    };
-  });
-  const index = items.findIndex((item) => item.id === "clubs");
-  if (index < 0) return [...desk, ...items];
-  return [...items.slice(0, index + 1), ...desk, ...items.slice(index + 1)];
 }
 
 function trainerMenu(ownedSlugs: string[]) {
@@ -865,8 +803,8 @@ function menuCounts(
     reviewsPending?: number;
     blogPending?: number;
   },
-  trainer: { reviews?: number; likes?: number },
-  account: { reviews?: number },
+  trainer: { reviews?: number; likes?: number; bookings?: number },
+  account: { reviews?: number; bookings?: number },
 ): Record<string, number | undefined> {
   const messages = own + inbox;
   if (isStaff(roles))
@@ -881,26 +819,20 @@ function menuCounts(
       blog: staff.blogPending,
     };
   if (hasAnyRole(roles, ["trainer", "club"]))
-    return { messages, reviews: trainer.reviews, likes: trainer.likes, favorites };
-  return { messages, reviews: account.reviews, bookings: 0, favorites };
+    return { messages, reviews: trainer.reviews, likes: trainer.likes, bookings: trainer.bookings, favorites };
+  return { messages, reviews: account.reviews, bookings: account.bookings, favorites };
 }
 
 function HeaderMenuLink({
   item,
   count,
-  current,
   onNavigate,
 }: {
   item: HeaderMenuItem;
   count?: number;
-  current?: boolean;
   onNavigate: () => void;
 }) {
-  const props = {
-    className: current ? "account-menu__item is-current" : "account-menu__item",
-    onClick: onNavigate,
-    "aria-current": current ? ("page" as const) : undefined,
-  };
+  const props = { className: "account-menu__item", onClick: onNavigate };
   const hot = item.id === "messages";
   const body = (
     <>
@@ -913,19 +845,6 @@ function HeaderMenuLink({
       />
     </>
   );
-  if (item.kind === "club-desk") {
-    const exact = item.to === "/me/clubs/$slug" || item.to === "/admin/clubs/$slug";
-    return (
-      <Link
-        to={item.to}
-        params={item.params}
-        activeOptions={exact ? { exact: true } : undefined}
-        {...props}
-      >
-        {body}
-      </Link>
-    );
-  }
   if (item.kind === "me") {
     return (
       <Link to={item.to} activeOptions={item.to === "/me" ? { exact: true } : undefined} {...props}>
@@ -1000,7 +919,7 @@ function useTrainerMenuCounts(enabled: boolean, refresh: boolean) {
   const load = useServerFn(getTrainerMenuCountsFn);
   const loadRef = useRef(load);
   loadRef.current = load;
-  const [counts, setCounts] = useState<{ reviews?: number; likes?: number }>({});
+  const [counts, setCounts] = useState<{ reviews?: number; likes?: number; bookings?: number }>({});
 
   useEffect(() => {
     if (!enabled) return;
@@ -1031,7 +950,7 @@ function useAccountMenuCounts(enabled: boolean, refresh: boolean) {
   const load = useServerFn(getAccountMenuCountsFn);
   const loadRef = useRef(load);
   loadRef.current = load;
-  const [counts, setCounts] = useState<{ reviews?: number }>({});
+  const [counts, setCounts] = useState<{ reviews?: number; bookings?: number }>({});
 
   useEffect(() => {
     if (!enabled) return;
@@ -1069,8 +988,8 @@ function useCabinetMenuCounts() {
   const live = useCabinetLive();
   if (!live) return { trainer: null, account: null, staff: null };
   return {
-    trainer: { reviews: live.trainerReviews, likes: live.trainerLikes },
-    account: { reviews: live.accountReviews },
+    trainer: { reviews: live.trainerReviews, likes: live.trainerLikes, bookings: live.bookings },
+    account: { reviews: live.accountReviews, bookings: live.bookings },
     staff: live.staff,
   };
 }
@@ -1237,7 +1156,7 @@ function MegaCityLinks({ cities, onClose }: { cities: CityCatalogPage[]; onClose
 }
 
 function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => void }) {
-  const { user, favoriteKeys } = useRouteContext({ from: "__root__" });
+  const { user } = useRouteContext({ from: "__root__" });
   const staffCounts = useStaffMenuCounts(Boolean(user && isStaff(user.roles)));
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -1252,56 +1171,21 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
     Boolean(user && !isStaff(user.roles) && !hasAnyRole(user.roles, ["trainer", "club"])),
     open,
   );
-  const favorites = useOptionalFavorites();
+  const { keys, ready } = useFavorites();
   const face = useLiveAvatar(user?.id, user?.avatarPath);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const staff = isStaff(user?.roles ?? []);
-  const clubsRoot = staff ? "/admin/clubs" : "/me/clubs";
-  const clubsOpen = pathname === clubsRoot || pathname.startsWith(`${clubsRoot}/`);
-  const [clubMenu, setClubMenu] = useState<Array<{ slug: string; name: string; city: string; address: string }>>([]);
-  const [trainingClubs, setTrainingClubs] = useState(false);
   useEffect(() => {
     if (!menuOpen) setOpen(false);
   }, [menuOpen]);
-  useEffect(() => {
-    if (!clubsOpen) {
-      setClubMenu([]);
-      return;
-    }
-    let live = true;
-    const load = staff ? listAdminClubsFn() : listOwnClubsFn();
-    void load.then((clubs) => {
-      if (!live) return;
-      setClubMenu(clubs.map((club) => ({ slug: club.slug, name: club.name, city: club.city, address: club.address })));
-    });
-    return () => {
-      live = false;
-    };
-  }, [clubsOpen, staff]);
-  useEffect(() => {
-    if (!user || staff || !hasAnyRole(user.roles, ["trainer"])) {
-      setTrainingClubs(false);
-      return;
-    }
-    let live = true;
-    void listOwnTrainingClubsFn().then((clubs) => {
-      if (live) setTrainingClubs(clubs.length > 0);
-    });
-    return () => {
-      live = false;
-    };
-  }, [staff, user]);
   if (!user) return null;
 
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
   const label = user.nick || name || "Кабинет";
-  const items = clubDeskMenu(headerMenuFor(user.roles, messaging.ownedSlugs, trainingClubs), pathname, staff, clubMenu);
-  const openClubSlug = clubSlugFromPath(pathname, staff ? "/admin/clubs" : "/me/clubs");
+  const items = headerMenuFor(user.roles, messaging.ownedSlugs);
   const counts = menuCounts(
     user.roles,
     messaging.own,
     messaging.inbox,
-    favoriteBadgeCount(favorites, favoriteKeys),
+    ready ? keys.length : undefined,
     cabinetCounts.staff ?? staffCounts,
     cabinetCounts.trainer ?? trainerCounts,
     cabinetCounts.account ?? accountCounts,
@@ -1332,7 +1216,6 @@ function MegaAccount({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => 
               key={item.id}
               item={item}
               count={counts[item.id]}
-              current={item.kind === "club-desk" && item.params.slug === openClubSlug}
               onNavigate={onClose}
             />
           ))}
@@ -1785,10 +1668,7 @@ export function SiteFooter() {
         <div className="site-footer__inner">
           <div className="site-footer__grid">
             <div className="site-footer__brand">
-              <div className="site-footer__logo">
-                <img className="site-footer__mark" src="/brand/trenio-mark-circle.svg" alt="" width={36} height={36} />
-                <Logo />
-              </div>
+              <Logo />
               <p className="site-footer__tagline">
                 Поиск тренеров, клубов и спортивных занятий в Беларуси — индивидуально и в группе.
               </p>
@@ -1811,7 +1691,6 @@ export function SiteFooter() {
               <div className="site-footer__links">
                 <Link to="/join/trainer">Стать тренером</Link>
                 <Link to="/join/club">Добавить клуб</Link>
-                <Link to="/pricing">Тарифы клубам</Link>
                 <Link to="/me" activeOptions={{ exact: true }}>
                   Кабинет
                 </Link>

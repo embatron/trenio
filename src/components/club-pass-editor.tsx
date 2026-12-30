@@ -41,6 +41,7 @@ export function ClubPassEditor({
   onChange: (next: ClubPass[]) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [issue, setIssue] = useState("");
   const open = passes.find((item) => item.id === openId) ?? null;
@@ -57,7 +58,7 @@ export function ClubPassEditor({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmRemove, open]);
+  }, [confirmRemove, fresh, open]);
 
   function patch(id: string, next: Partial<ClubPass>) {
     onChange(
@@ -71,6 +72,14 @@ export function ClubPassEditor({
   }
 
   function close() {
+    if (fresh && open) {
+      onChange(passes.filter((item) => item.id !== open.id));
+      setIssue("");
+      setConfirmRemove(false);
+      setFresh(false);
+      setOpenId(null);
+      return;
+    }
     if (open && !clubPassBlank(open)) {
       const nextIssue = clubPassIssue(open);
       if (nextIssue) {
@@ -81,6 +90,7 @@ export function ClubPassEditor({
     if (open && clubPassBlank(open)) onChange(passes.filter((item) => item.id !== open.id));
     setIssue("");
     setConfirmRemove(false);
+    setFresh(false);
     setOpenId(null);
   }
 
@@ -95,6 +105,7 @@ export function ClubPassEditor({
     if (open && clubPassBlank(open)) onChange(passes.filter((item) => item.id !== open.id));
     setIssue("");
     setConfirmRemove(false);
+    setFresh(false);
     setOpenId(null);
   }
 
@@ -110,6 +121,7 @@ export function ClubPassEditor({
     const row = blankPass();
     onChange([...passes, row]);
     setIssue("");
+    setFresh(true);
     setOpenId(row.id);
   }
 
@@ -141,10 +153,17 @@ export function ClubPassEditor({
                 aria-label={label || "Новый абонемент"}
                 onClick={() => {
                   setIssue("");
+                  setFresh(false);
                   setOpenId(item.id);
                 }}
               >
                 <PassFace item={item} />
+                <span className="club-pass__edit" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 20h8" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />
+                  </svg>
+                </span>
               </button>
             </li>
           );
@@ -227,19 +246,25 @@ export function ClubPassEditor({
               >
                 Сохранить
               </button>
-              <button
-                type="button"
-                className="cabinet-form__ghost club-pass-editor__remove"
-                onClick={() => setConfirmRemove(true)}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 7h16" />
-                  <path d="M10 7V5h4v2" />
-                  <path d="M6 7l1 13h10l1-13" />
-                  <path d="M10 11v6M14 11v6" />
-                </svg>
-                Удалить абонемент
-              </button>
+              {fresh ? (
+                <button type="button" className="cabinet-form__ghost" onClick={close}>
+                  Отмена
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="cabinet-form__ghost club-pass-editor__remove"
+                  onClick={() => setConfirmRemove(true)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7h16" />
+                    <path d="M10 7V5h4v2" />
+                    <path d="M6 7l1 13h10l1-13" />
+                    <path d="M10 11v6M14 11v6" />
+                  </svg>
+                  Удалить абонемент
+                </button>
+              )}
             </div>
           </div>
         </CabinetModal>

@@ -1,10 +1,11 @@
-import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
+import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { DialogCloseButton } from "@/components/dialog-close";
 import { accountLikeLabel, canPlaceAccountLike } from "@/lib/catalog/account-like-rules";
 import { authErrorMessage, isAuthorizationRequired } from "@/lib/auth/errors";
+import { guestPagePath, loginHref } from "@/lib/auth/return-path";
 import { listClubLikeMarksFn, toggleClubLikeFn } from "@/lib/clubs/pulse";
 
 const THUMB_PATHS = [
@@ -62,13 +63,12 @@ export function ClubLikeButton({
   own?: boolean;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
-  const href = useRouterState({ select: (state) => state.location.href });
   const [liked, setLiked] = useState(false);
   const [count, setCount] = useState(initialCount);
   const [gate, setGate] = useState<Gate | null>(null);
   const pending = useRef(false);
   const allowed = Boolean(user && canPlaceAccountLike(user.roles));
-  const redirect = href.startsWith("/") ? href.split("#")[0].slice(0, 200) : "/";
+  const redirect = guestPagePath();
   const total = count > 0 ? accountLikeLabel(count) : "";
   const label = !user
     ? total ? `Войдите, чтобы поставить лайкос, ${total}` : "Войдите, чтобы поставить лайкос"
@@ -191,7 +191,13 @@ function LikeGate({ gate, redirect, onClose }: { gate: Gate; redirect: string; o
         <p>{gate.message}</p>
         <div className="like-gate__actions">
           {gate.login ? (
-            <Link className="like-gate__go" to="/auth/login" search={{ redirect }}>Войти</Link>
+            <a
+              className="like-gate__go"
+              href={loginHref(redirect)}
+              target={typeof window !== "undefined" && window.parent !== window ? "_top" : undefined}
+            >
+              Войти
+            </a>
           ) : (
             <button type="button" className="like-gate__go" onClick={onClose}>Закрыть</button>
           )}

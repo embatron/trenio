@@ -15,6 +15,8 @@ import { PhotoImage } from "@/components/photo-image";
 import { UserAvatar } from "@/components/user-avatar";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { guestPagePath, leaveForLogin } from "@/lib/auth/return-path";
+import { handleTrainerEmbedClick } from "@/lib/clubs/trainer-embed";
 import { isStaff } from "@/lib/auth/roles";
 import {
   trainerIntroPhrase,
@@ -1293,6 +1295,11 @@ function TrainerPage() {
   const reviewLabel = t.reviews.length === 0 ? "Сделать первый отзыв" : "Добавить отзыв";
   const staff = Boolean(user && isStaff(user.roles));
   const { sport: fromSport, embed } = Route.useSearch();
+  useEffect(() => {
+    if (!embed) return;
+    document.addEventListener("click", handleTrainerEmbedClick, true);
+    return () => document.removeEventListener("click", handleTrainerEmbedClick, true);
+  }, [embed]);
   const crumbSport = trainerBreadcrumbSport(
     { primarySport: t.primarySport, sports: t.sportRefs },
     fromSport,
@@ -2076,13 +2083,23 @@ function TrainerPage() {
                       )
                     ) : (
                       <div className="review-gate">
-                        <Link
-                          className="review-add"
-                          to="/auth/login"
-                          search={{ redirect: `/trainers/${t.slug}#reviews` }}
-                        >
-                          {reviewLabel}
-                        </Link>
+                        {embed ? (
+                          <button
+                            type="button"
+                            className="review-add"
+                            onClick={() => leaveForLogin(guestPagePath("#reviews"))}
+                          >
+                            {reviewLabel}
+                          </button>
+                        ) : (
+                          <Link
+                            className="review-add"
+                            to="/auth/login"
+                            search={{ redirect: `/trainers/${t.slug}#reviews` }}
+                          >
+                            {reviewLabel}
+                          </Link>
+                        )}
                         <p>
                           Отзыв можно оставить после регистрации. После входа вы вернётесь к этой
                           форме.

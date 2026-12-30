@@ -207,10 +207,8 @@ const CSS = `
 .club-schedule__empty { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 .club-panel p { margin: 0; line-height: 1.65; white-space: pre-wrap; }
 .club-panel { min-width: 0; }
-.club-offers { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.club-offers li { display: grid; gap: 4px; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); }
-.club-offers strong { color: var(--dark); font-weight: var(--fw-title); }
-.club-offers p { margin: 0; color: var(--text); font-size: 15px; line-height: 1.45; white-space: normal; }
+.club-faq { min-width: 0; }
+.club-faq h2 { margin: 0 0 14px; color: var(--dark); font-size: 18px; }
 .club-passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
 .club-passes-rest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
 .club-passes-rest.is-open { grid-template-rows: 1fr; }
@@ -343,7 +341,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .club-jump a, .club-fold__body, .club-fold__chevron { transition: none; }
 }
-#club-about, #club-promos, #club-trainers, #club-prices, #club-schedule, #club-posts, #reviews, #club-faq, #club-book { scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 12px); }
+#club-about, #club-trainers, #club-prices, #club-schedule, #club-posts, #reviews, #club-faq, #club-book { scroll-margin-top: calc(var(--header-h, var(--header-clearance)) + 12px); }
 .club-contact { position: static; }
 .club-book, .club-contact .profile-message-cta { width: 100%; min-height: 44px; margin: 0; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: var(--fw-title); line-height: 1; text-decoration: none; cursor: pointer; transition: background 0.18s ease, transform 0.18s ease; }
 .club-sheet__actions { grid-column: 1 / -1; grid-row: auto; justify-self: start; align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 8px; max-width: 100%; min-width: 0; }
@@ -888,7 +886,8 @@ function ClubPage() {
   const { trainer: openTrainer } = Route.useSearch();
   const navigate = useNavigate();
   const { user } = useRouteContext({ from: "__root__" });
-  const opened = trainers.find((row) => row.slug === openTrainer) ?? null;
+  const listed = trainers.find((row) => row.slug === openTrainer) ?? null;
+  const opened = openTrainer ? { slug: openTrainer, name: listed?.name ?? "" } : null;
   const photos =
     club.photos.length > 0 ? club.photos : [{ path: clubCover(club), caption: "" }];
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -1014,7 +1013,6 @@ function ClubPage() {
   const showReviews = reviews.summary.reviewCount > 0 || !confirmed;
   const jump = [
     { id: "club-about", label: "О нас" },
-    club.promotions.length > 0 ? { id: "club-promos", label: "Акции" } : null,
     trainers.length > 0 ? { id: "club-trainers", label: "Тренеры" } : null,
     showPrices ? { id: "club-prices", label: "Абонементы и цены" } : null,
     showSchedule ? { id: "club-schedule", label: "Группы и расписание" } : null,
@@ -1284,25 +1282,17 @@ function ClubPage() {
             prevLabel="Предыдущее фото"
             nextLabel="Следующее фото"
           />
-              {club.promotions.length > 0 ? (
-                <section className="club-panel" id="club-promos" aria-labelledby="club-offers-title">
-                  <h2 id="club-offers-title">Акции</h2>
-                  <ul className="club-offers">
-                    {club.promotions.map((item) => (
-                      <li key={item.id}>
-                        <strong>{item.title}</strong>
-                        {item.text ? <p>{item.text}</p> : null}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
               <ClubTrainerList
                 trainers={trainers}
                 clubSlug={club.slug}
                 clubTrusted={club.trusted !== false}
                 onOpen={(slug) => {
-                  void navigate({ to: "/clubs/$slug", params: { slug: club.slug }, search: { trainer: slug } });
+                  void navigate({
+                    to: "/clubs/$slug",
+                    params: { slug: club.slug },
+                    search: { trainer: slug },
+                    resetScroll: false,
+                  });
                 }}
               />
               {showPrices ? (
@@ -1322,9 +1312,10 @@ function ClubPage() {
               ) : null}
               {showReviews ? <ClubReviewSection slug={club.slug} state={reviews} signedIn={Boolean(user)} /> : null}
               {club.questions.length > 0 ? (
-                <section className="club-panel" id="club-faq" aria-labelledby="club-faq-title">
+                <section className="club-faq" id="club-faq" aria-labelledby="club-faq-title">
                   <h2 id="club-faq-title">Вопросы и ответы</h2>
                   <SiteFaq
+                    className="faq-grid--club"
                     items={club.questions.map((item) => ({
                       id: item.id,
                       q: item.question,
@@ -1418,7 +1409,20 @@ function ClubPage() {
           slug={opened.slug}
           name={opened.name}
           onClose={() => {
-            void navigate({ to: "/clubs/$slug", params: { slug: club.slug }, search: {} });
+            void navigate({
+              to: "/clubs/$slug",
+              params: { slug: club.slug },
+              search: {},
+              resetScroll: false,
+            });
+          }}
+          onTrainer={(trainer) => {
+            void navigate({
+              to: "/clubs/$slug",
+              params: { slug: club.slug },
+              search: { trainer },
+              resetScroll: false,
+            });
           }}
         />
       ) : null}

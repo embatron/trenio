@@ -1,8 +1,9 @@
-import { useRouteContext } from "@tanstack/react-router";
+import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
 import { DirectMark } from "@/components/messages/direct-mark";
 import { UnconfirmedContactDialog } from "@/components/messages/unconfirmed-contact-dialog";
+import { leaveForLogin } from "@/lib/auth/return-path";
 import { directMessageHref } from "@/lib/auth/roles";
 import { profileDirectLabel } from "@/lib/catalog/unlisted-trainer";
 import { recordTrainerContactClick } from "@/lib/catalog/trainer-contact-client";
@@ -33,6 +34,12 @@ function DirectMessageLink({
   about?: string;
 }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
+  const embed = useRouterState({
+    select: (state) => {
+      const value = (state.location.search as { embed?: unknown }).embed;
+      return value === 1 || value === "1";
+    },
+  });
   const [open, setOpen] = useState(false);
   if (locked && ask) {
     return (
@@ -73,16 +80,21 @@ function DirectMessageLink({
   const href = user
     ? directMessageHref(user.roles, slug, about)
     : `/auth/login?redirect=${encodeURIComponent(thread)}`;
+  const framed = embed || (typeof window !== "undefined" && window.parent !== window);
   return (
     <a
       className={className}
       href={href}
-      target="_blank"
+      target={user || !framed ? "_blank" : "_top"}
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
       onClick={(event) => {
         event.stopPropagation();
+        if (!user && framed) {
+          event.preventDefault();
+          leaveForLogin(thread);
+        }
         if (track === "club") recordClubContactClick(slug, "message");
         else recordTrainerContactClick(slug, "message");
       }}

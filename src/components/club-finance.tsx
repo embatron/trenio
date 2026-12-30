@@ -24,11 +24,6 @@ export function ClubAccountBooks({ accounts, staff }: { accounts: ClubFinanceAcc
     <section className="cabinet-card">
       <style>{`.club-book-date { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 16px; } .club-book-account { display: grid; gap: 12px; } .club-book-account + .club-book-account { margin-top: 24px; }`}</style>
       <h2>Бухгалтерия</h2>
-      <p className="cabinet-note">
-        {staff
-          ? "Тариф стоит на аккаунте и покрывает все клубы этого владельца."
-          : "Тариф вашего аккаунта покрывает все ваши клубы. Дату ставит сотрудник."}
-      </p>
       {accounts.length === 0 ? (
         <p className="cabinet-empty">Клубов пока нет.</p>
       ) : (

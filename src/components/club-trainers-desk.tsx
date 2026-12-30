@@ -21,9 +21,6 @@ export function ClubTrainersDesk({
     <section className="cabinet-card">
       <style dangerouslySetInnerHTML={{ __html: CLUB_TRAINER_CSS }} />
       <h2>Тренеры клуба</h2>
-      <p className="cabinet-note">
-        Здесь стоят тренеры, указанные на странице этого клуба. Привязка идёт к аккаунту клуба, а на страницу конкретного клуба тренера можно поставить или не ставить. С публичной страницы клуба тренеру написать нельзя: на карточке остаётся «Записаться», и она открывает диалог с клубом.
-      </p>
       {mayWrite ? (
         <>
           <ClubTrainerAddLink home={home} slug={slug} />
@@ -34,9 +31,7 @@ export function ClubTrainersDesk({
           )}
           <ClubTrainerEditor slug={slug} staff={staff} />
         </>
-      ) : (
-        <p className="cabinet-note">Тренеров ведёт владелец или менеджер клуба.</p>
-      )}
+      ) : null}
     </section>
   );
 }

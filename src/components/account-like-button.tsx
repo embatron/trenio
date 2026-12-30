@@ -1,4 +1,4 @@
-import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
+import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -6,6 +6,7 @@ import { useAccountLikes } from "@/components/account-likes-store";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { accountLikeLabel, canPlaceAccountLike } from "@/lib/catalog/account-like-rules";
 import { authErrorMessage, isAuthorizationRequired } from "@/lib/auth/errors";
+import { guestPagePath, loginHref } from "@/lib/auth/return-path";
 
 const THUMB_PATHS = [
   "M7 10v12",
@@ -46,7 +47,6 @@ function LikeFace({ count }: { count: number }) {
 export function AccountLikeButton({ slug, className }: { slug: string; className: string }) {
   const { user, messaging } = useRouteContext({ from: "__root__" });
   const { marks, counts, toggle } = useAccountLikes();
-  const href = useRouterState({ select: (state) => state.location.href });
   const mark = marks.find((item) => item.slug === slug);
   const count = counts[slug] ?? mark?.count ?? 0;
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
@@ -55,7 +55,7 @@ export function AccountLikeButton({ slug, className }: { slug: string; className
   const pending = useRef(false);
   const allowed = Boolean(user && canPlaceAccountLike(user.roles));
   const own = messaging.ownedSlugs.includes(slug);
-  const redirect = href.startsWith("/") ? href.split("#")[0].slice(0, 200) : "/";
+  const redirect = guestPagePath();
   const total = count > 0 ? accountLikeLabel(count) : "";
   const label = !user
     ? total ? `Войдите, чтобы поставить лайкос, ${total}` : "Войдите, чтобы поставить лайкос"
@@ -150,7 +150,13 @@ function LikeGate({ gate, redirect, onClose }: { gate: Gate; redirect: string; o
         <p>{gate.message}</p>
         <div className="like-gate__actions">
           {gate.login ? (
-            <Link className="like-gate__go" to="/auth/login" search={{ redirect }}>Войти</Link>
+            <a
+              className="like-gate__go"
+              href={loginHref(redirect)}
+              target={typeof window !== "undefined" && window.parent !== window ? "_top" : undefined}
+            >
+              Войти
+            </a>
           ) : (
             <button type="button" className="like-gate__go" onClick={onClose}>Закрыть</button>
           )}

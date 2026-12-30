@@ -58,6 +58,7 @@ function OwnClubsPage() {
   const { clubs, trainingClubs = [] } = meRoute.useLoaderData();
   const { user } = useRouteContext({ from: "__root__" });
   const clubAccount = Boolean(user && hasAnyRole(user.roles, ["club"]));
+  const canAddClub = clubAccount && (clubs.length === 0 || clubs.some((club) => club.membershipRole === "owner"));
   const ownedSlugs = new Set(clubs.map((club) => club.slug));
   const training = trainingClubs.filter((club) => !ownedSlugs.has(club.slug));
   const router = useRouter();
@@ -88,7 +89,7 @@ function OwnClubsPage() {
     <section className="cabinet-card">
       <h2 className="club-list__title">
         <span>Мои клубы</span>
-        {clubAccount ? (
+        {canAddClub ? (
           <Link className="cabinet-form__submit" to="/me/clubs/new">
             Добавить клуб
           </Link>
@@ -113,7 +114,7 @@ function OwnClubsPage() {
             <tbody>
               {clubs.map((club) => {
                 const face = clubFace(club);
-                const canCopy = club.membershipRole === "owner" || club.membershipRole === "manager";
+                const canCopy = club.membershipRole === "owner";
                 return (
                   <tr key={club.id}>
                     <td data-label="Клуб">

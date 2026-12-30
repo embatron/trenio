@@ -147,7 +147,11 @@ export function CatalogTrainerCard({
       <div className="trainer-card__body">
         <div className="trainer-card__head">
           <h3 className="trainer-card__name">
-            <TrainerName firstName={trainer.firstName} lastName={trainer.lastName} />
+            <TrainerName
+              firstName={trainer.firstName}
+              lastName={trainer.lastName}
+              mark={<AccountSeal trusted={shownTrusted} className="trainer-card__seal" />}
+            />
           </h3>
         </div>
         <p className="trainer-card__sport">
@@ -171,7 +175,6 @@ export function CatalogTrainerCard({
           </span>
           <span className="trainer-card__marks">
             <TrainerRating rating={shownRating} reviews={shownReviews} trusted={shownTrusted} />
-            <AccountSeal trusted={shownTrusted} className="trainer-card__seal" />
           </span>
         </div>
         {talk ? (

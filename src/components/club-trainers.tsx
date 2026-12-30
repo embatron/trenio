@@ -138,9 +138,6 @@ export function ClubTrainerEditor({
 
   return (
     <div className="club-trainer-edit">
-      <p className="cabinet-note">
-        После подтверждения в сообщениях тренер будет привязан к аккаунту клуба. На страницу этого клуба его можно поставить отдельно. Карточка остаётся его.
-      </p>
       <div className="club-trainer-edit__find">
         <input
           value={query}

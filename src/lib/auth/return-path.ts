@@ -54,12 +54,49 @@ export function loginHref(returnPath?: string | null): string {
   return `/auth/login?redirect=${encodeURIComponent(next)}`;
 }
 
+/** Club page that framed a trainer embed, including the open `trainer` query. */
+export function framedClubPath(hash = ""): string | null {
+  if (typeof window === "undefined" || window.parent === window) return null;
+  try {
+    const parent = window.parent.location;
+    if (!parent.pathname.startsWith("/clubs/")) return null;
+    const path = `${parent.pathname}${parent.search}`;
+    const mark = hash ? (hash.startsWith("#") ? hash : `#${hash}`) : "";
+    return safeReturnPath(`${path}${mark}`) ?? safeReturnPath(path);
+  } catch {
+    return null;
+  }
+}
+
+/** Page a guest should return to. A trainer embed returns the club page that opened it. */
+export function guestPagePath(hash = ""): string {
+  const framed = framedClubPath(hash);
+  if (framed) return framed;
+  if (typeof window === "undefined") return "/";
+  const path = `${window.location.pathname}${window.location.search}`;
+  const mark = hash ? (hash.startsWith("#") ? hash : `#${hash}`) : "";
+  return safeReturnPath(`${path}${mark}`) ?? safeReturnPath(path) ?? "/";
+}
+
+/** Leave this window, or the club page around a trainer embed, for the login form. */
+export function leaveForLogin(returnPath: string): void {
+  if (typeof window === "undefined") return;
+  const href = loginHref(returnPath);
+  const top = window.top;
+  if (top && top !== window) {
+    top.location.assign(href);
+    return;
+  }
+  window.location.assign(href);
+}
+
 /** Leave the current page for the login form. No-op on the server and on auth pages. */
 export function redirectToLogin(): boolean {
   if (typeof window === "undefined") return false;
-  const here = `${window.location.pathname}${window.location.search}`;
+  if (window.location.pathname.startsWith("/auth/")) return false;
+  const here = framedClubPath() ?? `${window.location.pathname}${window.location.search}`;
   if (here.startsWith("/auth/")) return false;
-  window.location.assign(loginHref(here));
+  leaveForLogin(here);
   return true;
 }
 

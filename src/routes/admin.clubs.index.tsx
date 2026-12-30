@@ -42,9 +42,6 @@ function AdminClubsPage() {
           Добавить клуб
         </Link>
       </h2>
-      <p className="cabinet-note cabinet-note--lede">
-        Реальные клубы и секции каталога: владелец, статус и предпросмотр. {clubs.length}
-      </p>
       <AuthAlert message={error} />
       <div className="cabinet-table-wrap">
         <table className="cabinet-table cabinet-table--club">

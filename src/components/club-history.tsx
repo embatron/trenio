@@ -53,7 +53,6 @@ export function ClubHistory({ slug }: { slug: string }) {
 
   return (
     <div className="club-history">
-      <p className="cabinet-note">Хранятся последние 200 ревизий карточки. Журнал действий не стирается.</p>
       {error ? <p className="cabinet-form__error">{error}</p> : null}
       <h4 className="club-history__title">Действия</h4>
       {actions.length === 0 ? (
