@@ -5,8 +5,21 @@ import { AuthStyles } from "@/components/auth-styles";
 import { HoneypotField, honeypotFromForm } from "@/components/auth/honeypot-field";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { CabinetNotice, CabinetStyles } from "@/components/cabinet";
+import {
+  CabinetStepNav,
+  CabinetSteps,
+  cabinetNextLabel,
+  canOpenCabinetStep,
+  stepShift,
+  type CabinetStep,
+} from "@/components/cabinet-steps";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { TrainerCardFields, type TrainerCardValues } from "@/components/trainer-card-fields";
+import {
+  TRAINER_PROFILE_SECTIONS,
+  TrainerCardFields,
+  trainerFilledSteps,
+  type TrainerCardValues,
+} from "@/components/trainer-card-fields";
 import { storedBelarusPhone } from "@/lib/auth/phone";
 import { MAX_TRAINER_SPORTS } from "@/lib/catalog/sport-taxonomy";
 import { AuthAlert, useAuthServerFn, useAuthSubmit } from "@/lib/auth/use-auth-form";
@@ -67,6 +80,8 @@ function TrainerAccountPage() {
         .join-account .join-basics { display: grid; gap: 16px; }
         .join-account .join-basics > div { display: grid; gap: 6px; }
         .join-account .cabinet-form { padding: 0; }
+        .join-account .cabinet-steps { margin: 0 0 8px; }
+        .join-account .cabinet-step-nav { margin-top: 8px; }
         .join-account .auth-check { align-items: center; min-height: 44px; }
         .join-account .auth-check input { width: 22px; height: 22px; margin-top: 0; flex: 0 0 auto; }
         .join-account .auth-foot a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -103,6 +118,51 @@ function SignupForm() {
   const [bioInvalid, setBioInvalid] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [popup, setPopup] = useState(false);
+  const steps = joinTrainerSteps();
+  const [step, setStep] = useState(steps[0].id);
+  const [skipDocs, setSkipDocs] = useState(false);
+  const stepIndex = Math.max(0, steps.findIndex((item) => item.id === step));
+  const currentStep = steps[stepIndex]?.id ?? steps[0].id;
+  const lastStep = stepIndex === steps.length - 1;
+  const filledSteps = trainerFilledSteps({
+    photos: basics.photos.length,
+    certificates: basics.certificates.length,
+    values: basics,
+    phone: basics.phone,
+    accountFilled: Boolean(firstName.trim() || lastName.trim() || email.trim() || password || passwordConfirm || privacy),
+  });
+  const accountReady =
+    Boolean(firstName.trim()) &&
+    Boolean(email.trim()) &&
+    password.length >= 8 &&
+    password === passwordConfirm &&
+    privacy;
+
+  function stepReady(id: string, skippedDocs = skipDocs) {
+    return joinStepReady(id, {
+      accountReady,
+      basics,
+      skipDocs: skippedDocs,
+    });
+  }
+
+  function goStep(id: string, skippedDocs = skipDocs) {
+    if (!canOpenCabinetStep(steps, id, currentStep, (stepId) => stepReady(stepId, skippedDocs))) return;
+    setError(null);
+    setStep(id);
+  }
+
+  function advance() {
+    const issue = joinStepIssue(currentStep, { accountReady, basics, signup: true, firstName, email, password, passwordConfirm, privacy });
+    if (issue) {
+      setBioInvalid(issue === "Напишите, как вас представить.");
+      setError(issue);
+      return;
+    }
+    const skippedDocs = currentStep === "trainer-docs" && basics.certificates.length < 1 ? true : skipDocs;
+    if (skippedDocs) setSkipDocs(true);
+    goStep(stepShift(steps, currentStep, 1), skippedDocs);
+  }
 
   return (
     <>
@@ -110,17 +170,39 @@ function SignupForm() {
       className="auth-form"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!lastStep) {
+          advance();
+          return;
+        }
+        if (!firstName.trim()) {
+          goStep("join-account");
+          setError("Укажите имя.");
+          return;
+        }
+        if (!email.trim()) {
+          goStep("join-account");
+          setError("Укажите почту.");
+          return;
+        }
+        if (password.length < 8) {
+          goStep("join-account");
+          setError("Пароль не короче 8 символов.");
+          return;
+        }
         if (password !== passwordConfirm) {
+          goStep("join-account");
           setError("Пароли не совпадают.");
           return;
         }
         if (!privacy) {
+          goStep("join-account");
           setError("Примите политику конфиденциальности.");
           return;
         }
         const basicsError = validateBasics(basics);
         setBioInvalid(basicsError === "Напишите, как вас представить.");
         if (basicsError) {
+          goStep(stepForBasicsError(basicsError));
           setError(basicsError);
           return;
         }
@@ -151,44 +233,63 @@ function SignupForm() {
       {notice ? <p className="auth-alert auth-alert--note">{notice}</p> : null}
       {notice ? null : (
         <>
-          <NameFields
-            firstName={firstName}
-            lastName={lastName}
-            onFirst={setFirstName}
-            onLast={setLastName}
-          />
+          <CabinetSteps steps={steps} current={currentStep} marked={filledSteps} ready={stepReady} onChange={goStep} />
+          <div hidden={currentStep !== "join-account"}>
+            <NameFields
+              firstName={firstName}
+              lastName={lastName}
+              onFirst={setFirstName}
+              onLast={setLastName}
+            />
+            <label className="auth-field">
+              <span className="auth-field__label">Email</span>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <PasswordFields
+              password={password}
+              passwordConfirm={passwordConfirm}
+              show={showPassword}
+              onPassword={setPassword}
+              onConfirm={setPasswordConfirm}
+              onToggle={() => setShowPassword((value) => !value)}
+            />
+            <PrivacyConsent privacy={privacy} onPrivacy={setPrivacy} />
+          </div>
           <ProfileFields
             values={basics}
             bioInvalid={bioInvalid}
+            section={
+              currentStep === "join-account"
+                ? undefined
+                : (currentStep as (typeof TRAINER_PROFILE_SECTIONS)[number]["id"])
+            }
+            hidden={currentStep === "join-account"}
             onChange={(next) => {
               if (reviewPlainText(next.bio)) setBioInvalid(false);
               setBasics(next);
             }}
           />
-          <label className="auth-field">
-            <span className="auth-field__label">Email</span>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              inputMode="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          <PasswordFields
-            password={password}
-            passwordConfirm={passwordConfirm}
-            show={showPassword}
-            onPassword={setPassword}
-            onConfirm={setPasswordConfirm}
-            onToggle={() => setShowPassword((value) => !value)}
+          <CabinetStepNav
+            onBack={stepIndex > 0 ? () => goStep(stepShift(steps, currentStep, -1)) : undefined}
+            onNext={lastStep ? undefined : advance}
+            nextLabel={cabinetNextLabel(
+              steps.find((item) => item.id === currentStep),
+              currentStep === "trainer-docs" ? basics.certificates.length > 0 : true,
+            )}
           />
-          <PrivacyConsent privacy={privacy} onPrivacy={setPrivacy} />
-          <button type="submit" className="auth-submit" disabled={pending}>
-            {pending ? "Создание…" : "Создать аккаунт"}
-          </button>
+          {lastStep ? (
+            <button type="submit" className="auth-submit" disabled={pending}>
+              {pending ? "Создание…" : "Создать аккаунт"}
+            </button>
+          ) : null}
         </>
       )}
     </form>
@@ -216,15 +317,61 @@ function UpgradeForm({ firstName: initialFirst, lastName: initialLast }: { first
   const [basics, setBasics] = useState(emptyBasics);
   const [bioInvalid, setBioInvalid] = useState(false);
   const { error, pending, run, redirectTo, setError } = useAuthSubmit();
+  const steps = joinTrainerSteps();
+  const [step, setStep] = useState(steps[0].id);
+  const [skipDocs, setSkipDocs] = useState(false);
+  const stepIndex = Math.max(0, steps.findIndex((item) => item.id === step));
+  const currentStep = steps[stepIndex]?.id ?? steps[0].id;
+  const lastStep = stepIndex === steps.length - 1;
+  const filledSteps = trainerFilledSteps({
+    photos: basics.photos.length,
+    certificates: basics.certificates.length,
+    values: basics,
+    phone: basics.phone,
+    accountFilled: Boolean(firstName.trim() || lastName.trim()),
+  });
+  const accountReady = Boolean(firstName.trim());
+
+  function stepReady(id: string, skippedDocs = skipDocs) {
+    return joinStepReady(id, { accountReady, basics, skipDocs: skippedDocs });
+  }
+
+  function goStep(id: string, skippedDocs = skipDocs) {
+    if (!canOpenCabinetStep(steps, id, currentStep, (stepId) => stepReady(stepId, skippedDocs))) return;
+    setError(null);
+    setStep(id);
+  }
+
+  function advance() {
+    const issue = joinStepIssue(currentStep, { accountReady, basics, signup: false, firstName });
+    if (issue) {
+      setBioInvalid(issue === "Напишите, как вас представить.");
+      setError(issue);
+      return;
+    }
+    const skippedDocs = currentStep === "trainer-docs" && basics.certificates.length < 1 ? true : skipDocs;
+    if (skippedDocs) setSkipDocs(true);
+    goStep(stepShift(steps, currentStep, 1), skippedDocs);
+  }
 
   return (
     <form
       className="auth-form"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!lastStep) {
+          advance();
+          return;
+        }
+        if (!firstName.trim()) {
+          goStep("join-account");
+          setError("Укажите имя.");
+          return;
+        }
         const basicsError = validateBasics(basics);
         setBioInvalid(basicsError === "Напишите, как вас представить.");
         if (basicsError) {
+          goStep(stepForBasicsError(basicsError));
           setError(basicsError);
           return;
         }
@@ -240,18 +387,37 @@ function UpgradeForm({ firstName: initialFirst, lastName: initialLast }: { first
     >
       <AuthAlert message={error} />
       <p className="auth-sub">Этот аккаунт станет кабинетом тренера. Instagram не нужен.</p>
-      <NameFields firstName={firstName} lastName={lastName} onFirst={setFirstName} onLast={setLastName} />
+      <CabinetSteps steps={steps} current={currentStep} marked={filledSteps} ready={stepReady} onChange={goStep} />
+      <div hidden={currentStep !== "join-account"}>
+        <NameFields firstName={firstName} lastName={lastName} onFirst={setFirstName} onLast={setLastName} />
+      </div>
       <ProfileFields
         values={basics}
         bioInvalid={bioInvalid}
+        section={
+          currentStep === "join-account"
+            ? undefined
+            : (currentStep as (typeof TRAINER_PROFILE_SECTIONS)[number]["id"])
+        }
+        hidden={currentStep === "join-account"}
         onChange={(next) => {
           if (reviewPlainText(next.bio)) setBioInvalid(false);
           setBasics(next);
         }}
       />
-      <button type="submit" className="auth-submit" disabled={pending}>
-        {pending ? "Открываем…" : "Открыть кабинет тренера"}
-      </button>
+      <CabinetStepNav
+        onBack={stepIndex > 0 ? () => goStep(stepShift(steps, currentStep, -1)) : undefined}
+        onNext={lastStep ? undefined : advance}
+        nextLabel={cabinetNextLabel(
+          steps.find((item) => item.id === currentStep),
+          currentStep === "trainer-docs" ? basics.certificates.length > 0 : true,
+        )}
+      />
+      {lastStep ? (
+        <button type="submit" className="auth-submit" disabled={pending}>
+          {pending ? "Открываем…" : "Открыть кабинет тренера"}
+        </button>
+      ) : null}
     </form>
   );
 }
@@ -367,6 +533,84 @@ const emptyBasics: JoinProfile = {
   certificates: [],
 };
 
+/** `crypto.randomUUID` is missing on plain http, including trenio.local. */
+function signupRowId() {
+  const source = globalThis.crypto;
+  if (typeof source?.randomUUID === "function") return source.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof source?.getRandomValues === "function") source.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function joinTrainerSteps(): CabinetStep[] {
+  return [
+    { id: "join-account", label: "Аккаунт", required: true },
+    { id: "trainer-photos", label: "Фото", required: true },
+    { id: "trainer-main", label: "Основное", required: true },
+    { id: "trainer-docs", label: "Документы", skippable: true },
+    { id: "trainer-work", label: "Тренировки", required: true },
+    { id: "trainer-places", label: "Адреса", required: true },
+    { id: "trainer-contacts", label: "Контакты" },
+  ];
+}
+
+function joinStepReady(
+  id: string,
+  input: { accountReady: boolean; basics: JoinProfile; skipDocs: boolean },
+) {
+  if (id === "join-account") return input.accountReady;
+  if (id === "trainer-photos") return input.basics.photos.length > 0;
+  if (id === "trainer-main") {
+    return Boolean(reviewPlainText(input.basics.bio)) && input.basics.sportSlugs.length > 0;
+  }
+  if (id === "trainer-docs") return input.basics.certificates.length > 0 || input.skipDocs;
+  if (id === "trainer-work") {
+    return input.basics.formats.length > 0 && input.basics.audiences.length > 0;
+  }
+  if (id === "trainer-places") return Boolean(input.basics.city.trim());
+  return true;
+}
+
+function joinStepIssue(
+  id: string,
+  input: {
+    accountReady: boolean;
+    basics: JoinProfile;
+    signup: boolean;
+    firstName: string;
+    email?: string;
+    password?: string;
+    passwordConfirm?: string;
+    privacy?: boolean;
+  },
+) {
+  if (id === "join-account") {
+    if (!input.firstName.trim()) return "Укажите имя.";
+    if (input.signup) {
+      if (!input.email?.trim()) return "Укажите почту.";
+      if ((input.password ?? "").length < 8) return "Пароль не короче 8 символов.";
+      if (input.password !== input.passwordConfirm) return "Пароли не совпадают.";
+      if (!input.privacy) return "Примите политику конфиденциальности.";
+    }
+    return null;
+  }
+  if (id === "trainer-photos" && input.basics.photos.length < 1) return "Загрузите хотя бы одно фото.";
+  if (id === "trainer-main" && !reviewPlainText(input.basics.bio)) return "Напишите, как вас представить.";
+  if (id === "trainer-main" && input.basics.sportSlugs.length < 1) return "Выберите хотя бы один вид спорта.";
+  if (id === "trainer-work") {
+    if (input.basics.formats.length < 1) return "Выберите формат тренировок.";
+    if (input.basics.audiences.length < 1) return "Выберите, с кем вы работаете.";
+  }
+  if (id === "trainer-places" && !input.basics.city.trim()) {
+    return "Выберите город из списка населённых пунктов Беларуси.";
+  }
+  return null;
+}
+
 function validateBasics(values: JoinProfile): string | null {
   if (!reviewPlainText(values.bio)) return "Напишите, как вас представить.";
   if (values.sportSlugs.length < 1) return "Выберите хотя бы один вид спорта.";
@@ -380,6 +624,15 @@ function validateBasics(values: JoinProfile): string | null {
     return "Введите мобильный номер Беларуси или оставьте поле пустым.";
   }
   return null;
+}
+
+function stepForBasicsError(message: string) {
+  if (message.includes("фото")) return "trainer-photos";
+  if (message.includes("представить") || message.includes("спорт")) return "trainer-main";
+  if (message.includes("формат") || message.includes("работаете")) return "trainer-work";
+  if (message.includes("город")) return "trainer-places";
+  if (message.includes("номер")) return "trainer-contacts";
+  return "trainer-main";
 }
 
 function profilePayload(values: JoinProfile) {
@@ -416,10 +669,14 @@ function profilePayload(values: JoinProfile) {
 function ProfileFields({
   values,
   bioInvalid,
+  section,
+  hidden,
   onChange,
 }: {
   values: JoinProfile;
   bioInvalid: boolean;
+  section?: (typeof TRAINER_PROFILE_SECTIONS)[number]["id"];
+  hidden?: boolean;
   onChange: (values: JoinProfile) => void;
 }) {
   const latest = useRef(values);
@@ -430,12 +687,13 @@ function ProfileFields({
     onChange(next);
   }
   return (
-    <div className="cabinet-form">
+    <div className="cabinet-form" hidden={hidden}>
     <TrainerCardFields
       signup
       priceLabel="Сколько у меня стоит персональная тренировка, BYN?"
       values={values}
       bioInvalid={bioInvalid}
+      section={section}
       onChange={(next) => {
         const { photos: _photos, certificates: _certificates, phone: _phone, ...rest } = next as JoinProfile;
         commit(rest);
@@ -444,7 +702,7 @@ function ProfileFields({
       photos={{
         initial: values.photos.map((item) => item.path),
         onUpload: async (image) => {
-          const path = `/signup-photo/${crypto.randomUUID()}`;
+          const path = `/signup-photo/${signupRowId()}`;
           commit({ photos: [...latest.current.photos, { path, image }] });
           return path;
         },
@@ -462,7 +720,7 @@ function ProfileFields({
       certificates={{
         initial: values.certificates.map((item) => ({ path: item.path, caption: item.caption })),
         onUpload: async (file, caption) => {
-          const path = `/signup-certificate/${crypto.randomUUID()}`;
+          const path = `/signup-certificate/${signupRowId()}`;
           commit({
             certificates: [...latest.current.certificates, { path, caption, fileName: file.name, dataUrl: file.dataUrl }],
           });

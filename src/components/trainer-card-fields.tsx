@@ -11,6 +11,8 @@ import { TrainerMediaField } from "@/components/trainer-media-field";
 import { MAX_TRAINER_PHOTOS } from "@/lib/admin/trainers";
 import type { TrainerCertificate } from "@/lib/catalog/certificate-file";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { visibleAccountEmail } from "@/lib/auth/pending-email";
+import { reviewPlainText } from "@/lib/catalog/review-html";
 import { ContactStatusMark } from "@/components/trainer-contact-status";
 import { BY_PHONE_COUNTRY_PREFIX, constrainBelarusPhoneInput } from "@/lib/auth/phone";
 import type { TrainerPlace } from "@/lib/geo/schemas";
@@ -86,6 +88,103 @@ export const TRAINER_PROFILE_SECTIONS = [
   { id: "trainer-places", label: "Адреса" },
   { id: "trainer-contacts", label: "Контакты" },
 ] as const;
+
+export function trainerCardSteps(options?: {
+  contacts?: boolean;
+  places?: boolean;
+  work?: boolean;
+  photosRequired?: boolean;
+  placesRequired?: boolean;
+}) {
+  const contacts = options?.contacts ?? true;
+  const places = options?.places ?? true;
+  const work = options?.work ?? true;
+  const photosRequired = options?.photosRequired ?? true;
+  const placesRequired = options?.placesRequired ?? true;
+  return TRAINER_PROFILE_SECTIONS.filter((section) => {
+    if (section.id === "trainer-contacts") return contacts;
+    if (section.id === "trainer-places") return places;
+    if (section.id === "trainer-work") return work;
+    return true;
+  }).map((section) => {
+    if (section.id === "trainer-photos") return { ...section, required: photosRequired };
+    if (section.id === "trainer-main") return { ...section, required: true };
+    if (section.id === "trainer-docs") return { ...section, skippable: true };
+    if (section.id === "trainer-work") return { ...section, required: true };
+    if (section.id === "trainer-places") return { ...section, required: placesRequired };
+    return { ...section };
+  });
+}
+
+function trainerPhoneFilled(phone: string | undefined) {
+  const value = phone?.trim() ?? "";
+  return Boolean(value && value !== BY_PHONE_COUNTRY_PREFIX);
+}
+
+/** A step is green only while that step still has content. */
+export function trainerFilledSteps(input: {
+  photos: number;
+  certificates: number;
+  values: Pick<
+    TrainerCardValues,
+    | "firstName"
+    | "lastName"
+    | "headline"
+    | "bio"
+    | "about"
+    | "sportSlugs"
+    | "city"
+    | "places"
+    | "priceFrom"
+    | "experienceYears"
+    | "instagram"
+    | "telegram"
+    | "threads"
+    | "email"
+    | "formats"
+    | "audiences"
+  >;
+  phone?: string;
+  accountFilled?: boolean;
+  publishFilled?: boolean;
+}) {
+  const filled: string[] = [];
+  if (input.accountFilled) filled.push("join-account");
+  if (input.photos > 0) filled.push("trainer-photos");
+  if (
+    input.values.firstName.trim() ||
+    input.values.lastName.trim() ||
+    input.values.headline.trim() ||
+    reviewPlainText(input.values.bio) ||
+    input.values.sportSlugs.length > 0
+  ) {
+    filled.push("trainer-main");
+  }
+  if (input.certificates > 0) filled.push("trainer-docs");
+  if (
+    reviewPlainText(input.values.about) ||
+    (input.values.priceFrom != null && input.values.priceFrom >= 1) ||
+    input.values.experienceYears >= 1 ||
+    input.values.formats.length > 0 ||
+    input.values.audiences.length > 0
+  ) {
+    filled.push("trainer-work");
+  }
+  if (input.values.city.trim() || input.values.places.some((place) => place.address.trim())) {
+    filled.push("trainer-places");
+  }
+  if (
+    trainerPhoneFilled(input.phone) ||
+    input.values.instagram.trim() ||
+    input.values.telegram.trim() ||
+    input.values.threads.trim() ||
+    input.values.email.trim()
+  ) {
+    filled.push("trainer-contacts");
+  }
+  if (input.publishFilled) filled.push("trainer-publish");
+  return filled;
+}
 
 function ProfileSection({
   id,
@@ -343,7 +442,6 @@ function PhoneField({ phone, self, signup = false }: { phone: TrainerPhoneContro
             onValue={(next) => phone.onChange(next === BY_PHONE_COUNTRY_PREFIX ? "" : next)}
           />
         </ContactControl>
-        {signup ? null : <p className="cabinet-note">Подтверждение по SMS появится после привязки аккаунта.</p>}
       </label>
     );
   }
@@ -481,6 +579,7 @@ export function TrainerCardFields({
   mode = "full",
   textOnly = false,
   hidePlaces = false,
+  clubCreating = false,
   section,
   contactHide,
 }: {
@@ -506,6 +605,8 @@ export function TrainerCardFields({
   textOnly?: boolean;
   /** Club-created card. The address comes from the assigned halls. */
   hidePlaces?: boolean;
+  /** Club create. A photo is required before the next step. */
+  clubCreating?: boolean;
   /** Show one card block. Other blocks stay mounted and hidden. */
   section?: (typeof TRAINER_PROFILE_SECTIONS)[number]["id"];
   /** Club-created contacts. Same «Не показывать на странице» as a regular trainer. */
@@ -538,17 +639,11 @@ export function TrainerCardFields({
           autoComplete="username"
         />
       </label>
-      <p className="cabinet-note cabinet-note--oneline">
-        Ник совпадает с Instagram: /trainers/{nick}. Сменить его можно только{" "}
-        {onNickSupport ? (
-          <button type="button" className="cabinet-text-link" onClick={onNickSupport}>
-            по запросу в поддержку
-          </button>
-        ) : (
-          "по запросу в поддержку"
-        )}
-        .
-      </p>
+      {onNickSupport ? (
+        <button type="button" className="cabinet-text-link" onClick={onNickSupport}>
+          Сменить ник
+        </button>
+      ) : null}
     </div>
   ) : null;
 
@@ -557,7 +652,7 @@ export function TrainerCardFields({
       {nickFirst ? nickBlock : null}
       {showProfile ? (
       <>
-      <ProfileSection id="trainer-photos" title="Фото" required={signup} hidden={hideSection("trainer-photos")}>
+      <ProfileSection id="trainer-photos" title="Фото" required={signup || clubCreating || self} hidden={hideSection("trainer-photos")}>
         {photos ? (
           <TrainerMediaField
             initial={photos.initial}
@@ -570,7 +665,7 @@ export function TrainerCardFields({
             counter
           />
         ) : (
-          <p className="cabinet-note">Фото можно добавить после первого сохранения профиля.</p>
+          <p className="cabinet-note">Фото пока недоступны.</p>
         )}
       </ProfileSection>
       <ProfileSection id="trainer-main" title="Основное" hidden={hideSection("trainer-main")}>
@@ -591,6 +686,7 @@ export function TrainerCardFields({
             <label id="trainer-name">
               <span>Заголовок страницы</span>
               <input
+                required={hidePlaces}
                 value={values.headline}
                 maxLength={200}
                 placeholder="Фитнес-тренер"
@@ -622,7 +718,7 @@ export function TrainerCardFields({
         )}
         {own ? (
           <div>
-            <span className={signup ? "cabinet-media__label is-required" : "cabinet-media__label"}>Как меня представить</span>
+            <span className={signup || self ? "cabinet-media__label is-required" : "cabinet-media__label"}>Как меня представить</span>
             <ReviewEditor
               value={values.bio}
               onChange={(bio) => patch({ bio })}
@@ -631,11 +727,25 @@ export function TrainerCardFields({
             />
           </div>
         ) : (
-          <ReviewEditor
-            value={values.bio}
-            onChange={(bio) => patch({ bio })}
-            placeholder="Коротко о себе"
-          />
+          <div>
+            <span className={hidePlaces ? "cabinet-media__label is-required" : "cabinet-media__label"}>Обо мне</span>
+            <ReviewEditor
+              value={values.bio}
+              onChange={(bio) => patch({ bio })}
+              placeholder="Коротко о себе"
+            />
+          </div>
+        )}
+        {textOnly ? null : (
+          <div>
+            <span className="cabinet-media__label is-required">
+              {own ? "Мои виды спорта" : "Виды спорта"}
+            </span>
+            <SportEntityInput
+              value={values.sportSlugs}
+              onChange={(sportSlugs) => patch({ sportSlugs })}
+            />
+          </div>
         )}
       </ProfileSection>
       <ProfileSection id="trainer-docs" title="Документы (диплом, курсы и пр.)" hidden={hideSection("trainer-docs")}>
@@ -647,7 +757,7 @@ export function TrainerCardFields({
             onRemove={certificates.onRemove}
           />
         ) : (
-          <p className="cabinet-note">Документы можно добавить после первого сохранения профиля.</p>
+          <p className="cabinet-note">Документы пока недоступны.</p>
         )}
       </ProfileSection>
       {textOnly ? null : (
@@ -658,15 +768,6 @@ export function TrainerCardFields({
             value={values.about}
             onChange={(about) => patch({ about })}
             placeholder="Как проходят тренировки"
-          />
-        </div>
-        <div>
-          <span className={self || signup ? "cabinet-media__label is-required" : "cabinet-media__label"}>
-            {own ? "Мои виды спорта" : "Виды спорта"}
-          </span>
-          <SportEntityInput
-            value={values.sportSlugs}
-            onChange={(sportSlugs) => patch({ sportSlugs })}
           />
         </div>
         <div className="cabinet-form__row cabinet-form__row--pair">
@@ -728,7 +829,7 @@ export function TrainerCardFields({
                 aria-pressed={values.audiences.includes(option.id)}
                 onClick={() => {
                   const next = toggleValue(values.audiences, option.id);
-                  patch({ audiences: next.length > 0 ? next : ["adult"] });
+                  patch({ audiences: next });
                 }}
               >
                 {option.label}
@@ -753,126 +854,140 @@ export function TrainerCardFields({
       ) : null}
       {showContacts ? (
       <ProfileSection id="trainer-contacts" title="Контакты" plain={mode === "contacts"} hidden={hideSection("trainer-contacts")}>
-        <PhoneField phone={phone} self={self} signup={signup} />
-        {contactHide && phone.value.trim() ? (
-          <HideContact
-            checked={contactHide.phone}
-            onChange={(hidden) => contactHide.onChange("phone", hidden)}
-          />
-        ) : null}
-        <label>
-          <span className="cabinet-form__label-row">
-            <span>Instagram</span>
-            {self ? (
-              <ContactStatusMark
-                added={Boolean(values.instagram.trim())}
-                verified={values.instagram.trim() ? true : null}
-                gender="m"
+        <div className="trainer-card-contacts">
+          <div className="trainer-card-contact">
+            <PhoneField phone={phone} self={self} signup={signup} />
+            {contactHide && phone.value.trim() ? (
+              <HideContact
+                checked={contactHide.phone}
+                onChange={(hidden) => contactHide.onChange("phone", hidden)}
               />
             ) : null}
-          </span>
-          <ContactControl locked={self && !signup}>
-            <InstagramIcon />
-            <input
-              value={values.instagram}
-              maxLength={300}
-              placeholder="https://instagram.com/…"
-              readOnly={self && !signup}
-              aria-readonly={self && !signup ? true : undefined}
-              className={self && !signup ? "is-locked" : undefined}
-              onChange={self && !signup ? undefined : (event) => patch({ instagram: event.target.value })}
-            />
-          </ContactControl>
-          {self ? (
-            <p className="cabinet-note">Ник Instagram менять нельзя. По нему открывается кабинет.</p>
-          ) : null}
-        </label>
-        {contactHide && values.instagram.trim() ? (
-          <HideContact
-            checked={contactHide.instagram}
-            onChange={(hidden) => contactHide.onChange("instagram", hidden)}
-          />
-        ) : null}
-        <label>
-          <span className="cabinet-form__label-row">
-            <span>Telegram</span>
-            {self ? (
-              <ContactStatusMark
-                added={Boolean(values.telegram.trim())}
-                verified={values.telegram.trim() ? telegramVerified : null}
-                gender="m"
-              />
-            ) : null}
-          </span>
-          <ContactControl>
-            <TelegramIcon />
-            <input
-              value={values.telegram}
-              maxLength={300}
-              placeholder="https://t.me/…"
-              onChange={(event) => patch({ telegram: event.target.value })}
-            />
-          </ContactControl>
-          {self ? (
-            <p className="cabinet-note">
-              {telegramVerified
-                ? "Имя видно на публичной странице."
-                : "На публичной странице появится после подтверждения ботом."}
-            </p>
-          ) : null}
-        </label>
-        {contactHide && values.telegram.trim() ? (
-          <HideContact
-            checked={contactHide.telegram}
-            onChange={(hidden) => contactHide.onChange("telegram", hidden)}
-          />
-        ) : null}
-        {signup ? null : (
-          <label>
-            <span>Threads</span>
-            <ContactControl>
-              <span className="threads-mark">
-                <ThreadsIcon />
+          </div>
+          <div className="trainer-card-contact">
+            <label>
+              <span className="cabinet-form__label-row">
+                <span>Instagram</span>
+                {self ? (
+                  <ContactStatusMark
+                    added={Boolean(values.instagram.trim())}
+                    verified={values.instagram.trim() ? true : null}
+                    gender="m"
+                  />
+                ) : null}
               </span>
-              <input
-                value={values.threads}
-                maxLength={300}
-                placeholder="https://www.threads.com/@…"
-              onChange={(event) => patch({ threads: event.target.value })}
-            />
-          </ContactControl>
-        </label>
-        )}
-        {contactHide && values.threads.trim() ? (
-          <HideContact
-            checked={contactHide.threads}
-            onChange={(hidden) => contactHide.onChange("threads", hidden)}
-          />
-        ) : null}
+              <ContactControl locked={self && !signup}>
+                <InstagramIcon />
+                <input
+                  value={values.instagram}
+                  maxLength={300}
+                  placeholder="https://instagram.com/…"
+                  readOnly={self && !signup}
+                  aria-readonly={self && !signup ? true : undefined}
+                  className={self && !signup ? "is-locked" : undefined}
+                  onChange={self && !signup ? undefined : (event) => patch({ instagram: event.target.value })}
+                />
+              </ContactControl>
+              {self ? (
+                <p className="cabinet-note">Ник Instagram менять нельзя. По нему открывается кабинет.</p>
+              ) : null}
+            </label>
+            {contactHide && values.instagram.trim() ? (
+              <HideContact
+                checked={contactHide.instagram}
+                onChange={(hidden) => contactHide.onChange("instagram", hidden)}
+              />
+            ) : null}
+          </div>
+          <div className="trainer-card-contact">
+            <label>
+              <span className="cabinet-form__label-row">
+                <span>Telegram</span>
+                {self ? (
+                  <ContactStatusMark
+                    added={Boolean(values.telegram.trim())}
+                    verified={values.telegram.trim() ? telegramVerified : null}
+                    gender="m"
+                  />
+                ) : null}
+              </span>
+              <ContactControl>
+                <TelegramIcon />
+                <input
+                  value={values.telegram}
+                  maxLength={300}
+                  placeholder="https://t.me/…"
+                  onChange={(event) => patch({ telegram: event.target.value })}
+                />
+              </ContactControl>
+              {self ? (
+                <p className="cabinet-note">
+                  {telegramVerified
+                    ? "Имя видно на публичной странице."
+                    : "На публичной странице появится после подтверждения ботом."}
+                </p>
+              ) : null}
+            </label>
+            {contactHide && values.telegram.trim() ? (
+              <HideContact
+                checked={contactHide.telegram}
+                onChange={(hidden) => contactHide.onChange("telegram", hidden)}
+              />
+            ) : null}
+          </div>
+          {signup ? null : (
+            <div className="trainer-card-contact">
+              <label>
+                <span>Threads</span>
+                <ContactControl>
+                  <span className="threads-mark">
+                    <ThreadsIcon />
+                  </span>
+                  <input
+                    value={values.threads}
+                    maxLength={300}
+                    placeholder="https://www.threads.com/@…"
+                    onChange={(event) => patch({ threads: event.target.value })}
+                  />
+                </ContactControl>
+              </label>
+              {contactHide && values.threads.trim() ? (
+                <HideContact
+                  checked={contactHide.threads}
+                  onChange={(hidden) => contactHide.onChange("threads", hidden)}
+                />
+              ) : null}
+            </div>
+          )}
+          {signup ? null : (
+            <div className="trainer-card-contact trainer-card-contact--wide">
+              {emailConfirm ? (
+                <EmailField email={visibleAccountEmail(values.email)} {...emailConfirm} />
+              ) : (
+                <label>
+                  <span>Почта</span>
+                  <ContactControl>
+                    <MailMark />
+                    <input
+                      type="email"
+                      inputMode="email"
+                      autoComplete="off"
+                      value={visibleAccountEmail(values.email)}
+                      maxLength={320}
+                      placeholder="name@example.com"
+                      onChange={(event) => patch({ email: event.target.value })}
+                    />
+                  </ContactControl>
+                </label>
+              )}
+            </div>
+          )}
+        </div>
         {signup ? (
           <p className="cabinet-note">
             Телефон, Instagram и Telegram сохраняются на карточке. Телефон и Telegram подтверждаются в кабинете и до этого не показываются на странице.
           </p>
         ) : null}
-        {signup ? null : emailConfirm ? (
-          <EmailField email={values.email} {...emailConfirm} />
-        ) : (
-          <label>
-            <span>Почта</span>
-            <ContactControl>
-              <MailMark />
-              <input
-                type="email"
-                inputMode="email"
-                autoComplete="off"
-                value={values.email}
-                maxLength={320}
-                placeholder="name@example.com"
-                onChange={(event) => patch({ email: event.target.value })}
-              />
-            </ContactControl>
-          </label>
-        )}
       </ProfileSection>
       ) : null}
     </>

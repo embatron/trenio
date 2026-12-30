@@ -1,22 +1,29 @@
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
+import { ClubTrainerEditPage } from "@/components/club-trainer-pages";
 import { getClubTrainerFn } from "@/lib/clubs/owned-trainers";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 
 export const Route = createFileRoute("/me/trainers/$slug")({
   loader: async ({ params }) => {
-    let trainer;
     try {
-      trainer = await getClubTrainerFn({ data: { slug: params.slug } });
-    } catch {
+      const trainer = await getClubTrainerFn({ data: { slug: params.slug } });
+      return { trainer };
+    } catch (error) {
+      if (error instanceof Response) throw error;
       throw notFound();
     }
-    if (!trainer.clubSlug) throw notFound();
-    throw redirect({
-      to: "/me/clubs/$slug/trainers/$trainerSlug",
-      params: { slug: trainer.clubSlug, trainerSlug: trainer.slug },
-    });
   },
-  head: () => ({ meta: [NOINDEX_FOLLOW] }),
-  component: () => null,
+  head: ({ loaderData }) => ({
+    meta: [
+      { title: `${loaderData?.trainer.firstName ?? "Тренер"} · тренеры клуба · trenio.by` },
+      NOINDEX_FOLLOW,
+    ],
+  }),
+  component: EditOwnedTrainerPage,
 });
+
+function EditOwnedTrainerPage() {
+  const { trainer } = Route.useLoaderData();
+  return <ClubTrainerEditPage home="me" trainer={trainer} />;
+}

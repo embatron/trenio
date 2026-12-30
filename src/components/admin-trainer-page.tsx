@@ -3,9 +3,10 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { AccountSeal } from "@/components/account-seal";
 import { CabinetModal } from "@/components/cabinet";
+import { CabinetStepNav, CabinetSteps, stepShift } from "@/components/cabinet-steps";
 
 import { TablePager, useTablePage } from "@/components/table-pager";
-import { TrainerCardFields, type TrainerCardValues } from "@/components/trainer-card-fields";
+import { TrainerCardFields, trainerCardSteps, trainerFilledSteps, type TrainerCardValues } from "@/components/trainer-card-fields";
 import { TrainerName } from "@/components/trainer-name";
 import { TrainerOverviewRating } from "@/components/trainer-cabinet-pulse";
 import { cabinetInstagram } from "@/lib/catalog/trainer-contact-cross";
@@ -27,7 +28,6 @@ import {
   TRAINER_PAGE_STATUSES,
   TRAINER_PUBLISH_LABEL,
   TRAINER_STAFF_STATUSES,
-  staysUnclear,
   type AdminTrainer,
   type AdminTrainerDetail,
   type TrainerPublishStatus,
@@ -212,7 +212,24 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const cardSteps = trainerCardSteps({ contacts: Boolean(onDismiss) });
+  const [cardStep, setCardStep] = useState(cardSteps[0].id);
+  const [photoCount, setPhotoCount] = useState(detail.photos.length);
+  const [certificateCount, setCertificateCount] = useState(detail.certificates.length);
+  const cardStepIndex = Math.max(0, cardSteps.findIndex((item) => item.id === cardStep));
+  const currentCardStep = cardSteps[cardStepIndex]?.id ?? cardSteps[0].id;
+  const filledSteps = trainerFilledSteps({
+    photos: photoCount,
+    certificates: certificateCount,
+    values: draft,
+    phone: detail.trainer.account?.phone || draft.phone,
+  });
   const { facts } = detail;
+
+  function goCardStep(id: string) {
+    if (!cardSteps.some((item) => item.id === id)) return;
+    setCardStep(id as (typeof cardSteps)[number]["id"]);
+  }
   const logins = useTablePage(detail.logins);
   const logs = useTablePage(detail.logs);
 
@@ -228,7 +245,7 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
 
   function cardFields(
     mode: "full" | "profile" | "contacts",
-    options?: { self?: boolean; nickFirst?: boolean; leading?: ReactNode },
+    options?: { self?: boolean; nickFirst?: boolean; leading?: ReactNode; stepped?: boolean },
   ) {
     return (
       <TrainerCardFields
@@ -237,20 +254,25 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
         self={options?.self}
         mode={mode}
         leading={options?.leading}
+        section={options?.stepped ? currentCardStep : undefined}
         values={draft}
-        onChange={(values: TrainerCardValues) => setDraft((current) => ({
-          ...current,
-          ...values,
-          fullName: joinTrainerName(values.firstName, values.lastName),
-        }))}
+        onChange={(values: TrainerCardValues) => {
+          setDraft((current) => ({
+            ...current,
+            ...values,
+            fullName: joinTrainerName(values.firstName, values.lastName),
+          }));
+        }}
         photos={{
           initial: detail.photos,
           onUpload: async (image) => {
-            const result = await addPhoto({ data: { slug: draft.slug, image } }) as { photo: string };
+            const result = await addPhoto({ data: { slug: draft.slug, image } }) as { photo: string; photos: string[] };
+            setPhotoCount(result.photos.length);
             return result.photo;
           },
           onRemove: async (path) => {
-            await removePhoto({ data: { slug: draft.slug, path } });
+            const result = await removePhoto({ data: { slug: draft.slug, path } }) as { photos: string[] };
+            setPhotoCount(result.photos.length);
           },
           onReorder: async (paths) => {
             await reorderPhotos({ data: { slug: draft.slug, paths } });
@@ -259,14 +281,16 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
         certificates={{
           initial: detail.certificates,
           onUpload: async (file, caption) => {
-            const result = await addCertificate({ data: { slug: draft.slug, fileName: file.name, caption, dataUrl: file.dataUrl } }) as { certificate: TrainerCertificate };
+            const result = await addCertificate({ data: { slug: draft.slug, fileName: file.name, caption, dataUrl: file.dataUrl } }) as { certificate: TrainerCertificate; certificates: TrainerCertificate[] };
+            setCertificateCount(result.certificates.length);
             return result.certificate;
           },
           onCaption: async (path, caption) => {
             await updateCertificate({ data: { slug: draft.slug, path, caption } });
           },
           onRemove: async (path) => {
-            await removeCertificate({ data: { slug: draft.slug, path } });
+            const result = await removeCertificate({ data: { slug: draft.slug, path } }) as { certificates: TrainerCertificate[] };
+            setCertificateCount(result.certificates.length);
           },
         }}
         phone={detail.trainer.account ? {
@@ -303,15 +327,6 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
                   ))}
                 </optgroup>
               </select>
-              <p className="cabinet-note">
-                Тренер меняет только страницу: опубликована, скрыта или снята с публикации.
-                «На модерации» и «Отказались» ставит сотрудник, тренер эти статусы не выбирает и отказ не снимает.
-                «Драфты» — захода не было. «Непонятные» — заход был, страница всё ещё черновик, аккаунт не подтверждён.
-                «Подтвердили акк» — страница опубликована и аккаунт подтверждён.
-              </p>
-              {staysUnclear(draft) ? (
-                <p className="cabinet-note">Сейчас карточка в списке «Непонятные».</p>
-              ) : null}
             </label>
             <label>
               <span className="cabinet-verify-label">
@@ -325,7 +340,6 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
                 <option value="yes">Пройдена</option>
                 <option value="no">Не пройдена</option>
               </select>
-              <p className="cabinet-note">Включается сама, когда тренер подтверждает почту или телефон. Сотрудник может поставить её вручную.</p>
             </label>
           </>
   );
@@ -343,6 +357,7 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
   function openGap(hash?: string) {
     setTab("profile");
     const target = hash || (onDismiss ? "trainer-contacts" : "trainer-contact-block");
+    if (cardSteps.some((item) => item.id === target)) goCardStep(target);
     setGap(onDismiss && target === "trainer-contact-block" ? "trainer-contacts" : target);
   }
 
@@ -370,6 +385,11 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
 
   function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (draft.sportSlugs.length < 1) {
+      setCardStep("trainer-main");
+      setError("Выберите хотя бы один вид спорта.");
+      return;
+    }
     setPending(true);
     setError(null);
     setSaved(null);
@@ -480,7 +500,17 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
       <article className="cabinet-card">
         <h2>Моя страница</h2>
         <div className="cabinet-form">
-          {cardFields("profile", { self: true, nickFirst: true })}
+          <CabinetSteps steps={cardSteps} current={currentCardStep} marked={filledSteps} onChange={goCardStep} />
+          {cardFields("profile", { self: true, nickFirst: true, stepped: true })}
+          <CabinetStepNav
+            onBack={cardStepIndex > 0 ? () => goCardStep(stepShift(cardSteps, currentCardStep, -1)) : undefined}
+            onNext={
+              cardStepIndex < cardSteps.length - 1
+                ? () => goCardStep(stepShift(cardSteps, currentCardStep, 1))
+                : undefined
+            }
+            nextLabel="Далее"
+          />
           {saveNote}
           {saveActions}
         </div>
@@ -517,7 +547,17 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
       {onDismiss && tab === "profile" ? (
         <form className="cabinet-form trainer-edit-form" onSubmit={saveProfile}>
           <div className="trainer-edit-scroll">
-            {cardFields("full", { leading: staffStatus })}
+            <CabinetSteps steps={cardSteps} current={currentCardStep} marked={filledSteps} onChange={goCardStep} />
+            {cardFields("full", { leading: staffStatus, stepped: true })}
+            <CabinetStepNav
+              onBack={cardStepIndex > 0 ? () => goCardStep(stepShift(cardSteps, currentCardStep, -1)) : undefined}
+              onNext={
+                cardStepIndex < cardSteps.length - 1
+                  ? () => goCardStep(stepShift(cardSteps, currentCardStep, 1))
+                  : undefined
+              }
+              nextLabel="Далее"
+            />
             {saveNote}
           </div>
           {saveActions}

@@ -134,6 +134,31 @@ function profilePhotos(listed: string[] | undefined, avatarPath: string, existin
   return photos.slice(0, 9);
 }
 
+/** The Instagram nick written in a profile URL, or empty when the URL has none. */
+export function instagramHandleFromUrl(url: string): string {
+  const match = url.match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i);
+  return match?.[1]?.replace(/\.$/, "").toLowerCase() ?? "";
+}
+
+/**
+ * A card that already shows this Instagram in its URL.
+ * A self-made signup keeps a synthetic `self…` nick, so the handle column alone misses it.
+ */
+export async function trainerSlugForInstagramUrl(handle: string): Promise<string | null> {
+  const slug = instagramProfileSlug(handle);
+  if (!slug) return null;
+  const rows = await getDb().select({
+    slug: trainerProfiles.slug,
+    handle: trainerProfiles.instagramHandle,
+    url: trainerProfiles.instagramUrl,
+  }).from(trainerProfiles);
+  for (const row of rows) {
+    if (row.slug === slug || row.handle === slug) continue;
+    if (instagramHandleFromUrl(row.url) === slug) return row.slug;
+  }
+  return null;
+}
+
 /** The slug that already belongs to this given name and surname, if it is not `slug`. */
 export async function duplicateTrainerSlug(slug: string, firstName: string, lastName: string): Promise<string | null> {
   const key = trainerPersonKey(firstName, lastName);
@@ -187,6 +212,21 @@ export async function upsertImportedTrainer(draft: ImportedTrainerDraft) {
       subject: slug,
     });
     throw new Error(`This person already has slug ${duplicate}. Update that card. Do not create a second one.`);
+  }
+  if (!existing) {
+    const sameInstagram = await trainerSlugForInstagramUrl(slug);
+    if (sameInstagram) {
+      void writeLog({
+        level: "warn",
+        domain: "catalog",
+        action: "trainer.add",
+        outcome: "denied",
+        message: "Вторая карточка на тот же Instagram не создана.",
+        target: sameInstagram,
+        subject: slug,
+      });
+      throw new Error(`This Instagram already belongs to slug ${sameInstagram}. Update that card. Do not create a second one.`);
+    }
   }
 
   if (existing && existing.status !== "draft") {

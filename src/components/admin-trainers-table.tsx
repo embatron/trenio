@@ -481,21 +481,12 @@ export function AdminTrainersTable({
     };
     const pageRows = listed.filter(match);
     const rows = tokens.length ? patched.filter(match) : pageRows;
-    const single = list === "unvisited" || list === "unclear" || list === "declined";
-    const narrowed = list === "published"
-      ? pageRows.filter((trainer) => trainer.status === "published")
-      : single
-        ? pageRows
-        : publishTab === "published"
-          ? pageRows.filter((trainer) => trainer.status === "published")
-          : pageRows.filter((trainer) => trainer.status !== "published");
     const when = list === "published" ? "activated" : "added";
     const unpublished = sortTrainers(rows.filter((trainer) => trainer.status !== "published"), sort, when);
     const published = sortTrainers(rows.filter((trainer) => trainer.status === "published"), sort, when);
     return {
       unpublished,
       published,
-      widened: tokens.length > 0 && rows.length > narrowed.length,
     };
   }, [patched, listed, list, publishTab, query, category, sport, city, format, audience, statusFilter, link, visit, sort]);
   const searching = query.trim().length > 0;
@@ -662,9 +653,6 @@ export function AdminTrainersTable({
           </select>
         </label>
       </CabinetFilterBar>
-      {visibleBuckets.widened ? (
-        <p className="cabinet-note">Запрос нашёл карточки и вне этого списка. Они тоже в таблице. Поиск смотрит и аккаунт Instagram.</p>
-      ) : null}
       {visible.length === 0 ? <p className="cabinet-empty">Нет тренеров с таким фильтром.</p> : (
         <>
         <div className="cabinet-table-wrap">

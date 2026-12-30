@@ -1,10 +1,12 @@
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { useContactStepUp } from "@/components/auth/step-up-fields";
 import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { CabinetStepNav, CabinetSteps, stepShift } from "@/components/cabinet-steps";
 import { DialogCloseButton } from "@/components/dialog-close";
-import { TrainerCardFields, type TrainerCardValues } from "@/components/trainer-card-fields";
+import { TrainerCardFields, trainerCardSteps, trainerFilledSteps, type TrainerCardValues } from "@/components/trainer-card-fields";
 import { addAdminTrainerCertificateFn, addAdminTrainerPhotoFn, removeAdminTrainerCertificateFn, removeAdminTrainerPhotoFn, reorderAdminTrainerPhotosFn, updateAdminTrainerCertificateFn } from "@/lib/admin/trainers";
 import type { TrainerCertificate } from "@/lib/catalog/certificate-file";
 import { confirmAccountPhoneCodeFn, confirmTrainerContactEmailCodeFn, requestAccountPhoneCodeFn, requestTrainerContactEmailCodeFn } from "@/lib/auth/functions";
@@ -33,6 +35,39 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
   const [form, setForm] = useState(profile);
   const [pending, setPending] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const steps = trainerCardSteps({
+    contacts: false,
+    work: !textOnly,
+    photosRequired: !textOnly,
+    placesRequired: !textOnly,
+  });
+  const [cardStep, setCardStep] = useState(steps[0].id);
+  const stepIndex = Math.max(0, steps.findIndex((item) => item.id === cardStep));
+  const currentStep = steps[stepIndex]?.id ?? steps[0].id;
+
+  function goStep(id: string) {
+    if (!steps.some((item) => item.id === id)) return;
+    setCardStep(id as (typeof steps)[number]["id"]);
+  }
+
+  useLayoutEffect(() => {
+    const open = (id: string) => {
+      if (!steps.some((item) => item.id === id)) return;
+      flushSync(() => goStep(id));
+    };
+    const fromHash = () => open(window.location.hash.replace(/^#/, ""));
+    const onSection = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id === "string") open(id);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    window.addEventListener("trenio-cabinet-section", onSection);
+    return () => {
+      window.removeEventListener("hashchange", fromHash);
+      window.removeEventListener("trenio-cabinet-section", onSection);
+    };
+  }, [textOnly]);
   useEffect(() => {
     setForm((current) => ({
       ...current,
@@ -73,13 +108,16 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
           initial: form.certificates,
           onUpload: async (file: { name: string; dataUrl: string }, caption: string) => {
             const result = await addCertificate({ data: { slug: form.slug, fileName: file.name, caption, dataUrl: file.dataUrl } }) as { certificate: TrainerCertificate };
+            await router.invalidate();
             return result.certificate;
           },
           onCaption: async (path: string, caption: string) => {
             await updateCertificate({ data: { slug: form.slug, path, caption } });
+            await router.invalidate();
           },
           onRemove: async (path: string) => {
             await removeCertificate({ data: { slug: form.slug, path } });
+            await router.invalidate();
           },
         },
       }
@@ -125,6 +163,17 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
             .finally(() => setPending(false));
         }}
       >
+        <CabinetSteps
+          steps={steps}
+          current={currentStep}
+          marked={trainerFilledSteps({
+            photos: form.photos.length,
+            certificates: form.certificates.length,
+            values: form,
+            phone: form.phone,
+          })}
+          onChange={goStep}
+        />
         <TrainerCardFields
           nick={profile.slug}
           nickFirst
@@ -139,6 +188,7 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
             setForm((current) => ({ ...current, ...values }));
           }}
           mode="full"
+          section={currentStep}
           photos={media?.photos ?? null}
           certificates={media?.certificates ?? null}
           phone={{
@@ -171,6 +221,10 @@ export function TrainerProfileForm({ profile }: { profile: OwnTrainerProfile }) 
               void router.invalidate();
             },
           }}
+        />
+        <CabinetStepNav
+          onBack={stepIndex > 0 ? () => goStep(stepShift(steps, currentStep, -1)) : undefined}
+          onNext={stepIndex < steps.length - 1 ? () => goStep(stepShift(steps, currentStep, 1)) : undefined}
         />
         <button className="cabinet-form__submit" type="submit" disabled={pending}>{pending ? "Сохранение…" : "Сохранить профиль"}</button>
       </form>

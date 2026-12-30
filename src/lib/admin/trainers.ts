@@ -681,6 +681,9 @@ export const saveAdminTrainerFn = createServerFn({ method: "POST" })
     if (picked.sports.length !== picked.slugs.length) {
       throw new AuthError("Выберите вид спорта из списка категорий.", "VALIDATION");
     }
+    if (picked.sports.length < 1) {
+      throw new AuthError("Выберите хотя бы один вид спорта.", "VALIDATION");
+    }
     const sports: TrainerSportRecord[] = picked.sports;
     const city = await assertBelarusCity(data.city);
     const places = await resolveTrainingPlaces(data.places, existing ? placesFromProfile(existing) : []);
