@@ -10,7 +10,7 @@ description: >-
 
 # Journal
 
-The operational table is `app_logs`. Trainer addition, catalog appearance, and trainer or club account actions are also copied into `trainer_journal`. Neither table is purged. The writer is `writeLog` / `logCaught` in `src/lib/log/logger.ts`. Full action list: [reference.md](reference.md).
+The operational table is `app_logs`. Trainer addition, catalog appearance, and trainer or club account actions are also copied into `trainer_journal`. Neither table is purged. The writer is `writeLog` / `logCaught` in `src/lib/log/logger.ts`. Full action list: [reference.md](reference.md). An account id is the UUID assigned at insert. Pass that id as `actorUserId`.
 
 ## Add a log
 

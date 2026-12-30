@@ -26,7 +26,7 @@ if (clubPromotionActive(account.clubPromotionUntil, minskDate())) showFaq();
 
 While the date covers today, every club of that account:
 
-- The public page shows «Акции» and «Вопросы и ответы». Questions use the same accordion as the homepage FAQ: the question, a plus mark, and the answer after the click. The jump item reads «Вопросы и ответы (FAQ)». The server omits that text otherwise. The editor still loads the stored rows.
+- The public page shows «Вопросы и ответы». Questions use the same accordion as the homepage FAQ: the question, a plus mark, and the answer after the click. The section around them is transparent. Each question and answer is a white block. The jump item reads «Вопросы и ответы (FAQ)». The server omits that text otherwise. The editor still loads the stored rows. Promotions stay off the public page. Stored promotion rows stay on the club.
 - A trainer the club created (`created_source = branch_created`) appears on the shared trainer map and on the general trainer cards. An independent trainer stays on the map and the general cards either way, including when that trainer is linked to the club. The club's own address map, the club catalog, the trainer list on the club page, photos, passes, reviews, contacts, messages, and booking ignore the date.
 
 Other lines on `/pricing` stay listed and stay off until that feature exists. Each one uses this same date check.

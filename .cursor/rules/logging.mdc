@@ -7,6 +7,8 @@ alwaysApply: true
 
 Every server failure and every auth, account, email, SMS, form, map, geo, admin, and message mutation is one row in `app_logs`. The row is kept. Search it with `/diagnosis`. Check the wiring with `/logging`.
 
+An account gets `users.id` at insert: a UUID, the industrial default. That id is the journal identity. Every mutation writes `actorUserId` with that UUID. Do not invent a second public account number. The nil UUID of the project lead stays the one exception already stored.
+
 ## Write
 
 Use `writeLog` or `logCaught` from `@/lib/log/logger`. Do not import them from a client component. The browser reports failures through `reportClientEvent` in `@/lib/log/client-reporter`.
