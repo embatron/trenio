@@ -89,7 +89,7 @@ type ResolvedProfile = {
   presentationMode?: "source" | "adapted";
   presentation?: string;
   presentationQuotes?: string[];
-  /** Plain «Как проходят тренировки». Empty when the source never describes a session. */
+  /** Plain «Как проходят мои тренировки». Empty when the source never describes a session. */
   training?: string;
   trainingQuotes?: string[];
   sportQuotes?: string[];
@@ -254,7 +254,8 @@ function noteNamePairs(note: string, settlements: string[]): Array<{ first: stri
 
 function labeledName(note: string, label: "имя" | "фамилия" | "зовут"): string[] {
   const found = new Set<string>();
-  const pattern = new RegExp(`(?:${label})\\s*[:\\-—]?\\s*([\\p{Lu}][\\p{Ll}]{1,})`, "giu");
+  const titled = label[0].toUpperCase() + label.slice(1);
+  const pattern = new RegExp(`(?:${label}|${titled})\\s*[:\\-—]?\\s*(\\p{Lu}\\p{Ll}{1,})`, "gu");
   for (const match of note.matchAll(pattern)) {
     const value = match[1] || "";
     if (value && !ROLE_WORDS.test(value)) found.add(value);
@@ -517,7 +518,7 @@ function matchEmails(text: string): string[] {
 
 function matchTelegrams(text: string): string[] {
   const found = new Set<string>();
-  for (const match of text.matchAll(/(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{3,32})/gi)) {
+  for (const match of text.matchAll(/(?<![A-Za-z0-9.])(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{3,32})/gi)) {
     found.add(`https://t.me/${match[1]}`);
   }
   for (const match of text.matchAll(/(?:телеграм|telegram|tg)\s*[:\-—]?\s*@([A-Za-z0-9_]{3,32})/giu)) {
@@ -618,7 +619,7 @@ function noteProseLines(note: string): string[] {
     const bullet = /^[ \t]*[•·*]+[ \t]+/u.test(rawLine);
     const text = cleanLine(rawLine.replace(/^[ \t]*[•·*]+[ \t]+/u, ""));
     if (!text) continue;
-    const sentence = /[.!?…]/.test(text);
+    const sentence = /[.!?…](?:$|[\s"'»)])/u.test(text);
     if (!bullet && !sentence && !(text.length >= 50 && verb.test(text))) continue;
     const bare = text.replace(/[:.\s]+$/u, "").trim();
     const label = catalogPhrases().some((phrase) => phrase.label.toLocaleLowerCase("ru") === bare.toLocaleLowerCase("ru") || phrase.alias.toLocaleLowerCase("ru") === bare.toLocaleLowerCase("ru"));
@@ -838,6 +839,10 @@ async function geocodedPlaces(
         [],
       );
       if (place?.geocodeStatus === "ok" && isSpecificAddress(place.address)) {
+        const queryTokens = query.toLocaleLowerCase("ru").split(/[^\p{L}\p{N}]+/u).filter((token) => token.length >= 4);
+        const street = place.address.toLocaleLowerCase("ru");
+        const sharesName = isSpecificAddress(query) || queryTokens.some((token) => street.includes(token));
+        if (!sharesName) continue;
         if (!lines.includes(place.address)) lines.push(place.address);
         if (!hitCity) hitCity = canonicalSettlement(place.city, settlements);
         continue;
@@ -1067,12 +1072,15 @@ async function saveOne(rawPath: string, settlements: string[]) {
       return true;
     };
   };
-  const noteCities = matchCities(note, settlements).filter(notThePerson).filter(notAStreet(note));
-  const pageCityHits = matchCities(pageCorpus, settlements).filter(notThePerson).filter(notAStreet(pageCorpus));
+  const notTheCountry = (name: string) => name !== "Беларусь";
+  const noteCities = matchCities(note, settlements).filter(notThePerson).filter(notAStreet(note)).filter(notTheCountry);
+  const pageCityHits = matchCities(pageCorpus, settlements).filter(notThePerson).filter(notAStreet(pageCorpus)).filter(notTheCountry);
   const pageCued = pageCityHits.filter((name) => cityNamedAsPlace(pageCorpus, name));
   const pageCities = pageCued.length === 1 ? pageCued : pageCityHits;
   let city = cleanLine(resolved.city || "");
-  if (noteCities.length > 1) fail(rawPath, `Operator note names several cities (${noteCities.join(", ")}). Name one.`);
+  if (noteCities.length > 1 && !noteCities.includes(city)) {
+    fail(rawPath, `Operator note names several cities (${noteCities.join(", ")}). Save one of them.`);
+  }
   if (noteCities.length === 1 && city !== noteCities[0]) fail(rawPath, `Operator note names ${noteCities[0]}.`);
   if (noteCities.length === 0 && pageCities.length === 1 && city !== pageCities[0]) fail(rawPath, `City in the text is ${pageCities[0]}.`);
   if (noteCities.length === 0 && pageCities.length !== 1 && city) {
@@ -1194,7 +1202,7 @@ async function saveOne(rawPath: string, settlements: string[]) {
   if (training && CTA_ONLY_TRAINING.test(training)) {
     fail(rawPath, "A booking invitation is not a training description. Leave training empty unless the source explains how a session works.");
   }
-  if (sessionInProfile && !training) fail(rawPath, "An approved source describes the session process. Write training («Как проходят тренировки»).");
+  if (sessionInProfile && !training) fail(rawPath, "An approved source describes the session process. Write training («Как проходят мои тренировки»).");
   if (!sessionInProfile && training && !trainingQuoted) fail(rawPath, "training describes a session that no approved training source supports.");
   if (training && !trainingQuotes.some((quote) => SESSION_CUE.test(quote)) && !trainingQuoted) {
     fail(rawPath, "trainingQuotes must include the line that describes the session.");
@@ -1228,7 +1236,7 @@ async function saveOne(rawPath: string, settlements: string[]) {
     if (operatorWords) continue;
     fail(rawPath, `${hit.label} is not a coached or practiced sport. If those words are the operator's sentence, mark the phrase unrelated and keep the sentence. Otherwise leave it out of the card text.`);
   }
-  const namedCities = matchCities(cardSurface, settlements).filter(notThePerson);
+  const namedCities = matchCities(cardSurface, settlements).filter(notThePerson).filter(notTheCountry);
   const extraCities = namedCities.filter((name) => name !== statedCity);
   if (extraCities.length) fail(rawPath, `Card text names ${extraCities.join(", ")}. The saved city is ${statedCity || "empty"}.`);
 

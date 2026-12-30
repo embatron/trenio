@@ -65,6 +65,19 @@ export default defineConfig({
       port: 8081,
       strictPort: true,
       allowedHosts: ["trenio.local", "localhost", "127.0.0.1"],
+      // Import drafts, geo databases, and uploaded trainer photos are not
+      // source. Watching them keeps tens of thousands of files in the dev
+      // server and reloads the page whenever an import writes a file.
+      // New photos are still served from disk by serveUploadFiles.
+      watch: {
+        ignored: [
+          "**/data/**",
+          "**/public/trainers/**",
+          "**/dist/**",
+          "**/mobile/**",
+          "**/*.sync-conflict-*",
+        ],
+      },
       ...(process.env.VITE_DEV_ORIGIN
         ? { origin: process.env.VITE_DEV_ORIGIN }
         : {
