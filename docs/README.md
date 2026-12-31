@@ -42,7 +42,7 @@ npm run lint
 npm run test
 npm run logs:install
 npm run trainers:revisions # 100 снимков карточки тренера, без db:push
-npm run clubs:install # клубные таблицы, юридические поля аккаунта клуба и backfill trainer UUID
+npm run clubs:install # клубные таблицы, пины тренеров на зал, юридические поля аккаунта клуба и backfill trainer UUID
 npm run messages:session-remind # напоминание о подтверждённой тренировке накануне
 npm run clubs:revisions # 200 снимков карточки клуба, без db:push
 npm run clubs:mockups # только локально: пять клубов, тестовый владелец, клубные тренеры «Ринг · макет» с группами в расписании, четыре самостоятельных тренера с активной привязкой, те же макеты на BronxGym и строки расписания у тренеров этого клуба

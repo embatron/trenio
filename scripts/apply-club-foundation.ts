@@ -126,6 +126,21 @@ const STATEMENTS = [
   "ALTER TABLE club_branches DROP COLUMN IF EXISTS promotion_until",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS questions jsonb NOT NULL DEFAULT '[]'::jsonb",
   "ALTER TABLE club_branches ADD COLUMN IF NOT EXISTS groups jsonb NOT NULL DEFAULT '[]'::jsonb",
+  `CREATE TABLE IF NOT EXISTS trainer_branch_links (
+     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     trainer_profile_id uuid NOT NULL REFERENCES trainer_profiles(id) ON DELETE CASCADE,
+     club_branch_id uuid NOT NULL REFERENCES club_branches(profile_id) ON DELETE CASCADE,
+     status varchar(16) NOT NULL DEFAULT 'active',
+     source varchar(16) NOT NULL DEFAULT 'branch_added',
+     is_primary boolean NOT NULL DEFAULT false,
+     sort_order integer NOT NULL DEFAULT 0,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     updated_at timestamptz NOT NULL DEFAULT now(),
+     CONSTRAINT trainer_branch_links_status_check CHECK (status IN ('pending', 'active', 'inactive', 'archived', 'rejected')),
+     CONSTRAINT trainer_branch_links_source_check CHECK (source IN ('trainer_added', 'branch_added', 'admin_added'))
+   )`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS trainer_branch_links_pair_unique ON trainer_branch_links (trainer_profile_id, club_branch_id)",
+  "CREATE INDEX IF NOT EXISTS trainer_branch_links_club_status_idx ON trainer_branch_links (club_branch_id, status)",
   `UPDATE club_branches AS branch
    SET places = jsonb_build_array(jsonb_build_object(
      'city', profile.city,
