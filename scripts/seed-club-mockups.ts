@@ -291,6 +291,14 @@ type MockTrainer = {
   priceFrom: number;
 };
 
+/** Other mock halls each keep two of the club-created cards, so the club list has a trainer column. */
+const MOCK_HALL_TRAINERS: Record<number, readonly string[]> = {
+  1: ["mock-lesnaya", "mock-grin"],
+  2: ["mock-kotov", "mock-danilov"],
+  3: ["mock-grin", "mock-lesnaya"],
+  4: ["mock-danilov", "mock-kotov"],
+};
+
 /** Existing published independent cards. Local test links only; the cards stay SM. */
 const MOCK_LINKED_TRAINER_SLUGS = [
   "elsakov_ivan",
@@ -589,6 +597,17 @@ async function main() {
     .limit(1);
   if (!club) throw new Error("The local boxing club is missing.");
   await upsertClubTrainers(owner.id, club.id);
+  for (const [index, trainers] of Object.entries(MOCK_HALL_TRAINERS)) {
+    const slug = slugs[Number(index)];
+    if (!slug) continue;
+    const [hall] = await getDb()
+      .select({ id: catalogProfiles.id })
+      .from(catalogProfiles)
+      .where(eq(catalogProfiles.slug, slug))
+      .limit(1);
+    if (!hall) continue;
+    for (const trainerSlug of trainers) await linkTrainerToClub(hall.id, trainerSlug, false);
+  }
   const linked = await upsertLinkedTrainers(club.id);
   const bronx = await upsertBronxgymMocks();
   console.info(`Local club mockups: ${slugs.length}`);

@@ -12,6 +12,8 @@ import {
   clubMemberships,
   clubProfileViews,
   clubReviews,
+  conversations,
+  sessionRequests,
   viewerClubOpens,
   trainerProfiles,
   userFavorites,
@@ -23,10 +25,11 @@ import type { AccountLikeHistoryItem } from "@/lib/catalog/account-like-load.ser
 import { clubLogoSrc } from "@/lib/clubs/cover";
 import { AuthError } from "@/lib/auth/errors";
 import { canPlaceAccountLike } from "@/lib/catalog/account-like-rules";
-import type { ClubContactKind } from "@/lib/clubs/pulse";
+import type { ClubCabinetPulse, ClubContactKind, ClubTableStats } from "@/lib/clubs/pulse";
 import { contactClickIsRepeat } from "@/lib/catalog/trainer-contact-clicks";
 import {
   addDays,
+  emptyViewStats,
   favoriteStats,
   minskToday,
   periodSpans,
@@ -604,9 +607,52 @@ function sourcesFor(
   return result;
 }
 
-/** Visits, shows, saves, likes, and contact clicks for one club. Members and staff are already left out of the rows. */
-export async function loadClubPulse(profileId: string, slug: string, actorUserId: string): Promise<TrainerCabinetPulse> {
-  if (!(await ensureClubPulseTables())) return blankTrainerPulse();
+function minskDayOf(value: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Minsk",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(value);
+}
+
+function blankClubPulse(): ClubCabinetPulse {
+  return { ...blankTrainerPulse(), bookings: emptyViewStats, clicks: emptyViewStats };
+}
+
+function clickDays(contacts: Array<{ day: string; total: number }>) {
+  const days = new Map<string, number>();
+  for (const row of contacts) addCount(days, row.day, row.total);
+  return [...days.entries()].map(([day, total]) => ({ day, total }));
+}
+
+async function bookingDays(profileIds: string[], earliest: string) {
+  if (profileIds.length === 0) return [] as Array<{ profileId: string; day: string; total: number }>;
+  const from = new Date(`${earliest}T00:00:00+03:00`);
+  const rows = await getDb()
+    .select({
+      profileId: conversations.clubProfileId,
+      createdAt: sessionRequests.createdAt,
+    })
+    .from(sessionRequests)
+    .innerJoin(conversations, eq(conversations.id, sessionRequests.conversationId))
+    .where(and(inArray(conversations.clubProfileId, profileIds), gte(sessionRequests.createdAt, from)));
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    if (!row.profileId) continue;
+    const day = minskDayOf(row.createdAt);
+    const key = `${row.profileId}:${day}`;
+    totals.set(key, (totals.get(key) ?? 0) + 1);
+  }
+  return [...totals.entries()].map(([key, total]) => {
+    const split = key.lastIndexOf(":");
+    return { profileId: key.slice(0, split), day: key.slice(split + 1), total };
+  });
+}
+
+/** Visits, shows, saves, likes, contact clicks, and bookings for one club. Members and staff are already left out of the rows. */
+export async function loadClubPulse(profileId: string, slug: string, actorUserId: string): Promise<ClubCabinetPulse> {
+  if (!(await ensureClubPulseTables())) return blankClubPulse();
   const members = await memberIds(profileId);
   const today = minskToday();
   const earliest = periodSpans(today).month.previous.start;
@@ -614,7 +660,7 @@ export async function loadClubPulse(profileId: string, slug: string, actorUserId
   const memberView = members.length > 0 ? [notInArray(userFavorites.userId, members)] : [];
   const memberLike = members.length > 0 ? [notInArray(clubAccountLikes.actorUserId, members)] : [];
   try {
-    const [viewRows, sourceRows, saveRows, impressionRows, contactRows, likeRows] = await Promise.all([
+    const [viewRows, sourceRows, saveRows, impressionRows, contactRows, likeRows, bookingRows] = await Promise.all([
       db.select({ day: clubProfileViews.day, total: count() }).from(clubProfileViews)
         .where(and(eq(clubProfileViews.profileId, profileId), gte(clubProfileViews.day, earliest)))
         .groupBy(clubProfileViews.day),
@@ -631,6 +677,10 @@ export async function loadClubPulse(profileId: string, slug: string, actorUserId
         .groupBy(clubContactClicks.day, clubContactClicks.kind),
       db.select({ createdAt: clubAccountLikes.createdAt }).from(clubAccountLikes)
         .where(and(eq(clubAccountLikes.profileId, profileId), ...memberLike)),
+      bookingDays([profileId], earliest).catch((error) => {
+        logCaught("catalog", "catalog.view", error, { actorUserId, target: slug });
+        return [];
+      }),
     ]);
     const contacts = contactRows.map((row) => ({ day: row.day, kind: row.kind, total: Number(row.total) }));
     const pick = (kinds: ClubContactKind[]) =>
@@ -648,6 +698,8 @@ export async function loadClubPulse(profileId: string, slug: string, actorUserId
     };
     const views = viewRows.map((row) => ({ day: row.day, total: Number(row.total) }));
     const shows = impressionRows.map((row) => ({ day: row.day, total: Number(row.total) }));
+    const clicks = clickDays(contacts);
+    const bookings = bookingRows.map((row) => ({ day: row.day, total: row.total }));
     return {
       visits: statsFromDaily(views, today),
       visitSources: sourcesFor(sourceRows.map((row) => ({ day: row.day, source: row.source, total: Number(row.total) })), today),
@@ -656,17 +708,19 @@ export async function loadClubPulse(profileId: string, slug: string, actorUserId
       contacts: stats,
       likes: favoriteStats(likeRows.map((row) => row.createdAt.getTime()), today),
       series: chartSeries(earliest, today, views, shows, contacts),
+      clicks: statsFromDaily(clicks, today),
+      bookings: statsFromDaily(bookings, today),
     };
   } catch (error) {
     logCaught("catalog", "catalog.view", error, { actorUserId, target: slug });
-    return blankTrainerPulse();
+    return blankClubPulse();
   }
 }
 
 export async function readClubPulse(
   user: { id: string; roles: readonly UserRole[] },
   slug: string,
-): Promise<TrainerCabinetPulse> {
+): Promise<ClubCabinetPulse> {
     const [club] = await getDb()
       .select({
         id: catalogProfiles.id,
@@ -689,4 +743,62 @@ export async function readClubPulse(
       throw new AuthError("Статистику клуба видит его команда.", "FORBIDDEN");
     }
     return loadClubPulse(club.id, club.slug, user.id);
+}
+
+function weekOf(rows: Array<{ day: string; total: number }>, today: string) {
+  return statsFromDaily(rows, today).week.current;
+}
+
+/** Week totals for the club list: shows, visits, clicks, and bookings. */
+export async function listOwnClubTableStats(userId: string): Promise<ClubTableStats[]> {
+  const db = getDb();
+  const clubs = await db
+    .select({ id: catalogProfiles.id, slug: catalogProfiles.slug })
+    .from(clubMemberships)
+    .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubMemberships.profileId))
+    .where(and(eq(clubMemberships.userId, userId), eq(clubMemberships.status, "active")));
+  if (clubs.length === 0) return [];
+  const ids = clubs.map((club) => club.id);
+  const today = minskToday();
+  const weekStart = periodSpans(today).week.current.start;
+  const empty = clubs.map((club) => ({ slug: club.slug, shows: 0, visits: 0, clicks: 0, bookings: 0 }));
+  if (!(await ensureClubPulseTables())) return empty;
+  try {
+    const [impressionRows, viewRows, clickRows, bookingRows] = await Promise.all([
+      db.select({ profileId: clubCardImpressions.profileId, day: clubCardImpressions.day, total: count() })
+        .from(clubCardImpressions)
+        .where(and(inArray(clubCardImpressions.profileId, ids), gte(clubCardImpressions.day, weekStart)))
+        .groupBy(clubCardImpressions.profileId, clubCardImpressions.day),
+      db.select({ profileId: clubProfileViews.profileId, day: clubProfileViews.day, total: count() })
+        .from(clubProfileViews)
+        .where(and(inArray(clubProfileViews.profileId, ids), gte(clubProfileViews.day, weekStart)))
+        .groupBy(clubProfileViews.profileId, clubProfileViews.day),
+      db.select({ profileId: clubContactClicks.profileId, day: clubContactClicks.day, total: count() })
+        .from(clubContactClicks)
+        .where(and(inArray(clubContactClicks.profileId, ids), gte(clubContactClicks.day, weekStart)))
+        .groupBy(clubContactClicks.profileId, clubContactClicks.day),
+      bookingDays(ids, weekStart).catch((error) => {
+        logCaught("catalog", "catalog.view", error, { actorUserId: userId });
+        return [];
+      }),
+    ]);
+    const byId = new Map(clubs.map((club) => [club.id, { shows: [] as Array<{ day: string; total: number }>, visits: [] as Array<{ day: string; total: number }>, clicks: [] as Array<{ day: string; total: number }>, bookings: [] as Array<{ day: string; total: number }> }]));
+    for (const row of impressionRows) byId.get(row.profileId)?.shows.push({ day: row.day, total: Number(row.total) });
+    for (const row of viewRows) byId.get(row.profileId)?.visits.push({ day: row.day, total: Number(row.total) });
+    for (const row of clickRows) byId.get(row.profileId)?.clicks.push({ day: row.day, total: Number(row.total) });
+    for (const row of bookingRows) byId.get(row.profileId)?.bookings.push({ day: row.day, total: row.total });
+    return clubs.map((club) => {
+      const rows = byId.get(club.id);
+      return {
+        slug: club.slug,
+        shows: weekOf(rows?.shows ?? [], today),
+        visits: weekOf(rows?.visits ?? [], today),
+        clicks: weekOf(rows?.clicks ?? [], today),
+        bookings: weekOf(rows?.bookings ?? [], today),
+      };
+    });
+  } catch (error) {
+    logCaught("catalog", "catalog.view", error, { actorUserId: userId });
+    return empty;
+  }
 }

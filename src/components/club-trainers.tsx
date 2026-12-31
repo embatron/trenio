@@ -12,6 +12,7 @@ import {
   searchClubTrainersFn,
   type ClubTrainerCard,
 } from "@/lib/clubs/trainers";
+import { ensureConversationFn } from "@/lib/messages/functions";
 
 export const CLUB_TRAINER_CSS = `
 .club-trainer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--layout-gap); margin: 0; padding: 0; list-style: none; }
@@ -28,7 +29,8 @@ export const CLUB_TRAINER_CSS = `
 .club-trainer-edit__row span { min-width: 0; }
 .club-trainer-edit__row strong { display: block; color: var(--dark); font-size: 15px; }
 .club-trainer-edit__row small { display: block; color: var(--muted); font-size: 13px; }
-.club-trainer-edit__row .cabinet-form__ghost, .club-trainer-edit__row .cabinet-form__submit { margin-left: auto; flex: 0 0 auto; }
+.club-trainer-edit__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; flex: 0 0 auto; }
+.club-trainer-edit__row .cabinet-form__ghost, .club-trainer-edit__row .cabinet-form__submit { margin-left: 0; flex: 0 0 auto; min-height: 44px; }
 .club-trainer-edit button { transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease; }
 .club-trainer-edit button:hover:not(:disabled) { transform: translateY(-1px); }
 .club-trainer-edit button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
@@ -120,18 +122,32 @@ export function ClubTrainerEditor({
       .finally(() => setPending(false));
   }
 
+  function goToThread(conversationId: string) {
+    if (staff) {
+      void navigate({ to: "/admin/messages", search: { conversation: conversationId } });
+    } else {
+      void navigate({ to: "/me/messages/$conversationId", params: { conversationId } });
+    }
+  }
+
   function add(trainer: ClubTrainerCard) {
+    if (!trainer.canBind) return;
     setPending(true);
     setError(null);
     void addClubTrainerFn({ data: { slug, trainerSlug: trainer.slug } })
       .then((result) => {
         setHits((rows) => rows?.filter((row) => row.id !== trainer.id) ?? null);
-        if (staff) {
-          void navigate({ to: "/admin/messages", search: { conversation: result.conversationId } });
-        } else {
-          void navigate({ to: "/me/messages/$conversationId", params: { conversationId: result.conversationId } });
-        }
+        goToThread(result.conversationId);
       })
+      .catch((err: unknown) => setError(authErrorMessage(err)))
+      .finally(() => setPending(false));
+  }
+
+  function openDialog(trainer: ClubTrainerCard) {
+    setPending(true);
+    setError(null);
+    void ensureConversationFn({ data: { trainerProfileSlug: trainer.slug } })
+      .then((result) => goToThread(result.conversationId))
       .catch((err: unknown) => setError(authErrorMessage(err)))
       .finally(() => setPending(false));
   }
@@ -170,15 +186,28 @@ export function ClubTrainerEditor({
                     ? ` · ${trainer.sports || trainer.headline || trainer.city}`
                     : ""}
                 </small>
+                {trainer.bindBlock ? <small>{trainer.bindBlock}</small> : null}
               </span>
-              <button
-                type="button"
-                className="cabinet-form__submit"
-                disabled={pending}
-                onClick={() => add(trainer)}
-              >
-                Предложить
-              </button>
+              <span className="club-trainer-edit__actions">
+                {trainer.canBind ? (
+                  <button
+                    type="button"
+                    className="cabinet-form__submit"
+                    disabled={pending}
+                    onClick={() => add(trainer)}
+                  >
+                    Предложить
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="cabinet-form__ghost"
+                  disabled={pending}
+                  onClick={() => openDialog(trainer)}
+                >
+                  Открыть диалог
+                </button>
+              </span>
             </li>
           ))}
         </ul>

@@ -34,6 +34,15 @@ export function useRefreshMessages() {
   return useContext(MessagesRefreshContext);
 }
 
+function sameMessaging(current: MessagingSummary, next: MessagingSummary) {
+  return current.total === next.total
+    && current.own === next.own
+    && current.inbox === next.inbox
+    && current.notice?.messageId === next.notice?.messageId
+    && current.ownedSlugs.length === next.ownedSlugs.length
+    && current.ownedSlugs.every((slug, index) => slug === next.ownedSlugs[index]);
+}
+
 function openIncoming(
   router: ReturnType<typeof useRouter>,
   roles: UserRole[],
@@ -160,7 +169,8 @@ export function MessagesLive({
   }, []);
 
   useEffect(() => {
-    setSummary(userId ? initial : EMPTY_MESSAGING);
+    const next = userId ? initial : EMPTY_MESSAGING;
+    setSummary((current) => (sameMessaging(current, next) ? current : next));
     if (!userId) {
       seenRef.current = null;
       seenUserRef.current = null;

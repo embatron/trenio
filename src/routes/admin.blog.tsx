@@ -2,6 +2,8 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 import { CabinetFilterBar, CabinetModal } from "@/components/cabinet";
+import { CabinetIconBtn, CabinetTip } from "@/components/cabinet-col-head";
+import { BlogStatusMark } from "@/components/club-status-mark";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -234,12 +236,12 @@ function AdminBlogPage() {
           ) : (
             <>
               <div className="cabinet-table-wrap">
-                <table className="cabinet-table blog-own-table">
+                <table className="cabinet-table cabinet-table--club blog-own-table">
                   <thead>
                     <tr>
                       <th>Статья</th>
                       <th>Тренер</th>
-                      <th>Статус</th>
+                      <th className="is-status">Статус</th>
                       <DateHead
                         label="Создан"
                         on={sort?.key === "created" ? sort.dir : null}
@@ -251,18 +253,21 @@ function AdminBlogPage() {
                         onClick={() => toggleSort("published")}
                       />
                       <SortHead
+                        className="is-stat"
                         label="Просмотры"
                         path={EYE}
                         on={sort?.key === "views" ? sort.dir : null}
                         onClick={() => toggleSort("views")}
                       />
                       <SortHead
+                        className="is-stat"
                         label="Комментарии"
                         path={COMMENT}
                         on={sort?.key === "comments" ? sort.dir : null}
                         onClick={() => toggleSort("comments")}
                       />
                       <SortHead
+                        className="is-stat"
                         label="Лайки"
                         path={LIKE}
                         on={sort?.key === "likes" ? sort.dir : null}
@@ -281,7 +286,7 @@ function AdminBlogPage() {
                         post.review === "pending" && href ? `${href}?review=1` : href;
                       return (
                         <tr key={post.id}>
-                          <td>
+                          <td data-label="Статья" className="is-person">
                             <div className="blog-own-table__post">
                               {preview ? (
                                 <a
@@ -317,14 +322,14 @@ function AdminBlogPage() {
                                 ) : (
                                   <strong className="blog-own-table__name">{post.title}</strong>
                                 )}
-                                {post.categoryLabel ? <span>{post.categoryLabel}</span> : null}
+                                {post.categoryLabel ? <span className="blog-own-table__meta">{post.categoryLabel}</span> : null}
                                 {post.status === "rejected" && post.moderationNote ? (
-                                  <span>{post.moderationNote}</span>
+                                  <span className="blog-own-table__meta">{post.moderationNote}</span>
                                 ) : null}
                               </div>
                             </div>
                           </td>
-                          <td>
+                          <td data-label="Тренер">
                             <div className="blog-own-table__copy">
                               {post.clubSlug ? (
                                 <Link
@@ -343,48 +348,44 @@ function AdminBlogPage() {
                                   {post.trainerName}
                                 </Link>
                               )}
-                              <span className="blog-own-table__login" title={post.authorLogin}>
+                              <span className="blog-own-table__login cabinet-tip" tabIndex={0} aria-label={post.authorLogin}>
                                 {post.authorLogin}
+                                <CabinetTip label={post.authorLogin} />
                               </span>
                             </div>
                           </td>
-                          <td className="is-status">
+                          <td data-label="Статус" className="is-status">
                             <span className="blog-own-table__marks">
-                              <span className={`cabinet-status cabinet-status--${post.status}`}>
-                                {STATUS_LABEL[post.status]}
-                              </span>
+                              <BlogStatusMark status={post.status} label={STATUS_LABEL[post.status]} />
                               {post.review === "pending" ? (
-                                <span className="cabinet-status cabinet-status--pending">
-                                  Изменения
-                                </span>
+                                <BlogStatusMark status="pending" label="Изменения" />
                               ) : null}
                             </span>
                           </td>
-                          <td className="is-date">
-                            <time dateTime={post.createdAt} title={formatBlogDate(post.createdAt)}>
-                              {formatBlogDay(post.createdAt)}
-                            </time>
+                          <td data-label="Создан" className="is-date">
+                            <span className="cabinet-tip" tabIndex={0} aria-label={formatBlogDate(post.createdAt)}>
+                              <time dateTime={post.createdAt}>{formatBlogDay(post.createdAt)}</time>
+                              <CabinetTip label={formatBlogDate(post.createdAt)} />
+                            </span>
                           </td>
-                          <td className="is-date">
+                          <td data-label="Опубликован" className="is-date">
                             {post.publishedAt ? (
-                              <time
-                                dateTime={post.publishedAt}
-                                title={formatBlogDate(post.publishedAt)}
-                              >
-                                {formatBlogDay(post.publishedAt)}
-                              </time>
+                              <span className="cabinet-tip" tabIndex={0} aria-label={formatBlogDate(post.publishedAt)}>
+                                <time dateTime={post.publishedAt}>{formatBlogDay(post.publishedAt)}</time>
+                                <CabinetTip label={formatBlogDate(post.publishedAt)} />
+                              </span>
                             ) : (
                               "—"
                             )}
                           </td>
-                          <td className="is-num">
+                          <td data-label="Просмотры" className="is-stat">
                             <Stat
                               label={countRu(post.viewCount, "просмотр", "просмотра", "просмотров")}
                               path={EYE}
                               value={post.viewCount}
                             />
                           </td>
-                          <td className="is-num">
+                          <td data-label="Комментарии" className="is-stat">
                             <Stat
                               label={countRu(
                                 post.commentCount,
@@ -396,14 +397,14 @@ function AdminBlogPage() {
                               value={post.commentCount}
                             />
                           </td>
-                          <td className="is-num">
+                          <td data-label="Лайки" className="is-stat">
                             <Stat
                               label={countRu(likes, "лайк", "лайка", "лайков")}
                               path={LIKE}
                               value={likes}
                             />
                           </td>
-                          <td className="is-actions">
+                          <td data-label="Решение" className="is-actions">
                             {post.status !== "draft" &&
                             (post.status !== "published" || post.review === "pending") ? (
                               <Action
@@ -448,7 +449,7 @@ function AdminBlogPage() {
                             ) : null}
                             {href ? (
                               <a
-                                className="blog-own-table__icon"
+                                className="cabinet-icon-btn cabinet-tip"
                                 href={href}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -463,6 +464,13 @@ function AdminBlogPage() {
                                     <path key={path} d={path} />
                                   ))}
                                 </svg>
+                                <CabinetTip
+                                  label={
+                                    post.review === "pending"
+                                      ? "Открыть статью на сайте"
+                                      : "Открыть статью"
+                                  }
+                                />
                               </a>
                             ) : null}
                           </td>
@@ -522,22 +530,12 @@ function AdminBlogPage() {
             </label>
             {rejectError ? <p className="cabinet-form__error">{rejectError}</p> : null}
             <div className="cabinet-actions">
-              <button
-                className="cabinet-icon-btn cabinet-icon-btn--reject"
-                type="submit"
-                disabled={busyId === rejecting.id}
-                aria-label="Отклонить"
-              >
+              <CabinetIconBtn label="Отклонить" tone="reject" type="submit" disabled={busyId === rejecting.id}>
                 <Line path={CROSS} />
-              </button>
-              <button
-                className="cabinet-icon-btn"
-                type="button"
-                aria-label="Закрыть"
-                onClick={() => setRejectingId(null)}
-              >
+              </CabinetIconBtn>
+              <CabinetIconBtn label="Закрыть" onClick={() => setRejectingId(null)}>
                 <Line path={CROSS} />
-              </button>
+              </CabinetIconBtn>
             </div>
           </form>
         </CabinetModal>
@@ -570,18 +568,10 @@ function Action({
   disabled?: boolean;
   onClick: () => void;
 }) {
-  const toneClass = tone === "approve" ? " is-approve" : tone === "reject" ? " is-reject" : "";
   return (
-    <button
-      className={`blog-own-table__icon${toneClass}`}
-      type="button"
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
+    <CabinetIconBtn label={label} tone={tone} disabled={disabled} onClick={onClick}>
       <Line path={path} />
-    </button>
+    </CabinetIconBtn>
   );
 }
 
@@ -620,29 +610,27 @@ function SortHead({
   path,
   on,
   onClick,
+  className = "is-num",
 }: {
   label: string;
   path: string;
   on: "asc" | "desc" | null;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <th
-      className="is-num"
+      className={className}
       aria-sort={on === "asc" ? "ascending" : on === "desc" ? "descending" : "none"}
     >
       <button
         type="button"
-        className={on ? "blog-own-table__sort is-on" : "blog-own-table__sort"}
+        className={on ? "cabinet-col-head cabinet-col-head--sort cabinet-tip is-sorted" : "cabinet-col-head cabinet-col-head--sort cabinet-tip"}
         aria-label={label}
         onClick={onClick}
       >
         <Line path={path} />
-        {on ? (
-          <svg className="blog-own-table__dir" viewBox="0 0 24 24" aria-hidden="true">
-            <path d={on === "asc" ? "M6 14l6-6 6 6" : "M6 10l6 6 6-6"} />
-          </svg>
-        ) : null}
+        <CabinetTip label={label} />
       </button>
     </th>
   );
@@ -650,9 +638,9 @@ function SortHead({
 
 function Stat({ label, path, value }: { label: string; path: string; value: number }) {
   return (
-    <div className="blog-own-table__stat" aria-label={label}>
+    <span className="cabinet-stat-value blog-own-table__stat" aria-label={label}>
       <Line path={path} />
-      {value}
-    </div>
+      <span>{value}</span>
+    </span>
   );
 }

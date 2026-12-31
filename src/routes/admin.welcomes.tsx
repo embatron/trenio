@@ -3,6 +3,8 @@ import { useState, type ReactNode } from "react";
 
 import { InstagramIcon, TelegramIcon } from "@/components/brand-icons";
 import { CabinetFilterBar } from "@/components/cabinet";
+import { CabinetIconBtn } from "@/components/cabinet-col-head";
+import { CabinetStatusMark } from "@/components/club-status-mark";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { adminSearchTokens } from "@/lib/instagram/account-query";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
@@ -143,18 +145,11 @@ function IconButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      className={`cabinet-icon-btn cabinet-icon-btn--${tone}`}
-      type="button"
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
+    <CabinetIconBtn label={label} tone={tone} disabled={disabled} onClick={onClick}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={path} />
       </svg>
-    </button>
+    </CabinetIconBtn>
   );
 }
 
@@ -239,12 +234,12 @@ function AdminWelcomesPage() {
           ) : (
           <>
           <div className="cabinet-table-wrap">
-            <table className="cabinet-table welcome-table">
+            <table className="cabinet-table cabinet-table--club welcome-table">
               <thead>
                 <tr>
                   <th>Контакты</th>
                   <th>Тренер</th>
-                  <th>Статус</th>
+                  <th className="is-status">Статус</th>
                   <th>Решение</th>
                 </tr>
               </thead>
@@ -253,10 +248,10 @@ function AdminWelcomesPage() {
                   const chip = welcomeChip(row);
                   return (
                     <tr key={row.id}>
-                      <td>
+                      <td data-label="Контакты" className="is-person">
                         <ContactCell welcome={row} />
                       </td>
-                      <td>
+                      <td data-label="Тренер">
                         {row.trainer ? (
                           <Link
                             className="cabinet-name-link"
@@ -271,15 +266,13 @@ function AdminWelcomesPage() {
                           "—"
                         )}
                       </td>
-                      <td className="cabinet-status-cell">
+                      <td data-label="Статус" className="is-status cabinet-status-cell">
                         <div className="cabinet-status-stack">
-                          <span className={`cabinet-status cabinet-status--${chip.tone}`}>
-                            {chip.label}
-                          </span>
+                          <CabinetStatusMark tone={chip.tone === "rejected" ? "declined" : chip.tone} label={chip.label} />
                           <time dateTime={row.createdAt}>{formatWhen(row.createdAt)}</time>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Решение" className="is-actions">
                         <div className="cabinet-actions">
                           {row.staffStatus === "new" ? (
                             <IconButton
@@ -313,7 +306,6 @@ function AdminWelcomesPage() {
       <style
         dangerouslySetInnerHTML={{
           __html: `
-        .welcome-table th, .welcome-table td { padding: 6px 12px; }
         .cabinet-table .welcome-contacts { display: flex; flex-direction: column; align-items: flex-start; }
         .cabinet-table .welcome-contact { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 32px; color: var(--text); font-size: 14px; font-weight: var(--fw-body); line-height: 1.3; text-decoration: none; white-space: nowrap; }
         .cabinet-table .welcome-contact svg { width: 18px; height: 18px; flex: 0 0 18px; display: block; }

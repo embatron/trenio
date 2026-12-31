@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Link, useRouter } from "@tanstack/react-router";
 
-import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { AccountSeal } from "@/components/account-seal";
+import { CabinetMark, CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { CabinetColHead, CabinetStatValue, CabinetTip } from "@/components/cabinet-col-head";
+import { TrainerStatusMark } from "@/components/club-status-mark";
+import { TrainerName } from "@/components/trainer-name";
 import { CabinetStepNav } from "@/components/cabinet-steps";
 import { ClubOwnedTrainerForm } from "@/components/club-owned-trainer-form";
 import { ClubTrainerBind } from "@/components/club-trainer-bind";
@@ -30,6 +34,14 @@ import {
   type ClubTrainerCard,
 } from "@/lib/clubs/trainers";
 import { CLUB_ENTITY } from "@/lib/clubs/entity";
+import type { ClubTableStats } from "@/lib/clubs/pulse";
+import {
+  nextTableStatSort,
+  sortByTableStat,
+  TABLE_STAT_HEADS,
+  type TableStatKey,
+  type TableStatSort,
+} from "@/lib/clubs/table-sort";
 
 type Home = "me" | "admin";
 
@@ -43,26 +55,24 @@ const STATUS_LABEL: Record<string, string> = {
   deleted: "Удалена",
 };
 
-function statusTone(status: string) {
-  if (
-    status === "published" ||
-    status === "pending" ||
-    status === "draft" ||
-    status === "hidden" ||
-    status === "archived" ||
-    status === "declined" ||
-    status === "deleted"
-  ) {
-    return status;
-  }
-  return "draft";
-}
-
 const PAGE_MODE_LABEL: Record<OwnProfileStatus, string> = {
   published: "Опубликована",
   hidden: "Скрыта",
   archived: "Снята с публикации",
 };
+
+function rosterTrainerName(trainer: ClubOwnedTrainer) {
+  const given = trainer.firstName?.trim() || "";
+  const family = trainer.lastName?.trim() || "";
+  return (
+    <TrainerName
+      firstName={given || trainer.name}
+      lastName={given ? family : ""}
+      mark={<AccountSeal trusted={trainer.trusted === true} tip />}
+      hint={false}
+    />
+  );
+}
 
 function affiliationLabel(kind: ClubOwnedTrainer["kind"]) {
   const id = kind === "independent" ? "independent" : "club";
@@ -77,16 +87,26 @@ function newTo(home: Home) {
   return home === "admin" ? "/admin/clubs/$slug/trainers/new" : "/me/clubs/$slug/trainers/new";
 }
 
+function trainerStatOf(stats: ClubTableStats[] | undefined, slug: string) {
+  return stats?.find((row) => row.slug === slug) ?? { slug, shows: 0, visits: 0, clicks: 0, bookings: 0 };
+}
+
+function trainerHasStats(trainer: ClubOwnedTrainer) {
+  return trainer.status !== "deleted" && trainer.status !== "pending" && trainer.linkStatus !== "pending";
+}
+
 export function ClubOwnedTrainerTable({
   home,
   clubSlug,
   rows,
   showClub = false,
+  stats,
 }: {
   home: Home;
   clubSlug?: string;
   rows: ClubOwnedTrainer[];
   showClub?: boolean;
+  stats?: ClubTableStats[];
 }) {
   const router = useRouter();
   const removeTrainer = useAuthServerFn(removeClubTrainerFn);
@@ -96,7 +116,22 @@ export function ClubOwnedTrainerTable({
   const [copyAsk, setCopyAsk] = useState<ClubOwnedTrainer | null>(null);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
+  const [sort, setSort] = useState<TableStatSort>(null);
+  const showStats = home === "me" && Boolean(stats);
+  const ordered = useMemo(
+    () =>
+      sortByTableStat(
+        rows,
+        (trainer) => (showStats && trainerHasStats(trainer) ? trainerStatOf(stats, trainer.slug) : null),
+        sort,
+      ),
+    [rows, showStats, stats, sort],
+  );
   if (rows.length === 0) return null;
+
+  function sortBy(key: TableStatKey) {
+    setSort((current) => nextTableStatSort(current, key));
+  }
 
   async function unlink(trainer: ClubOwnedTrainer) {
     const hall = clubSlug || trainer.clubSlug;
@@ -133,40 +168,55 @@ export function ClubOwnedTrainerTable({
 
   return (
     <div className="cabinet-table-wrap">
+      {showStats ? <p className="cabinet-note">Цифры за неделю.</p> : null}
       <table className="cabinet-table cabinet-table--club cabinet-table--roster">
         <thead>
           <tr>
             <th className="is-person">Тренер</th>
-            <th className="is-kind">Принадлежность</th>
+            <th className="is-kind">Тип</th>
             {showClub ? <th className="is-club">Клубы</th> : null}
-            <th className="is-city">Город</th>
             <th className="is-status">Статус</th>
+            {showStats
+              ? TABLE_STAT_HEADS.map((head) => (
+                  <th
+                    key={head.key}
+                    className="is-stat"
+                    aria-sort={sort?.key === head.key ? (sort.dir === "desc" ? "descending" : "ascending") : "none"}
+                  >
+                    <CabinetColHead label={head.label} icon={head.icon} sortKey={head.key} sort={sort} onSort={sortBy} />
+                  </th>
+                ))
+              : null}
             <th>Действия</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((trainer) => (
+          {ordered.map((trainer) => {
+            const rowStats = trainerStatOf(stats, trainer.slug);
+            const canStats = showStats && trainerHasStats(trainer);
+            return (
             <tr key={trainer.slug}>
               <td data-label="Тренер" className="is-person">
                 <div className="cabinet-person">
                   <UserAvatar name={trainer.name} src={trainer.photo} size={44} />
                   <div className="cabinet-person__text">
                     {trainer.status === "deleted" ? (
-                      <strong>{trainer.name}</strong>
+                      <strong>{rosterTrainerName(trainer)}</strong>
                     ) : (
                       <button
                         type="button"
-                        className="cabinet-id__line"
-                        title="Открыть карточку"
+                        className="cabinet-id__line cabinet-tip"
+                        aria-label="Открыть карточку"
                         onClick={() => setPreview(trainer)}
                       >
-                        <strong>{trainer.name}</strong>
+                        <strong>{rosterTrainerName(trainer)}</strong>
+                        <CabinetTip label="Открыть карточку" />
                       </button>
                     )}
                   </div>
                 </div>
               </td>
-              <td data-label="Принадлежность" className="is-kind">
+              <td data-label="Тип" className="is-kind">
                 <span className={`cabinet-kind cabinet-kind--${trainer.kind === "independent" ? "independent" : "club"}`}>
                   {affiliationLabel(trainer.kind)}
                 </span>
@@ -180,12 +230,24 @@ export function ClubOwnedTrainerTable({
                   </ul>
                 </td>
               ) : null}
-              <td data-label="Город" className="is-city">{trainer.city || "—"}</td>
               <td data-label="Статус" className="is-status">
-                <span className={`cabinet-status cabinet-status--${statusTone(trainer.status)}`}>
-                  {STATUS_LABEL[trainer.status] ?? "Не опубликована"}
-                </span>
+                <TrainerStatusMark
+                  status={trainer.status}
+                  label={STATUS_LABEL[trainer.status] ?? "Не опубликована"}
+                />
               </td>
+              {showStats
+                ? TABLE_STAT_HEADS.map((head) => (
+                    <td
+                      key={head.key}
+                      data-label={head.label}
+                      className="is-stat is-sort"
+                      onClick={() => sortBy(head.key)}
+                    >
+                      <CabinetStatValue icon={head.icon} value={canStats ? rowStats[head.key] : "—"} />
+                    </td>
+                  ))
+                : null}
               <td data-label="Действия">
                 <div className="cabinet-actions">
                   {trainer.status === "deleted" && home === "admin" ? (
@@ -194,49 +256,59 @@ export function ClubOwnedTrainerTable({
                     <>
                       {trainer.kind === "independent" ? null : home === "admin" ? (
                         <Link
-                          className="cabinet-icon-btn"
+                          className="cabinet-icon-btn cabinet-tip"
                           to="/admin/clubs/$slug/trainers/$trainerSlug"
                           params={{ slug: clubSlug || trainer.clubSlug, trainerSlug: trainer.slug }}
                           aria-label="Редактировать"
-                          title="Редактировать"
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 20h8" />
                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />
                           </svg>
+                          <CabinetTip label="Редактировать" />
                         </Link>
                       ) : (
                         <Link
-                          className="cabinet-icon-btn"
+                          className="cabinet-icon-btn cabinet-tip"
                           to="/me/trainers/$slug"
                           params={{ slug: trainer.slug }}
                           aria-label="Редактировать"
-                          title="Редактировать"
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 20h8" />
                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />
                           </svg>
+                          <CabinetTip label="Редактировать" />
                         </Link>
                       )}
                       <button
                         type="button"
-                        className="cabinet-icon-btn"
+                        className="cabinet-icon-btn cabinet-tip"
                         aria-label="Просмотр"
-                        title="Просмотр"
                         onClick={() => setPreview(trainer)}
                       >
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
+                        <CabinetTip label="Просмотр" />
                       </button>
+                      {canStats ? (
+                        <Link
+                          className="cabinet-icon-btn cabinet-tip"
+                          to="/me/trainers/$slug/stats"
+                          params={{ slug: trainer.slug }}
+                          aria-label="Статистика"
+                        >
+                          <CabinetMark icon="stats" />
+                          <CabinetTip label="Статистика" />
+                        </Link>
+                      ) : null}
                       {trainer.kind === "independent" ? null : (
                         <button
                           type="button"
-                          className="cabinet-icon-btn"
+                          className="cabinet-icon-btn cabinet-tip"
                           aria-label="Скопировать"
-                          title="Скопировать"
                           disabled={pending}
                           onClick={() => setCopyAsk(trainer)}
                         >
@@ -244,14 +316,14 @@ export function ClubOwnedTrainerTable({
                             <rect x="8" y="8" width="12" height="12" rx="2" />
                             <path d="M4 16V6a2 2 0 0 1 2-2h10" />
                           </svg>
+                          <CabinetTip label="Скопировать" />
                         </button>
                       )}
                       {clubSlug ? (
                         <button
                           type="button"
-                          className="cabinet-icon-btn"
+                          className="cabinet-icon-btn cabinet-tip"
                           aria-label="Убрать"
-                          title="Убрать"
                           onClick={() => setAsk(trainer)}
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -259,6 +331,7 @@ export function ClubOwnedTrainerTable({
                             <path d="M9 7V5h6v2" />
                             <path d="M7 7l1 13h8l1-13" />
                           </svg>
+                          <CabinetTip label="Убрать" />
                         </button>
                       ) : null}
                     </>
@@ -266,7 +339,8 @@ export function ClubOwnedTrainerTable({
                 </div>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
       {preview ? (
@@ -656,7 +730,7 @@ export function ClubTrainerAddLink({
   compact?: boolean;
 }) {
   const link = (
-    <Link className={compact ? "cabinet-form__ghost" : "cabinet-form__cta"} to={newTo(home)} params={{ slug }}>
+    <Link className={compact ? "cabinet-form__submit" : "cabinet-form__cta"} to={newTo(home)} params={{ slug }}>
       {label}
     </Link>
   );
@@ -670,10 +744,8 @@ export function ClubTrainerAddLink({
 
 export function ClubTrainerTags({
   slug,
-  home,
   trainers,
   canEdit,
-  staff,
   onReorder,
 }: {
   slug: string;
@@ -862,7 +934,7 @@ export function ClubTrainerTags({
             <DialogCloseButton onClick={() => setPinOpen(false)} />
             <h2 id="club-pin-title">Добавить тренера</h2>
             {pinnable.length === 0 ? (
-              <p className="cabinet-empty">На эту страницу можно поставить тренера, который уже есть у клуба, или добавить нового.</p>
+              <p className="cabinet-empty">На эту страницу можно поставить тренера, который уже есть у клуба.</p>
             ) : (
               <>
                 <p>Выберите тренера, который уже есть у клуба и ещё не стоит на этой странице.</p>
@@ -874,6 +946,7 @@ export function ClubTrainerTags({
                         disabled={busy === trainer.slug}
                         onClick={() => {
                           setBusy(trainer.slug);
+                          setNote("");
                           void pinTrainer({ data: { slug, trainerSlug: trainer.slug } })
                             .then(async () => {
                               setPinOpen(false);
@@ -891,23 +964,11 @@ export function ClubTrainerTags({
                 </ul>
               </>
             )}
-            {home === "admin" ? (
-              <Link
-                className="cabinet-form__submit club-trainer-cards__create"
-                to="/admin/clubs/$slug/trainers/new"
-                params={{ slug }}
-              >
-                Добавить нового тренера
-              </Link>
-            ) : (
-              <Link
-                className="cabinet-form__submit club-trainer-cards__create"
-                to="/me/clubs/$slug/trainers/new"
-                params={{ slug }}
-              >
-                Добавить нового тренера
-              </Link>
-            )}
+            {note ? (
+              <p className="cabinet-form__error" role="alert">
+                {note}
+              </p>
+            ) : null}
           </div>
         </CabinetModal>
       ) : null}

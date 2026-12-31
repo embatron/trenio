@@ -23,9 +23,11 @@ import {
 } from "@/lib/clubs/account-bind.server";
 import { AuthError } from "@/lib/auth/errors";
 import { isStaff } from "@/lib/auth/roles";
+import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { listedTrainer } from "@/lib/catalog/unlisted-trainer";
 import {
   canProposeClubLink,
+  clubBindBlockReason,
   clubLinkAskedBy,
   clubLinkYours,
   clubMayOfferLink,
@@ -807,13 +809,24 @@ export async function proposeClubLink(
       status: trainerProfiles.status,
       createdSource: trainerProfiles.createdSource,
       ownerUserId: trainerProfiles.ownerUserId,
+      verified: trainerProfiles.verified,
+      emailVerifiedAt: users.emailVerifiedAt,
+      phoneVerifiedAt: users.phoneVerifiedAt,
     })
     .from(trainerProfiles)
+    .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
     .where(and(eq(trainerProfiles.slug, input.trainerSlug), listedTrainer(trainerProfiles.slug)))
     .limit(1);
-  if (!trainer || !canProposeClubLink(trainer.createdSource, trainer.status, trainer.ownerUserId)) {
-    throw new AuthError("Можно предложить привязку только самостоятельному опубликованному тренеру.", "VALIDATION");
+  if (!trainer) {
+    throw new AuthError("Привязать можно самостоятельного опубликованного тренера.", "VALIDATION");
   }
+  const bindBlock = clubBindBlockReason({
+    createdSource: trainer.createdSource,
+    status: trainer.status,
+    ownerUserId: trainer.ownerUserId,
+    accountReady: trainerAccountReady(trainer),
+  });
+  if (bindBlock) throw new AuthError(bindBlock, "VALIDATION");
   if (trainer.ownerUserId === actor.id) {
     throw new AuthError("Свою карточку так не привязывают.", "VALIDATION");
   }

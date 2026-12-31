@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, Outlet, redirect, useParams } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 
 import { MessagesWorkspace } from "@/components/messages/messages-workspace";
 import { useOpenTrainerThread } from "@/components/messages/open-trainer-thread";
@@ -30,7 +32,6 @@ export const Route = createFileRoute("/account/messages")({
       ...(about ? { about } : {}),
     };
   },
-  loader: () => listRecentViewedTrainersFn(),
   head: () => ({
     meta: [
       { title: "Сообщения · Я ищу тренера на trenio.by" },
@@ -42,7 +43,12 @@ export const Route = createFileRoute("/account/messages")({
 });
 
 function AccountMessagesPage() {
-  const recentTrainers = Route.useLoaderData();
+  const recentFn = useServerFn(listRecentViewedTrainersFn);
+  const recent = useQuery({
+    queryKey: ["recent-viewed-trainers"],
+    queryFn: () => recentFn(),
+  });
+  const recentTrainers = recent.data ?? [];
   const { ratings, prices } = accountRoute.useLoaderData();
   const { trainer, about } = Route.useSearch();
   const params = useParams({ strict: false });

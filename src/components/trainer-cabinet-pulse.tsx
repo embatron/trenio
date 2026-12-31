@@ -19,6 +19,7 @@ import {
   type TrainerRatingSnapshot,
 } from "@/lib/catalog/trainer-popularity";
 import type { TrainerCabinetPulse, TrainerViewPeriod } from "@/lib/catalog/trainer-views";
+import type { TrainerViewStats } from "@/lib/catalog/trainer-periods";
 import { trainerNextStep, type PulseMode as StoryMode } from "@/lib/catalog/trainer-pulse-story";
 import { pulseChartSpan } from "@/lib/catalog/pulse-chart";
 import { VISIT_SOURCE_NOTE, VISIT_SOURCE_TITLE } from "@/lib/catalog/visit-source";
@@ -907,25 +908,43 @@ export function TrainerOwnStats({
   );
 }
 
+function contactClicks(views: TrainerCabinetPulse, mode: PulseMode) {
+  const contacts = views.contacts;
+  return (
+    contacts.phone[mode].current +
+    contacts.instagram[mode].current +
+    contacts.telegram[mode].current +
+    contacts.threads[mode].current +
+    contacts.message[mode].current
+  );
+}
+
 /** The same visit, show, save, like, and contact figures, for a club or a trainer the club keeps. */
 export function EntityPulse({
   views,
   contactLabel,
+  bookings,
+  clicks,
+  clubContacts = false,
 }: {
   views: TrainerCabinetPulse;
   contactLabel?: string;
+  bookings?: TrainerViewStats;
+  clicks?: TrainerViewStats;
+  /** A club card says the site and mail. A trainer card says Threads. */
+  clubContacts?: boolean;
 }) {
   const [mode, setMode] = useState<PulseMode>("week");
   const span = PERIOD_SPAN[mode];
-  const likes = views.likes[mode].current;
+  const shows = views.impressions[mode].current;
   const visits = views.visits[mode].current;
-  const saves = views.favorites[mode].current;
-  const messages = views.contacts.message[mode].current;
+  const clickCount = clicks?.[mode].current ?? contactClicks(views, mode);
+  const booked = bookings?.[mode].current ?? 0;
   const tiles = [
-    ["Лайкосы", likes, `${pluralRu(likes, "лайкос", "лайкоса", "лайкосов")} за ${span}`, "likes", "coral"],
-    ["Посещения", visits, `${pluralRu(visits, "открытие", "открытия", "открытий")} страницы за ${span}`, "stats", "aqua"],
-    ["Сохранения", saves, `${pluralRu(saves, "сохранение", "сохранения", "сохранений")} карточки за ${span}`, "favorites", "gold"],
-    ["Сообщения", messages, `${pluralRu(messages, "переход", "перехода", "переходов")} в сообщения за ${span}`, "messages", "green"],
+    ["Показы", shows, `${pluralRu(shows, "показ", "показа", "показов")} за ${span}`, "stats", "coral"],
+    ["Заходы", visits, `${pluralRu(visits, "заход", "захода", "заходов")} на страницу за ${span}`, "eye", "aqua"],
+    ["Клики", clickCount, `${pluralRu(clickCount, "клик", "клика", "кликов")} по контактам за ${span}`, "contacts", "gold"],
+    ["Записи", booked, `${pluralRu(booked, "запись", "записи", "записей")} за ${span}`, "bookings", "green"],
   ] as const;
   return (
     <section className="cabinet-overview" aria-label="Статистика">
@@ -951,7 +970,7 @@ export function EntityPulse({
         mode={mode}
         onMode={setMode}
         ready
-        contactLabel={contactLabel}
+        contactLabel={contactLabel ?? (clubContacts ? `Сайт и почта за ${PERIOD_SPAN[mode]}` : undefined)}
       />
     </section>
   );

@@ -2,6 +2,8 @@ import { Link, useRouteContext } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import { CabinetFilterBar } from "@/components/cabinet";
+import { CabinetTip } from "@/components/cabinet-col-head";
+import { AccountStatusMark } from "@/components/club-status-mark";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { TrainerName } from "@/components/trainer-name";
 import { UserAvatar } from "@/components/user-avatar";
@@ -17,12 +19,6 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "sh
 const PROFILE_ICON = "M14 4h6v6M20 4l-9 9M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6";
 
 const ACCOUNT_STATUSES = ["pending_verification", "active", "suspended"] as const;
-
-function accountStatusClass(status: string) {
-  if (status === "active") return "published";
-  if (status === "pending_verification") return "pending";
-  return "rejected";
-}
 
 function searchHaystack(account: AdminAccount) {
   return [
@@ -133,13 +129,13 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
       ) : (
         <>
           <div className="cabinet-table-wrap">
-            <table className="cabinet-table cabinet-table--accounts">
+            <table className="cabinet-table cabinet-table--club cabinet-table--accounts">
               <thead>
                 <tr>
                   <th>Аккаунт</th>
                   <th>Телефон</th>
                   <th>Роли</th>
-                  <th>Статус</th>
+                  <th className="is-status">Статус</th>
                   <th>Регистрация</th>
                   <th>Последний вход</th>
                 </tr>
@@ -149,7 +145,7 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
                   const name = account.name || "Без имени";
                   return (
                     <tr key={account.id}>
-                      <td>
+                      <td data-label="Аккаунт" className="is-person">
                         <div className="cabinet-person">
                           <UserAvatar
                             name={name}
@@ -157,35 +153,33 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
                             size={44}
                           />
                           <div className="cabinet-person__text">
-                            <Link to="/admin/accounts/$id" params={{ id: account.id }} title={name}>
+                            <Link to="/admin/accounts/$id" params={{ id: account.id }} aria-label={name}>
                               <strong>
-                                <TrainerName firstName={account.firstName} lastName={account.lastName} empty="Без имени" />
+                                <TrainerName firstName={account.firstName} lastName={account.lastName} empty="Без имени" hint={false} />
                               </strong>
                             </Link>
                             <span className="cabinet-person__meta">{displayAccountLogin(account.email, account.phone)}</span>
                           </div>
                           <div className="cabinet-row-actions">
                             <Link
-                              className="cabinet-icon-btn"
+                              className="cabinet-icon-btn cabinet-tip"
                               to="/admin/accounts/$id"
                               params={{ id: account.id }}
                               aria-label="Открыть аккаунт"
-                              title="Открыть аккаунт"
                             >
                               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PROFILE_ICON} /></svg>
+                              <CabinetTip label="Открыть аккаунт" />
                             </Link>
                           </div>
                         </div>
                       </td>
-                      <td>{account.phone || "—"}</td>
-                      <td>{account.roles.map((item) => ROLE_LABELS[item]).join(", ") || "без роли"}</td>
-                      <td>
-                        <span className={`cabinet-status cabinet-status--${accountStatusClass(account.status)}`}>
-                          {ACCOUNT_STATUS_LABEL[account.status] ?? account.status}
-                        </span>
+                      <td data-label="Телефон">{account.phone || "—"}</td>
+                      <td data-label="Роли">{account.roles.map((item) => ROLE_LABELS[item]).join(", ") || "без роли"}</td>
+                      <td data-label="Статус" className="is-status">
+                        <AccountStatusMark status={account.status} label={ACCOUNT_STATUS_LABEL[account.status] ?? account.status} />
                       </td>
-                      <td>{dateFormat.format(new Date(account.createdAt))}</td>
-                      <td>{account.lastLoginAt ? dateFormat.format(new Date(account.lastLoginAt)) : "—"}</td>
+                      <td data-label="Регистрация">{dateFormat.format(new Date(account.createdAt))}</td>
+                      <td data-label="Последний вход">{account.lastLoginAt ? dateFormat.format(new Date(account.lastLoginAt)) : "—"}</td>
                     </tr>
                   );
                 })}

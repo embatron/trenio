@@ -31,6 +31,7 @@ export const getRouter = () => {
       likeCounts: {} as Record<string, number>,
     },
     scrollRestoration: true,
+    defaultPreload: "intent",
     defaultStaleTime: BLOCK_STALE_MS,
     defaultPreloadStaleTime: BLOCK_STALE_MS,
   });

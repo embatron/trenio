@@ -18,6 +18,25 @@ export function canProposeClubLink(createdSource: string, status: string, ownerU
   return createdSource !== "branch_created" && status === "published" && Boolean(ownerUserId);
 }
 
+/** Why the club cannot send a bind request. Empty when the trainer can be asked. */
+export function clubBindBlockReason(input: {
+  createdSource: string;
+  status: string;
+  ownerUserId: string | null;
+  accountReady: boolean;
+}): string {
+  if (input.createdSource === "branch_created" || input.status !== "published") {
+    return "Привязать можно самостоятельного опубликованного тренера.";
+  }
+  if (!input.ownerUserId) {
+    return "У карточки нет владельца, и аккаунт не подтверждён: нет ни подтверждённой почты, ни телефона.";
+  }
+  if (!input.accountReady) {
+    return "Аккаунт тренера не подтверждён: нет ни подтверждённой почты, ни телефона.";
+  }
+  return "";
+}
+
 /** Only the club side of a trainer–club dialog may send the club's request. */
 export function clubMayOfferLink(input: {
   actorManagesClub: boolean;

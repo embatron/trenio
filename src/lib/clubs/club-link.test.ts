@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   canProposeClubLink,
+  clubBindBlockReason,
   clubLinkAskedBy,
   clubLinkHeadline,
   clubLinkYours,
@@ -17,6 +18,36 @@ test("a club asks only a published independent trainer who has an account", () =
   assert.equal(canProposeClubLink("branch_created", "published", "user-1"), false);
   assert.equal(canProposeClubLink("self", "draft", "user-1"), false);
   assert.equal(canProposeClubLink("self", "published", null), false);
+});
+
+test("an unowned card names the missing owner and the unconfirmed account", () => {
+  assert.equal(
+    clubBindBlockReason({
+      createdSource: "import",
+      status: "published",
+      ownerUserId: null,
+      accountReady: false,
+    }),
+    "У карточки нет владельца, и аккаунт не подтверждён: нет ни подтверждённой почты, ни телефона.",
+  );
+  assert.equal(
+    clubBindBlockReason({
+      createdSource: "self",
+      status: "published",
+      ownerUserId: "user-1",
+      accountReady: false,
+    }),
+    "Аккаунт тренера не подтверждён: нет ни подтверждённой почты, ни телефона.",
+  );
+  assert.equal(
+    clubBindBlockReason({
+      createdSource: "self",
+      status: "published",
+      ownerUserId: "user-1",
+      accountReady: true,
+    }),
+    "",
+  );
 });
 
 test("only the club side of a trainer-club dialog may send the club request", () => {

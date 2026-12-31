@@ -20,6 +20,8 @@ const ICONS = {
   edit: "M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z",
   blog: "M6 3h8l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M8 13h8M8 17h5",
   join: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6",
+  club: "M4 21h16M6 21V8l6-4 6 4v13M10 21v-5h4v5",
+  place: "M12 21s7-5.2 7-12a7 7 0 0 0-14 0c0 6.8 7 12 7 12z",
 } as const;
 
 export type CabinetIcon = keyof typeof ICONS;
@@ -29,6 +31,7 @@ export function CabinetMark({ icon, className }: { icon: CabinetIcon; className?
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       <path d={ICONS[icon]} />
+      {icon === "place" ? <circle cx="12" cy="9" r="2.4" /> : null}
     </svg>
   );
 }

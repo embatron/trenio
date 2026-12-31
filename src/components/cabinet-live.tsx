@@ -31,7 +31,7 @@ export function useCabinetReload(liveCount: number | null, shown: number) {
 }
 
 export function CabinetLive({ userId, children }: { userId: string | null; children: ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const detail = useRouterState({ select: (state) => cabinetLiveDetail(state.location.pathname) });
   const load = useServerFn(getCabinetLiveFn);
   const loadRef = useRef(load);
   loadRef.current = load;
@@ -60,7 +60,6 @@ export function CabinetLive({ userId, children }: { userId: string | null; child
     let wantFresh = false;
     let lastOk = 0;
     let plannedAt = 0;
-    const detail = cabinetLiveDetail(pathname);
 
     const plan = (delay: number) => {
       const at = Date.now() + delay;
@@ -133,7 +132,7 @@ export function CabinetLive({ userId, children }: { userId: string | null; child
       document.removeEventListener("visibilitychange", onVisible);
       unsubscribe();
     };
-  }, [pathname, userId]);
+  }, [detail, userId]);
 
   return (
     <CabinetTickContext.Provider value={tick}>

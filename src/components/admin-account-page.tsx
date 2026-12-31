@@ -1,6 +1,7 @@
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { SessionStatusMark } from "@/components/club-status-mark";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { TrainerName } from "@/components/trainer-name";
 import { UserAvatar } from "@/components/user-avatar";
@@ -142,11 +143,11 @@ export function AdminAccountPage({ account }: { account: AdminAccountDetail }) {
         ) : (
           <>
             <div className="cabinet-table-wrap">
-              <table className="cabinet-table">
+              <table className="cabinet-table cabinet-table--club">
                 <thead>
                   <tr>
                     <th>Когда</th>
-                    <th>Статус</th>
+                    <th className="is-status">Статус</th>
                     <th>IP</th>
                     <th>Устройство</th>
                   </tr>
@@ -154,10 +155,10 @@ export function AdminAccountPage({ account }: { account: AdminAccountDetail }) {
                 <tbody>
                   {logins.rows.map((login) => (
                     <tr key={login.id}>
-                      <td>{formatWhen(login.createdAt)}</td>
-                      <td>{login.active ? "Сессия открыта" : "Сессия закрыта"}</td>
-                      <td>{login.ip}</td>
-                      <td>{login.userAgent}</td>
+                      <td data-label="Когда">{formatWhen(login.createdAt)}</td>
+                      <td data-label="Статус" className="is-status"><SessionStatusMark active={login.active} /></td>
+                      <td data-label="IP">{login.ip}</td>
+                      <td data-label="Устройство">{login.userAgent}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -173,7 +174,7 @@ export function AdminAccountPage({ account }: { account: AdminAccountDetail }) {
         ) : (
           <>
             <div className="cabinet-table-wrap">
-              <table className="cabinet-table">
+              <table className="cabinet-table cabinet-table--club">
                 <thead>
                   <tr>
                     <th>Когда</th>
@@ -184,9 +185,9 @@ export function AdminAccountPage({ account }: { account: AdminAccountDetail }) {
                 <tbody>
                   {logs.rows.map((entry, index) => (
                     <tr key={`${entry.at}-${entry.title}-${index}`}>
-                      <td>{formatWhen(entry.at)}</td>
-                      <td>{entry.title}</td>
-                      <td>{entry.detail || "—"}</td>
+                      <td data-label="Когда">{formatWhen(entry.at)}</td>
+                      <td data-label="Событие">{entry.title}</td>
+                      <td data-label="Подробности">{entry.detail || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

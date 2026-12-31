@@ -5,6 +5,8 @@ import { AccountSeal } from "@/components/account-seal";
 import { UnverifiedPublish } from "@/components/admin-unverified-publish";
 import { InstagramIcon, TelegramIcon } from "@/components/brand-icons";
 import { CabinetFilterBar } from "@/components/cabinet";
+import { CabinetTip } from "@/components/cabinet-col-head";
+import { TrainerStatusMark } from "@/components/club-status-mark";
 import { STAR_PATH } from "@/components/review-stars";
 import { UserAvatar } from "@/components/user-avatar";
 import { TrainerName } from "@/components/trainer-name";
@@ -62,42 +64,22 @@ const CROSS_ICON = "M6 6l12 12M18 6L6 18";
 const EDIT_ICON = "M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z";
 const LINK_LEFT = "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71";
 const LINK_RIGHT = "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71";
-const EYE_ICON = "M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z";
-const EYE_OFF_ICON = "M3 4l18 16M9.9 6.2A11 11 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a18 18 0 0 1-3.1 4M6.2 7.1C4 8.6 2.5 11 2.5 12S6 18.5 12 18.5c1.4 0 2.7-.3 3.8-.8M9.5 9.6a3 3 0 0 0 4.2 4.1";
-const CLOCK_ICON = "M12 7.5V12l3 2";
-const ARCHIVE_ICON = "M3 5h18v4H3zM5 9v10h14V9M10 13h4";
 const PHONE_PATH = "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.5 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.4a2 2 0 0 1 2.1-.5c.9.2 1.8.4 2.7.5A2 2 0 0 1 22 16.9z";
 
 function FlagMark({ at, sent, waiting }: { at: string; sent: string; waiting: string }) {
   if (at) {
     const label = `${sent} ${dateFormat.format(new Date(at))}`;
     return (
-      <span className="cabinet-mark is-sent" title={label} aria-label={label}>
+      <span className="cabinet-mark is-sent cabinet-tip" tabIndex={0} aria-label={label}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={CHECK_ICON} /></svg>
+        <CabinetTip label={label} />
       </span>
     );
   }
   return (
-    <span className="cabinet-mark is-unsent" title={waiting} aria-label={waiting}>
+    <span className="cabinet-mark is-unsent cabinet-tip" tabIndex={0} aria-label={waiting}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={CROSS_ICON} /></svg>
-    </span>
-  );
-}
-
-function PublishMark({ status }: { status: AdminTrainer["status"] }) {
-  const label = TRAINER_PUBLISH_LABEL[status];
-  const icon = status === "published"
-    ? <><path d={EYE_ICON} /><circle cx="12" cy="12" r="3" /></>
-    : status === "draft"
-      ? <><circle cx="12" cy="12" r="8" /><path d={CLOCK_ICON} /></>
-      : status === "hidden"
-        ? <path d={EYE_OFF_ICON} />
-        : status === "declined"
-          ? <path d={CROSS_ICON} />
-          : <path d={ARCHIVE_ICON} />;
-  return (
-    <span className={`cabinet-mark is-publish is-${status}`} title={label} aria-label={label}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>
+      <CabinetTip label={waiting} />
     </span>
   );
 }
@@ -175,17 +157,18 @@ function TrainerStars({ rating, reviews }: { rating: string; reviews: number }) 
   const text = score.toFixed(1);
   const label = reviews > 0 ? `Рейтинг ${text} из 5, отзывов: ${reviews}` : "Отзывов нет";
   return (
-    <span className={`cabinet-rating${score > 0 ? "" : " is-empty"}`} aria-label={label} title={label}>
+    <span className={`cabinet-rating cabinet-tip${score > 0 ? "" : " is-empty"}`} tabIndex={0} aria-label={label}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STAR_PATH} /></svg>
       <span>{text}</span>
       <span className="cabinet-rating__count">({reviews})</span>
+      <CabinetTip label={label} />
     </span>
   );
 }
 
 function TrainerProfileLink({ trainer }: { trainer: AdminTrainer }) {
   const name = trainer.firstName || trainer.lastName ? (
-    <TrainerName firstName={trainer.firstName} lastName={trainer.lastName} />
+    <TrainerName firstName={trainer.firstName} lastName={trainer.lastName} hint={false} />
   ) : (
     trainer.slug
   );
@@ -199,7 +182,7 @@ function TrainerProfileLink({ trainer }: { trainer: AdminTrainer }) {
       search={{ src: "catalog" }}
       target="_blank"
       rel="noopener noreferrer"
-      title={label}
+      aria-label={label}
     >
       {name}
     </Link>
@@ -214,18 +197,21 @@ function TrainerSocial({ instagram, telegram, phone }: { instagram: string; tele
   return (
     <div className="cabinet-social">
       {tel ? (
-        <a className="cabinet-social__link cabinet-social__link--line" href={tel} aria-label="Телефон подтверждён" title="Телефон подтверждён">
+        <a className="cabinet-social__link cabinet-social__link--line cabinet-tip" href={tel} aria-label="Телефон подтверждён">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PHONE_PATH} /></svg>
+          <CabinetTip label="Телефон подтверждён" />
         </a>
       ) : null}
       {ig ? (
-        <a className="cabinet-social__link" href={ig} target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
+        <a className="cabinet-social__link cabinet-tip" href={ig} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
           <InstagramIcon />
+          <CabinetTip label="Instagram" />
         </a>
       ) : null}
       {tg ? (
-        <a className="cabinet-social__link" href={tg} target="_blank" rel="noopener noreferrer" aria-label="Telegram" title="Telegram">
+        <a className="cabinet-social__link cabinet-tip" href={tg} target="_blank" rel="noopener noreferrer" aria-label="Telegram">
           <TelegramIcon />
+          <CabinetTip label="Telegram" />
         </a>
       ) : null}
     </div>
@@ -283,10 +269,9 @@ function InviteCopy({
   return (
     <button
       type="button"
-      className={locked ? "cabinet-icon-btn is-inactive" : "cabinet-icon-btn"}
+      className={locked ? "cabinet-icon-btn cabinet-tip is-inactive" : "cabinet-icon-btn cabinet-tip"}
       disabled={locked || pending}
       aria-label={label}
-      title={label}
       onClick={() => {
         setPending(true);
         setError(null);
@@ -310,6 +295,7 @@ function InviteCopy({
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {copied ? <path d={CHECK_ICON} /> : <><path d={LINK_LEFT} /><path d={LINK_RIGHT} /></>}
       </svg>
+      <CabinetTip label={label} />
     </button>
   );
 }
@@ -663,8 +649,18 @@ export function AdminTrainersTable({
                 <th className="is-person">Тренер</th>
                 <th>Действия</th>
                 <th>Заход</th>
-                <th title="Публикация">Публик.</th>
-                <th className="is-verify" title="Верификация">Вериф.</th>
+                <th>
+                  <span className="cabinet-tip" tabIndex={0} aria-label="Публикация">
+                    Публик.
+                    <CabinetTip label="Публикация" />
+                  </span>
+                </th>
+                <th className="is-verify">
+                  <span className="cabinet-tip" tabIndex={0} aria-label="Верификация">
+                    Вериф.
+                    <CabinetTip label="Верификация" />
+                  </span>
+                </th>
                 <th className="is-contacts">Контакты</th>
                 <th className="is-category">Категория</th>
                 <th>Город</th>
@@ -683,7 +679,7 @@ export function AdminTrainersTable({
                     <div className="cabinet-person">
                       <UserAvatar name={trainer.fullName || trainer.firstName || trainer.slug} src={trainer.avatarPath} size={44} />
                       <div className="cabinet-person__text">
-                        <strong title={trainer.fullName || trainer.slug}>
+                        <strong>
                           <TrainerProfileLink trainer={trainer} />
                         </strong>
                         <span className="cabinet-person__meta">{trainer.sports || "вид спорта не указан"}</span>
@@ -702,15 +698,16 @@ export function AdminTrainersTable({
                         owned={Boolean(trainer.account)}
                         onSent={(at) => setLinkPatch((current) => ({ ...current, [trainer.slug]: at }))}
                       />
-                      <button type="button" className="cabinet-icon-btn" aria-label="Редактировать" title="Редактировать" onClick={() => setEditSlug(trainer.slug)}>
+                      <button type="button" className="cabinet-icon-btn cabinet-tip" aria-label="Редактировать" onClick={() => setEditSlug(trainer.slug)}>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={EDIT_ICON} /></svg>
+                        <CabinetTip label="Редактировать" />
                       </button>
                     </div>
                   </td>
                   <td><FlagMark at={trainer.doorSeenAt || trainer.doorEnteredAt} sent="Был по ссылке" waiting="Ещё не заходил" /></td>
                   <td className="is-publish">
                     <span className="cabinet-publish">
-                      <PublishMark status={trainer.status} />
+                      <TrainerStatusMark status={trainer.status} label={TRAINER_PUBLISH_LABEL[trainer.status]} />
                       <UnverifiedPublish
                         slug={trainer.slug}
                         published={trainer.status === "published" && !trainer.trusted}
@@ -720,7 +717,7 @@ export function AdminTrainersTable({
                   </td>
                   <td className="is-verify">
                     <span className="cabinet-verify">
-                      <AccountSeal trusted={trainer.trusted} className="cabinet-verify__seal" />
+                      <AccountSeal trusted={trainer.trusted} className="cabinet-verify__seal" tip />
                     </span>
                   </td>
                   <td className="is-contacts"><TrainerSocial instagram={trainer.instagram} telegram={trainer.telegram} phone={confirmedCabinetPhone(trainer)} /></td>
@@ -734,12 +731,23 @@ export function AdminTrainersTable({
                   <td>{trainer.city || "—"}</td>
                   <td>{listedOn(trainer, list)}</td>
                   <td><TrainerStars rating={trainer.rating} reviews={trainer.reviews} /></td>
-                  <td title={`Рейтинг ${trainer.popularity} из ${POPULARITY_MAX}`}>{Number.isInteger(trainer.popularity) ? trainer.popularity : trainer.popularity.toFixed(1)}</td>
-                  <td title={accountTitle(trainer)}>
-                    <AccountCell trainer={trainer} />
+                  <td>
+                    <span className="cabinet-tip" tabIndex={0} aria-label={`Рейтинг ${trainer.popularity} из ${POPULARITY_MAX}`}>
+                      {Number.isInteger(trainer.popularity) ? trainer.popularity : trainer.popularity.toFixed(1)}
+                      <CabinetTip label={`Рейтинг ${trainer.popularity} из ${POPULARITY_MAX}`} />
+                    </span>
                   </td>
-                  <td title={trainer.lastLoginAt ? `Последнее посещение сайта ${visitedOn(trainer.lastLoginAt)}` : "На сайт ещё не заходил"}>
-                    {trainer.lastLoginAt ? visitedOn(trainer.lastLoginAt) : "—"}
+                  <td>
+                    <span className="cabinet-tip" tabIndex={0} aria-label={accountTitle(trainer)}>
+                      <AccountCell trainer={trainer} />
+                      <CabinetTip label={accountTitle(trainer)} />
+                    </span>
+                  </td>
+                  <td>
+                    <span className="cabinet-tip" tabIndex={0} aria-label={trainer.lastLoginAt ? `Последнее посещение сайта ${visitedOn(trainer.lastLoginAt)}` : "На сайт ещё не заходил"}>
+                      {trainer.lastLoginAt ? visitedOn(trainer.lastLoginAt) : "—"}
+                      <CabinetTip label={trainer.lastLoginAt ? `Последнее посещение сайта ${visitedOn(trainer.lastLoginAt)}` : "На сайт ещё не заходил"} />
+                    </span>
                   </td>
                 </tr>
               ))}

@@ -954,7 +954,8 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .club-save-status.is-saved { background: #157a3a; }
 .club-save-status.is-error { background: var(--primary-dark); white-space: normal; max-width: min(420px, calc(100vw - 32px)); text-align: center; }
 .club-list__title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.club-list__title .cabinet-form__submit { width: fit-content; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.club-list__title .cabinet-form__submit,
+.club-list__title .cabinet-form__ghost { width: fit-content; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .admin-pulse__body { display: grid; gap: 22px; padding: 16px 18px 18px; }
 .admin-pulse__block { display: grid; gap: 8px; min-width: 0; }
 .admin-pulse__block h3 { margin: 0; font-size: 14px; font-weight: var(--fw-title); color: var(--dark); }
@@ -1032,6 +1033,39 @@ button.cabinet-next { width: 100%; font: inherit; text-align: left; cursor: poin
 .cabinet-status--draft { background: #f59e0b; color: #fff; }
 .cabinet-status--published { background: #16a34a; color: #fff; }
 .cabinet-status--rejected, .cabinet-status--hidden, .cabinet-status--archived, .cabinet-status--declined { background: #9ca3af; color: #fff; }
+.cabinet-status-mark { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: transparent; color: #fff; }
+.cabinet-status-mark__disc { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+.cabinet-status-mark svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.cabinet-status-mark--pending { color: var(--dark); }
+.cabinet-status-mark--pending .cabinet-status-mark__disc { background: var(--accent-cyan); }
+.cabinet-status-mark--draft .cabinet-status-mark__disc { background: #f59e0b; }
+.cabinet-status-mark--published .cabinet-status-mark__disc { background: #16a34a; }
+.cabinet-status-mark--hidden .cabinet-status-mark__disc,
+.cabinet-status-mark--archived .cabinet-status-mark__disc,
+.cabinet-status-mark--declined .cabinet-status-mark__disc,
+.cabinet-status-mark--deleted .cabinet-status-mark__disc { background: #9ca3af; }
+.cabinet-tip { position: relative; }
+.cabinet-tip__text { position: absolute; left: 50%; top: calc(100% + 4px); z-index: 4; display: none; width: max-content; max-width: 14rem; padding: 4px 7px; border-radius: 6px; background: var(--dark); color: #fff; font-size: 11px; font-weight: var(--fw-title); line-height: 1.25; white-space: nowrap; transform: translateX(-50%); pointer-events: none; box-shadow: 0 4px 10px rgba(var(--dark-rgb), 0.16); }
+.cabinet-tip:hover .cabinet-tip__text, .cabinet-tip:focus-visible .cabinet-tip__text, .cabinet-tip:focus-within .cabinet-tip__text { display: block; }
+.club-stats__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0; }
+.cabinet-card > .club-stats__head { padding: 16px 18px 0; }
+.club-stats__who { display: grid; gap: 6px; min-width: 0; }
+.club-stats__head h2 { margin: 0; }
+.club-stats__head .cabinet-note { margin: 0; padding: 0; }
+.club-stats__switch { display: grid; gap: 6px; min-width: min(100%, 240px); color: var(--muted); font-size: 12px; font-weight: var(--fw-title); }
+.club-stats__switch select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; }
+.cabinet-col-head { display: inline-grid; place-items: center; width: 44px; height: 44px; color: var(--muted); }
+button.cabinet-col-head { margin: 0; padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; }
+button.cabinet-col-head.is-sorted { color: var(--dark); }
+.cabinet-table td.is-sort { cursor: pointer; }
+.cabinet-col-head svg, .cabinet-stat-value svg, .cabinet-kind svg, .cabinet-city svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.cabinet-stat-value { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.cabinet-stat-value svg { display: none; color: var(--muted); }
+.cabinet-kind { display: inline-flex; align-items: center; max-width: 100%; color: var(--dark); font-size: 12px; font-weight: var(--fw-body); line-height: 1.3; }
+.cabinet-kind--independent { color: var(--muted); font-weight: var(--fw-body); }
+.cabinet-city { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cabinet-city svg { flex: 0 0 auto; color: var(--muted); }
+.cabinet-table-wrap > .cabinet-note { margin: 0; padding: 12px 18px 8px; }
 .cabinet-status-stack { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; align-self: center; width: 10.5rem; }
 .cabinet-status-line { position: relative; display: flex; align-items: center; justify-content: center; }
 .cabinet-status-stack time { color: var(--muted); font-size: 12px; font-weight: var(--fw-title); line-height: 1.2; text-align: center; white-space: nowrap; }
@@ -1081,8 +1115,21 @@ a.cabinet-row__link:hover strong { color: var(--primary); }
 button.cabinet-name-link { border: 0; background: transparent; padding: 0; font: inherit; font-weight: var(--fw-title); cursor: pointer; }
 .cabinet-name-link:hover { text-decoration: underline; }
 .cabinet-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+.cabinet-table-wrap:has(.cabinet-table--clubs),
+.cabinet-table-wrap:has(.cabinet-table--roster) { overflow: visible; }
+.cabinet-table-wrap:has(.cabinet-table--trainers) { overflow-x: auto; }
+@media (min-width: 641px) {
+  .cabinet-table-wrap:has(.cabinet-table--club-list) { overflow-x: auto; overflow-y: hidden; }
+}
 .cabinet-table { width: 100%; min-width: 760px; border-collapse: collapse; }
-.cabinet-table th, .cabinet-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.cabinet-table th, .cabinet-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.cabinet-table tbody tr { transition: background 0.16s ease; }
+.cabinet-table tbody tr:hover { background: rgba(var(--primary-rgb), 0.05); }
+.cabinet-table th:first-child, .cabinet-table td:first-child { padding-left: 18px; }
+.cabinet-table th:last-child, .cabinet-table td:last-child { padding-right: 18px; }
+.cabinet-table th.is-status, .cabinet-table td.is-status,
+.cabinet-table th.is-stat, .cabinet-table td.is-stat { text-align: center; }
+.cabinet-table .cabinet-actions { justify-content: flex-start; flex-wrap: nowrap; gap: 2px; }
 .cabinet-table--trainers th, .cabinet-table--trainers td { text-align: center; vertical-align: middle; }
 .cabinet-table--trainers th.is-person, .cabinet-table--trainers td.is-person { text-align: left; }
 .cabinet-verify { display: inline-flex; align-items: center; justify-content: center; }
@@ -1105,12 +1152,32 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-reject { display: grid; gap: 8px; margin-top: 8px; }
 .cabinet-reject textarea { width: 100%; min-height: 88px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); font: inherit; font-size: 15px; resize: vertical; }
 .cabinet-table strong { display: block; color: var(--dark); }
-.cabinet-table:not(.cabinet-table--trainers) span:not(.cabinet-status):not(.cabinet-person__mark):not(.cabinet-sr):not(.user-avatar):not(.trainer-name):not(.trainer-name__line):not(.blog-own-table__icon):not(.blog-own-table__sr) { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cabinet-table:not(.cabinet-table--trainers) span:not(.cabinet-status):not(.cabinet-person__mark):not(.cabinet-sr):not(.user-avatar):not(.trainer-name):not(.trainer-name__line):not(.account-seal):not(.blog-own-table__icon):not(.blog-own-table__sr):not(.blog-own-table__marks):not(.blog-own-table__login):not(.blog-own-table__meta):not(.cabinet-tip):not(.cabinet-tip__text):not(.cabinet-status-mark):not(.cabinet-status-mark__disc):not(.cabinet-col-head):not(.cabinet-stat-value):not(.cabinet-kind):not(.cabinet-kind__text):not(.cabinet-city):not(.club-list__face):not(.cabinet-mark) { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cabinet-table .cabinet-tip { display: inline-grid; margin-top: 0; color: inherit; font-size: inherit; }
+.cabinet-table .cabinet-mark { display: inline-grid; margin-top: 0; color: inherit; font-size: inherit; }
+.cabinet-table .blog-own-table__marks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 0; color: inherit; font-size: inherit; }
+.cabinet-table .blog-own-table__login,
+.cabinet-table .blog-own-table__meta { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.3; }
+.cabinet-table .cabinet-status-mark { display: inline-grid; margin-top: 0; color: #fff; font-size: inherit; }
+.cabinet-table .cabinet-status-mark--pending { color: var(--dark); }
+.cabinet-table .cabinet-tip__text { display: none; margin-top: 0; color: #fff; font-size: 11px; }
+.cabinet-table .cabinet-status-mark__disc { display: grid; margin-top: 0; color: inherit; font-size: inherit; }
+.cabinet-table .cabinet-tip:hover .cabinet-tip__text,
+.cabinet-table .cabinet-tip:focus-visible .cabinet-tip__text,
+.cabinet-table .cabinet-tip:focus-within .cabinet-tip__text { display: block; }
+.cabinet-table .cabinet-col-head { display: inline-grid; margin-top: 0; color: var(--muted); }
+.cabinet-table .cabinet-stat-value { display: inline-flex; margin-top: 0; color: inherit; font-size: inherit; }
+.cabinet-table .cabinet-kind { display: inline-flex; margin-top: 0; }
+.cabinet-table .account-seal { display: inline-grid; margin-top: 0; color: #c4c8d0; font-size: inherit; }
+.cabinet-table .account-seal.cabinet-tip { position: relative; }
+.cabinet-table .cabinet-publish-switch.cabinet-tip { position: relative; }
+.cabinet-table .account-seal.is-ready { color: #2f80ed; }
+.cabinet-table .cabinet-city { display: inline-flex; margin-top: 0; color: inherit; font-size: inherit; }
 .cabinet-table--trainers { width: 100%; }
-.cabinet-table--trainers th, .cabinet-table--trainers td { padding: 6px 4px; line-height: 1.25; white-space: nowrap; }
-.cabinet-table--trainers th { font-size: 11px; }
-.cabinet-table--trainers td { font-size: 12px; }
-.cabinet-table--trainers th.is-index, .cabinet-table--trainers td.is-index { padding-left: 12px; }
+.cabinet-table--trainers th, .cabinet-table--trainers td { padding: 10px 8px; line-height: 1.3; white-space: nowrap; }
+.cabinet-table--trainers th { font-size: 12px; }
+.cabinet-table--trainers td { font-size: 14px; }
+.cabinet-table--trainers th.is-index, .cabinet-table--trainers td.is-index { padding-left: 18px; }
 .cabinet-table--trainers th.is-person, .cabinet-table--trainers td.is-person { padding-left: 8px; }
 .cabinet-table--trainers td.is-audience { white-space: normal; }
 .cabinet-table--trainers td.is-actions,
@@ -1145,6 +1212,7 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-facts .trainer-name,
 .cabinet-account .trainer-name,
 .cabinet-card > h2 .trainer-name { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 0.35em; }
+.cabinet-table--trainers .cabinet-tip { display: inline-grid; position: relative; }
 .cabinet-table--trainers .cabinet-mark { display: inline-grid; place-items: center; width: 44px; height: 44px; }
 .cabinet-table--trainers .cabinet-mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .cabinet-table--trainers .is-sent { color: #16a34a; }
@@ -1162,7 +1230,7 @@ button.cabinet-name-link { border: 0; background: transparent; padding: 0; font:
 .cabinet-table--trainers a.cabinet-trainer-name { display: inline; min-height: 0; line-height: 1.15; color: var(--primary); text-decoration: none; }
 .cabinet-table--trainers a.cabinet-trainer-name:hover { text-decoration: underline; }
 .cabinet-table--trainers a.cabinet-trainer-name .trainer-name__line { color: inherit; line-height: 1.15; }
-.cabinet-table--trainers .cabinet-person__meta { margin-top: 0; color: var(--muted); font-size: 11px; line-height: 1.15; }
+.cabinet-table--trainers .cabinet-person__meta { margin-top: 0; color: var(--muted); font-size: 13px; line-height: 1.3; }
 .cabinet-table--trainers .cabinet-rating { display: inline-flex; align-items: center; justify-content: center; gap: 4px; vertical-align: middle; color: var(--dark); font-weight: var(--fw-title); }
 .cabinet-table--trainers .cabinet-rating svg { width: 14px; height: 14px; fill: #ffb400; }
 .cabinet-table--trainers .cabinet-rating.is-empty { color: var(--muted); font-weight: var(--fw-ui); }
@@ -1255,6 +1323,7 @@ a.cabinet-person:hover img, a.cabinet-person:hover .cabinet-person__mark { box-s
 .cabinet-actions .cabinet-icon-btn, .cabinet-form .cabinet-icon-btn, .cabinet-modal__card .cabinet-icon-btn { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; aspect-ratio: 1; background: transparent; color: var(--dark); }
 .cabinet-icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .cabinet-icon-btn:hover { background: rgba(var(--dark-rgb), 0.04); }
+.cabinet-table .cabinet-icon-btn:hover { background: rgba(var(--primary-rgb), 0.12); color: var(--primary-dark); }
 .cabinet-table--club .cabinet-icon-btn:hover { background: rgba(var(--primary-rgb), 0.12); color: var(--primary-dark); }
 .cabinet-icon-btn--approve { color: #16a34a; }
 .cabinet-icon-btn--approve:hover { background: rgba(22, 163, 74, 0.12); }
@@ -1461,6 +1530,10 @@ html.is-trainer-drag, html.is-trainer-drag * { cursor: grabbing !important; }
 .club-trainer-dialog h2 { margin: 0; padding-right: 44px; color: var(--dark); font-size: 18px; }
 .club-trainer-pick { position: relative; width: 100%; }
 .club-trainer-dialog .entity-menu { position: static; margin-top: 8px; }
+.cabinet-modal__card .entity-menu { position: static; left: auto; right: auto; top: auto; margin-top: 4px; max-height: min(50vh, 320px); }
+.cabinet-modal__card .entity-menu button { width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--dark); font: inherit; font-weight: var(--fw-ui); text-align: left; display: flex; align-items: center; justify-content: flex-start; gap: 8px; cursor: pointer; }
+.cabinet-modal__card .entity-menu button:hover, .cabinet-modal__card .entity-menu button:focus-visible { background: rgba(var(--dark-rgb), 0.04); }
+.cabinet-modal__card .entity-menu button span:not(.user-avatar) { min-width: 0; color: var(--dark); font-size: 14px; overflow-wrap: anywhere; white-space: normal; }
 .club-trainer-pick input { width: 100%; height: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); color: var(--dark); font: inherit; font-size: 15px; }
 .club-trainer-pick .entity-menu button { justify-content: flex-start; }
 .club-trainer-pick .entity-menu .user-avatar { color: inherit; font-size: 0; }
@@ -1485,19 +1558,13 @@ html.is-trainer-drag, html.is-trainer-drag * { cursor: grabbing !important; }
 .club-repeat__remove { gap: 8px; height: 44px; min-height: 44px; padding: 0 16px; appearance: none; }
 .club-repeat__remove svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .cabinet-table--club { min-width: 0; }
-.cabinet-table--club tbody tr { transition: background 0.16s ease; }
-.cabinet-table--club tbody tr:hover { background: rgba(var(--primary-rgb), 0.05); }
-.cabinet-table--club th, .cabinet-table--club td { min-width: 0; vertical-align: middle; overflow-wrap: anywhere; }
-.cabinet-table--club .cabinet-actions { justify-content: flex-start; flex-wrap: nowrap; }
+.cabinet-table--club th, .cabinet-table--club td { min-width: 0; overflow-wrap: anywhere; }
 .cabinet-table--club td:last-child, .cabinet-table--club th:last-child { width: 1%; white-space: nowrap; }
-.cabinet-table--club th:first-child, .cabinet-table--club td:first-child { padding-left: 18px; }
-.cabinet-table--club th:last-child, .cabinet-table--club td:last-child { padding-right: 18px; }
+.cabinet-table--club th.is-kind, .cabinet-table--club td.is-kind { text-align: left; }
 .cabinet-table--club .cabinet-form__ghost, .cabinet-table--club .cabinet-form__submit { width: auto; }
 .cabinet-table--club td.is-person { width: 36%; }
 .cabinet-table--club td.is-status { width: 1%; white-space: nowrap; }
-.cabinet-kind { display: inline-block; max-width: 100%; color: var(--dark); font-size: 13px; font-weight: var(--fw-title); line-height: 1.3; }
-.cabinet-kind--independent { color: var(--muted); font-weight: var(--fw-body); }
-.cabinet-table--club .cabinet-person__meta { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: var(--fw-body); line-height: 1.35; }
+.cabinet-table--club .cabinet-person__meta { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: var(--fw-body); line-height: 1.35; }
 .cabinet-table--club .cabinet-name-link { min-height: 32px; }
 .cabinet-table--club .cabinet-person a.cabinet-id__line,
 .cabinet-table--club .cabinet-person button.cabinet-id__line { min-height: 32px; align-items: flex-start; }
@@ -1505,6 +1572,14 @@ html.is-trainer-drag, html.is-trainer-drag * { cursor: grabbing !important; }
 .cabinet-table--club .cabinet-person button.cabinet-id__line strong { overflow-wrap: anywhere; }
 .cabinet-table--club .cabinet-person button.cabinet-id__line { margin: 0; padding: 0; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .cabinet-table--club .cabinet-person button.cabinet-id__line:hover strong { color: var(--primary); }
+.cabinet-table--roster .cabinet-person__text { flex: 1 1 auto; min-width: 0; }
+.cabinet-table--roster .cabinet-person a.cabinet-id__line,
+.cabinet-table--roster .cabinet-person button.cabinet-id__line { align-items: center; min-height: 44px; }
+.cabinet-table--roster .trainer-name { flex-direction: column; align-items: flex-start; gap: 0; font-size: 14px; font-weight: var(--fw-title); color: var(--dark); }
+.cabinet-table--roster .trainer-name__line { color: inherit; line-height: 1.25; white-space: nowrap; }
+.cabinet-table--roster .trainer-name__line:has(.account-seal) { display: inline-flex; flex-wrap: nowrap; align-items: center; column-gap: 0; row-gap: 0; width: max-content; max-width: 100%; }
+.cabinet-table--roster .trainer-name__line .account-seal { margin: 0; }
+.cabinet-table--roster .cabinet-person button.cabinet-id__line:hover .trainer-name__line { color: var(--primary); }
 .cabinet-table--club .cabinet-person .cabinet-id__open { margin-top: -4px; }
 .cabinet-roster > h3 {
   margin: 0;
@@ -1528,24 +1603,59 @@ html.is-trainer-drag, html.is-trainer-drag * { cursor: grabbing !important; }
 .club-trainer-add__bind .club-trainer-pick .cabinet-note { margin: 0; padding: 0; max-width: none; }
 .club-trainer-add__bind input { width: 100%; min-height: 44px; }
 .cabinet-table--roster .cabinet-actions { justify-content: flex-start; }
+.cabinet-club-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cabinet-club-list li { line-height: 1.35; overflow-wrap: anywhere; }
+.cabinet-club-roster { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 0; list-style: none; }
+.cabinet-club-roster li { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; max-width: 100%; min-width: 0; }
+.cabinet-club-roster a { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 24px; padding: 1px 0; color: inherit; text-decoration: none; }
+.cabinet-club-roster a:hover .trainer-name__line { color: var(--primary); }
+.cabinet-club-roster .trainer-name { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 0 0.28em; min-width: 0; font-size: 11px; font-weight: var(--fw-body); color: var(--dark); }
+.cabinet-club-roster .trainer-name__line { display: inline; width: auto; max-width: 100%; line-height: 1.15; color: inherit; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.cabinet-club-roster-empty { color: var(--muted); font-size: 12px; font-weight: var(--fw-body); }
 @media (min-width: 768px) {
   .cabinet-table--clubs { table-layout: fixed; }
   .cabinet-table--clubs th:first-child,
-  .cabinet-table--clubs td:first-child { width: 58%; }
+  .cabinet-table--clubs td:first-child { width: 38%; }
   .cabinet-table--clubs th:nth-child(2),
-  .cabinet-table--clubs td:nth-child(2) { width: 22%; }
+  .cabinet-table--clubs td:nth-child(2) { width: 3.75rem; padding-inline: 4px; text-align: center; }
+  .cabinet-table--clubs .is-stat { width: 3.75rem; padding-inline: 2px; text-align: center; font-variant-numeric: tabular-nums; }
+  .cabinet-table--clubs th.is-actions,
+  .cabinet-table--clubs td.is-actions { width: 11.5rem; white-space: nowrap; }
   .cabinet-table--clubs th:last-child,
-  .cabinet-table--clubs td:last-child { width: 11.5rem; }
+  .cabinet-table--clubs td:last-child { width: 12.5rem; }
+}
+@media (min-width: 641px) {
+  .cabinet-table--club-list { width: 83rem; min-width: 83rem; table-layout: fixed; }
+  .cabinet-table--club-list th { overflow-wrap: break-word; vertical-align: middle; }
+  .cabinet-table--club-list td { overflow-wrap: break-word; vertical-align: middle; }
+  .cabinet-table--club-list th:first-child,
+  .cabinet-table--club-list td:first-child { width: 25rem; }
+  .cabinet-table--club-list th:nth-child(2),
+  .cabinet-table--club-list td:nth-child(2) { width: 4rem; padding-inline: 4px; text-align: center; }
+  .cabinet-table--club-list .is-stat { width: 4rem; padding-inline: 2px; text-align: center; font-variant-numeric: tabular-nums; }
+  .cabinet-table--club-list th.is-actions,
+  .cabinet-table--club-list td.is-actions { width: 12rem; white-space: nowrap; }
+  .cabinet-table--club-list th.is-roster,
+  .cabinet-table--club-list td.is-roster,
+  .cabinet-table--club-list th:last-child,
+  .cabinet-table--club-list td:last-child { width: 26rem; white-space: normal; }
+  .cabinet-table--club-list .cabinet-person { align-items: center; }
+  .cabinet-table--club-list .cabinet-person strong,
+  .cabinet-table--club-list .cabinet-person__meta { overflow-wrap: break-word; }
+  .cabinet-table--club-list .cabinet-club-roster .trainer-name { flex-wrap: wrap; }
+  .cabinet-table--club-list .cabinet-actions .cabinet-tip__text { top: auto; bottom: calc(100% + 4px); }
+  .cabinet-table--club-list .cabinet-stat-value { min-height: 44px; }
+}
+@media (min-width: 768px) {
   .cabinet-table--roster { table-layout: fixed; }
-  .cabinet-table--roster .is-person { width: 24%; }
-  .cabinet-table--roster .is-kind { width: 16%; }
-  .cabinet-table--roster .is-club { width: 18%; }
-  .cabinet-club-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-  .cabinet-club-list li { line-height: 1.3; overflow-wrap: anywhere; }
-  .cabinet-table--roster .is-city { width: 10%; }
-  .cabinet-table--roster .is-status { width: 16%; }
+  .cabinet-table--roster th.is-person,
+  .cabinet-table--roster td.is-person { width: 12.25rem; }
+  .cabinet-table--roster .is-kind { width: 8.75rem; padding-inline: 6px; }
+  .cabinet-table--roster .is-club { width: auto; }
+  .cabinet-table--roster .is-status { width: 3.75rem; padding-inline: 4px; text-align: center; }
+  .cabinet-table--roster .is-stat { width: 3.25rem; padding-inline: 2px; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: normal; white-space: nowrap; }
   .cabinet-table--roster th:last-child,
-  .cabinet-table--roster td:last-child { width: 14.5rem; white-space: nowrap; }
+  .cabinet-table--roster td:last-child { width: 13rem; white-space: nowrap; }
 }
 .cabinet-form__row > label { min-width: 0; }
 .cabinet-choices { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2011,20 +2121,39 @@ a.cabinet-icon-btn { text-decoration: none; }
   .cabinet-form__row { grid-template-columns: 1fr; }
   .club-repeat__grid { grid-template-columns: 1fr; }
   .club-repeat__span { grid-column: auto; }
-  .cabinet-table--club thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .cabinet-table--club, .cabinet-table--club tbody, .cabinet-table--club tr, .cabinet-table--club td { display: block; width: auto; min-width: 0; }
-  .cabinet-table--club td.is-person,
-  .cabinet-table--club td.is-status,
-  .cabinet-table--club td.is-kind,
-  .cabinet-table--club td.is-club,
-  .cabinet-table--club td.is-city { width: auto; }
-  .cabinet-table--club tr { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--card-radius); }
-  .cabinet-table--club td { padding: 6px 0; border: 0; }
-  .cabinet-table--club td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: var(--fw-title); }
-  .cabinet-table--club td[colspan]::before { display: none; }
-  .cabinet-table--club td:last-child, .cabinet-table--club th:last-child { width: auto; white-space: normal; padding-right: 0; }
-  .cabinet-table--club th:first-child, .cabinet-table--club td:first-child { padding-left: 0; }
-  .cabinet-table--club .cabinet-actions { flex-wrap: wrap; }
+  .cabinet-table:not(.cabinet-table--trainers) { min-width: 0; }
+  .cabinet-table:not(.cabinet-table--trainers) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cabinet-table:not(.cabinet-table--trainers),
+  .cabinet-table:not(.cabinet-table--trainers) tbody,
+  .cabinet-table:not(.cabinet-table--trainers) tr,
+  .cabinet-table:not(.cabinet-table--trainers) td { display: block; width: auto; min-width: 0; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-person,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-status,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-kind,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-club,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-stat { width: auto; }
+  .cabinet-table:not(.cabinet-table--trainers) tr { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 0; margin: 0 0 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--card-radius); }
+  .cabinet-table:not(.cabinet-table--trainers) td { width: 100%; padding: 0; border: 0; }
+  .cabinet-table:not(.cabinet-table--trainers) td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: var(--fw-title); }
+  .cabinet-table:not(.cabinet-table--trainers) td[colspan]::before { display: none; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-person,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-kind,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-club { width: 100%; flex: 1 0 100%; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-person::before,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-status::before,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-stat::before { display: none; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-status { width: auto; flex: 0 0 auto; display: flex; align-items: center; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-stat { width: auto; flex: 1 1 0; min-width: 44px; display: flex; align-items: center; justify-content: center; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-stat .cabinet-stat-value { flex-direction: column; gap: 4px; min-width: 44px; min-height: 44px; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-stat .cabinet-stat-value svg { display: block; }
+  .cabinet-table:not(.cabinet-table--trainers) td:last-child,
+  .cabinet-table:not(.cabinet-table--trainers) th:last-child { width: 100%; white-space: normal; padding-right: 0; }
+  .cabinet-table:not(.cabinet-table--trainers) td.is-actions,
+  .cabinet-table:not(.cabinet-table--trainers) td.is-roster { width: 100%; white-space: normal; }
+  .cabinet-table:not(.cabinet-table--trainers) th:first-child,
+  .cabinet-table:not(.cabinet-table--trainers) td:first-child { padding-left: 0; }
+  .cabinet-table:not(.cabinet-table--trainers) .cabinet-actions { flex-wrap: wrap; gap: 4px; }
+  .cabinet-table-wrap > .cabinet-note { padding: 12px 0 10px; }
   .cabinet-section { padding: 14px; }
   .mail-pref { align-items: flex-start; gap: 12px; }
 }

@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { addClubTrainerFn, searchClubTrainersFn, type ClubTrainerCard } from "@/lib/clubs/trainers";
+import { ensureConversationFn } from "@/lib/messages/functions";
 
 const BIND_POPUP_CSS = `
 .session-picker-dialog[data-state="open"] { background: #fff; opacity: 1; animation: none; }
@@ -14,7 +15,6 @@ const BIND_POPUP_CSS = `
 .session-confirm { display: grid; gap: 12px; }
 .session-confirm p { margin: 0; font-size: 14px; color: var(--muted); }
 .session-confirm__actions { display: grid; gap: 8px; }
-.session-confirm__actions.is-pair { grid-template-columns: 1fr 1fr; }
 .session-confirm__back { min-height: 48px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
 .session-picker__send { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: var(--fw-title); cursor: pointer; }
 .session-picker__send:disabled, .session-confirm__back:disabled { opacity: 0.5; cursor: default; }
@@ -25,6 +25,12 @@ const BIND_POPUP_CSS = `
 `;
 
 type BindClub = { slug: string; name: string };
+
+function bindBlockReason(trainer: ClubTrainerCard): string {
+  if (trainer.bindBlock) return trainer.bindBlock;
+  if (trainer.canBind) return "";
+  return "Привязать можно самостоятельного тренера с подтверждённым аккаунтом.";
+}
 
 /** Club asks an independent trainer. The trainer answers in the dialog. */
 export function ClubTrainerBind({
@@ -39,6 +45,7 @@ export function ClubTrainerBind({
   const navigate = useNavigate();
   const search = useAuthServerFn(searchClubTrainersFn);
   const add = useAuthServerFn(addClubTrainerFn);
+  const openThread = useAuthServerFn(ensureConversationFn);
   const searchRef = useRef(search);
   searchRef.current = search;
   const [query, setQuery] = useState("");
@@ -51,6 +58,7 @@ export function ClubTrainerBind({
   const searchSeq = useRef(0);
   const choices = clubs.length > 0 ? clubs : clubSlug ? [{ slug: clubSlug, name: "" }] : [];
   const askClub = choices.length > 1;
+  const canBind = Boolean(picked?.canBind);
 
   useEffect(() => {
     const text = query.trim();
@@ -77,6 +85,20 @@ export function ClubTrainerBind({
     return () => window.clearTimeout(timer);
   }, [clubSlug, query]);
 
+  function goToThread(conversationId: string) {
+    setPicked(null);
+    setQuery("");
+    setHits([]);
+    if (home === "admin") {
+      void navigate({ to: "/admin/messages", search: { conversation: conversationId } });
+    } else {
+      void navigate({
+        to: "/me/messages/$conversationId",
+        params: { conversationId },
+      });
+    }
+  }
+
   function choose(trainer: ClubTrainerCard) {
     setNote("");
     setPicked(trainer);
@@ -84,25 +106,23 @@ export function ClubTrainerBind({
   }
 
   function send() {
-    if (!picked || choosing) return;
+    if (!picked || choosing || !picked.canBind) return;
     const slug = askClub ? linkClub : (choices[0]?.slug ?? clubSlug);
     if (!slug) return;
     setChoosing(true);
     setNote("");
     void add({ data: { slug, trainerSlug: picked.slug } })
-      .then((result) => {
-        setPicked(null);
-        setQuery("");
-        setHits([]);
-        if (home === "admin") {
-          void navigate({ to: "/admin/messages", search: { conversation: result.conversationId } });
-        } else {
-          void navigate({
-            to: "/me/messages/$conversationId",
-            params: { conversationId: result.conversationId },
-          });
-        }
-      })
+      .then((result) => goToThread(result.conversationId))
+      .catch((error: unknown) => setNote(authErrorMessage(error)))
+      .finally(() => setChoosing(false));
+  }
+
+  function openDialog() {
+    if (!picked || choosing) return;
+    setChoosing(true);
+    setNote("");
+    void openThread({ data: { trainerProfileSlug: picked.slug } })
+      .then((result) => goToThread(result.conversationId))
       .catch((error: unknown) => setNote(authErrorMessage(error)))
       .finally(() => setChoosing(false));
   }
@@ -137,7 +157,7 @@ export function ClubTrainerBind({
               </button>
             </li>
           ))}
-          {note ? (
+          {note && !picked ? (
             <li className="entity-menu__hint">
               <p>{note}</p>
             </li>
@@ -159,14 +179,19 @@ export function ClubTrainerBind({
             className="session-confirm"
             onSubmit={(event) => {
               event.preventDefault();
-              send();
+              if (canBind) send();
+              else openDialog();
             }}
           >
-            <p>
-              {picked ? `${picked.name} увидит карточку в диалоге. ` : ""}
-              Если тренер согласится, он появится на странице выбранного клуба.
-            </p>
-            {askClub ? (
+            {picked && canBind ? (
+              <p>
+                {`${picked.name} увидит карточку в диалоге. `}
+                Если тренер согласится, он появится на странице выбранного клуба.
+              </p>
+            ) : picked ? (
+              <p>{bindBlockReason(picked)}</p>
+            ) : null}
+            {askClub && canBind ? (
               <fieldset className="direct-link-clubs">
                 <legend>К какому клубу привязать</legend>
                 {choices.map((club) => (
@@ -182,17 +207,27 @@ export function ClubTrainerBind({
                   </label>
                 ))}
               </fieldset>
-            ) : choices[0]?.name ? (
+            ) : canBind && choices[0]?.name ? (
               <p>{choices[0].name}</p>
             ) : null}
             {note && picked ? <p>{note}</p> : null}
-            <div className="session-confirm__actions is-pair">
+            <div className="session-confirm__actions">
+              {canBind ? (
+                <button
+                  type="submit"
+                  className="session-picker__send"
+                  disabled={choosing || (askClub && !linkClub)}
+                >
+                  {choosing ? "Отправка…" : "Отправить запрос"}
+                </button>
+              ) : null}
               <button
-                type="submit"
-                className="session-picker__send"
-                disabled={choosing || (askClub && !linkClub)}
+                type="button"
+                className={canBind ? "session-confirm__back" : "session-picker__send"}
+                disabled={choosing}
+                onClick={() => openDialog()}
               >
-                {choosing ? "Отправка…" : "Отправить запрос"}
+                {choosing && !canBind ? "Открываем…" : "Открыть диалог"}
               </button>
               <button
                 type="button"

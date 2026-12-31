@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { AccountSeal } from "@/components/account-seal";
 import { CabinetModal } from "@/components/cabinet";
+import { SessionStatusMark } from "@/components/club-status-mark";
 import { CabinetStepNav, CabinetSteps, stepShift } from "@/components/cabinet-steps";
 
 import { TablePager, useTablePage } from "@/components/table-pager";
@@ -571,11 +572,11 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
         ) : (
           <>
           <div className="cabinet-table-wrap">
-            <table className="cabinet-table">
+            <table className="cabinet-table cabinet-table--club">
               <thead>
                 <tr>
                   <th>Когда</th>
-                  <th>Статус</th>
+                  <th className="is-status">Статус</th>
                   <th>IP</th>
                   <th>Устройство</th>
                 </tr>
@@ -583,10 +584,10 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
               <tbody>
                 {logins.rows.map((login) => (
                   <tr key={login.id}>
-                    <td>{formatWhen(login.createdAt)}</td>
-                    <td>{login.active ? "Сессия открыта" : "Сессия закрыта"}</td>
-                    <td>{login.ip}</td>
-                    <td>{login.userAgent}</td>
+                    <td data-label="Когда">{formatWhen(login.createdAt)}</td>
+                    <td data-label="Статус" className="is-status"><SessionStatusMark active={login.active} /></td>
+                    <td data-label="IP">{login.ip}</td>
+                    <td data-label="Устройство">{login.userAgent}</td>
                   </tr>
                 ))}
               </tbody>
@@ -602,7 +603,7 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
         ) : (
           <>
           <div className="cabinet-table-wrap">
-            <table className="cabinet-table">
+            <table className="cabinet-table cabinet-table--club">
               <thead>
                 <tr>
                   <th>Когда</th>
@@ -613,9 +614,9 @@ export function AdminTrainerPage({ detail, onDismiss }: { detail: AdminTrainerDe
               <tbody>
                 {logs.rows.map((entry, index) => (
                   <tr key={`${entry.at}-${entry.title}-${index}`}>
-                    <td>{formatWhen(entry.at)}</td>
-                    <td>{entry.title}</td>
-                    <td>{entry.detail || "—"}</td>
+                    <td data-label="Когда">{formatWhen(entry.at)}</td>
+                    <td data-label="Событие">{entry.title}</td>
+                    <td data-label="Подробности">{entry.detail || "—"}</td>
                   </tr>
                 ))}
               </tbody>

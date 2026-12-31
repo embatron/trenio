@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
-import { CabinetFilterBar, CabinetModal, REVIEW_STATUS_LABEL, ReviewStatus } from "@/components/cabinet";
+import { CabinetFilterBar, CabinetModal, REVIEW_STATUS_LABEL } from "@/components/cabinet";
+import { CabinetIconBtn } from "@/components/cabinet-col-head";
+import { ReviewStatusMark } from "@/components/club-status-mark";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { ReviewHtml } from "@/components/review-html";
@@ -57,11 +59,10 @@ function IconButton({
   type?: "button" | "submit";
   onClick?: () => void;
 }) {
-  const className = tone ? `cabinet-icon-btn cabinet-icon-btn--${tone}` : "cabinet-icon-btn";
   return (
-    <button className={className} type={type} disabled={disabled} aria-label={label} title={label} onClick={onClick}>
+    <CabinetIconBtn label={label} tone={tone} disabled={disabled} type={type} onClick={onClick}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
-    </button>
+    </CabinetIconBtn>
   );
 }
 
@@ -196,21 +197,21 @@ function AdminReviewsPage() {
           {visible.length === 0 ? <p className="cabinet-empty">Нет отзывов с таким фильтром.</p> : (
         <>
         <div className="cabinet-table-wrap">
-          <table className="cabinet-table">
+          <table className="cabinet-table cabinet-table--club">
             <thead>
               <tr>
                 <th>Отправитель</th>
                 <th>Тренер</th>
                 <th>Оценка</th>
                 <th>Текст</th>
-                <th>Статус</th>
+                <th className="is-status">Статус</th>
                 <th>Решение</th>
               </tr>
             </thead>
             <tbody>
               {pager.rows.map((review) => (
                 <tr key={review.id}>
-                  <td>
+                  <td data-label="Отправитель" className="is-person">
                     <div className="cabinet-person">
                       <UserAvatar name={review.authorName} src={review.authorAvatar} />
                       <div>
@@ -219,22 +220,22 @@ function AdminReviewsPage() {
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Тренер">
                     <Link className="cabinet-inline-link" to="/trainers/$slug" params={{ slug: review.trainerSlug }} search={{ src: "catalog" }}>{review.trainerName}</Link>
                   </td>
-                  <td>{review.rating} из 5</td>
-                  <td>
+                  <td data-label="Оценка">{review.rating} из 5</td>
+                  <td data-label="Текст">
                     <ReviewImageStrip images={review.images} />
                     <ReviewHtml html={review.body} />
                   </td>
-                  <td className="cabinet-status-cell">
+                  <td data-label="Статус" className="is-status cabinet-status-cell">
                     <div className="cabinet-status-stack">
-                      <ReviewStatus status={review.status} />
+                      <ReviewStatusMark status={review.status} label={REVIEW_STATUS_LABEL[review.status]} />
                       <time dateTime={review.createdAt}>{formatDate(review.createdAt)}</time>
                       {review.status === "rejected" && review.moderationNote ? <span>{review.moderationNote}</span> : null}
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Решение" className="is-actions">
                     <div className="cabinet-actions">
                       {review.status !== "published" ? (
                         <IconButton label="Опубликовать" path={CHECK} tone="approve" disabled={busyReview === review.id} onClick={() => changeReview(review.id, "published")} />

@@ -1,6 +1,10 @@
 export type ClubOwnedTrainer = {
   slug: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  /** Blue seal: the card is verified and the owner confirmed a mailbox or a Belarus mobile. */
+  trusted?: boolean;
   photo: string;
   headline: string;
   city: string;

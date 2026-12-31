@@ -286,15 +286,6 @@ export function FavoriteCards({
         to={pager.to}
         onPage={pager.setPage}
       />
-      <style>{`
-        .cabinet-card .favorites-missing { margin: 0 18px 16px; }
-        .cabinet-card .clubs-grid { margin-bottom: 24px; }
-        .favorites-missing { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-        .favorites-missing li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--white); }
-        .favorites-missing strong { display: block; color: var(--dark); }
-        .favorites-missing span { color: var(--muted); font-size: 13px; }
-        .favorites-missing__save { position: static; width: 44px; height: 44px; }
-      `}</style>
     </article>
   );
 }
@@ -382,12 +373,6 @@ function EmptyFavorites({
           ) : null}
         </section>
       ) : null}
-      <style>{`
-        .favorites-recent { display: grid; gap: 12px; padding: 16px 18px 18px; }
-        .favorites-recent h3 { margin: 0; color: var(--dark); font-size: 16px; font-weight: var(--fw-title); }
-        .favorites-recent .favorites-grid,
-        .favorites-recent .clubs-grid { margin: 0; }
-      `}</style>
     </article>
   );
 }

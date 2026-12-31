@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireAuthMiddleware } from "@/auth/middleware";
+import type { TrainerViewStats } from "@/lib/catalog/trainer-periods";
 import type { TrainerCabinetPulse } from "@/lib/catalog/trainer-views";
 import { CLUB_PATH_SLUG } from "./model";
 
@@ -57,10 +58,30 @@ export const listOwnClubMenuCountsFn = createServerFn({ method: "GET" })
     return loadClubMenuCounts(context.user.id);
   });
 
+export type ClubCabinetPulse = TrainerCabinetPulse & {
+  bookings: TrainerViewStats;
+  clicks: TrainerViewStats;
+};
+
+export type ClubTableStats = {
+  slug: string;
+  shows: number;
+  visits: number;
+  clicks: number;
+  bookings: number;
+};
+
 export const getClubPulseFn = createServerFn({ method: "GET" })
   .middleware([requireAuthMiddleware])
   .validator(z.object({ slug: clubSlugSchema }))
-  .handler(async ({ data, context }): Promise<TrainerCabinetPulse> => {
+  .handler(async ({ data, context }): Promise<ClubCabinetPulse> => {
     const { readClubPulse } = await import("./pulse.server");
     return readClubPulse(context.user, data.slug);
+  });
+
+export const listOwnClubTableStatsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }): Promise<ClubTableStats[]> => {
+    const { listOwnClubTableStats } = await import("./pulse.server");
+    return listOwnClubTableStats(context.user.id);
   });

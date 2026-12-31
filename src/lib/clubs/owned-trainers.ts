@@ -31,11 +31,12 @@ import { isStaff } from "@/lib/auth/roles";
 import { readCertificates, type TrainerCertificate } from "@/lib/catalog/certificate-file";
 import { editorHtml, reviewPlainText, sanitizeReviewHtml } from "@/lib/catalog/review-html";
 import { trainerSportsFromSlugs } from "@/lib/catalog/sport-taxonomy";
+import { trainerAccountReady } from "@/lib/catalog/trainer-verified";
 import { canonicalThreadsUrl } from "@/lib/catalog/threads-url";
 import { mirrorTrainingPlace } from "@/lib/geo/resolve";
 import { placesFromProfile, type TrainerPlace } from "@/lib/geo/schemas";
 import { logCaught, writeLog } from "@/lib/log/logger";
-import { blankTrainerPulse, loadProfilePulse } from "@/lib/catalog/trainer-views.server";
+import type { ClubCabinetPulse, ClubTableStats } from "@/lib/clubs/pulse";
 import { clubSlugBase, CLUB_PATH_SLUG } from "./model";
 import type { ClubOwnedTrainer } from "./owned-trainer-rows";
 import { rememberClubRevision } from "./revision";
@@ -90,6 +91,22 @@ export type ClubTrainerDraft = z.infer<typeof clubTrainerCardSchema> & {
 
 function fullName(firstName: string, lastName: string) {
   return [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
+}
+
+function rosterIdentity(row: {
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  verified: boolean;
+  emailVerifiedAt: Date | null;
+  phoneVerifiedAt: Date | null;
+}) {
+  return {
+    firstName: row.firstName,
+    lastName: row.lastName,
+    name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+    trusted: trainerAccountReady(row),
+  };
 }
 
 function citySlug(city: string) {
@@ -353,6 +370,200 @@ async function manageableClubTrainer(
   throw new AuthError("Менять статус может клуб или сотрудник.", "FORBIDDEN");
 }
 
+async function memberHallIds(userId: string) {
+  const rows = await getDb()
+    .select({ profileId: clubMemberships.profileId })
+    .from(clubMemberships)
+    .where(and(eq(clubMemberships.userId, userId), eq(clubMemberships.status, "active")));
+  return rows.map((row) => row.profileId);
+}
+
+async function linkedTrainerReadable(
+  user: { id: string; roles: Parameters<typeof isStaff>[0] },
+  trainerId: string,
+) {
+  if (isStaff(user.roles)) return true;
+  const halls = await memberHallIds(user.id);
+  if (halls.length === 0) return false;
+  const owners = await getDb()
+    .select({ userId: clubMemberships.userId })
+    .from(clubMemberships)
+    .where(
+      and(
+        inArray(clubMemberships.profileId, halls),
+        eq(clubMemberships.role, "owner"),
+        eq(clubMemberships.status, "active"),
+      ),
+    );
+  const ownerIds = [...new Set(owners.map((row) => row.userId))];
+  if (ownerIds.length === 0) return false;
+  const [bind] = await getDb()
+    .select({ id: clubAccountTrainers.id })
+    .from(clubAccountTrainers)
+    .where(
+      and(
+        eq(clubAccountTrainers.trainerProfileId, trainerId),
+        inArray(clubAccountTrainers.ownerUserId, ownerIds),
+        eq(clubAccountTrainers.status, "active"),
+      ),
+    )
+    .limit(1);
+  if (bind) return true;
+  const [pin] = await getDb()
+    .select({ id: trainerBranchLinks.id })
+    .from(trainerBranchLinks)
+    .where(
+      and(
+        eq(trainerBranchLinks.trainerProfileId, trainerId),
+        inArray(trainerBranchLinks.clubBranchId, halls),
+        inArray(trainerBranchLinks.status, ["active", "inactive"]),
+      ),
+    )
+    .limit(1);
+  return Boolean(pin);
+}
+
+/** A club-created card this account keeps, or an independent trainer bound or pinned to the club. */
+async function readableClubTrainer(
+  user: { id: string; roles: Parameters<typeof isStaff>[0] },
+  slug: string,
+) {
+  const [row] = await getDb()
+    .select()
+    .from(trainerProfiles)
+    .where(and(eq(trainerProfiles.slug, slug), isNull(trainerProfiles.deletedAt)))
+    .limit(1);
+  if (!row) throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
+  if (row.createdSource === "branch_created") {
+    if (isStaff(user.roles) || row.ownerUserId === user.id) return row;
+    if (await managerMayEditTrainer(user.id, row.id)) return row;
+    throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
+  }
+  if (await linkedTrainerReadable(user, row.id)) return row;
+  throw new AuthError("Этот тренер не относится к вашему клубу.", "VALIDATION");
+}
+
+async function clubReadableTrainerRows(user: { id: string; roles: Parameters<typeof isStaff>[0] }) {
+  const db = getDb();
+  const owned = await db
+    .select({
+      id: trainerProfiles.id,
+      slug: trainerProfiles.slug,
+      firstName: trainerProfiles.firstName,
+      lastName: trainerProfiles.lastName,
+      fullName: trainerProfiles.fullName,
+    })
+    .from(trainerProfiles)
+    .where(
+      and(
+        eq(trainerProfiles.createdSource, "branch_created"),
+        isNull(trainerProfiles.deletedAt),
+        eq(trainerProfiles.ownerUserId, user.id),
+      ),
+    );
+  const managerHalls = await db
+    .select({ profileId: clubMemberships.profileId })
+    .from(clubMemberships)
+    .where(
+      and(
+        eq(clubMemberships.userId, user.id),
+        eq(clubMemberships.role, "manager"),
+        eq(clubMemberships.status, "active"),
+      ),
+    );
+  const managed = managerHalls.length
+    ? await db
+        .select({
+          id: trainerProfiles.id,
+          slug: trainerProfiles.slug,
+          firstName: trainerProfiles.firstName,
+          lastName: trainerProfiles.lastName,
+          fullName: trainerProfiles.fullName,
+        })
+        .from(trainerProfiles)
+        .innerJoin(
+          trainerBranchLinks,
+          and(
+            eq(trainerBranchLinks.trainerProfileId, trainerProfiles.id),
+            eq(trainerBranchLinks.status, "active"),
+            inArray(
+              trainerBranchLinks.clubBranchId,
+              managerHalls.map((hall) => hall.profileId),
+            ),
+          ),
+        )
+        .where(and(eq(trainerProfiles.createdSource, "branch_created"), isNull(trainerProfiles.deletedAt)))
+    : [];
+  const halls = isStaff(user.roles)
+    ? (await db.select({ profileId: clubBranches.profileId }).from(clubBranches)).map((row) => row.profileId)
+    : await memberHallIds(user.id);
+  const owners = halls.length
+    ? await db
+        .select({ userId: clubMemberships.userId })
+        .from(clubMemberships)
+        .where(
+          and(
+            inArray(clubMemberships.profileId, halls),
+            eq(clubMemberships.role, "owner"),
+            eq(clubMemberships.status, "active"),
+          ),
+        )
+    : [];
+  const ownerIds = [...new Set(owners.map((row) => row.userId))];
+  const linked = ownerIds.length
+    ? await db
+        .select({
+          id: trainerProfiles.id,
+          slug: trainerProfiles.slug,
+          firstName: trainerProfiles.firstName,
+          lastName: trainerProfiles.lastName,
+          fullName: trainerProfiles.fullName,
+        })
+        .from(clubAccountTrainers)
+        .innerJoin(trainerProfiles, eq(trainerProfiles.id, clubAccountTrainers.trainerProfileId))
+        .where(
+          and(
+            inArray(clubAccountTrainers.ownerUserId, ownerIds),
+            eq(clubAccountTrainers.status, "active"),
+            ne(trainerProfiles.createdSource, "branch_created"),
+            isNull(trainerProfiles.deletedAt),
+          ),
+        )
+    : [];
+  const pinned = halls.length
+    ? await db
+        .select({
+          id: trainerProfiles.id,
+          slug: trainerProfiles.slug,
+          firstName: trainerProfiles.firstName,
+          lastName: trainerProfiles.lastName,
+          fullName: trainerProfiles.fullName,
+        })
+        .from(trainerBranchLinks)
+        .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
+        .where(
+          and(
+            inArray(trainerBranchLinks.clubBranchId, halls),
+            inArray(trainerBranchLinks.status, ["active", "inactive"]),
+            ne(trainerProfiles.createdSource, "branch_created"),
+            isNull(trainerProfiles.deletedAt),
+          ),
+        )
+    : [];
+  const seen = new Set<string>();
+  const rows: Array<{ id: string; slug: string; name: string }> = [];
+  for (const row of [...owned, ...managed, ...linked, ...pinned]) {
+    if (seen.has(row.slug)) continue;
+    seen.add(row.slug);
+    rows.push({
+      id: row.id,
+      slug: row.slug,
+      name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+    });
+  }
+  return rows;
+}
+
 async function ownedTrainer(
   user: { id: string; roles: Parameters<typeof isStaff>[0] },
   slug: string,
@@ -459,6 +670,9 @@ async function managerOwnedTrainerRows(userId: string) {
       headline: trainerProfiles.headline,
       city: trainerProfiles.city,
       status: trainerProfiles.status,
+      verified: trainerProfiles.verified,
+      emailVerifiedAt: users.emailVerifiedAt,
+      phoneVerifiedAt: users.phoneVerifiedAt,
       avatarPath: trainerProfiles.avatarPath,
       photos: trainerProfiles.photos,
       clubName: clubBranches.name,
@@ -478,6 +692,7 @@ async function managerOwnedTrainerRows(userId: string) {
     )
     .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
     .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+    .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
     .where(and(eq(trainerProfiles.createdSource, "branch_created"), isNull(trainerProfiles.deletedAt)))
     .orderBy(asc(trainerProfiles.fullName));
 }
@@ -494,6 +709,9 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
         headline: trainerProfiles.headline,
         city: trainerProfiles.city,
         status: trainerProfiles.status,
+        verified: trainerProfiles.verified,
+        emailVerifiedAt: users.emailVerifiedAt,
+        phoneVerifiedAt: users.phoneVerifiedAt,
         avatarPath: trainerProfiles.avatarPath,
         photos: trainerProfiles.photos,
         clubName: clubBranches.name,
@@ -509,6 +727,7 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
       )
       .leftJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
       .leftJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+      .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
       .where(
         and(
           eq(trainerProfiles.createdSource, "branch_created"),
@@ -524,7 +743,12 @@ export const listClubOwnedTrainersFn = createServerFn({ method: "GET" })
     return managed
       .map((row) => ({
         slug: row.slug,
-        name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+        ...rosterIdentity({
+          ...row,
+          verified: row.verified ?? false,
+          emailVerifiedAt: row.emailVerifiedAt ?? null,
+          phoneVerifiedAt: row.phoneVerifiedAt ?? null,
+        }),
         photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
         headline: row.headline,
         city: row.city,
@@ -576,6 +800,9 @@ function ownedTrainerRow(row: {
   headline: string;
   city: string;
   status: string;
+  verified: boolean;
+  emailVerifiedAt: Date | null;
+  phoneVerifiedAt: Date | null;
   avatarPath: string;
   photos: string[];
   clubName: string;
@@ -584,7 +811,7 @@ function ownedTrainerRow(row: {
 }): ClubOwnedTrainer {
   return {
     slug: row.slug,
-    name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+    ...rosterIdentity(row),
     photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
     headline: row.headline,
     city: row.city,
@@ -613,6 +840,9 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
           headline: trainerProfiles.headline,
           city: trainerProfiles.city,
           status: trainerProfiles.status,
+          verified: trainerProfiles.verified,
+          emailVerifiedAt: users.emailVerifiedAt,
+          phoneVerifiedAt: users.phoneVerifiedAt,
           avatarPath: trainerProfiles.avatarPath,
           photos: trainerProfiles.photos,
           clubName: clubBranches.name,
@@ -629,6 +859,7 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
         )
         .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
         .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+        .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
         .where(
           staff
             ? and(
@@ -651,6 +882,9 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
           headline: trainerProfiles.headline,
           city: trainerProfiles.city,
           status: trainerProfiles.status,
+          verified: trainerProfiles.verified,
+          emailVerifiedAt: users.emailVerifiedAt,
+          phoneVerifiedAt: users.phoneVerifiedAt,
           avatarPath: trainerProfiles.avatarPath,
           photos: trainerProfiles.photos,
           clubName: clubBranches.name,
@@ -660,6 +894,7 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
         .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerBranchLinks.trainerProfileId))
         .innerJoin(clubBranches, eq(clubBranches.profileId, trainerBranchLinks.clubBranchId))
         .innerJoin(catalogProfiles, eq(catalogProfiles.id, clubBranches.profileId))
+        .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
         .where(
           and(
             eq(trainerBranchLinks.clubBranchId, hall.profileId),
@@ -672,10 +907,22 @@ export const listClubDeskTrainersFn = createServerFn({ method: "GET" })
       return [
         ...owned
           .filter((row) => !row.deletedAt || (staff && clubTrainerHoldOpen(row.deletedAt)))
-          .map((row) => ownedTrainerRow(row)),
+          .map((row) =>
+            ownedTrainerRow({
+              ...row,
+              verified: row.verified ?? false,
+              emailVerifiedAt: row.emailVerifiedAt ?? null,
+              phoneVerifiedAt: row.phoneVerifiedAt ?? null,
+            }),
+          ),
         ...linked.map((row) => ({
           slug: row.slug,
-          name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+          ...rosterIdentity({
+            ...row,
+            verified: row.verified ?? false,
+            emailVerifiedAt: row.emailVerifiedAt ?? null,
+            phoneVerifiedAt: row.phoneVerifiedAt ?? null,
+          }),
           photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
           headline: row.headline,
           city: row.city,
@@ -725,6 +972,9 @@ export const listClubLinkedTrainersFn = createServerFn({ method: "GET" })
         headline: trainerProfiles.headline,
         city: trainerProfiles.city,
         status: trainerProfiles.status,
+        verified: trainerProfiles.verified,
+        emailVerifiedAt: users.emailVerifiedAt,
+        phoneVerifiedAt: users.phoneVerifiedAt,
         avatarPath: trainerProfiles.avatarPath,
         photos: trainerProfiles.photos,
         bindStatus: clubAccountTrainers.status,
@@ -733,6 +983,7 @@ export const listClubLinkedTrainersFn = createServerFn({ method: "GET" })
       })
       .from(clubAccountTrainers)
       .innerJoin(trainerProfiles, eq(trainerProfiles.id, clubAccountTrainers.trainerProfileId))
+      .leftJoin(users, eq(users.id, trainerProfiles.ownerUserId))
       .leftJoin(
         trainerBranchLinks,
         and(
@@ -757,7 +1008,12 @@ export const listClubLinkedTrainersFn = createServerFn({ method: "GET" })
     const fallback = halls[0];
     return rows.map((row) => ({
       slug: row.slug,
-      name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+      ...rosterIdentity({
+        ...row,
+        verified: row.verified ?? false,
+        emailVerifiedAt: row.emailVerifiedAt ?? null,
+        phoneVerifiedAt: row.phoneVerifiedAt ?? null,
+      }),
       photo: (row.photos[0] || row.avatarPath || "").split("?")[0],
       headline: row.headline,
       city: row.city,
@@ -1279,21 +1535,53 @@ export const restoreClubTrainerFn = createServerFn({ method: "POST" })
     }
   });
 
-/** The same pulse a trainer sees on /me, for a card this club created. */
+/** Pulse, clicks, and bookings for a club-created card or an actively linked trainer. */
 export const getClubTrainerPulseFn = createServerFn({ method: "GET" })
   .middleware([requireAuthMiddleware])
   .validator(z.object({ slug: trainerSlugSchema }))
+  .handler(async ({ data, context }): Promise<ClubCabinetPulse> => {
+    const row = await readableClubTrainer(context.user, data.slug);
+    const { loadClubTrainerPulse } = await import("./trainer-pulse.server");
+    return loadClubTrainerPulse(
+      { id: row.id, slug: row.slug, ownerUserId: row.ownerUserId },
+      context.user.id,
+    );
+  });
+
+export const getClubTrainerStatsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .validator(z.object({ slug: trainerSlugSchema }))
   .handler(async ({ data, context }) => {
-    const row = await ownedTrainer(context.user, data.slug);
-    try {
-      return await loadProfilePulse(
-        { id: row.id, slug: row.slug, ownerUserId: row.ownerUserId },
-        context.user.id,
-      );
-    } catch (error) {
-      logCaught("catalog", "catalog.view", error, { actorUserId: context.user.id, target: row.slug });
-      return blankTrainerPulse();
-    }
+    const row = await readableClubTrainer(context.user, data.slug);
+    const { loadClubTrainerPulse } = await import("./trainer-pulse.server");
+    const pulse = await loadClubTrainerPulse(
+      { id: row.id, slug: row.slug, ownerUserId: row.ownerUserId },
+      context.user.id,
+    );
+    return {
+      trainer: {
+        slug: row.slug,
+        name: row.fullName.trim() || fullName(row.firstName, row.lastName),
+      },
+      pulse,
+    };
+  });
+
+export const listClubTrainerTableStatsFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }): Promise<ClubTableStats[]> => {
+    const rows = await clubReadableTrainerRows(context.user);
+    const { listClubTrainerTableStats } = await import("./trainer-pulse.server");
+    return listClubTrainerTableStats(rows, context.user.id);
+  });
+
+export const listClubTrainerStatsPeersFn = createServerFn({ method: "GET" })
+  .middleware([requireAuthMiddleware])
+  .handler(async ({ context }) => {
+    const rows = await clubReadableTrainerRows(context.user);
+    return rows
+      .map((row) => ({ slug: row.slug, name: row.name }))
+      .sort((left, right) => left.name.localeCompare(right.name, "ru"));
   });
 
 export type { TrainerPlace };

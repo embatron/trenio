@@ -5,11 +5,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { CabinetFilterBar } from "@/components/cabinet";
+import { CabinetIconBtn } from "@/components/cabinet-col-head";
+import { ReportStatusMark } from "@/components/club-status-mark";
 import { ConversationList } from "@/components/messages/conversation-list";
 import { ConversationThread, type ThreadMessage } from "@/components/messages/conversation-thread";
 import { useNoteMessagesRead, useRefreshMessages } from "@/components/messages/messages-live";
 import type { ComposerFile } from "@/components/messages/message-composer";
-import { DIRECT_CSS } from "@/components/messages/messages-workspace";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { authErrorMessage } from "@/lib/auth/errors";
@@ -112,7 +113,6 @@ function AdminMessagesPage() {
         </button>
       </div>
       {tab === "threads" ? <StaffThreads /> : <ReportQueue reports={reports.data ?? []} pending={reports.isPending} error={reports.error} />}
-      <style>{DIRECT_CSS}</style>
     </article>
   );
 }
@@ -557,7 +557,7 @@ function ReportQueue({
     return (
       <div className="cabinet-table-wrap" role="status">
         <span className="trenio-shimmer__label">Загрузка жалоб</span>
-        <table className="cabinet-table">
+        <table className="cabinet-table cabinet-table--club">
           <thead>
             <tr>
               <th>Кто пожаловался</th>
@@ -565,7 +565,7 @@ function ReportQueue({
               <th>Переписка</th>
               <th>Причина</th>
               <th>Комментарий</th>
-              <th>Статус</th>
+              <th className="is-status">Статус</th>
               <th>Действия</th>
             </tr>
           </thead>
@@ -602,7 +602,7 @@ function ReportQueue({
       {visible.length === 0 ? <p className="cabinet-empty">Нет жалоб с таким фильтром.</p> : (
         <>
           <div className="cabinet-table-wrap">
-            <table className="cabinet-table">
+            <table className="cabinet-table cabinet-table--club">
               <thead>
                 <tr>
                   <th>Кто пожаловался</th>
@@ -610,38 +610,50 @@ function ReportQueue({
                   <th>Переписка</th>
                   <th>Причина</th>
                   <th>Комментарий</th>
-                  <th>Статус</th>
+                  <th className="is-status">Статус</th>
                   <th>Действия</th>
                 </tr>
               </thead>
               <tbody>
                 {pager.rows.map((row) => (
                   <tr key={row.id}>
-                    <td>
+                    <td data-label="Кто пожаловался" className="is-person">
                       <Link className="cabinet-inline-link" to="/admin/accounts/$id" params={{ id: row.reporterId }}>{row.reporterName}</Link>
                       <span className="cabinet-report-side">{row.kind === "comment" ? "Комментарий" : row.reporterSide === "trainer" ? "Тренер" : "Клиент"}</span>
                     </td>
-                    <td>
+                    <td data-label="Тренер">
                       {row.trainerSlug ? (
                         <Link className="cabinet-inline-link" to="/trainers/$slug" params={{ slug: row.trainerSlug }} search={{ src: "catalog" }}>{row.trainerName}</Link>
                       ) : (
                         row.trainerName
                       )}
                     </td>
-                    <td>{row.preview}</td>
-                    <td>{row.reason}</td>
-                    <td className="cabinet-report-comment">{row.comment}</td>
-                    <td><span className={`cabinet-status cabinet-status--${row.status === "new" ? "pending" : row.status === "reviewed" ? "published" : "rejected"}`}>{STATUS_LABEL[row.status]}</span></td>
-                    <td>
+                    <td data-label="Переписка">{row.preview}</td>
+                    <td data-label="Причина">{row.reason}</td>
+                    <td data-label="Комментарий" className="cabinet-report-comment">{row.comment}</td>
+                    <td data-label="Статус" className="is-status">
+                      <ReportStatusMark status={row.status} label={STATUS_LABEL[row.status]} />
+                    </td>
+                    <td data-label="Действия" className="is-actions">
                       <div className="cabinet-actions">
-                        <button type="button" onClick={() => setOpenId(row.id)}>Открыть</button>
-                        <button type="button" disabled={busy === row.id || row.status === "dismissed"} onClick={() => void act(row.id, () => dismissFn({ data: { reportId: row.id } }))}>Отклонить</button>
+                        <CabinetIconBtn label="Открыть" onClick={() => setOpenId(row.id)}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                        </CabinetIconBtn>
+                        <CabinetIconBtn label="Отклонить" tone="reject" disabled={busy === row.id || row.status === "dismissed"} onClick={() => void act(row.id, () => dismissFn({ data: { reportId: row.id } }))}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </CabinetIconBtn>
                         {row.kind === "comment" ? (
-                          <button type="button" disabled={busy === row.id || row.commentHidden} onClick={() => void act(row.id, () => hideCommentFn({ data: { id: row.id } }), "Комментарий скрыт")}>Скрыть</button>
+                          <CabinetIconBtn label="Скрыть" disabled={busy === row.id || row.commentHidden} onClick={() => void act(row.id, () => hideCommentFn({ data: { id: row.id } }), "Комментарий скрыт")}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6A3 3 0 0 0 12 15a3 3 0 0 0 2.4-4.4M9.9 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.4M6.1 6.1C3.8 7.8 2 12 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.2-.9" /></svg>
+                          </CabinetIconBtn>
                         ) : (
                           <>
-                            <button type="button" disabled={busy === row.id} onClick={() => void act(row.id, () => closeFn({ data: { conversationId: row.conversationId } }))}>Закрыть</button>
-                            <button type="button" disabled={busy === row.id} onClick={() => void act(row.id, () => blockFn({ data: { conversationId: row.conversationId } }), "Сообщения в этом диалоге остановлены")}>Блок</button>
+                            <CabinetIconBtn label="Закрыть" disabled={busy === row.id} onClick={() => void act(row.id, () => closeFn({ data: { conversationId: row.conversationId } }))}>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                            </CabinetIconBtn>
+                            <CabinetIconBtn label="Блок" tone="reject" disabled={busy === row.id} onClick={() => void act(row.id, () => blockFn({ data: { conversationId: row.conversationId } }), "Сообщения в этом диалоге остановлены")}>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M8 12h8" /></svg>
+                            </CabinetIconBtn>
                           </>
                         )}
                       </div>

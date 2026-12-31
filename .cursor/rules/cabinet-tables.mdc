@@ -1,0 +1,60 @@
+---
+description: One cabinet table for club, trainer, and staff pages
+alwaysApply: true
+---
+
+# Cabinet tables
+
+Every HTML table in `/me`, `/admin`, and the cabinet blog uses one look. Club, trainer, and staff pages share that table. A new admin list does not invent a second skin.
+
+Chrome lives in `CABINET_CSS` in `src/components/cabinet.tsx`. Marks live in `src/components/club-status-mark.tsx`. Icon heads, tips, and 44px actions live in `src/components/cabinet-col-head.tsx`.
+
+Out of this rule: public catalog cards, `/pricing`, article body tables, mail HTML, and the rating-parts popup `cabinet-rating-parts`.
+
+## Chrome
+
+- Class: `cabinet-table`. Club, blog, reviews, accounts, welcomes, finance, logins, and logs also take `cabinet-table--club`.
+- Wrap: `cabinet-table-wrap`.
+- Cells: `padding: 10px 8px`, first and last `18px`, `vertical-align: middle`. Header `12px`, body `14px`.
+- Status and week-stat columns: `is-status` / `is-stat`, centered.
+- Row hover: `rgba(var(--primary-rgb), 0.05)`.
+- Below 641px every cabinet table except `cabinet-table--trainers` stacks into a card. Each cell keeps `data-label`.
+- `/admin/trainers` stays `cabinet-table--trainers`: same padding, type, marks, and tips, horizontal scroll, no stacked cards.
+
+## Status, actions, tips
+
+- Status is a mark, never a colored pill and never the status word in the cell. Use `CabinetStatusMark` or the typed helper: `ClubStatusMark`, `TrainerStatusMark`, `BlogStatusMark`, `ReviewStatusMark`, `AccountStatusMark`, `ReportStatusMark`, `SessionStatusMark`.
+- The mark is a 44px hit area with a 22px disc. The words stay in `aria-label` and in `CabinetTip`.
+- A row action is `CabinetIconBtn` or an icon link with `cabinet-icon-btn cabinet-tip`. Approve is green, reject is coral. The words stay in the tooltip.
+- Week figures use `CabinetColHead` in the header and `CabinetStatValue` in the cell. A click on that head or figure sorts.
+- Hover and keyboard focus show `CabinetTip`. A cabinet table does not use the native `title` attribute.
+- In a table, `TrainerName` takes `hint={false}`. `AccountSeal` takes `tip`.
+
+## Club list
+
+`/me/clubs` uses `cabinet-table--club-list`. From 641px the table is `83rem` wide and scrolls sideways. The trainers column is `26rem`. Pinned trainers sit 2–3 in a row, one after another, with a 20px avatar and the full name. The name opens that trainer.
+
+## Do
+
+```tsx
+<table className="cabinet-table cabinet-table--club">
+  <td className="is-status" data-label="Статус">
+    <ReviewStatusMark status={row.status} label={REVIEW_STATUS_LABEL[row.status]} />
+  </td>
+  <td className="is-actions" data-label="Решение">
+    <CabinetIconBtn label="Опубликовать" tone="approve" onClick={publish}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={CHECK} /></svg>
+    </CabinetIconBtn>
+  </td>
+</table>
+```
+
+## Do not
+
+```tsx
+// wrong: a second admin skin, a status pill, a text button, a native title
+<table className="admin-table">
+  <span className="cabinet-status cabinet-status--published">Опубликован</span>
+  <button title="Опубликовать">Опубликовать</button>
+</table>
+```

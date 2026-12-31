@@ -33,6 +33,11 @@ import { isAuthorizationRequired } from "@/lib/auth/errors";
 import { accountGatePath, gateAllowsPath } from "@/lib/auth/auth-decisions";
 import { getSessionFn } from "@/lib/auth/functions";
 import { redirectToLogin } from "@/lib/auth/return-path";
+import {
+  readRootContextCache,
+  rootMatchesInvalid,
+  writeRootContextCache,
+} from "@/lib/auth/root-context-cache";
 import { unreadCountFn } from "@/lib/messages/functions";
 import { EMPTY_MESSAGING, type MessagingSummary } from "@/lib/messages/schemas";
 
@@ -144,12 +149,26 @@ export const Route = createRootRouteWithContext<{
   /** `null` means the list was not loaded with the page, so the client fetches it. */
   favoriteKeys: string[] | null;
 }>()({
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location, matches }) => {
+    const cached = rootMatchesInvalid(matches) ? null : readRootContextCache();
+    if (cached) {
+      if (cached.user) {
+        const gate = accountGatePath(cached.user);
+        if (gate && !gateAllowsPath(location.pathname, gate)) {
+          throw redirect({ to: gate });
+        }
+      }
+      return cached;
+    }
     const [user, likeCounts] = await Promise.all([
       getSessionFn(),
       listPublicLikeCountsFn().then((result) => result.counts).catch(() => ({})),
     ]);
-    if (!user) return { user, messaging: EMPTY_MESSAGING, likeCounts, favoriteKeys: null };
+    if (!user) {
+      const guest = { user, messaging: EMPTY_MESSAGING, likeCounts, favoriteKeys: null };
+      writeRootContextCache(guest);
+      return guest;
+    }
     const gate = accountGatePath(user);
     if (gate && !gateAllowsPath(location.pathname, gate)) {
       throw redirect({ to: gate });
@@ -158,7 +177,9 @@ export const Route = createRootRouteWithContext<{
       unreadCountFn({ data: {} }).catch(() => EMPTY_MESSAGING),
       listFavoritesFn().then((result) => result.keys).catch(() => null),
     ]);
-    return { user, messaging, likeCounts, favoriteKeys };
+    const next = { user, messaging, likeCounts, favoriteKeys };
+    writeRootContextCache(next);
+    return next;
   },
   head: () => ({
     meta: [
@@ -230,6 +251,9 @@ function RootComponent() {
   useEffect(() => {
     installClientLogReporter();
   }, []);
+  useEffect(() => {
+    writeRootContextCache({ user, messaging, likeCounts, favoriteKeys });
+  }, [user, messaging, likeCounts, favoriteKeys]);
   useEffect(() => {
     void bootNativeShell(user?.id ?? null);
   }, [user?.id]);

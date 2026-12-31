@@ -2,6 +2,8 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 import { CabinetModal } from "@/components/cabinet";
+import { CabinetTip } from "@/components/cabinet-col-head";
+import { BlogStatusMark } from "@/components/club-status-mark";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { TablePager, useTablePage } from "@/components/table-pager";
 import {
@@ -55,14 +57,6 @@ function Line({ path }: { path: string }) {
       <path d={path} />
     </svg>
   );
-}
-
-function statusMark(status: BlogTile["status"]) {
-  if (status === "published") return { tone: "published", label: "Опубликовано" };
-  if (status === "pending") return { tone: "pending", label: "На модерации" };
-  if (status === "rejected") return { tone: "rejected", label: "Не прошла" };
-  if (status === "hidden") return { tone: "hidden", label: "Скрыта" };
-  return { tone: "draft", label: "Черновик" };
 }
 
 export const Route = createFileRoute("/me/blog/")({
@@ -130,11 +124,11 @@ function MyBlogPage() {
         <p className="cabinet-empty">Пока нет статей.</p>
       ) : (
         <div className="cabinet-table-wrap">
-          <table className="cabinet-table blog-own-table">
+          <table className="cabinet-table cabinet-table--club blog-own-table">
             <thead>
               <tr>
                 <th>Статья</th>
-                <th>Статус</th>
+                <th className="is-status">Статус</th>
                 <DateHead
                   label="Создан"
                   on={sort?.key === "created" ? sort.dir : null}
@@ -146,18 +140,21 @@ function MyBlogPage() {
                   onClick={() => toggleSort("published")}
                 />
                 <SortHead
+                  className="is-stat"
                   label="Просмотры"
                   path={EYE}
                   on={sort?.key === "views" ? sort.dir : null}
                   onClick={() => toggleSort("views")}
                 />
                 <SortHead
+                  className="is-stat"
                   label="Комментарии"
                   path={COMMENT}
                   on={sort?.key === "comments" ? sort.dir : null}
                   onClick={() => toggleSort("comments")}
                 />
                 <SortHead
+                  className="is-stat"
                   label="Лайки"
                   path={LIKE}
                   on={sort?.key === "likes" ? sort.dir : null}
@@ -170,13 +167,12 @@ function MyBlogPage() {
             </thead>
             <tbody>
               {pager.rows.map((tile) => {
-                const mark = statusMark(tile.status);
                 const likes = tile.likeCount + tile.usefulCount;
                 const title = tile.title.trim() || "Без названия";
                 const href = tile.path ?? `/me/blog/${tile.id}`;
                 return (
                   <tr key={tile.id}>
-                    <td>
+                    <td data-label="Статья" className="is-person">
                       <div className="blog-own-table__post">
                         <a
                           className="blog-own-table__photo-link"
@@ -205,58 +201,52 @@ function MyBlogPage() {
                           >
                             {title}
                           </a>
-                          {tile.categoryLabel ? <span>{tile.categoryLabel}</span> : null}
-                          {tile.decisionNote ? <span>{tile.decisionNote}</span> : null}
+                          {tile.categoryLabel ? <span className="blog-own-table__meta">{tile.categoryLabel}</span> : null}
+                          {tile.decisionNote ? <span className="blog-own-table__meta">{tile.decisionNote}</span> : null}
                           {tile.mailHere ? (
-                            <span>Письмо не отправляем. Решение в этой строке.</span>
+                            <span className="blog-own-table__meta">Письмо не отправляем. Решение в этой строке.</span>
                           ) : null}
                         </div>
                       </div>
                     </td>
-                    <td className="is-status">
+                    <td data-label="Статус" className="is-status">
                       <span className="blog-own-table__marks">
-                        <span className={`cabinet-status cabinet-status--${mark.tone}`}>
-                          {mark.label}
-                        </span>
+                        <BlogStatusMark status={tile.status} />
                         {tile.review === "pending" ? (
-                          <span className="cabinet-status cabinet-status--pending">
-                            Изменения на модерации
-                          </span>
+                          <BlogStatusMark status="pending" label="Изменения на модерации" />
                         ) : null}
                         {tile.review === "rejected" ? (
-                          <span className="cabinet-status cabinet-status--rejected">
-                            Изменения не прошли
-                          </span>
+                          <BlogStatusMark status="rejected" label="Изменения не прошли" />
                         ) : null}
                         {tile.review === "editing" ? (
-                          <span className="cabinet-status cabinet-status--draft">
-                            Правки не отправлены
-                          </span>
+                          <BlogStatusMark status="draft" label="Правки не отправлены" />
                         ) : null}
                       </span>
                     </td>
-                    <td className="is-date">
-                      <time dateTime={tile.createdAt} title={formatBlogDate(tile.createdAt)}>
-                        {formatBlogDay(tile.createdAt)}
-                      </time>
+                    <td data-label="Создан" className="is-date">
+                      <span className="cabinet-tip" tabIndex={0} aria-label={formatBlogDate(tile.createdAt)}>
+                        <time dateTime={tile.createdAt}>{formatBlogDay(tile.createdAt)}</time>
+                        <CabinetTip label={formatBlogDate(tile.createdAt)} />
+                      </span>
                     </td>
-                    <td className="is-date">
+                    <td data-label="Опубликован" className="is-date">
                       {tile.publishedAt ? (
-                        <time dateTime={tile.publishedAt} title={formatBlogDate(tile.publishedAt)}>
-                          {formatBlogDay(tile.publishedAt)}
-                        </time>
+                        <span className="cabinet-tip" tabIndex={0} aria-label={formatBlogDate(tile.publishedAt)}>
+                          <time dateTime={tile.publishedAt}>{formatBlogDay(tile.publishedAt)}</time>
+                          <CabinetTip label={formatBlogDate(tile.publishedAt)} />
+                        </span>
                       ) : (
                         "—"
                       )}
                     </td>
-                    <td className="is-num">
+                    <td data-label="Просмотры" className="is-stat">
                       <Stat
                         label={countRu(tile.viewCount, "просмотр", "просмотра", "просмотров")}
                         path={EYE}
                         value={tile.viewCount}
                       />
                     </td>
-                    <td className="is-num">
+                    <td data-label="Комментарии" className="is-stat">
                       <Stat
                         label={countRu(
                           tile.commentCount,
@@ -268,18 +258,18 @@ function MyBlogPage() {
                         value={tile.commentCount}
                       />
                     </td>
-                    <td className="is-num">
+                    <td data-label="Лайки" className="is-stat">
                       <Stat
                         label={countRu(likes, "лайк", "лайка", "лайков")}
                         path={LIKE}
                         value={likes}
                       />
                     </td>
-                    <td className="is-actions">
+                    <td data-label="Действия" className="is-actions">
                       <div className="blog-own-table__actions">
                         {tile.path ? (
                           <a
-                            className="blog-own-table__icon"
+                            className="cabinet-icon-btn cabinet-tip"
                             href={tile.path}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -290,23 +280,25 @@ function MyBlogPage() {
                                 <path key={path} d={path} />
                               ))}
                             </svg>
+                            <CabinetTip label="Открыть статью" />
                           </a>
                         ) : (
-                          <span className="blog-own-table__icon is-off" aria-hidden="true" />
+                          <span className="cabinet-icon-btn is-off" aria-hidden="true" />
                         )}
                         <Link
-                          className="blog-own-table__icon"
+                          className="cabinet-icon-btn cabinet-tip"
                           to="/me/blog/$postId"
                           params={{ postId: tile.id }}
                           target="_blank"
                           aria-label="Редактировать"
                         >
                           <Line path={EDIT} />
+                          <CabinetTip label="Редактировать" />
                         </Link>
                         {tile.status === "draft" ? (
                           <button
                             type="button"
-                            className="blog-own-table__icon"
+                            className="cabinet-icon-btn cabinet-tip"
                             aria-label="Удалить черновик"
                             disabled={dropping}
                             onClick={() => setDropId(tile.id)}
@@ -316,9 +308,10 @@ function MyBlogPage() {
                                 <path key={path} d={path} />
                               ))}
                             </svg>
+                            <CabinetTip label="Удалить черновик" />
                           </button>
                         ) : (
-                          <span className="blog-own-table__icon is-off" aria-hidden="true" />
+                          <span className="cabinet-icon-btn is-off" aria-hidden="true" />
                         )}
                       </div>
                     </td>
@@ -434,29 +427,27 @@ function SortHead({
   path,
   on,
   onClick,
+  className = "is-num",
 }: {
   label: string;
   path: string;
   on: "asc" | "desc" | null;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <th
-      className="is-num"
+      className={className}
       aria-sort={on === "asc" ? "ascending" : on === "desc" ? "descending" : "none"}
     >
       <button
         type="button"
-        className={on ? "blog-own-table__sort is-on" : "blog-own-table__sort"}
+        className={on ? "cabinet-col-head cabinet-col-head--sort cabinet-tip is-sorted" : "cabinet-col-head cabinet-col-head--sort cabinet-tip"}
         aria-label={label}
         onClick={onClick}
       >
         <Line path={path} />
-        {on ? (
-          <svg className="blog-own-table__dir" viewBox="0 0 24 24" aria-hidden="true">
-            <path d={on === "asc" ? "M6 14l6-6 6 6" : "M6 10l6 6 6-6"} />
-          </svg>
-        ) : null}
+        <CabinetTip label={label} />
       </button>
     </th>
   );
@@ -464,9 +455,9 @@ function SortHead({
 
 function Stat({ label, path, value }: { label: string; path: string; value: number }) {
   return (
-    <div className="blog-own-table__stat" aria-label={label}>
+    <span className="cabinet-stat-value blog-own-table__stat" aria-label={label}>
       <Line path={path} />
-      {value}
-    </div>
+      <span>{value}</span>
+    </span>
   );
 }

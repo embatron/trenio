@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 
 import { CabinetModal } from "@/components/cabinet";
+import { CabinetTip } from "@/components/cabinet-col-head";
 import { DialogCloseButton } from "@/components/dialog-close";
 import { publishUnverifiedTrainerFn } from "@/lib/admin/trainers";
 import { authErrorMessage } from "@/lib/auth/errors";
@@ -15,6 +16,7 @@ export function UnverifiedPublish({ slug, published, enabled }: { slug: string; 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const next = !published;
+  const label = published ? "Опубликована без подтверждения" : "Опубликовать без подтверждения";
 
   useEffect(() => {
     if (!open) return;
@@ -46,13 +48,13 @@ export function UnverifiedPublish({ slug, published, enabled }: { slug: string; 
         type="button"
         role="switch"
         aria-checked={published}
-        aria-label={published ? "Опубликована без подтверждения" : "Опубликовать без подтверждения"}
-        title={published ? "Опубликована без подтверждения" : "Опубликовать без подтверждения"}
-        className={`mail-switch cabinet-publish-switch${published ? " is-on" : ""}`}
+        aria-label={label}
+        className={`mail-switch cabinet-publish-switch cabinet-tip${published ? " is-on" : ""}`}
         disabled={pending}
         onClick={() => setOpen(true)}
       >
         <span className="mail-switch__thumb" />
+        <CabinetTip label={label} />
       </button>
       {open ? (
         <CabinetModal onClick={() => { if (!pending) setOpen(false); }}>

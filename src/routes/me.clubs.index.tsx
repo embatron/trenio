@@ -1,13 +1,25 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link, useRouteContext, useRouter } from "@tanstack/react-router";
 
-import { CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { CabinetMark, CabinetModal, CabinetNotice } from "@/components/cabinet";
+import { CabinetColHead, CabinetStatValue, CabinetTip } from "@/components/cabinet-col-head";
+import { ClubStatusMark } from "@/components/club-status-mark";
 import { DialogCloseButton } from "@/components/dialog-close";
+import { TrainerName } from "@/components/trainer-name";
+import { UserAvatar } from "@/components/user-avatar";
 import { duplicateOwnClubFn } from "@/lib/clubs/functions";
 import { clubLogoSrc } from "@/lib/clubs/cover";
 import { hasAnyRole } from "@/lib/auth/roles";
-import { CLUB_STATUS_LABEL, type OwnClubRecord } from "@/lib/clubs/model";
-import type { OwnTrainingClub } from "@/lib/clubs/trainers";
+import { type OwnClubRecord } from "@/lib/clubs/model";
+import { listOwnClubTableStatsFn, type ClubTableStats } from "@/lib/clubs/pulse";
+import { listOwnClubRostersFn, type ClubRoster, type OwnTrainingClub } from "@/lib/clubs/trainers";
+import {
+  nextTableStatSort,
+  sortByTableStat,
+  TABLE_STAT_HEADS,
+  type TableStatKey,
+  type TableStatSort,
+} from "@/lib/clubs/table-sort";
 import { authErrorText } from "@/lib/auth/errors";
 import { useAuthServerFn } from "@/lib/auth/use-auth-form";
 import { NOINDEX_FOLLOW } from "@/lib/seo/head";
@@ -15,6 +27,10 @@ import { NOINDEX_FOLLOW } from "@/lib/seo/head";
 const meRoute = getRouteApi("/me");
 
 export const Route = createFileRoute("/me/clubs/")({
+  loader: async () => {
+    const [stats, rosters] = await Promise.all([listOwnClubTableStatsFn(), listOwnClubRostersFn()]);
+    return { stats, rosters };
+  },
   head: () => ({ meta: [{ title: "Мои клубы · личный кабинет · trenio.by" }, NOINDEX_FOLLOW] }),
   component: OwnClubsPage,
 });
@@ -54,8 +70,73 @@ function clubAddress(club: OwnClubRecord) {
   return club.onlineOnly ? "Только онлайн" : "Адрес не указан";
 }
 
+function statOf(stats: ClubTableStats[], slug: string) {
+  return stats.find((row) => row.slug === slug) ?? { slug, shows: 0, visits: 0, clicks: 0, bookings: 0 };
+}
+
+function rosterOf(rosters: ClubRoster[], slug: string) {
+  return rosters.find((row) => row.slug === slug)?.trainers ?? [];
+}
+
+function ClubRosterCell({ trainers }: { trainers: ClubRoster["trainers"] }) {
+  if (trainers.length === 0) return <span className="cabinet-club-roster-empty">Нет тренеров</span>;
+  return (
+    <ul className="cabinet-club-roster">
+      {trainers.map((trainer) => {
+        const name = [trainer.firstName, trainer.lastName].filter(Boolean).join(" ") || "Тренер";
+        const face = (
+          <>
+            <UserAvatar name={name} src={trainer.avatarPath} size={20} />
+            <TrainerName firstName={trainer.firstName} lastName={trainer.lastName} hint={false} />
+          </>
+        );
+        const published = trainer.status === "published";
+        const clubCard = trainer.createdSource === "branch_created";
+        return (
+          <li key={trainer.slug}>
+            {published ? (
+              <Link
+                className="cabinet-tip"
+                to="/trainers/$slug"
+                params={{ slug: trainer.slug }}
+                search={{ src: "catalog" }}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Открыть страницу"
+              >
+                {face}
+                <CabinetTip label="Открыть страницу" />
+              </Link>
+            ) : clubCard ? (
+              <Link className="cabinet-tip" to="/me/trainers/$slug" params={{ slug: trainer.slug }} aria-label="Открыть карточку">
+                {face}
+                <CabinetTip label="Открыть карточку" />
+              </Link>
+            ) : (
+              face
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ClubStatCells({ stats, onSort }: { stats: ClubTableStats; onSort: (key: TableStatKey) => void }) {
+  return (
+    <>
+      {TABLE_STAT_HEADS.map((head) => (
+        <td key={head.key} data-label={head.label} className="is-stat is-sort" onClick={() => onSort(head.key)}>
+          <CabinetStatValue icon={head.icon} value={stats[head.key]} />
+        </td>
+      ))}
+    </>
+  );
+}
+
 function OwnClubsPage() {
   const { clubs, trainingClubs = [] } = meRoute.useLoaderData();
+  const { stats, rosters } = Route.useLoaderData();
   const { user } = useRouteContext({ from: "__root__" });
   const clubAccount = Boolean(user && hasAnyRole(user.roles, ["club"]));
   const canAddClub = clubAccount && (clubs.length === 0 || clubs.some((club) => club.membershipRole === "owner"));
@@ -66,6 +147,15 @@ function OwnClubsPage() {
   const [ask, setAsk] = useState<OwnClubRecord | null>(null);
   const [copying, setCopying] = useState(false);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
+  const [sort, setSort] = useState<TableStatSort>(null);
+  const ordered = useMemo(
+    () => sortByTableStat(clubs, (club) => statOf(stats, club.slug), sort),
+    [clubs, stats, sort],
+  );
+
+  function sortBy(key: TableStatKey) {
+    setSort((current) => nextTableStatSort(current, key));
+  }
 
   async function copy(club: OwnClubRecord) {
     setCopying(true);
@@ -103,16 +193,27 @@ function OwnClubsPage() {
         </p>
       ) : clubs.length === 0 ? null : (
         <div className="cabinet-table-wrap">
-          <table className="cabinet-table cabinet-table--club cabinet-table--clubs">
+          <p className="cabinet-note">Цифры за неделю.</p>
+          <table className="cabinet-table cabinet-table--club cabinet-table--clubs cabinet-table--club-list">
             <thead>
               <tr>
                 <th>Клуб</th>
                 <th>Статус</th>
-                <th>Действия</th>
+                {TABLE_STAT_HEADS.map((head) => (
+                  <th
+                    key={head.key}
+                    className="is-stat"
+                    aria-sort={sort?.key === head.key ? (sort.dir === "desc" ? "descending" : "ascending") : "none"}
+                  >
+                    <CabinetColHead label={head.label} icon={head.icon} sortKey={head.key} sort={sort} onSort={sortBy} />
+                  </th>
+                ))}
+                <th className="is-actions">Действия</th>
+                <th className="is-roster">Тренеры</th>
               </tr>
             </thead>
             <tbody>
-              {clubs.map((club) => {
+              {ordered.map((club) => {
                 const face = clubFace(club);
                 const canCopy = club.membershipRole === "owner";
                 return (
@@ -129,43 +230,50 @@ function OwnClubsPage() {
                       </Link>
                     </td>
                     <td data-label="Статус" className="is-status">
-                      <span className={`cabinet-status cabinet-status--${club.status}`}>
-                        {CLUB_STATUS_LABEL[club.status]}
-                      </span>
+                      <ClubStatusMark status={club.status} />
                     </td>
-                    <td data-label="Действия">
+                    <ClubStatCells stats={statOf(stats, club.slug)} onSort={sortBy} />
+                    <td data-label="Действия" className="is-actions">
                       <div className="cabinet-actions">
                         <Link
-                          className="cabinet-icon-btn"
+                          className="cabinet-icon-btn cabinet-tip"
                           to="/me/clubs/$slug"
                           params={{ slug: club.slug }}
                           aria-label="Редактировать"
-                          title="Редактировать"
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 20h8" />
                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />
                           </svg>
+                          <CabinetTip label="Редактировать" />
                         </Link>
                         <Link
-                          className="cabinet-icon-btn"
+                          className="cabinet-icon-btn cabinet-tip"
                           to="/clubs/$slug"
                           params={{ slug: club.slug }}
                           target="_blank"
                           aria-label="Просмотр"
-                          title="Просмотр"
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
                             <circle cx="12" cy="12" r="3" />
                           </svg>
+                          <CabinetTip label="Просмотр" />
+                        </Link>
+                        <Link
+                          className="cabinet-icon-btn cabinet-tip"
+                          to="/me/clubs/$slug/stats"
+                          params={{ slug: club.slug }}
+                          aria-label="Статистика"
+                        >
+                          <CabinetMark icon="stats" />
+                          <CabinetTip label="Статистика" />
                         </Link>
                         {canCopy ? (
                           <button
                             type="button"
-                            className="cabinet-icon-btn"
+                            className="cabinet-icon-btn cabinet-tip"
                             aria-label="Скопировать"
-                            title="Скопировать"
                             disabled={copying}
                             onClick={() => setAsk(club)}
                           >
@@ -173,9 +281,13 @@ function OwnClubsPage() {
                               <rect x="8" y="8" width="12" height="12" rx="2" />
                               <path d="M4 16V6a2 2 0 0 1 2-2h10" />
                             </svg>
+                            <CabinetTip label="Скопировать" />
                           </button>
                         ) : null}
                       </div>
+                    </td>
+                    <td data-label="Тренеры" className="is-roster">
+                      <ClubRosterCell trainers={rosterOf(rosters, club.slug)} />
                     </td>
                   </tr>
                 );
@@ -210,26 +322,25 @@ function OwnClubsPage() {
                     </Link>
                   </td>
                   <td data-label="Статус" className="is-status">
-                    <span className={`cabinet-status cabinet-status--${club.linkStatus === "pending" ? "pending" : club.status}`}>
-                      {club.linkStatus === "pending"
-                        ? "Ждём вашего ответа"
-                        : (CLUB_STATUS_LABEL[club.status as keyof typeof CLUB_STATUS_LABEL] ?? "Черновик")}
-                    </span>
+                    <ClubStatusMark
+                      status={club.linkStatus === "pending" ? "pending" : club.status}
+                      label={club.linkStatus === "pending" ? "Ждём вашего ответа" : undefined}
+                    />
                   </td>
                   <td data-label="Действия">
                     <div className="cabinet-actions">
                       <Link
-                        className="cabinet-icon-btn"
+                        className="cabinet-icon-btn cabinet-tip"
                         to="/clubs/$slug"
                         params={{ slug: club.slug }}
                         target="_blank"
                         aria-label="Просмотр"
-                        title="Просмотр"
                       >
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
+                        <CabinetTip label="Просмотр" />
                       </Link>
                     </div>
                   </td>
