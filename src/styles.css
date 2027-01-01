@@ -4392,7 +4392,12 @@ html.is-group-drag, html.is-group-drag * { cursor: grabbing !important; }
 .direct-report-form button.direct-report-form__send:disabled { opacity: 0.55; cursor: default; }
 .direct-more { margin: 8px auto; }
 @media (min-width: 768px) {
-  .layout-with-sidebar:has(> .cabinet-side):has(.direct) { align-items: stretch; gap: 16px; }
+  .layout-with-sidebar:has(> .cabinet-side):has(.direct:not(.is-suggest)) {
+    align-items: stretch;
+    gap: 16px;
+    height: calc(100dvh - var(--header-h, var(--header-clearance)));
+    min-height: 0;
+  }
   .layout-with-sidebar:has(> .cabinet-side):has(.direct) > .cabinet-side { align-self: start; }
   .direct:not(.is-mobile) {
     grid-template-rows: minmax(0, 1fr);
@@ -4404,10 +4409,14 @@ html.is-group-drag, html.is-group-drag * { cursor: grabbing !important; }
   .direct:not(.is-mobile).is-open { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }
   .direct:not(.is-mobile).is-open .direct-list { border-right: 1px solid var(--line); }
   .direct:not(.is-mobile):not(.is-open) .direct-thread { display: none; }
-  .layout-with-sidebar:has(.direct) > .cabinet-main:has(.direct) { min-height: 0; }
+  .layout-with-sidebar:has(.direct:not(.is-suggest)) > .cabinet-main:has(.direct:not(.is-suggest)) {
+    min-height: 0;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+  }
   .cabinet-card:has(.direct) { height: 100%; }
   .cabinet-card:has(.direct) .direct:not(.is-mobile) {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     height: auto;
     min-height: 0;
   }
