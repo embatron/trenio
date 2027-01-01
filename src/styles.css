@@ -4031,8 +4031,9 @@ html.is-group-drag, html.is-group-drag * { cursor: grabbing !important; }
 
 /* Direct messages. Loaded with the site sheet so the cabinet pane does not flash unstyled. */
 .direct { display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(180px, 34vh) minmax(320px, 1fr); min-height: 70vh; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--white); overflow: hidden; }
-.cabinet-card:has(> .direct) { overflow: hidden; }
-.cabinet-card > .direct { border: 0; border-radius: 0; background: transparent; }
+.cabinet-card:has(.direct) { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.cabinet-card > .direct,
+.cabinet-card:has(.direct) .direct { border: 0; border-radius: 0; background: transparent; }
 .direct-list, .direct-thread { min-width: 0; min-height: 0; }
 .direct-list { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
 .direct-search { position: relative; display: block; margin: 12px 12px 8px; }
@@ -4403,6 +4404,13 @@ html.is-group-drag, html.is-group-drag * { cursor: grabbing !important; }
   .direct:not(.is-mobile).is-open { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }
   .direct:not(.is-mobile).is-open .direct-list { border-right: 1px solid var(--line); }
   .direct:not(.is-mobile):not(.is-open) .direct-thread { display: none; }
+  .layout-with-sidebar:has(.direct) > .cabinet-main:has(.direct) { min-height: 0; }
+  .cabinet-card:has(.direct) { height: 100%; }
+  .cabinet-card:has(.direct) .direct:not(.is-mobile) {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
 }
 @media (max-width: 767px) {
   .direct { display: flex; flex-direction: column; min-height: 60vh; }
